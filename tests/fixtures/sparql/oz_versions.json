@@ -1,0 +1,342 @@
+{
+ "head": {
+  "link": [],
+  "vars": [
+   "version",
+   "valid_from",
+   "valid_to"
+  ]
+ },
+ "results": {
+  "distinct": false,
+  "ordered": true,
+  "bindings": [
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2012-03-22"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2012-03-22"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2013-12-31"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2014-01-01"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2014-01-01"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2016-12-29"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2016-12-30"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2016-12-30"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2017-02-27"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2017-02-28"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2017-02-28"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2017-12-31"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2018-01-01"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2018-01-01"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2018-06-30"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2018-07-01"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2018-07-01"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2018-11-30"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2018-12-01"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2018-12-01"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2020-06-30"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2020-07-01"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2020-07-01"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2020-12-31"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2021-01-01"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2021-01-01"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2021-06-30"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2021-07-01"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2021-07-01"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2023-01-04"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2023-01-05"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2023-01-05"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2023-01-05"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2023-01-06"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2023-01-06"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2023-12-31"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2024-01-01"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2024-01-01"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2024-03-31"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2024-04-01"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2024-04-01"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2024-12-31"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2025-01-01"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-01-01"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-02-14"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2025-02-15"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-02-15"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-05-31"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2025-06-01"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-06-01"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-06-30"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2025-07-01"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-07-01"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-12-31"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2026-01-01"
+    },
+    "valid_to": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2026-12-31"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/0000-00-00"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2012-03-22"
+    }
+   },
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2027-01-01"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2027-01-01"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "head": {
+  "link": [],
+  "vars": [
+   "citation"
+  ]
+ },
+ "results": {
+  "distinct": false,
+  "ordered": true,
+  "bindings": [
+   {
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "89/2012 Sb."
+    }
+   }
+  ]
+ }
+}

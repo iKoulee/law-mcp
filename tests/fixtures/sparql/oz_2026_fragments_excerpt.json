@@ -1,0 +1,1421 @@
+{
+ "head": {
+  "link": [],
+  "vars": [
+   "node",
+   "citation",
+   "hierarchy",
+   "fragment",
+   "kind",
+   "text"
+  ]
+ },
+ "results": {
+  "distinct": false,
+  "ordered": true,
+  "bindings": [
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Část 1 Hlava 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976721"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Hlava"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>HLAVA I</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/poznamkypodcarou/ppc_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "pozn. 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7997351"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/PPC"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var><sup>2</sup>)</var> Nařízení Evropského parlamentu a Rady (ES) č. <a data-odkaz-id=\"42509803\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32004R0261\" data-cellarid=\"439cd3a7-fd3c-4da7-8bf4-b0f60600c1d6\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:439cd3a7-fd3c-4da7-8bf4-b0f60600c1d6\">261/2004</a> ze dne 11. února 2004, kterým se stanoví společná pravidla náhrad a pomoci cestujícím v letecké dopravě v případě odepření nástupu na palubu, zrušení nebo významného zpoždění letů a kterým se zrušuje nařízení (EHS) č. <a data-odkaz-id=\"42509821\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31991R0295\" data-cellarid=\"05f54dd9-dbf1-4b5c-8360-f393a8a67564\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:05f54dd9-dbf1-4b5c-8360-f393a8a67564\">295/91</a>.<br/> Nařízení Evropského parlamentu a Rady (ES) č. <a data-odkaz-id=\"42509839\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32007R1371\" data-cellarid=\"35db0b59-5156-48d1-ab77-8476f4648eb7\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:35db0b59-5156-48d1-ab77-8476f4648eb7\">1371/2007</a> ze dne 23. října 2007 o právech a povinnostech cestujících v železniční přepravě.<br/> Nařízení Evropského parlamentu a Rady (ES) č. <a data-odkaz-id=\"42509857\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32009R0392\" data-cellarid=\"498bc8be-ec0b-434f-bf94-8f037dc2642d\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:498bc8be-ec0b-434f-bf94-8f037dc2642d\">392/2009</a> ze dne 23. dubna 2009 o odpovědnosti dopravců k cestujícím po moři v případě nehod.<br/> Nařízení Evropského parlamentu a Rady (EU) č. <a data-odkaz-id=\"42509875\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32010R1177\" data-cellarid=\"24f6da28-e162-430d-9997-953b47ab71d3\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:24f6da28-e162-430d-9997-953b47ab71d3\">1177/2010</a> ze dne 24. listopadu 2010 o právech cestujících při cestování po moři a na vnitrozemských vodních cestách a o změně nařízení (ES) č. <a class=\"linkeurule\" data-link=\"eurule\" data-dts=\"3\" data-dtt=\"R\" data-typeid=\"0\" data-flag=\"1\">2006/2004</a>.<br/> Nařízení Evropského parlamentu a Rady (EU) č. <a data-odkaz-id=\"42509893\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32011R0181\" data-cellarid=\"42013690-354a-4289-b094-cef215ad6534\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:42013690-354a-4289-b094-cef215ad6534\">181/2011</a> ze dne 16. února 2011 o právech cestujících v autobusové a autokarové dopravě a o změně nařízení (ES) č. <a class=\"linkeurule\" data-link=\"eurule\" data-dts=\"3\" data-dtt=\"R\" data-typeid=\"0\" data-flag=\"1\">2006/2004</a>."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Část 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976717"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Cast"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>ČÁST PRVNÍ</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_2/odst_3"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 2 odst. 3"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/3/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976741"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(3)</var> Výklad a použití právního předpisu nesmí být v rozporu s dobrými mravy a nesmí vést ke krutosti nebo bezohlednosti urážející obyčejné lidské cítění."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Část 1 Hlava 1 Díl 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976725"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Dil"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>Díl 1</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976729"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Paragraf"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>§ 1</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_1/odst_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 1 odst. 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/2/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976731"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(1)</var> Ustanovení právního řádu upravující vzájemná práva a povinnosti osob vytvářejí ve svém souhrnu soukromé právo. Uplatňování soukromého práva je nezávislé na uplatňování práva veřejného."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_1/odst_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 1 odst. 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/2/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976733"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(2)</var> Nezakazuje-li to zákon výslovně, mohou si osoby ujednat práva a povinnosti odchylně od zákona; zakázána jsou ujednání porušující dobré mravy, veřejný pořádek nebo právo týkající se postavení osob, včetně práva na ochranu osobnosti."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976735"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Paragraf"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>§ 2</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_2/odst_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 2 odst. 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/3/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976737"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(1)</var> Každé ustanovení soukromého práva lze vykládat jenom ve shodě s <a data-odkaz-id=\"38153409\" href=\"#\" class=\"ext_odkaz\">Listinou základních práv a svobod</a> a ústavním pořádkem vůbec, se zásadami, na nichž spočívá tento zákon, jakož i s trvalým zřetelem k hodnotám, které se tím chrání. Rozejde-li se výklad jednotlivého ustanovení pouze podle jeho slov s tímto příkazem, musí mu ustoupit."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_2/odst_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 2 odst. 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/3/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976739"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(2)</var> Zákonnému ustanovení nelze přikládat jiný význam, než jaký plyne z vlastního smyslu slov v jejich vzájemné souvislosti a z jasného úmyslu zákonodárce; nikdo se však nesmí dovolávat slov právního předpisu proti jeho smyslu."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 3"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/4/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976743"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Paragraf"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>§ 3</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 3 odst. 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/4/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976745"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(1)</var> Soukromé právo chrání důstojnost a svobodu člověka i jeho přirozené právo brát se o vlastní štěstí a štěstí jeho rodiny nebo lidí jemu blízkých takovým způsobem, jenž nepůsobí bezdůvodně újmu druhým."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 3 odst. 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/4/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976747"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(2)</var> Soukromé právo spočívá zejména na zásadách, že"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_a"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 3 odst. 2 písm. a)"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/4/2/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976749"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Pismeno_Lb"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>a)</var> každý má právo na ochranu svého života a zdraví, jakož i svobody, cti, důstojnosti a soukromí,"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_b"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 3 odst. 2 písm. b)"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/4/2/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976751"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Pismeno_Lb"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>b)</var> rodina, rodičovství a manželství požívají zvláštní zákonné ochrany,"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_c"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 3 odst. 2 písm. c)"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/4/2/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976753"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Pismeno_Lb"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>c)</var> nikdo nesmí pro nedostatek věku, rozumu nebo pro závislost svého postavení utrpět nedůvodnou újmu; nikdo však také nesmí bezdůvodně těžit z vlastní neschopnosti k újmě druhých,"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_d"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 3 odst. 2 písm. d)"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/4/2/4/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976755"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Pismeno_Lb"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>d)</var> daný slib zavazuje a smlouvy mají být splněny,"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_e"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 3 odst. 2 písm. e)"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/4/2/5/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976757"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Pismeno_Lb"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>e)</var> vlastnické právo je chráněno zákonem a jen zákon může stanovit, jak vlastnické právo vzniká a zaniká, a"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_f"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 3 odst. 2 písm. f)"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/4/2/6/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976759"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Pismeno_Lb"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>f)</var> nikomu nelze odepřít, co mu po právu náleží."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_3"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 3 odst. 3"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/4/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976761"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(3)</var> Soukromé právo vyvěrá také z dalších obecně uznaných zásad spravedlnosti a práva."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Část 1 Hlava 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976829"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Hlava"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>HLAVA II</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Část 1 Hlava 2 Díl 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976879"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Dil"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>Díl 2</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Část 1 Hlava 2 Díl 2 Oddíl 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/3/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976883"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Oddil"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>Oddíl 1</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1/par_30"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 30"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/3/2/9/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976925"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Paragraf"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>§ 30</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1/par_30/odst_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 30 odst. 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/3/2/9/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976929"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(1)</var> Plně svéprávným se člověk stává zletilostí. Zletilosti se nabývá dovršením osmnáctého roku věku."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1/par_30/odst_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 30 odst. 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/3/2/9/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976931"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(2)</var> Před nabytím zletilosti se plné svéprávnosti nabývá přiznáním svéprávnosti, nebo uzavřením manželství. Svéprávnost nabytá uzavřením manželství se neztrácí ani zánikem manželství, ani prohlášením manželství za neplatné."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1/par_31"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 31"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/3/2/11/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976935"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Paragraf"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>§ 31</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1/par_32"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 32"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/3/2/12/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976939"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Paragraf"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>§ 32</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1/par_32/odst_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 32 odst. 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/3/2/12/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976941"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(1)</var> Udělil-li zákonný zástupce nezletilému, který nenabyl plné svéprávnosti, ve shodě se zvyklostmi soukromého života souhlas k určitému právnímu jednání nebo k dosažení určitého účelu, je nezletilý schopen v mezích souhlasu sám právně jednat, pokud to není zákonem zvlášť zakázáno; souhlas může být následně omezen i vzat zpět."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1/par_32/odst_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 32 odst. 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/3/2/12/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7997623"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(2)</var> Je-li zákonných zástupců více, postačí, projeví-li vůči třetí osobě vůli alespoň jeden z nich; to neplatí, pokud třetí osoba věděla, že si zástupci odporují."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1/par_30/frag_7976927"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/3/2/9/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976927"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Zletilost"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1/frag_7976933"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/3/2/10/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976933"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_nad"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Nezletilí"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1/par_31/frag_7976937"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/3/2/11/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976937"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Má se za to, že každý nezletilý, který nenabyl plné svéprávnosti, je způsobilý k právním jednáním co do povahy přiměřeným rozumové a volní vyspělosti nezletilých jeho věku."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976701"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Document"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976715"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Norma"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/prefix/frag_7976705"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976705"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Prefix_Number"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "89"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/prefix/frag_7976707"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976707"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Prefix_Type"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "ZÁKON"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/prefix/frag_7976709"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976709"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Prefix_Date"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "ze dne 3. února 2012"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/prefix/frag_7976711"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/4/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976711"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Prefix_Title"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "občanský zákoník"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/prefix/frag_7976713"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/5/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976713"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Prefix"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Parlament se usnesl na tomto zákoně České republiky:"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/prefix"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976703"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Prefix"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/postfix/frag_7996957"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7996957"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Postfix"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Němcová v. r."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/postfix/frag_7996959"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7996959"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Postfix"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Klaus v. r."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/postfix/frag_7996961"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7996961"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Postfix"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Nečas v. r."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/postfix"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7996955"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Postfix"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/poznamkypodcarou"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7997013"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_PPC"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/frag_7976719"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976719"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "OBECNÁ ČÁST"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/frag_7976723"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976723"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "PŘEDMĚT ÚPRAVY A JEJÍ ZÁKLADNÍ ZÁSADY"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/frag_7976727"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976727"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Soukromé právo"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/frag_7976881"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/3/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976881"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Fyzické osoby"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1/frag_7976885"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/3/2/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976885"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Obecná ustanovení"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/frag_7976831"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/3/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976831"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "OSOBY"
+    }
+   }
+  ]
+ }
+}
