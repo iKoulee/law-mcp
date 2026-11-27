@@ -1,0 +1,303 @@
+"""
+MCP server — vyhledávání v zákonech (LanceDB + Ollama embeddingy).
+
+Vystavuje Claude Code nástroje:
+  - search_law(query, top_k, source_filter)  — sémantické vyhledávání
+  - get_paragraph(number, source)             — načtení konkrétního §
+  - list_sources()                            — seznam zaindexovaných zákonů
+
+Konfigurace (env proměnné nebo .env soubor):
+  LAW_DB_PATH     Cesta k LanceDB adresáři (výchozí: ./law_db)
+  OLLAMA_HOST     URL Ollama API (výchozí: http://localhost:11434)
+  OLLAMA_MODEL    Embedding model (výchozí: nomic-embed-text)
+
+Registrace v Claude Code (~/.claude.json nebo .claude/settings.json):
+  {
+    "mcpServers": {
+      "law": {
+        "command": "python",
+        "args": ["/cesta/k/mcp_law_server.py"],
+        "env": {
+          "LAW_DB_PATH": "/cesta/k/law_db"
+        }
+      }
+    }
+  }
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+# ---------------------------------------------------------------------------
+# FastMCP
+# ---------------------------------------------------------------------------
+
+try:
+    from mcp.server.fastmcp import FastMCP
+except ImportError:
+    print(
+        "Chybí mcp balíček. Nainstaluj:\n"
+        "  pip install mcp\n"
+        "nebo:\n"
+        "  pip install 'mcp[cli]'",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+# ---------------------------------------------------------------------------
+# Konfigurace
+# ---------------------------------------------------------------------------
+
+DB_PATH = Path(os.getenv("LAW_DB_PATH", "./law_db"))
+OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "nomic-embed-text")
+TABLE_NAME = "law_chunks"
+
+# ---------------------------------------------------------------------------
+# Lazy inicializace DB (při prvním volání)
+# ---------------------------------------------------------------------------
+
+_db: Any = None
+_table: Any = None
+_embed_func: Any = None
+
+
+def _get_table() -> Any:
+    """Lazy load LanceDB tabulky — inicializuje se při prvním dotazu."""
+    global _db, _table, _embed_func
+
+    if _table is not None:
+        return _table
+
+    try:
+        import lancedb
+        from lancedb.embeddings import OllamaEmbeddings
+    except ImportError as e:
+        raise RuntimeError(
+            f"Chybí závislosti: {e}\n"
+            "Nainstaluj: pip install lancedb"
+        ) from e
+
+    if not DB_PATH.exists():
+        raise RuntimeError(
+            f"LanceDB databáze neexistuje: {DB_PATH}\n"
+            f"Spusť nejdříve indexer.py pro vytvoření DB."
+        )
+
+    _db = lancedb.connect(str(DB_PATH))
+
+    if TABLE_NAME not in _db.table_names():
+        raise RuntimeError(
+            f"Tabulka '{TABLE_NAME}' neexistuje v {DB_PATH}.\n"
+            f"Spusť indexer.py."
+        )
+
+    _embed_func = OllamaEmbeddings.create(name=OLLAMA_MODEL, host=OLLAMA_HOST)
+    _table = _db.open_table(TABLE_NAME)
+    return _table
+
+
+def _format_result(row: dict[str, Any], rank: int) -> str:
+    """Formátuje jeden výsledek pro čitelný výstup do Claude kontextu."""
+    lines = []
+
+    # Hlavička
+    heading_part = f" – {row['heading']}" if row.get("heading") else ""
+    lines.append(f"### [{rank}] § {row['number']}{heading_part}")
+
+    # Breadcrumb kontext
+    if row.get("breadcrumb"):
+        lines.append(f"*{row['breadcrumb']}*")
+
+    # Text paragrafu
+    lines.append("")
+    lines.append(row["text"])
+
+    # Metadata
+    source = row.get("source", "")
+    score = row.get("_distance", None)
+    meta_parts = [f"zdroj: {source}"]
+    if score is not None:
+        similarity = 1 - score  # LanceDB vrací cosine distance, ne similarity
+        meta_parts.append(f"relevance: {similarity:.2%}")
+    lines.append(f"\n*{' | '.join(meta_parts)}*")
+
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# MCP server
+# ---------------------------------------------------------------------------
+
+mcp = FastMCP(
+    name="law",
+    instructions=(
+        "Nástroje pro vyhledávání v českých zákonech (OZ, ZOK a dalších). "
+        "Použij search_law pro sémantické vyhledávání, get_paragraph pro konkrétní §."
+    ),
+)
+
+
+@mcp.tool()
+def search_law(
+    query: str,
+    top_k: int = 5,
+    source_filter: str = "",
+) -> str:
+    """
+    Sémanticky vyhledej relevantní paragrafy v zákonech.
+
+    Vrátí top_k nejrelevantnějších paragrafů k dotazu.
+    Vhodné pro otázky jako "jak funguje promlčení", "podmínky kupní smlouvy",
+    "práva vlastníka jednotky v SVJ", "elektronický podpis".
+
+    Args:
+        query: Dotaz přirozeným jazykem (česky nebo anglicky).
+        top_k: Počet vrácených výsledků (výchozí 5, max 20).
+        source_filter: Filtruj podle zdrojového souboru, např. "oz" nebo "zok".
+                       Prázdný řetězec = hledej ve všech zákonech.
+    """
+    top_k = min(max(1, top_k), 20)
+
+    try:
+        table = _get_table()
+    except RuntimeError as e:
+        return f"Chyba inicializace: {e}"
+
+    try:
+        # Generuj embedding pro dotaz
+        query_vec = _embed_func.compute_query_embeddings(query)[0]
+
+        # Vyhledej v LanceDB
+        search = table.search(query_vec, vector_column_name="vector")
+
+        if source_filter:
+            search = search.where(f"source LIKE '%{source_filter}%'")
+
+        results = (
+            search
+            .metric("cosine")
+            .limit(top_k)
+            .select(["id", "number", "heading", "text", "breadcrumb", "source"])
+            .to_list()
+        )
+
+    except Exception as e:
+        return f"Chyba vyhledávání: {e}"
+
+    if not results:
+        return f"Žádné výsledky pro dotaz: '{query}'"
+
+    parts = [f"# Výsledky vyhledávání: '{query}'\n"]
+    for i, row in enumerate(results, 1):
+        parts.append(_format_result(row, i))
+        parts.append("\n---\n")
+
+    return "\n".join(parts)
+
+
+@mcp.tool()
+def get_paragraph(
+    number: str,
+    source_filter: str = "",
+) -> str:
+    """
+    Načti konkrétní paragraf podle čísla.
+
+    Args:
+        number: Číslo paragrafu, např. "2079" nebo "1200".
+        source_filter: Pokud je víc zákonů se stejným §, upřesni zdroj (např. "oz").
+    """
+    try:
+        table = _get_table()
+    except RuntimeError as e:
+        return f"Chyba inicializace: {e}"
+
+    try:
+        where = f"number = '{number}'"
+        if source_filter:
+            where += f" AND source LIKE '%{source_filter}%'"
+
+        results = (
+            table.search()
+            .where(where)
+            .select(["id", "number", "heading", "text", "breadcrumb", "source"])
+            .limit(5)
+            .to_list()
+        )
+    except Exception as e:
+        return f"Chyba dotazu: {e}"
+
+    if not results:
+        return f"§ {number} nebyl nalezen" + (f" v '{source_filter}'" if source_filter else "")
+
+    parts = []
+    for i, row in enumerate(results, 1):
+        parts.append(_format_result(row, i))
+    return "\n\n---\n\n".join(parts)
+
+
+@mcp.tool()
+def list_sources() -> str:
+    """
+    Zobraz seznam zaindexovaných zákonů a počty paragrafů.
+
+    Užitečné pro zjištění co je dostupné v databázi.
+    """
+    try:
+        table = _get_table()
+    except RuntimeError as e:
+        return f"Chyba inicializace: {e}"
+
+    try:
+        total = table.count_rows()
+        rows = (
+            table.search()
+            .select(["source"])
+            .limit(total)
+            .to_list()
+        )
+    except Exception as e:
+        return f"Chyba dotazu: {e}"
+
+    # Spočítej paragrafy podle zdroje
+    counts: dict[str, int] = {}
+    for row in rows:
+        src = row.get("source", "neznámý")
+        counts[src] = counts.get(src, 0) + 1
+
+    lines = [f"# Zaindexované zákony ({total} paragrafů celkem)\n"]
+    for src, count in sorted(counts.items()):
+        lines.append(f"- **{src}**: {count} paragrafů")
+
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Spuštění
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--transport", choices=["stdio", "sse"], default="stdio")
+    ap.add_argument("--port", type=int, default=8765)
+    args = ap.parse_args()
+
+    print(
+        f"Spouštím MCP law server\n"
+        f"  DB: {DB_PATH}\n"
+        f"  Ollama: {OLLAMA_HOST} / {OLLAMA_MODEL}\n"
+        f"  Transport: {args.transport}",
+        file=sys.stderr,
+    )
+
+    if args.transport == "sse":
+        mcp.run(transport="sse", port=args.port)
+    else:
+        mcp.run(transport="stdio")
