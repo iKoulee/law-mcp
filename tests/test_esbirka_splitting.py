@@ -1,0 +1,73 @@
+"""Testy dělení dlouhých jednotek na části po odstavcích."""
+
+from __future__ import annotations
+
+from conftest import fragment
+from esbirka_model import Fragment
+from esbirka_splitting import split_into_parts
+
+
+def texts(parts: list[list[Fragment]]) -> list[list[str]]:
+    return [[f.text for f in part] for part in parts]
+
+
+def test_content_within_limit_is_one_part() -> None:
+    content = [fragment("/1/1/", "Odstavec_Dc", "(1) A"), fragment("/1/2/", "Odstavec_Dc", "(2) B")]
+
+    assert split_into_parts(content, limit=100) == [content]
+
+
+def test_subsections_are_packed_greedily_into_parts_within_limit() -> None:
+    content = [
+        fragment("/1/1/", "Odstavec_Dc", "a" * 40),
+        fragment("/1/2/", "Odstavec_Dc", "b" * 40),
+        fragment("/1/3/", "Odstavec_Dc", "c" * 40),
+    ]
+
+    assert texts(split_into_parts(content, limit=90)) == [["a" * 40, "b" * 40], ["c" * 40]]
+
+
+def test_letters_stay_with_their_subsection() -> None:
+    content = [
+        fragment("/1/1/", "Odstavec_Dc", "(1) " + "a" * 30),
+        fragment("/1/1/1/", "Pismeno_Lb", "a) " + "x" * 20),
+        fragment("/1/2/", "Odstavec_Dc", "(2) " + "b" * 30),
+    ]
+
+    parts = split_into_parts(content, limit=70)
+
+    assert [len(part) for part in parts] == [2, 1]
+
+
+def test_subsection_over_limit_is_split_by_its_letters() -> None:
+    content = [
+        fragment("/1/1/", "Odstavec_Dc", "(1) úvod:"),
+        fragment("/1/1/1/", "Pismeno_Lb", "a) " + "x" * 40),
+        fragment("/1/1/2/", "Pismeno_Lb", "b) " + "y" * 40),
+        fragment("/1/1/3/", "Pismeno_Lb", "c) " + "z" * 40),
+    ]
+
+    parts = split_into_parts(content, limit=100)
+
+    assert texts(parts) == [
+        ["(1) úvod:", "a) " + "x" * 40, "b) " + "y" * 40],
+        ["c) " + "z" * 40],
+    ]
+
+
+def test_single_fragment_over_limit_stays_whole() -> None:
+    content = [
+        fragment("/1/1/", "Odstavec_Dc", "a" * 200),
+        fragment("/1/2/", "Odstavec_Dc", "b" * 10),
+    ]
+
+    assert texts(split_into_parts(content, limit=50)) == [["a" * 200], ["b" * 10]]
+
+
+def test_parts_are_cut_at_the_shallowest_level_present() -> None:
+    content = [
+        fragment("/1/1/1/", "Odstavec_Dc", "a" * 40),
+        fragment("/1/1/2/", "Odstavec_Dc", "b" * 40),
+    ]
+
+    assert texts(split_into_parts(content, limit=50)) == [["a" * 40], ["b" * 40]]

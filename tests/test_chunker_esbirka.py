@@ -510,6 +510,68 @@ def test_attachment_text_holds_all_its_content_but_header_and_heading(
 
 
 # ---------------------------------------------------------------------------
+# Dělení dlouhých jednotek
+# ---------------------------------------------------------------------------
+
+LONG_PARAGRAPH_LIMIT = 100
+
+
+def long_paragraph_chunks() -> list[EsbirkaChunk]:
+    """§ 5 se dvěma odstavci po 64 znacích; s nadpisy se do limitu 100 vejde jen jeden."""
+    fragments = [
+        fragment("/1/", "Dil", "Díl 1"),
+        fragment("/1/1/", "Paragraf", "§ 5", fragment_id=1),
+        fragment("/1/1/1/", "Nadpis_pod", "Nadpis"),
+        fragment("/1/1/2/", "Odstavec_Dc", "(1) " + "a" * 60, fragment_id=2),
+        fragment(
+            "/1/1/3/", "Odstavec_Dc", "(2) " + "b" * 58 + "1)", fragment_id=3, footnote_refs=("1",)
+        ),
+        fragment("/2/", "Virtual_PPC"),
+        fragment("/2/1/", "PPC", "1) Poznámka.", path="/dokument/poznamkypodcarou/ppc_1"),
+    ]
+    return build_chunks(
+        fragments, OZ_2026, act=OZ, prefix="oz", source="test", max_chars=LONG_PARAGRAPH_LIMIT
+    )
+
+
+def test_chunk_within_limit_is_a_single_part(oz_chunks: dict[str, EsbirkaChunk]) -> None:
+    chunk = oz_chunks["30"]
+
+    assert (chunk.id, chunk.part, chunk.part_count) == ("oz_§_30", 1, 1)
+
+
+def test_long_paragraph_is_split_into_numbered_parts_by_subsection() -> None:
+    parts = long_paragraph_chunks()
+
+    assert [(c.id, c.part, c.part_count) for c in parts] == [
+        ("oz_§_5#1", 1, 2),
+        ("oz_§_5#2", 2, 2),
+    ]
+    assert [c.text[:3] for c in parts] == ["(1)", "(2)"]
+
+
+def test_parts_keep_the_identification_of_their_paragraph() -> None:
+    first, second = long_paragraph_chunks()
+
+    for attribute in ("number", "heading", "label", "breadcrumb", "citation", "eli"):
+        assert getattr(first, attribute) == getattr(second, attribute)
+    assert first.content_hash != second.content_hash
+
+
+def test_part_text_fits_the_limit_together_with_its_headings() -> None:
+    for part in long_paragraph_chunks():
+        headings_length = part.to_embed_text().index(part.text)
+        assert headings_length + len(part.text) <= LONG_PARAGRAPH_LIMIT
+
+
+def test_part_fragment_ids_and_footnotes_come_from_its_own_content() -> None:
+    first, second = long_paragraph_chunks()
+
+    assert (first.fragment_ids, first.footnotes) == ([1, 2], [])
+    assert (second.fragment_ids, second.footnotes) == ([1, 3], ["1) Poznámka."])
+
+
+# ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
 
@@ -546,6 +608,8 @@ def test_cli_writes_chunks_with_embed_text(oz_client: FakeSparqlClient, tmp_path
         "footnotes",
         "unit",
         "label",
+        "part",
+        "part_count",
         "embed_text",
     }
 
@@ -622,3 +686,25 @@ def test_cli_chunks_treaty_from_its_promulgated_text(
     written = json.loads(output.read_text(encoding="utf-8"))
     assert [chunk["id"] for chunk in written[:2]] == ["sm1_preambule", "sm1_čl_1"]
     assert written[1]["source"] == "e-Sbírka sm/2000/1/2000-01-05"
+
+
+def test_cli_splits_units_longer_than_max_chars(
+    oz_client: FakeSparqlClient, tmp_path: Path
+) -> None:
+    output = tmp_path / "oz.json"
+
+    run_cli(
+        oz_client,
+        OZ,
+        "--prefix",
+        "oz",
+        "--date",
+        "2026-11-27",
+        "--max-chars",
+        "300",
+        "-o",
+        str(output),
+    )
+
+    ids = [chunk["id"] for chunk in json.loads(output.read_text(encoding="utf-8"))]
+    assert "oz_§_3#1" in ids

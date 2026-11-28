@@ -42,6 +42,7 @@ from pathlib import Path
 from esbirka_catalog import EsbirkaCatalog, pick_version
 from esbirka_model import IRI_BASE, EsbirkaChunk, Fragment, HierKey, Version
 from esbirka_sparql import HttpSparqlClient
+from esbirka_splitting import split_into_parts
 
 # Block_Priloha_Norma je příloha s vlastní normou (text mezinárodní smlouvy ve sdělení).
 _NORM_ATTACHMENT = "Block_Priloha_Norma"
@@ -55,6 +56,11 @@ _ATTACHMENT_HEADER = "Hlavicka_priloha"
 _ATTACHMENT_PATH_MARKER = "priloha_"
 _FOOTNOTE = "PPC"
 _FOOTNOTE_PATH_MARKER = "ppc_"
+
+# Limit embed textu jedné části ve znacích; shodný s MAX_EMBED_CHARS v indexeru,
+# dokud se ve fázi 3 neurčí podle zvoleného embedding modelu.
+MAX_CHUNK_CHARS = 8_000
+_PART_ID_SEPARATOR = "#"
 
 
 @dataclass(frozen=True)
@@ -89,6 +95,7 @@ class ChunkContext:
     act: str
     prefix: str
     source: str
+    max_chars: int
 
 
 @dataclass(frozen=True)
@@ -105,6 +112,16 @@ class Unit:
     breadcrumb: str
     content: list[Fragment]  # fragmenty, jejichž text tvoří text chunku
     members: list[Fragment]  # všechny fragmenty jednotky (kvůli poznámkám pod čarou)
+
+
+@dataclass(frozen=True)
+class _Part:
+    """Část jednotky, ze které vzniká jeden chunk."""
+
+    content: list[Fragment]
+    members: list[Fragment]
+    number: int
+    count: int
 
 
 class _Tree:
@@ -144,14 +161,22 @@ def build_chunks(
     act: str,
     prefix: str,
     source: str,
+    max_chars: int = MAX_CHUNK_CHARS,
 ) -> list[EsbirkaChunk]:
-    """Složí z fragmentů seřazených v pořadí dokumentu jeden chunk na jednotku.
+    """Složí z fragmentů seřazených v pořadí dokumentu chunky po jednotkách.
 
     Jednotkou je paragraf, článek, preambule a příloha, která neobsahuje články.
+    Jednotka, jejíž embed text by přesáhl `max_chars`, se rozdělí na části po odstavcích.
     """
-    context = ChunkContext(version=version, act=act, prefix=prefix, source=source)
+    context = ChunkContext(
+        version=version, act=act, prefix=prefix, source=source, max_chars=max_chars
+    )
     footnotes = _footnote_texts(fragments)
-    return [_make_chunk(unit, footnotes, context) for unit in _units(_Tree(fragments))]
+    return [
+        chunk
+        for unit in _units(_Tree(fragments))
+        for chunk in _make_chunks(unit, footnotes, context)
+    ]
 
 
 def _units(tree: _Tree) -> list[Unit]:
@@ -307,13 +332,45 @@ def _structural_names(
     return names
 
 
-def _make_chunk(unit: Unit, footnotes: dict[str, str], context: ChunkContext) -> EsbirkaChunk:
+def _make_chunks(
+    unit: Unit, footnotes: dict[str, str], context: ChunkContext
+) -> list[EsbirkaChunk]:
+    whole = _make_chunk(unit, _Part(unit.content, unit.members, 1, 1), footnotes, context)
+    text_limit = context.max_chars - len(whole.embed_header()) - len("\n")
+    pieces = split_into_parts(unit.content, text_limit)
+    if len(pieces) == 1:
+        return [whole]
+
+    content_keys = {f.key for f in unit.content}
+    outside_content = [f for f in unit.members if f.key not in content_keys]
+    return [
+        _make_chunk(
+            unit,
+            _Part(
+                content=piece,
+                members=[*outside_content, *piece] if number == 1 else piece,
+                number=number,
+                count=len(pieces),
+            ),
+            footnotes,
+            context,
+        )
+        for number, piece in enumerate(pieces, start=1)
+    ]
+
+
+def _make_chunk(
+    unit: Unit, part: _Part, footnotes: dict[str, str], context: ChunkContext
+) -> EsbirkaChunk:
     version = context.version
+    chunk_id = f"{context.prefix}_{unit.id_suffix}"
+    if part.count > 1:
+        chunk_id += f"{_PART_ID_SEPARATOR}{part.number}"
     chunk = EsbirkaChunk(
-        id=f"{context.prefix}_{unit.id_suffix}",
+        id=chunk_id,
         number=unit.number,
         heading=unit.heading,
-        text="\n".join(f.text for f in unit.content),
+        text="\n".join(f.text for f in part.content),
         breadcrumb=unit.breadcrumb,
         source=context.source,
         eli=version.iri.removeprefix(IRI_BASE.rstrip("/")) + unit.anchor.path,
@@ -323,11 +380,13 @@ def _make_chunk(unit: Unit, footnotes: dict[str, str], context: ChunkContext) ->
         valid_from=version.valid_from,
         valid_to=version.valid_to,
         fragment_ids=list(
-            dict.fromkeys([unit.anchor.fragment_id, *(f.fragment_id for f in unit.content)])
+            dict.fromkeys([unit.anchor.fragment_id, *(f.fragment_id for f in part.content)])
         ),
-        footnotes=_referenced_footnotes(unit.members, footnotes),
+        footnotes=_referenced_footnotes(part.members, footnotes),
         unit=unit.unit,
         label=unit.label,
+        part=part.number,
+        part_count=part.count,
     )
     chunk.content_hash = hashlib.sha256(chunk.to_embed_text().encode()).hexdigest()
     return chunk
@@ -349,6 +408,12 @@ def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = Non
         type=date.fromisoformat,
         default=date.today(),
         help="Znění účinné k datu (výchozí: dnes)",
+    )
+    ap.add_argument(
+        "--max-chars",
+        type=int,
+        default=MAX_CHUNK_CHARS,
+        help=f"Delší jednotky rozděl na části po odstavcích (výchozí: {MAX_CHUNK_CHARS} znaků)",
     )
     ap.add_argument("--output", "-o", type=Path, default=None)
     args = ap.parse_args(argv)
@@ -375,6 +440,7 @@ def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = Non
         act=act,
         prefix=args.prefix,
         source=f"e-Sbírka {act}/{version.valid_from}",
+        max_chars=args.max_chars,
     )
     print(f"Nalezeno §: {len(chunks)}")
 

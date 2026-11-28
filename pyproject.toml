@@ -38,7 +38,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["chunker", "chunker_html", "chunker_esbirka", "esbirka_catalog", "esbirka_markup", "esbirka_model", "esbirka_sparql", "compare_chunks", "indexer", "mcp_law_server", "conftest"]
+known-first-party = ["chunker", "chunker_html", "chunker_esbirka", "esbirka_catalog", "esbirka_markup", "esbirka_model", "esbirka_sparql", "esbirka_splitting", "compare_chunks", "indexer", "mcp_law_server", "conftest"]
 
 [tool.mypy]
 python_version = "3.14"

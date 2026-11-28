@@ -69,19 +69,25 @@ class EsbirkaChunk(Chunk):
     footnotes: list[str] = field(default_factory=list)  # texty odkazovaných poznámek pod čarou
     unit: str = ""  # druh jednotky: paragraf, clanek, preambule, priloha
     label: str = ""  # označení jednotky v textu: "§ 6", "Čl. 5", "Příloha č. 2"
+    part: int = 1  # pořadí části dlouhé jednotky rozdělené po odstavcích
+    part_count: int = 1
 
-    def to_embed_text(self) -> str:
-        parts: list[str] = []
+    def embed_header(self) -> str:
+        """Řádky embed textu před textem jednotky: hierarchie, skupinový nadpis, označení."""
+        lines: list[str] = []
         if self.breadcrumb:
-            parts.append(self.breadcrumb)
+            lines.append(self.breadcrumb)
         if self.group_heading:
-            parts.append(self.group_heading)
+            lines.append(self.group_heading)
         label = self.label
         if self.heading:
             label += f" – {self.heading}"
-        parts.append(label)
-        parts.append(self.text)
+        lines.append(label)
+        return "\n".join(lines)
+
+    def to_embed_text(self) -> str:
+        lines = [self.embed_header(), self.text]
         if self.footnotes:
-            parts.append(FOOTNOTES_HEADING)
-            parts.extend(self.footnotes)
-        return "\n".join(parts)
+            lines.append(FOOTNOTES_HEADING)
+            lines.extend(self.footnotes)
+        return "\n".join(lines)
