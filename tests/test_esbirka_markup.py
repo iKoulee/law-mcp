@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from esbirka_markup import clean_text
+from esbirka_markup import clean_text, footnote_references
 
 # ---------------------------------------------------------------------------
 # clean_text
@@ -41,3 +41,25 @@ def test_clean_text_drops_empty_lines() -> None:
 
 def test_clean_text_of_empty_markup_is_empty() -> None:
     assert clean_text("") == ""
+
+
+# ---------------------------------------------------------------------------
+# footnote_references
+# ---------------------------------------------------------------------------
+
+
+def test_footnote_references_lists_linked_footnote_numbers_in_order() -> None:
+    markup = (
+        'předpisy unie<a data-odkaz-id="1" href="#" class="int_odkaz"><sup>2</sup>)</a>'
+        ' a směrnice<a href="#" class="int_odkaz"><sup>1a</sup>)</a>.'
+    )
+
+    assert footnote_references(markup) == ("2", "1a")
+
+
+def test_footnote_references_ignore_the_label_of_the_footnote_itself() -> None:
+    assert footnote_references("<var><sup>2</sup>)</var> Nařízení") == ()
+
+
+def test_footnote_references_ignore_superscript_without_parenthesis() -> None:
+    assert footnote_references('<a href="#" class="int_odkaz">m<sup>2</sup></a>') == ()

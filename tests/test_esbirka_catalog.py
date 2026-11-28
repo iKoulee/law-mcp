@@ -8,6 +8,7 @@ import pytest
 
 from conftest import (
     CITATION_QUERY,
+    FRAGMENTS_QUERY,
     OZ,
     OZ_2026,
     OZ_IRI,
@@ -144,6 +145,15 @@ def test_fragments_gives_empty_text_and_citation_when_missing(
     root = oz_catalog.fragments(OZ_2026)[0]
 
     assert (root.path, root.text, root.citation) == ("/dokument", "", "")
+
+
+def test_fragments_carry_footnote_references_from_markup(sparql_client: FakeSparqlClient) -> None:
+    sparql_client.respond_with_recording(FRAGMENTS_QUERY, "oz_2026_footnotes_excerpt.json")
+
+    by_path = {f.path: f for f in EsbirkaCatalog(sparql_client).fragments(OZ_2026)}
+
+    assert by_path["/dokument/norma/cast_5/hlava_1/par_3015/frag_7998449"].footnote_refs == ("1",)
+    assert by_path["/dokument/poznamkypodcarou/ppc_1"].footnote_refs == ()
 
 
 def test_parse_hierarchy_supports_dotted_levels() -> None:

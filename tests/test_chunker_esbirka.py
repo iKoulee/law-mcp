@@ -308,6 +308,75 @@ def test_build_chunks_ignores_fragments_outside_paragraphs() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Poznámky pod čarou
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def oz_footnote_chunks(sparql_client: FakeSparqlClient) -> dict[str, EsbirkaChunk]:
+    """Chunky z nahraného výřezu OZ s § 2544a a § 3015, které odkazují na poznámky."""
+    sparql_client.respond_with_recording(FRAGMENTS_QUERY, "oz_2026_footnotes_excerpt.json")
+    return chunks_of(EsbirkaCatalog(sparql_client).fragments(OZ_2026))
+
+
+def test_chunk_footnotes_hold_texts_of_referenced_footnotes(
+    oz_footnote_chunks: dict[str, EsbirkaChunk],
+) -> None:
+    assert [note[:30] for note in oz_footnote_chunks["3015"].footnotes] == [
+        "1) Směrnice Rady 85/374/EHS ze"
+    ]
+    assert oz_footnote_chunks["2544a"].footnotes[0].startswith("2) Nařízení Evropského parlamentu")
+
+
+def test_footnotes_are_not_chunks_of_their_own(
+    oz_footnote_chunks: dict[str, EsbirkaChunk],
+) -> None:
+    assert list(oz_footnote_chunks) == ["2544a", "3015"]
+
+
+def test_chunk_without_footnote_references_has_no_footnotes(
+    oz_chunks: dict[str, EsbirkaChunk],
+) -> None:
+    assert oz_chunks["30"].footnotes == []
+
+
+def test_chunk_lists_each_footnote_once_in_order_of_first_reference() -> None:
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Paragraf", "§ 1"),
+            fragment("/1/1/", "Odstavec_Dc", "(1) A2) B1)", footnote_refs=("2", "1")),
+            fragment("/1/2/", "Odstavec_Dc", "(2) C2)", footnote_refs=("2",)),
+            fragment("/2/", "Virtual_PPC"),
+            fragment("/2/1/", "PPC", "1) První.", path="/dokument/poznamkypodcarou/ppc_1"),
+            fragment("/2/2/", "PPC", "2) Druhá.", path="/dokument/poznamkypodcarou/ppc_2"),
+        ]
+    )
+
+    assert chunks["1"].footnotes == ["2) Druhá.", "1) První."]
+
+
+def test_reference_to_missing_footnote_is_ignored() -> None:
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Paragraf", "§ 1"),
+            fragment("/1/1/", "Odstavec_Dc", "Text9)", footnote_refs=("9",)),
+        ]
+    )
+
+    assert chunks["1"].footnotes == []
+
+
+def test_embed_text_ends_with_referenced_footnotes(
+    oz_footnote_chunks: dict[str, EsbirkaChunk],
+) -> None:
+    chunk = oz_footnote_chunks["3015"]
+
+    assert chunk.to_embed_text().endswith(
+        f"{chunk.text}\nPoznámky pod čarou:\n{chunk.footnotes[0]}"
+    )
+
+
+# ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
 
@@ -341,6 +410,7 @@ def test_cli_writes_chunks_with_embed_text(oz_client: FakeSparqlClient, tmp_path
         "valid_to",
         "fragment_ids",
         "content_hash",
+        "footnotes",
         "embed_text",
     }
 

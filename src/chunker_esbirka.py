@@ -43,6 +43,8 @@ _STRUCTURAL_TYPES = frozenset({"Cast", "Hlava", "Dil", "Oddil", "Pododdil"})
 _HEADING_BELOW = "Nadpis_pod"
 _HEADING_ABOVE = "Nadpis_nad"
 _PARAGRAPH = "Paragraf"
+_FOOTNOTE = "PPC"
+_FOOTNOTE_PATH_MARKER = "ppc_"
 
 _PARA_NUMBER_RE = re.compile(r"§\s*(\d+[a-z]*)")
 
@@ -61,6 +63,7 @@ def build_chunks(
     """Složí z fragmentů seřazených v pořadí dokumentu jeden chunk na paragraf."""
     by_key = {f.key: f for f in fragments}
     names = _structural_names(fragments, by_key)
+    footnotes = _footnote_texts(fragments)
 
     chunks: list[EsbirkaChunk] = []
     group_heading = ""
@@ -99,6 +102,7 @@ def build_chunks(
                 body=[f for f in body if f.kind != _HEADING_BELOW and f.text],
                 heading=own_heading,
                 group_heading=group_heading,
+                footnotes=_referenced_footnotes([frag, *body], footnotes),
                 breadcrumb=_breadcrumb(frag, by_key, names),
                 version=version,
                 act=act,
@@ -107,6 +111,21 @@ def build_chunks(
             )
         )
     return chunks
+
+
+def _footnote_texts(fragments: list[Fragment]) -> dict[str, str]:
+    """Číslo poznámky pod čarou (z cesty `…/ppc_N`) → její text."""
+    return {
+        f.path.rsplit(_FOOTNOTE_PATH_MARKER, 1)[-1]: f.text
+        for f in fragments
+        if f.kind == _FOOTNOTE
+    }
+
+
+def _referenced_footnotes(fragments: list[Fragment], footnotes: dict[str, str]) -> list[str]:
+    """Texty poznámek, na které fragmenty odkazují — každá jednou, v pořadí prvního odkazu."""
+    numbers = dict.fromkeys(ref for f in fragments for ref in f.footnote_refs)
+    return [footnotes[number] for number in numbers if number in footnotes]
 
 
 def _structural_names(
@@ -146,6 +165,7 @@ def _make_chunk(
     body: list[Fragment],
     heading: str,
     group_heading: str,
+    footnotes: list[str],
     breadcrumb: str,
     version: Version,
     act: str,
@@ -168,6 +188,7 @@ def _make_chunk(
         valid_from=version.valid_from,
         valid_to=version.valid_to,
         fragment_ids=[paragraph.fragment_id, *(f.fragment_id for f in body)],
+        footnotes=footnotes,
     )
     chunk.content_hash = hashlib.sha256(chunk.to_embed_text().encode()).hexdigest()
     return chunk

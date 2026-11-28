@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from esbirka_markup import clean_text
+from esbirka_markup import clean_text, footnote_references
 from esbirka_model import IRI_BASE, Fragment, HierKey, Version
 from esbirka_sparql import Row, SparqlClient
 
@@ -99,11 +99,13 @@ def _version_from_row(row: Row) -> Version:
 
 
 def _fragment_from_row(row: Row, version: Version) -> Fragment:
+    markup = row.get("text", "")
     return Fragment(
         path=row["node"].removeprefix(version.iri),
         key=parse_hierarchy(row["hierarchy"]),
         kind=_last_segment(row["kind"]),
         fragment_id=int(_last_segment(row["fragment"])),
         citation=row.get("citation", ""),
-        text=clean_text(row.get("text", "")),
+        text=clean_text(markup),
+        footnote_refs=footnote_references(markup),
     )

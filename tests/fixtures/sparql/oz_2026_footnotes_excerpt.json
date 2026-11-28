@@ -1,0 +1,486 @@
+{
+ "head": {
+  "link": [],
+  "vars": [
+   "node",
+   "citation",
+   "hierarchy",
+   "fragment",
+   "kind",
+   "text"
+  ]
+ },
+ "results": {
+  "distinct": false,
+  "ordered": true,
+  "bindings": [
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/poznamkypodcarou"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7997013"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_PPC"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_5/hlava_1/par_3015/frag_7998449"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/5/2/2/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7998449"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Tento zákon zapracovává příslušné předpisy Evropské unie<a data-odkaz-id=\"38462465\" href=\"#\" class=\"int_odkaz\"><sup>1</sup>)</a>."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_5/hlava_1/frag_7996117"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/5/2/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7996117"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "USTANOVENÍ SPOLEČNÁ"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_5/frag_7996113"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/5/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7996113"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "USTANOVENÍ SPOLEČNÁ, PŘECHODNÁ A ZÁVĚREČNÁ"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_5/hlava_1/par_3015"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 3015"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/5/2/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7996119"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Paragraf"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>§ 3015</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_5/hlava_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Část 5 Hlava 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/5/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7996115"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Hlava"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>HLAVA I</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_2/dil_6/par_2544a/frag_7997349"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/4/3/7/34/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7997349"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Právem zákazníka na náhradu škody a na poskytnutí slevy nejsou dotčena jeho práva jako cestujícího podle přímo použitelných předpisů Evropské unie<a data-odkaz-id=\"38351255\" href=\"#\" class=\"int_odkaz\"><sup>2</sup>)</a> a podle mezinárodních úmluv. Náhrada škody nebo sleva poskytnutá zákazníkovi pořadatelem ze smlouvy a náhrada škody nebo sleva podle přímo použitelných předpisů Evropské unie a podle mezinárodních smluv se navzájem odečítají."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_2/dil_6/frag_7992807"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/4/3/7/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7992807"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Zájezd"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_2/frag_7989957"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/4/3/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7989957"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "ZÁVAZKY Z PRÁVNÍCH JEDNÁNÍ"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_2/dil_6/par_2544a"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "§ 2544a"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/4/3/7/34/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7997347"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Paragraf"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>§ 2544a</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_2/dil_6"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Část 4 Hlava 2 Díl 6"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/4/3/7/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7992805"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Dil"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>Díl 6</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Část 4 Hlava 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/4/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7989955"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Hlava"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>HLAVA II</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/frag_7987799"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/4/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7987799"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "RELATIVNÍ MAJETKOVÁ PRÁVA"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7976715"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Norma"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/poznamkypodcarou/ppc_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "pozn. 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7998497"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/PPC"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var><sup>1</sup>)</var> Směrnice Rady <a data-odkaz-id=\"42509515\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31985L0374\" data-cellarid=\"b21bef4e-b528-49e2-a0f9-142dc503969a\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:b21bef4e-b528-49e2-a0f9-142dc503969a\">85/374/EHS</a> ze dne 25. července 1985 o sbližování právních a správních předpisů členských států týkajících se odpovědnosti za vadné výrobky, ve znění směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509521\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31999L0034\" data-cellarid=\"df3e76e5-e26f-45a6-8083-7fb8b5f6d7cf\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:df3e76e5-e26f-45a6-8083-7fb8b5f6d7cf\">1999/34/ES</a>.<br/> Směrnice Rady <a data-odkaz-id=\"42509527\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31986L0653\" data-cellarid=\"a4fa7338-bc35-4e95-b255-6216fcd4e1ff\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:a4fa7338-bc35-4e95-b255-6216fcd4e1ff\">86/653/EHS</a> ze dne 18. prosince 1986 o koordinaci právní úpravy členských států týkající se nezávislých obchodních zástupců.<br/> Směrnice Rady <a data-odkaz-id=\"42509533\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31993L0013\" data-cellarid=\"954c3cd9-b2fa-47ae-a1f6-b6e62a488ad3\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:954c3cd9-b2fa-47ae-a1f6-b6e62a488ad3\">93/13/EHS</a> ze dne 5. dubna 1993 o zneužívajících ujednáních ve spotřebitelských smlouvách, ve znění směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509539\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32011L0083\" data-cellarid=\"6c8e7593-7a75-4b58-b709-542f06ee7a28\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:6c8e7593-7a75-4b58-b709-542f06ee7a28\">2011/83/EU</a> a směrnice Evropského parlamentu a Rady (EU) <a data-odkaz-id=\"42509545\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32019L2161\" data-cellarid=\"eefb17ee-2173-11ea-95ab-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:eefb17ee-2173-11ea-95ab-01aa75ed71a1\">2019/2161</a>.<br/> Směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509551\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31998L0006\" data-cellarid=\"b8fd669f-e013-4f8a-a9e1-2ff0dfee7de6\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:b8fd669f-e013-4f8a-a9e1-2ff0dfee7de6\">98/6/ES</a> ze dne 16. února 1998 o ochraně spotřebitelů při označování cen výrobků nabízených spotřebiteli, ve znění směrnice Evropského parlamentu a Rady (EU) <a data-odkaz-id=\"42509557\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32019L2161\" data-cellarid=\"eefb17ee-2173-11ea-95ab-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:eefb17ee-2173-11ea-95ab-01aa75ed71a1\">2019/2161</a>.<br/> Směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509563\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32000L0031\" data-cellarid=\"b244164f-dd29-48e9-9063-a86ef4ea7ad9\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:b244164f-dd29-48e9-9063-a86ef4ea7ad9\">2000/31/ES</a> ze dne 8. června 2000 o některých právních aspektech služeb informační společnosti, zejména elektronického obchodu, na vnitřním trhu.<br/> Směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509569\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32002L0065\" data-cellarid=\"e65a37c1-9eff-4170-8f0c-9ef693091b8f\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:e65a37c1-9eff-4170-8f0c-9ef693091b8f\">2002/65/ES</a> ze dne 23. září 2002 o uvádění finančních služeb pro spotřebitele na trh na dálku a o změně směrnice Rady <a class=\"linkeurule\" data-link=\"eurule\" data-cellarid=\"c5c97cc3-2038-4942-b897-a351ed81e5d6\" href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:c5c97cc3-2038-4942-b897-a351ed81e5d6\" data-author=\"http://publications.europa.eu/resource/authority/corporate-body/CONSIL\" data-dts=\"3\" data-dtt=\"L\" data-dta=\"1990\" data-dtn=\"619\" data-id_celex=\"31990L0619\" data-typeid=\"0\" data-flag=\"1\">90/619/EHS</a> a směrnic <a data-odkaz-id=\"42509575\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31997L0007\" data-cellarid=\"a9fc8ae5-d34e-4c3d-a649-ab10454540f0\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:a9fc8ae5-d34e-4c3d-a649-ab10454540f0\">97/7/ES</a> a <a data-odkaz-id=\"42509581\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31998L0027\" data-cellarid=\"32ccd7e9-cbf5-4852-88f1-7baba5adc482\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:32ccd7e9-cbf5-4852-88f1-7baba5adc482\">98/27/ES</a>, ve znění směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509587\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32005L0029\" data-cellarid=\"7fecf696-5eda-47b3-b838-0202aca4f2dd\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:7fecf696-5eda-47b3-b838-0202aca4f2dd\">2005/29/ES</a>, směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509593\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32007L0064\" data-cellarid=\"2644663d-dfa1-41e2-8737-08f1e06511da\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:2644663d-dfa1-41e2-8737-08f1e06511da\">2007/64/ES</a> a směrnice Evropského parlamentu a Rady (EU) <a data-odkaz-id=\"42509599\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32015L2366\" data-cellarid=\"dd85ef2e-a953-11e5-b528-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:dd85ef2e-a953-11e5-b528-01aa75ed71a1\">2015/2366</a>. <br/> Směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509605\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32006L0114\" data-cellarid=\"4c8ec05e-e077-4151-a617-5b003fb3a8bf\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:4c8ec05e-e077-4151-a617-5b003fb3a8bf\">2006/114/ES</a> ze dne 12. prosince 2006 o klamavé a srovnávací reklamě (kodifikované znění).<br/> Směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509611\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32008L0122\" data-cellarid=\"639a8b44-f0cc-4743-aef2-7d2857ee8d9c\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:639a8b44-f0cc-4743-aef2-7d2857ee8d9c\">2008/122/ES</a> ze dne 14. ledna 2009 o ochraně spotřebitele ve vztahu k některým aspektům smluv o dočasném užívání ubytovacího zařízení (timeshare), o dlouhodobých rekreačních produktech, o dalším prodeji a o výměně.<br/> Směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509617\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32009L0138\" data-cellarid=\"b11ac130-fd92-46f8-a63a-940b0663bd79\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:b11ac130-fd92-46f8-a63a-940b0663bd79\">2009/138/ES</a> ze dne 25. listopadu 2009 o přístupu k pojišťovací a zajišťovací činnosti a jejím výkonu (Solventnost II), ve znění směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509623\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32011L0089\" data-cellarid=\"9aacbf41-3043-4008-8894-46ea6c093479\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:9aacbf41-3043-4008-8894-46ea6c093479\">2011/89/EU</a>, směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509629\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32012L0023\" data-cellarid=\"20cdff04-fe5d-11e1-8e28-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:20cdff04-fe5d-11e1-8e28-01aa75ed71a1\">2012/23/EU</a>, směrnice Evropského parlamentu a Rady 2013/23/EU, směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509635\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32013L0058\" data-cellarid=\"042592a8-67cb-11e3-a7e4-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:042592a8-67cb-11e3-a7e4-01aa75ed71a1\">2013/58/EU</a>, směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509641\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32014L0051\" data-cellarid=\"d7342894-e180-11e3-8cd4-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:d7342894-e180-11e3-8cd4-01aa75ed71a1\">2014/51/EU</a>, směrnice (EU) <a data-odkaz-id=\"42509647\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32016L2341\" data-cellarid=\"3dbea47a-c8a2-11e6-a6db-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:3dbea47a-c8a2-11e6-a6db-01aa75ed71a1\">2016/2341</a>, směrnice (EU) 2017/2402 a směrnice (EU) <a data-odkaz-id=\"42509653\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32018L0843\" data-cellarid=\"6ea73588-7380-11e8-9483-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:6ea73588-7380-11e8-9483-01aa75ed71a1\">2018/843</a>.<br/> Směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509659\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32011L0007\" data-cellarid=\"07b9575f-efc1-492a-b529-a51dd5652762\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:07b9575f-efc1-492a-b529-a51dd5652762\">2011/7/EU</a> ze dne 16. února 2011 o postupu proti opožděným platbám v obchodních transakcích.<br/> Směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509665\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32011L0083\" data-cellarid=\"6c8e7593-7a75-4b58-b709-542f06ee7a28\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:6c8e7593-7a75-4b58-b709-542f06ee7a28\">2011/83/EU</a> ze dne 25. října 2011 o právech spotřebitelů, kterou se mění směrnice Rady <a data-odkaz-id=\"42509671\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31993L0013\" data-cellarid=\"954c3cd9-b2fa-47ae-a1f6-b6e62a488ad3\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:954c3cd9-b2fa-47ae-a1f6-b6e62a488ad3\">93/13/EHS</a> a směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509677\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31999L0044\" data-cellarid=\"d9c8682a-945f-45bb-8a22-d1e4ffb131ea\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:d9c8682a-945f-45bb-8a22-d1e4ffb131ea\">1999/44/ES</a> a zrušuje směrnice Rady <a data-odkaz-id=\"42509683\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31985L0577\" data-cellarid=\"80ae5da0-c68e-499c-97da-f831c5ed3382\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:80ae5da0-c68e-499c-97da-f831c5ed3382\">85/577/EHS</a> a směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509689\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31997L0007\" data-cellarid=\"a9fc8ae5-d34e-4c3d-a649-ab10454540f0\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:a9fc8ae5-d34e-4c3d-a649-ab10454540f0\">97/7/ES</a>, ve znění směrnice Evropského parlamentu a Rady (EU) <a data-odkaz-id=\"42509695\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32015L2302\" data-cellarid=\"d9dbbde8-9fd7-11e5-8781-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:d9dbbde8-9fd7-11e5-8781-01aa75ed71a1\">2015/2302</a> a směrnice Evropského parlamentu a Rady (EU) <a data-odkaz-id=\"42509701\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32019L2161\" data-cellarid=\"eefb17ee-2173-11ea-95ab-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:eefb17ee-2173-11ea-95ab-01aa75ed71a1\">2019/2161</a>.<br/> Směrnice Evropského parlamentu a Rady (EU) <a data-odkaz-id=\"42509707\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32015L2302\" data-cellarid=\"d9dbbde8-9fd7-11e5-8781-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:d9dbbde8-9fd7-11e5-8781-01aa75ed71a1\">2015/2302</a> ze dne 25. listopadu 2015 o souborných cestovních službách a spojených cestovních službách, o změně nařízení Evropského parlamentu a Rady (ES) č. <a data-odkaz-id=\"42509713\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32004R2006\" data-cellarid=\"5e35d0a4-5bbe-44f2-946e-7fd441d23919\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:5e35d0a4-5bbe-44f2-946e-7fd441d23919\">2006/2004</a> a směrnice Evropského parlamentu a Rady <a data-odkaz-id=\"42509719\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32011L0083\" data-cellarid=\"6c8e7593-7a75-4b58-b709-542f06ee7a28\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:6c8e7593-7a75-4b58-b709-542f06ee7a28\">2011/83/EU</a> a o zrušení směrnice Rady <a data-odkaz-id=\"42509725\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31990L0314\" data-cellarid=\"b0736f6e-cd30-4815-8077-3eadb153348a\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:b0736f6e-cd30-4815-8077-3eadb153348a\">90/314/EHS</a>.<br/> Směrnice Evropského parlamentu a Rady (EU) <a data-odkaz-id=\"42509731\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32019L0770\" data-cellarid=\"c426ed23-7c64-11e9-9f05-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:c426ed23-7c64-11e9-9f05-01aa75ed71a1\">2019/770</a> ze dne 20. května 2019 o některých aspektech smluv o poskytování digitálního obsahu a digitálních služeb. <br/> Směrnice Evropského parlamentu a Rady (EU) <a data-odkaz-id=\"42509737\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32019L0771\" data-cellarid=\"28907e25-7c65-11e9-9f05-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:28907e25-7c65-11e9-9f05-01aa75ed71a1\">2019/771</a> ze dne 20. května 2019 o některých aspektech smluv o prodeji zboží, o změně nařízení (EU) <a data-odkaz-id=\"42509743\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32017R2394\" data-cellarid=\"016d3a4e-eac2-11e7-9749-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:016d3a4e-eac2-11e7-9749-01aa75ed71a1\">2017/2394</a> a směrnice <a data-odkaz-id=\"42509749\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32009L0022\" data-cellarid=\"9f4748ef-f612-41cb-bc89-b2a7a2a64949\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:9f4748ef-f612-41cb-bc89-b2a7a2a64949\">2009/22/ES</a> a o zrušení směrnice <a data-odkaz-id=\"42509755\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31999L0044\" data-cellarid=\"d9c8682a-945f-45bb-8a22-d1e4ffb131ea\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:d9c8682a-945f-45bb-8a22-d1e4ffb131ea\">1999/44/ES</a>.<br/> Směrnice Evropského parlamentu a Rady (EU) <a data-odkaz-id=\"42509761\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32019L0790\" data-cellarid=\"214471fe-786e-11e9-9f05-01aa75ed71a1\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:214471fe-786e-11e9-9f05-01aa75ed71a1\">2019/790</a> ze dne 17. dubna 2019 o autorském právu a právech s ním souvisejících na jednotném digitálním trhu a o změně směrnic <a data-odkaz-id=\"42509767\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-cellarid=\"b48976b5-b31a-4dba-a052-87133e17d65e\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:b48976b5-b31a-4dba-a052-87133e17d65e\">96/9/ES </a> a <a data-odkaz-id=\"42509773\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32001L0029\" data-cellarid=\"1bf23c45-f5fa-44c4-be78-4101edfd675c\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:1bf23c45-f5fa-44c4-be78-4101edfd675c\">2001/29/ES</a>."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_5"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Část 5"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/5/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7996111"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Cast"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>ČÁST PÁTÁ</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/poznamkypodcarou/ppc_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "pozn. 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7997351"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/PPC"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var><sup>2</sup>)</var> Nařízení Evropského parlamentu a Rady (ES) č. <a data-odkaz-id=\"42509803\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32004R0261\" data-cellarid=\"439cd3a7-fd3c-4da7-8bf4-b0f60600c1d6\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:439cd3a7-fd3c-4da7-8bf4-b0f60600c1d6\">261/2004</a> ze dne 11. února 2004, kterým se stanoví společná pravidla náhrad a pomoci cestujícím v letecké dopravě v případě odepření nástupu na palubu, zrušení nebo významného zpoždění letů a kterým se zrušuje nařízení (EHS) č. <a data-odkaz-id=\"42509821\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"31991R0295\" data-cellarid=\"05f54dd9-dbf1-4b5c-8360-f393a8a67564\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:05f54dd9-dbf1-4b5c-8360-f393a8a67564\">295/91</a>.<br/> Nařízení Evropského parlamentu a Rady (ES) č. <a data-odkaz-id=\"42509839\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32007R1371\" data-cellarid=\"35db0b59-5156-48d1-ab77-8476f4648eb7\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:35db0b59-5156-48d1-ab77-8476f4648eb7\">1371/2007</a> ze dne 23. října 2007 o právech a povinnostech cestujících v železniční přepravě.<br/> Nařízení Evropského parlamentu a Rady (ES) č. <a data-odkaz-id=\"42509857\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32009R0392\" data-cellarid=\"498bc8be-ec0b-434f-bf94-8f037dc2642d\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:498bc8be-ec0b-434f-bf94-8f037dc2642d\">392/2009</a> ze dne 23. dubna 2009 o odpovědnosti dopravců k cestujícím po moři v případě nehod.<br/> Nařízení Evropského parlamentu a Rady (EU) č. <a data-odkaz-id=\"42509875\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32010R1177\" data-cellarid=\"24f6da28-e162-430d-9997-953b47ab71d3\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:24f6da28-e162-430d-9997-953b47ab71d3\">1177/2010</a> ze dne 24. listopadu 2010 o právech cestujících při cestování po moři a na vnitrozemských vodních cestách a o změně nařízení (ES) č. <a class=\"linkeurule\" data-link=\"eurule\" data-dts=\"3\" data-dtt=\"R\" data-typeid=\"0\" data-flag=\"1\">2006/2004</a>.<br/> Nařízení Evropského parlamentu a Rady (EU) č. <a data-odkaz-id=\"42509893\" href=\"#\" class=\"ext_odkaz\" data-eurlex=\"true\" data-celexid=\"32011R0181\" data-cellarid=\"42013690-354a-4289-b094-cef215ad6534\" data-orig-href=\"http://eur-lex.europa.eu/legal-content/CS/AUTO/?uri=cellar:42013690-354a-4289-b094-cef215ad6534\">181/2011</a> ze dne 16. února 2011 o právech cestujících v autobusové a autokarové dopravě a o změně nařízení (ES) č. <a class=\"linkeurule\" data-link=\"eurule\" data-dts=\"3\" data-dtt=\"R\" data-typeid=\"0\" data-flag=\"1\">2006/2004</a>."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Část 4"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/4/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/7987797"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Cast"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>ČÁST ČTVRTÁ</var>"
+    }
+   }
+  ]
+ }
+}

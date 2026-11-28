@@ -48,6 +48,7 @@ def fragment(
     *,
     fragment_id: int = 0,
     path: str = "",
+    footnote_refs: tuple[str, ...] = (),
 ) -> Fragment:
     """Ručně postavený fragment pro testy skládání."""
     return Fragment(
@@ -57,6 +58,7 @@ def fragment(
         fragment_id=fragment_id,
         citation="",
         text=text,
+        footnote_refs=footnote_refs,
     )
 
 

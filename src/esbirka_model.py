@@ -12,6 +12,8 @@ IRI_BASE = "https://opendata.eselpoint.gov.cz/esel-esb/"
 # Vyhlášené znění (text, jak vyšel ve Sbírce) má v IRI místo data nuly.
 PROMULGATED_VERSION_SUFFIX = "/0000-00-00"
 
+FOOTNOTES_HEADING = "Poznámky pod čarou:"
+
 type HierKey = tuple[tuple[int, ...], ...]
 
 
@@ -42,6 +44,7 @@ class Fragment:
     fragment_id: int  # ID textu; nezměněný text má stejné ID napříč zněními
     citation: str  # "§ 6 odst. 1", prázdné u nadpisů a virtuálních uzlů
     text: str  # očištěný text
+    footnote_refs: tuple[str, ...] = ()  # čísla poznámek pod čarou, na které text odkazuje
 
     @property
     def depth(self) -> int:
@@ -63,6 +66,7 @@ class EsbirkaChunk(Chunk):
     valid_to: str | None = None
     fragment_ids: list[int] = field(default_factory=list)
     content_hash: str = ""  # otisk embed textu — mění se jen při změně obsahu
+    footnotes: list[str] = field(default_factory=list)  # texty odkazovaných poznámek pod čarou
 
     def to_embed_text(self) -> str:
         parts: list[str] = []
@@ -75,4 +79,7 @@ class EsbirkaChunk(Chunk):
             label += f" – {self.heading}"
         parts.append(label)
         parts.append(self.text)
+        if self.footnotes:
+            parts.append(FOOTNOTES_HEADING)
+            parts.extend(self.footnotes)
         return "\n".join(parts)
