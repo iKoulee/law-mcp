@@ -19,10 +19,10 @@ from typing import Any
 
 import lancedb
 import pytest
-from conftest import FakeEmbeddings, FakeOllama, fake_vector
 
 import indexer
 import mcp_law_server
+from conftest import FakeEmbeddings, FakeOllama, fake_vector
 
 OZ_SOURCE = "Sb_2012_89_2026-01-01_IZ.docx"
 ZOK_SOURCE = "Sb_2012_90_2024-07-19_IZ.docx"
@@ -87,9 +87,7 @@ def db_path(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def server(
-    monkeypatch: pytest.MonkeyPatch, fake_ollama: FakeOllama, db_path: Path
-) -> ModuleType:
+def server(monkeypatch: pytest.MonkeyPatch, fake_ollama: FakeOllama, db_path: Path) -> ModuleType:
     """Server s čistou lazy inicializací nad databází v `tmp_path`."""
     monkeypatch.setattr(mcp_law_server, "DB_PATH", db_path)
     for cached in ("_db", "_table", "_embed_func"):
@@ -125,7 +123,8 @@ def clean_environment(monkeypatch: pytest.MonkeyPatch) -> Iterator[ModuleType]:
 def test_configuration_defaults_are_read_at_import(clean_environment: pytest.MonkeyPatch) -> None:
     module = importlib.reload(mcp_law_server)
 
-    assert (module.DB_PATH, module.OLLAMA_HOST, module.OLLAMA_MODEL) == (
+    configuration = (module.DB_PATH, module.OLLAMA_HOST, module.OLLAMA_MODEL)
+    assert configuration == (
         Path("./law_db"),
         "http://localhost:11434",
         "nomic-embed-text",
@@ -141,7 +140,8 @@ def test_configuration_is_taken_from_environment_at_import(
 
     module = importlib.reload(mcp_law_server)
 
-    assert (module.DB_PATH, module.OLLAMA_HOST, module.OLLAMA_MODEL) == (
+    configuration = (module.DB_PATH, module.OLLAMA_HOST, module.OLLAMA_MODEL)
+    assert configuration == (
         Path("/data/law_db"),
         "http://ollama:11434",
         "bge-m3",
@@ -204,9 +204,7 @@ def test_tool_reports_missing_table(server: ModuleType, db_path: Path) -> None:
     assert output.startswith(f"{INITIALIZATION_ERROR}Tabulka 'law_chunks' neexistuje v ")
 
 
-def test_failed_initialization_is_retried_on_next_call(
-    server: ModuleType, db_path: Path
-) -> None:
+def test_failed_initialization_is_retried_on_next_call(server: ModuleType, db_path: Path) -> None:
     server.list_sources()
     create_law_db(db_path, LAW_DB_ROWS)
 
@@ -293,9 +291,7 @@ def test_search_clamps_top_k_between_1_and_20(
     assert result_count(server.search_law("koupě", top_k=top_k)) == expected
 
 
-def test_search_source_filter_matches_substring_of_source(
-    server: ModuleType, law_db: Path
-) -> None:
+def test_search_source_filter_matches_substring_of_source(server: ModuleType, law_db: Path) -> None:
     output = server.search_law("koupě", top_k=20, source_filter="2012_90")
 
     assert result_count(output) == 1
@@ -356,17 +352,13 @@ def test_get_paragraph_shows_no_relevance(server: ModuleType, law_db: Path) -> N
     assert "relevance" not in server.get_paragraph("2079")
 
 
-def test_get_paragraph_returns_at_most_five_results(
-    server: ModuleType, db_path: Path
-) -> None:
+def test_get_paragraph_returns_at_most_five_results(server: ModuleType, db_path: Path) -> None:
     create_law_db(db_path, [row("1", f"zakon_{number}.docx") for number in range(7)])
 
     assert result_count(server.get_paragraph("1")) == 5
 
 
-def test_get_paragraph_narrows_result_by_source_filter(
-    server: ModuleType, law_db: Path
-) -> None:
+def test_get_paragraph_narrows_result_by_source_filter(server: ModuleType, law_db: Path) -> None:
     output = server.get_paragraph("1", source_filter="2012_90")
 
     assert result_count(output) == 1

@@ -25,19 +25,19 @@ import docx
 # Konfigurace — detekce podle obsahu (funguje napříč všemi zákony)
 # ---------------------------------------------------------------------------
 
-_LEVELS_ORDER = ['cast', 'hlava', 'dil', 'oddil']
+_LEVELS_ORDER = ["cast", "hlava", "dil", "oddil"]
 
 _HIERARCHY_PATTERNS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r'^ČÁST\b'),        'cast'),
-    (re.compile(r'^HLAVA\b'),       'hlava'),
-    (re.compile(r'^Díl\s+\d'),      'dil'),
-    (re.compile(r'^Oddíl\s+\d'),    'oddil'),  # Oddíl i Pododdíl sdílejí klíč 'oddil'
-    (re.compile(r'^Pododdíl\s+\d'), 'oddil'),
+    (re.compile(r"^ČÁST\b"), "cast"),
+    (re.compile(r"^HLAVA\b"), "hlava"),
+    (re.compile(r"^Díl\s+\d"), "dil"),
+    (re.compile(r"^Oddíl\s+\d"), "oddil"),  # Oddíl i Pododdíl sdílejí klíč 'oddil'
+    (re.compile(r"^Pododdíl\s+\d"), "oddil"),
 ]
 
 # § marker: odstavec obsahuje POUZE "§ NNN" — žádný jiný text
 # [a-z]* pokrývá i vícepísmenné přípony jako § 7zb (starší zákony)
-_PARA_MARKER_RE = re.compile(r'^§\s*(\d+[a-z]*)\s*$')
+_PARA_MARKER_RE = re.compile(r"^§\s*(\d+[a-z]*)\s*$")
 
 _HEADING_MAX_LEN = 100
 
@@ -45,13 +45,14 @@ _HEADING_MAX_LEN = 100
 # Datový typ
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class Chunk:
     id: str
     number: str
-    heading: str            # Nadpis paragrafu ("Svépomoc", "Kupní smlouva"...)
-    text: str               # Čistý text paragrafu (bez § NNN řádku)
-    breadcrumb: str         # Hierarchický kontext ("ČÁST ČTVRTÁ > HLAVA II > Koupě")
+    heading: str  # Nadpis paragrafu ("Svépomoc", "Kupní smlouva"...)
+    text: str  # Čistý text paragrafu (bez § NNN řádku)
+    breadcrumb: str  # Hierarchický kontext ("ČÁST ČTVRTÁ > HLAVA II > Koupě")
     source: str
     char_count: int = field(init=False)
 
@@ -70,16 +71,18 @@ class Chunk:
         parts.append(self.text)
         return "\n".join(parts)
 
+
 # ---------------------------------------------------------------------------
 # Pomocné funkce
 # ---------------------------------------------------------------------------
 
-_NBSP = '\xa0'
+_NBSP = "\xa0"
+
 
 def _clean(text: str) -> str:
     """Normalizuj non-breaking spaces a vícenásobné mezery."""
-    text = text.replace(_NBSP, ' ')
-    text = re.sub(r'  +', ' ', text)
+    text = text.replace(_NBSP, " ")
+    text = re.sub(r"  +", " ", text)
     return text.strip()
 
 
@@ -99,20 +102,20 @@ def _is_heading(text: str, next_text: str) -> bool:
     if not text or len(text) > _HEADING_MAX_LEN:
         return False
     # Podnadpis odstavce: (1), (2), ...
-    if re.match(r'^\(\d+\)', text):
+    if re.match(r"^\(\d+\)", text):
         return False
     # Odrážka výčtu — české zákony používají výhradně malá písmena: a), b), ...
-    if re.match(r'^[a-záčďéěíňóřšťúůýž]\)', text):
+    if re.match(r"^[a-záčďéěíňóřšťúůýž]\)", text):
         return False
     # Hierarchický nadpis (ČÁST, HLAVA, ...)
     if _detect_hierarchy(text) is not None:
         return False
     # Věty končí interpunkcí; nadpisy (substantivní fráze) ne
-    if text[-1] in '.,:;!?':
+    if text[-1] in ".,:;!?":
         return False
     # Úvodní věta před výčtem a)/b)/c) — nemá koncovou interpunkci,
     # ale následující řádek je odrážka
-    if next_text and re.match(r'^[a-záčďéěíňóřšťúůýž]\)', next_text):
+    if next_text and re.match(r"^[a-záčďéěíňóřšťúůýž]\)", next_text):
         return False
     return True
 
@@ -121,13 +124,14 @@ def _is_heading(text: str, next_text: str) -> bool:
 # Parser
 # ---------------------------------------------------------------------------
 
+
 def parse_docx(path: Path, prefix: str = "oz") -> list[Chunk]:
     doc = docx.Document(str(path))
     chunks: list[Chunk] = []
 
     hier: dict[str, str] = {}
     cur_num: str | None = None
-    cur_heading: str = ''
+    cur_heading: str = ""
     cur_lines: list[str] = []
 
     # Pre-collect all paragraphs (cleaned text) to allow look-ahead
@@ -138,23 +142,25 @@ def parse_docx(path: Path, prefix: str = "oz") -> list[Chunk]:
         for level in _LEVELS_ORDER:
             if level in hier:
                 parts.append(hier[level])
-        return ' > '.join(parts)
+        return " > ".join(parts)
 
     def flush() -> None:
         nonlocal cur_num, cur_heading, cur_lines
         if cur_num is None:
             return
-        text = '\n'.join(cur_lines).strip()
-        chunks.append(Chunk(
-            id=f"{prefix}_§_{cur_num}",
-            number=cur_num,
-            heading=cur_heading,
-            text=text,
-            breadcrumb=breadcrumb(),
-            source=path.name,
-        ))
+        text = "\n".join(cur_lines).strip()
+        chunks.append(
+            Chunk(
+                id=f"{prefix}_§_{cur_num}",
+                number=cur_num,
+                heading=cur_heading,
+                text=text,
+                breadcrumb=breadcrumb(),
+                source=path.name,
+            )
+        )
         cur_num = None
-        cur_heading = ''
+        cur_heading = ""
         cur_lines = []
 
     idx = 0
@@ -165,7 +171,7 @@ def parse_docx(path: Path, prefix: str = "oz") -> list[Chunk]:
         # Prázdný odstavec — oddělovač uvnitř paragrafu
         if not text:
             if cur_num is not None and cur_lines:
-                cur_lines.append('')
+                cur_lines.append("")
             continue
 
         # 1) Hierarchický nadpis sekce (ČÁST, HLAVA, Díl, Oddíl, Pododdíl)
@@ -178,11 +184,16 @@ def parse_docx(path: Path, prefix: str = "oz") -> list[Chunk]:
 
             # Pohled dopředu: absorb nazev (název sekce na následujícím řádku)
             nazev_idx = next((j for j in range(idx, len(all_paras)) if all_paras[j]), None)
-            nxt = all_paras[nazev_idx] if nazev_idx is not None else ''
+            nxt = all_paras[nazev_idx] if nazev_idx is not None else ""
             # Absorbuj pouze pokud nxt vypadá jako nadpis (ne tělo textu ani § marker)
-            if nxt and _detect_hierarchy(nxt) is None and not _PARA_MARKER_RE.match(nxt) and _is_heading(nxt, ''):
-                hier[level] = text + ' ' + nxt
-                idx = nazev_idx + 1   # přeskoč nazev řádek
+            if (
+                nxt
+                and _detect_hierarchy(nxt) is None
+                and not _PARA_MARKER_RE.match(nxt)
+                and _is_heading(nxt, "")
+            ):
+                hier[level] = text + " " + nxt
+                idx = nazev_idx + 1  # přeskoč nazev řádek
             else:
                 hier[level] = text
             continue
@@ -193,9 +204,11 @@ def parse_docx(path: Path, prefix: str = "oz") -> list[Chunk]:
             flush()
             cur_num = m.group(1)
             # Pohled dopředu: hledej nadpis § (první neprázdný řádek)
-            candidates = [all_paras[j] for j in range(idx, min(idx + 5, len(all_paras))) if all_paras[j]]
-            cand = candidates[0] if candidates else ''
-            after = candidates[1] if len(candidates) > 1 else ''
+            candidates = [
+                all_paras[j] for j in range(idx, min(idx + 5, len(all_paras))) if all_paras[j]
+            ]
+            cand = candidates[0] if candidates else ""
+            after = candidates[1] if len(candidates) > 1 else ""
             if _is_heading(cand, after):
                 cur_heading = cand
                 nxt_idx = next((j for j in range(idx, len(all_paras)) if all_paras[j]), None)
@@ -214,6 +227,7 @@ def parse_docx(path: Path, prefix: str = "oz") -> list[Chunk]:
 # CLI
 # ---------------------------------------------------------------------------
 
+
 def main() -> None:
     import argparse
 
@@ -221,8 +235,7 @@ def main() -> None:
     ap.add_argument("input", type=Path)
     ap.add_argument("--output", "-o", type=Path, default=None)
     ap.add_argument("--prefix", default="oz")
-    ap.add_argument("--no-embed-text", action="store_true",
-                    help="Vynech pole embed_text z výstupu")
+    ap.add_argument("--no-embed-text", action="store_true", help="Vynech pole embed_text z výstupu")
     args = ap.parse_args()
 
     if not args.input.exists():
@@ -237,20 +250,20 @@ def main() -> None:
 
     if chunks:
         chars = [c.char_count for c in chunks]
-        print(f"Průměr: {sum(chars)//len(chars)} znaků")
+        print(f"Průměr: {sum(chars) // len(chars)} znaků")
         print(f"Min: {min(chars)} znaků (§ {min(chunks, key=lambda c: c.char_count).number})")
         print(f"Max: {max(chars)} znaků (§ {max(chunks, key=lambda c: c.char_count).number})")
         with_heading = sum(1 for c in chunks if c.heading)
-        print(f"S nadpisem: {with_heading} ({with_heading*100//len(chunks)} %)")
+        print(f"S nadpisem: {with_heading} ({with_heading * 100 // len(chunks)} %)")
 
     data = []
     for c in chunks:
         d = asdict(c)
         if not args.no_embed_text:
-            d['embed_text'] = c.to_embed_text()
+            d["embed_text"] = c.to_embed_text()
         data.append(d)
 
-    out.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+    out.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Uloženo: {out}")
 
     # Ukázka

@@ -14,7 +14,6 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from conftest import CITATION_QUERY, FRAGMENTS_QUERY, VERSIONS_QUERY, FakeEndpoint
 
 import chunker_esbirka
 from chunker_esbirka import (
@@ -30,6 +29,7 @@ from chunker_esbirka import (
     pick_version,
     sparql,
 )
+from conftest import CITATION_QUERY, FRAGMENTS_QUERY, VERSIONS_QUERY, FakeEndpoint
 
 OZ = "sb/2012/89"
 OZ_IRI = "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89"
@@ -326,7 +326,9 @@ def test_chunk_text_lists_descendants_in_document_order(oz_chunks: dict[str, Esb
     assert labels == ["(1)", "(2)", "a)", "b)", "c)", "d)", "e)", "f)", "(3)"]
 
 
-def test_chunk_text_excludes_paragraph_label_and_heading(oz_chunks: dict[str, EsbirkaChunk]) -> None:
+def test_chunk_text_excludes_paragraph_label_and_heading(
+    oz_chunks: dict[str, EsbirkaChunk],
+) -> None:
     assert oz_chunks["30"].text.startswith("(1) Plně svéprávným se člověk stává zletilostí.")
     assert "Zletilost\n" not in oz_chunks["30"].text
 
@@ -414,111 +416,131 @@ def test_content_hash_is_sha256_of_embed_text(oz_chunks: dict[str, EsbirkaChunk]
 
 
 def test_group_heading_ends_at_paragraph_with_its_own_heading() -> None:
-    chunks = chunks_of([
-        fragment("/1/", "Oddil", "Oddíl 1"),
-        fragment("/1/1/", "Nadpis_nad", "Skupina"),
-        fragment("/1/2/", "Paragraf", "§ 1"),
-        fragment("/1/3/", "Paragraf", "§ 2"),
-        fragment("/1/3/1/", "Nadpis_pod", "Vlastní nadpis"),
-        fragment("/1/4/", "Paragraf", "§ 3"),
-    ])
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Oddil", "Oddíl 1"),
+            fragment("/1/1/", "Nadpis_nad", "Skupina"),
+            fragment("/1/2/", "Paragraf", "§ 1"),
+            fragment("/1/3/", "Paragraf", "§ 2"),
+            fragment("/1/3/1/", "Nadpis_pod", "Vlastní nadpis"),
+            fragment("/1/4/", "Paragraf", "§ 3"),
+        ]
+    )
 
     assert [chunks[n].group_heading for n in ("1", "2", "3")] == ["Skupina", "", ""]
 
 
 def test_group_heading_ends_at_next_structural_element() -> None:
-    chunks = chunks_of([
-        fragment("/1/", "Dil", "Díl 1"),
-        fragment("/1/1/", "Nadpis_nad", "Skupina"),
-        fragment("/1/2/", "Paragraf", "§ 1"),
-        fragment("/1/3/", "Oddil", "Oddíl 1"),
-        fragment("/1/3/1/", "Paragraf", "§ 2"),
-    ])
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Dil", "Díl 1"),
+            fragment("/1/1/", "Nadpis_nad", "Skupina"),
+            fragment("/1/2/", "Paragraf", "§ 1"),
+            fragment("/1/3/", "Oddil", "Oddíl 1"),
+            fragment("/1/3/1/", "Paragraf", "§ 2"),
+        ]
+    )
 
     assert [chunks[n].group_heading for n in ("1", "2")] == ["Skupina", ""]
 
 
 def test_group_heading_is_replaced_by_the_next_group_heading() -> None:
-    chunks = chunks_of([
-        fragment("/1/", "Oddil", "Oddíl 1"),
-        fragment("/1/1/", "Nadpis_nad", "První"),
-        fragment("/1/2/", "Paragraf", "§ 1"),
-        fragment("/1/3/", "Nadpis_nad", "Druhá"),
-        fragment("/1/4/", "Paragraf", "§ 2"),
-    ])
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Oddil", "Oddíl 1"),
+            fragment("/1/1/", "Nadpis_nad", "První"),
+            fragment("/1/2/", "Paragraf", "§ 1"),
+            fragment("/1/3/", "Nadpis_nad", "Druhá"),
+            fragment("/1/4/", "Paragraf", "§ 2"),
+        ]
+    )
 
     assert [chunks[n].group_heading for n in ("1", "2")] == ["První", "Druhá"]
 
 
 def test_group_heading_does_not_reach_into_nested_container() -> None:
-    chunks = chunks_of([
-        fragment("/1/", "Dil", "Díl 1"),
-        fragment("/1/1/", "Nadpis_nad", "Skupina"),
-        fragment("/1/2/", "Block_Prechodne_Ustanoveni_Nov"),
-        fragment("/1/2/1/", "Paragraf", "§ 1"),
-    ])
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Dil", "Díl 1"),
+            fragment("/1/1/", "Nadpis_nad", "Skupina"),
+            fragment("/1/2/", "Block_Prechodne_Ustanoveni_Nov"),
+            fragment("/1/2/1/", "Paragraf", "§ 1"),
+        ]
+    )
 
     assert chunks["1"].group_heading == ""
 
 
 def test_breadcrumb_skips_ancestors_that_are_not_structural() -> None:
-    chunks = chunks_of([
-        fragment("/1/", "Virtual_Norma"),
-        fragment("/1/1/", "Dil", "Díl 1"),
-        fragment("/1/1/1/", "Nadpis_pod", "Přechodná ustanovení"),
-        fragment("/1/1/2/", "Block_Prechodne_Ustanoveni_Nov"),
-        fragment("/1/1/2/1/", "Paragraf", "§ 1"),
-    ])
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Virtual_Norma"),
+            fragment("/1/1/", "Dil", "Díl 1"),
+            fragment("/1/1/1/", "Nadpis_pod", "Přechodná ustanovení"),
+            fragment("/1/1/2/", "Block_Prechodne_Ustanoveni_Nov"),
+            fragment("/1/1/2/1/", "Paragraf", "§ 1"),
+        ]
+    )
 
     assert chunks["1"].breadcrumb == "Díl 1 Přechodná ustanovení"
 
 
 def test_breadcrumb_uses_bare_label_for_unnamed_structural_element() -> None:
-    chunks = chunks_of([
-        fragment("/1/", "Cast", "ČÁST PRVNÍ"),
-        fragment("/1/1/", "Hlava", "HLAVA I"),
-        fragment("/1/1/1/", "Nadpis_pod", "Úvod"),
-        fragment("/1/1/2/", "Paragraf", "§ 1"),
-    ])
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Cast", "ČÁST PRVNÍ"),
+            fragment("/1/1/", "Hlava", "HLAVA I"),
+            fragment("/1/1/1/", "Nadpis_pod", "Úvod"),
+            fragment("/1/1/2/", "Paragraf", "§ 1"),
+        ]
+    )
 
     assert chunks["1"].breadcrumb == "ČÁST PRVNÍ > HLAVA I Úvod"
 
 
 def test_structural_element_is_named_by_its_first_heading() -> None:
-    chunks = chunks_of([
-        fragment("/1/", "Hlava", "HLAVA I"),
-        fragment("/1/1/", "Nadpis_pod", "První název"),
-        fragment("/1/2/", "Nadpis_pod", "Druhý název"),
-        fragment("/1/3/", "Paragraf", "§ 1"),
-    ])
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Hlava", "HLAVA I"),
+            fragment("/1/1/", "Nadpis_pod", "První název"),
+            fragment("/1/2/", "Nadpis_pod", "Druhý název"),
+            fragment("/1/3/", "Paragraf", "§ 1"),
+        ]
+    )
 
     assert chunks["1"].breadcrumb == "HLAVA I První název"
 
 
 def test_heading_nested_deeper_in_paragraph_is_neither_heading_nor_text() -> None:
-    chunks = chunks_of([
-        fragment("/1/", "Paragraf", "§ 1"),
-        fragment("/1/1/", "Odstavec_Dc", "(1) Text."),
-        fragment("/1/1/1/", "Nadpis_pod", "Vnořený nadpis"),
-    ])
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Paragraf", "§ 1"),
+            fragment("/1/1/", "Odstavec_Dc", "(1) Text."),
+            fragment("/1/1/1/", "Nadpis_pod", "Vnořený nadpis"),
+        ]
+    )
 
     assert chunks["1"].heading == ""
     assert chunks["1"].text == "(1) Text."
 
 
 def test_paragraph_outside_any_structural_element_has_empty_breadcrumb() -> None:
-    chunks = chunks_of([fragment("/1/", "Paragraf", "§ 1"), fragment("/1/1/", "Odstavec_Dc", "Text.")])
+    chunks = chunks_of(
+        [fragment("/1/", "Paragraf", "§ 1"), fragment("/1/1/", "Odstavec_Dc", "Text.")]
+    )
 
     assert chunks["1"].breadcrumb == ""
     assert chunks["1"].text == "Text."
 
 
 def test_fragments_without_text_are_left_out_of_text_and_fragment_ids() -> None:
-    chunks = chunks_of([
-        fragment("/1/", "Paragraf", "§ 1", fragment_id=10),
-        fragment("/1/1/", "Block_Ucinnostni_Ustanoveni", fragment_id=11),
-        fragment("/1/1/1/", "Odstavec_Dc", "Tento zákon nabývá účinnosti.", fragment_id=12),
-    ])
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Paragraf", "§ 1", fragment_id=10),
+            fragment("/1/1/", "Block_Ucinnostni_Ustanoveni", fragment_id=11),
+            fragment("/1/1/1/", "Odstavec_Dc", "Tento zákon nabývá účinnosti.", fragment_id=12),
+        ]
+    )
 
     assert chunks["1"].text == "Tento zákon nabývá účinnosti."
     assert chunks["1"].fragment_ids == [10, 12]
@@ -537,10 +559,12 @@ def test_paragraph_number_falls_back_to_path_when_label_has_none() -> None:
 
 
 def test_build_chunks_ignores_fragments_outside_paragraphs() -> None:
-    chunks = chunks_of([
-        fragment("/1/", "Prefix_Title", "občanský zákoník"),
-        fragment("/2/", "Postfix", "Klaus v. r."),
-    ])
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Prefix_Title", "občanský zákoník"),
+            fragment("/2/", "Postfix", "Klaus v. r."),
+        ]
+    )
 
     assert chunks == {}
 
@@ -567,9 +591,22 @@ def test_cli_writes_chunks_with_embed_text(
     assert written[3]["source"] == "e-Sbírka sb/2012/89/2026-01-01"
     assert written[3]["embed_text"].startswith(f"{OZ_BREADCRUMB_ODDIL_1}\n§ 30 – Zletilost\n")
     assert set(written[3]) == {
-        "id", "number", "heading", "text", "breadcrumb", "source", "char_count",
-        "eli", "act", "citation", "group_heading", "valid_from", "valid_to",
-        "fragment_ids", "content_hash", "embed_text",
+        "id",
+        "number",
+        "heading",
+        "text",
+        "breadcrumb",
+        "source",
+        "char_count",
+        "eli",
+        "act",
+        "citation",
+        "group_heading",
+        "valid_from",
+        "valid_to",
+        "fragment_ids",
+        "content_hash",
+        "embed_text",
     }
 
 
@@ -579,7 +616,9 @@ def test_cli_reports_act_version_and_counts(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    run_cli(monkeypatch, OZ, "--prefix", "oz", "--date", "2026-11-27", "-o", str(tmp_path / "o.json"))
+    run_cli(
+        monkeypatch, OZ, "--prefix", "oz", "--date", "2026-11-27", "-o", str(tmp_path / "o.json")
+    )
 
     printed = capsys.readouterr().out
     assert "Akt: 89/2012 Sb. (21 znění)" in printed
@@ -593,7 +632,9 @@ def test_cli_reports_act_version_and_counts(
 def test_cli_fetches_version_effective_on_given_date(
     oz_endpoint: FakeEndpoint, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    run_cli(monkeypatch, OZ, "--prefix", "oz", "--date", "2027-06-01", "-o", str(tmp_path / "o.json"))
+    run_cli(
+        monkeypatch, OZ, "--prefix", "oz", "--date", "2027-06-01", "-o", str(tmp_path / "o.json")
+    )
 
     fragments_query = next(q for q in oz_endpoint.queries if FRAGMENTS_QUERY in q)
     assert f"<{OZ_IRI}/2027-01-01>" in fragments_query

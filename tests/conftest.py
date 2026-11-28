@@ -49,8 +49,7 @@ class FakeEndpoint:
     @property
     def queries(self) -> list[str]:
         return [
-            urllib.parse.parse_qs(request.data.decode())["query"][0]
-            for request in self.requests
+            urllib.parse.parse_qs(request.data.decode())["query"][0] for request in self.requests
         ]
 
     def urlopen(self, request: urllib.request.Request, timeout: float | None = None) -> io.BytesIO:

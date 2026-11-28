@@ -40,10 +40,7 @@ try:
     from mcp.server.fastmcp import FastMCP
 except ImportError:
     print(
-        "Chybí mcp balíček. Nainstaluj:\n"
-        "  pip install mcp\n"
-        "nebo:\n"
-        "  pip install 'mcp[cli]'",
+        "Chybí mcp balíček. Nainstaluj:\n  pip install mcp\nnebo:\n  pip install 'mcp[cli]'",
         file=sys.stderr,
     )
     sys.exit(1)
@@ -77,24 +74,17 @@ def _get_table() -> Any:
         import lancedb
         from lancedb.embeddings import OllamaEmbeddings
     except ImportError as e:
-        raise RuntimeError(
-            f"Chybí závislosti: {e}\n"
-            "Nainstaluj: pip install lancedb"
-        ) from e
+        raise RuntimeError(f"Chybí závislosti: {e}\nNainstaluj: pip install lancedb") from e
 
     if not DB_PATH.exists():
         raise RuntimeError(
-            f"LanceDB databáze neexistuje: {DB_PATH}\n"
-            f"Spusť nejdříve indexer.py pro vytvoření DB."
+            f"LanceDB databáze neexistuje: {DB_PATH}\nSpusť nejdříve indexer.py pro vytvoření DB."
         )
 
     _db = lancedb.connect(str(DB_PATH))
 
     if TABLE_NAME not in _db.table_names():
-        raise RuntimeError(
-            f"Tabulka '{TABLE_NAME}' neexistuje v {DB_PATH}.\n"
-            f"Spusť indexer.py."
-        )
+        raise RuntimeError(f"Tabulka '{TABLE_NAME}' neexistuje v {DB_PATH}.\nSpusť indexer.py.")
 
     _embed_func = OllamaEmbeddings.create(name=OLLAMA_MODEL, host=OLLAMA_HOST)
     _table = _db.open_table(TABLE_NAME)
@@ -119,7 +109,7 @@ def _format_result(row: dict[str, Any], rank: int) -> str:
 
     # Metadata
     source = row.get("source", "")
-    score = row.get("_distance", None)
+    score = row.get("_distance")
     meta_parts = [f"zdroj: {source}"]
     if score is not None:
         similarity = 1 - score  # LanceDB vrací cosine distance, ne similarity
@@ -179,8 +169,7 @@ def search_law(
             search = search.where(f"source LIKE '%{source_filter}%'")
 
         results = (
-            search
-            .metric("cosine")
+            search.metric("cosine")
             .limit(top_k)
             .select(["id", "number", "heading", "text", "breadcrumb", "source"])
             .to_list()
@@ -255,12 +244,7 @@ def list_sources() -> str:
 
     try:
         total = table.count_rows()
-        rows = (
-            table.search()
-            .select(["source"])
-            .limit(total)
-            .to_list()
-        )
+        rows = table.search().select(["source"]).limit(total).to_list()
     except Exception as e:
         return f"Chyba dotazu: {e}"
 

@@ -15,9 +15,9 @@ from typing import Any
 
 import lancedb
 import pytest
-from conftest import CHUNK_FIXTURES, FAKE_DIMENSIONS, FakeEmbeddings, FakeOllama, fake_vector
 
 import indexer
+from conftest import CHUNK_FIXTURES, FAKE_DIMENSIONS, FakeEmbeddings, FakeOllama, fake_vector
 from indexer import MAX_EMBED_CHARS, TABLE_NAME, dry_run, index, load_chunks
 
 OZ_DOCX_EXCERPT = CHUNK_FIXTURES / "oz_docx_excerpt.json"

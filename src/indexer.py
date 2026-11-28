@@ -32,7 +32,6 @@ from pathlib import Path
 from typing import Any
 
 import lancedb
-import pyarrow as pa
 from lancedb.embeddings import OllamaEmbeddings
 from lancedb.pydantic import LanceModel, Vector
 
@@ -75,12 +74,12 @@ def make_schema(embedding_func: OllamaEmbeddings) -> type[LanceModel]:
         embed_text: str = embedding_func.SourceField()
 
         # Metadata — pro filtrování a zobrazení výsledků
-        id: str           # "oz_§_2079"
-        number: str       # "2079"
-        heading: str      # "Základní ustanovení" nebo ""
-        text: str         # Čistý text paragrafu
-        breadcrumb: str   # "ČÁST ČTVRTÁ > HLAVA II > Koupě"
-        source: str       # Název zdrojového souboru
+        id: str  # "oz_§_2079"
+        number: str  # "2079"
+        heading: str  # "Základní ustanovení" nebo ""
+        text: str  # Čistý text paragrafu
+        breadcrumb: str  # "ČÁST ČTVRTÁ > HLAVA II > Koupě"
+        source: str  # Název zdrojového souboru
         char_count: int
 
     return LawChunk
@@ -115,8 +114,7 @@ def embed_batch(
         elapsed = time.time() - t0
         speed = len(batch) / elapsed if elapsed > 0 else 0
         print(
-            f"  [{end:4d}/{total}] {speed:.1f} chunků/s "
-            f"({elapsed:.1f}s pro {len(batch)} chunků)",
+            f"  [{end:4d}/{total}] {speed:.1f} chunků/s ({elapsed:.1f}s pro {len(batch)} chunků)",
             end="\r",
         )
 
@@ -148,8 +146,10 @@ def load_chunks(paths: list[Path]) -> list[dict[str, Any]]:
             seen_ids.add(chunk["id"])
             all_chunks.append(chunk)
 
-        print(f"  {path.name}: {len(chunks)} chunků"
-              + (f" ({duplicates} duplikátů přeskočeno)" if duplicates else ""))
+        print(
+            f"  {path.name}: {len(chunks)} chunků"
+            + (f" ({duplicates} duplikátů přeskočeno)" if duplicates else "")
+        )
 
     return all_chunks
 
@@ -247,34 +247,38 @@ def index(
             embed_texts[i] = t[:MAX_EMBED_CHARS]
             truncated += 1
     if truncated:
-        print(f"   Upozornění: {truncated} chunk(ů) zkráceno na {MAX_EMBED_CHARS} znaků pro embedding.")
+        print(
+            f"   Upozornění: {truncated} chunk(ů) zkráceno na {MAX_EMBED_CHARS} znaků pro embedding."
+        )
 
     vectors = embed_batch(embed_func, embed_texts, batch_size)
 
     t_embed = time.time() - t_start
-    print(f"   Hotovo za {t_embed:.1f}s ({len(chunks)/t_embed:.1f} chunků/s)")
+    print(f"   Hotovo za {t_embed:.1f}s ({len(chunks) / t_embed:.1f} chunků/s)")
 
     # 5) Ulož do LanceDB
-    print(f"\n5) Ukládám do LanceDB...")
+    print("\n5) Ukládám do LanceDB...")
     rows = []
-    for chunk, vector in zip(chunks, vectors):
-        rows.append({
-            "vector": vector,
-            "embed_text": chunk.get("embed_text") or chunk["text"],
-            "id": chunk["id"],
-            "number": chunk["number"],
-            "heading": chunk.get("heading") or "",
-            "text": chunk["text"],
-            "breadcrumb": chunk.get("breadcrumb") or chunk.get("context_heading") or "",
-            "source": chunk["source"],
-            "char_count": chunk["char_count"],
-        })
+    for chunk, vector in zip(chunks, vectors, strict=False):
+        rows.append(
+            {
+                "vector": vector,
+                "embed_text": chunk.get("embed_text") or chunk["text"],
+                "id": chunk["id"],
+                "number": chunk["number"],
+                "heading": chunk.get("heading") or "",
+                "text": chunk["text"],
+                "breadcrumb": chunk.get("breadcrumb") or chunk.get("context_heading") or "",
+                "source": chunk["source"],
+                "char_count": chunk["char_count"],
+            }
+        )
 
     # Přidej po dávkách (ochrana před OOM u velkých kolekcí)
     for i in range(0, len(rows), 500):
         batch = rows[i : i + 500]
         table.add(batch)
-        print(f"   Uloženo {min(i+500, len(rows))}/{len(rows)}", end="\r")
+        print(f"   Uloženo {min(i + 500, len(rows))}/{len(rows)}", end="\r")
     print()
 
     # 6) Vytvoř index pro rychlé vyhledávání
@@ -282,7 +286,7 @@ def index(
     try:
         table.create_index(
             metric="cosine",
-            num_partitions=64,   # Pro ~3000 chunků stačí 64; pro 50k+ použij 256
+            num_partitions=64,  # Pro ~3000 chunků stačí 64; pro 50k+ použij 256
             num_sub_vectors=ndims // 16,
         )
         print("   Index vytvořen.")
@@ -305,7 +309,7 @@ def dry_run(chunk_paths: list[Path]) -> None:
     print(f"\nCelkem chunků: {len(chunks)}")
 
     chars = [c["char_count"] for c in chunks]
-    print(f"Průměr: {sum(chars)//len(chars)} znaků")
+    print(f"Průměr: {sum(chars) // len(chars)} znaků")
     print(f"Min: {min(chars)} (§ {min(chunks, key=lambda c: c['char_count'])['number']})")
     print(f"Max: {max(chars)} (§ {max(chunks, key=lambda c: c['char_count'])['number']})")
 
@@ -324,20 +328,31 @@ def dry_run(chunk_paths: list[Path]) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Zaindexuj zákonné chunky do LanceDB.")
     ap.add_argument("inputs", nargs="+", type=Path, help="JSON soubory z chunkeru")
-    ap.add_argument("--db", type=Path, default=Path("./law_db"),
-                    help="Adresář pro LanceDB (výchozí: ./law_db)")
-    ap.add_argument("--model", default=DEFAULT_MODEL,
-                    help=f"Ollama embedding model (výchozí: {DEFAULT_MODEL})")
-    ap.add_argument("--ollama-host", default=DEFAULT_HOST,
-                    help=f"URL Ollama API (výchozí: {DEFAULT_HOST})")
-    ap.add_argument("--recreate", action="store_true",
-                    help="Smaž existující tabulku a vytvoř novou")
-    ap.add_argument("--batch-size", type=int, default=BATCH_SIZE,
-                    help=f"Batch size pro Ollama (výchozí: {BATCH_SIZE})")
-    ap.add_argument("--skip", nargs="*", default=["3080"],
-                    help="§ čísla k přeskočení (výchozí: 3080 = seznam zrušených zákonů)")
-    ap.add_argument("--dry-run", action="store_true",
-                    help="Ověř chunky bez volání Ollama")
+    ap.add_argument(
+        "--db", type=Path, default=Path("./law_db"), help="Adresář pro LanceDB (výchozí: ./law_db)"
+    )
+    ap.add_argument(
+        "--model", default=DEFAULT_MODEL, help=f"Ollama embedding model (výchozí: {DEFAULT_MODEL})"
+    )
+    ap.add_argument(
+        "--ollama-host", default=DEFAULT_HOST, help=f"URL Ollama API (výchozí: {DEFAULT_HOST})"
+    )
+    ap.add_argument(
+        "--recreate", action="store_true", help="Smaž existující tabulku a vytvoř novou"
+    )
+    ap.add_argument(
+        "--batch-size",
+        type=int,
+        default=BATCH_SIZE,
+        help=f"Batch size pro Ollama (výchozí: {BATCH_SIZE})",
+    )
+    ap.add_argument(
+        "--skip",
+        nargs="*",
+        default=["3080"],
+        help="§ čísla k přeskočení (výchozí: 3080 = seznam zrušených zákonů)",
+    )
+    ap.add_argument("--dry-run", action="store_true", help="Ověř chunky bez volání Ollama")
     args = ap.parse_args()
 
     # Ověř vstupní soubory
