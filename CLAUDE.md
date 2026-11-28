@@ -66,7 +66,7 @@ Work in red → green → refactor cycles:
 
 ### Definition of done
 
-A change is done when its tests were written first and pass with `uv run pytest`, no test needs the network, the rules above hold for every line touched, and the task list in `docs/esbirka-integration.md` reflects the new state.
+A change is done when its tests were written first and pass with `uv run pytest`, `uv run ruff check .` and `uv run ruff format --check .` are clean, no test needs the network, the rules above hold for every line touched, and the task list in `docs/esbirka-integration.md` reflects the new state.
 
 ## Environment setup
 
@@ -91,6 +91,14 @@ ollama pull nomic-embed-text
 uv run pytest                                   # whole suite, offline
 uv run pytest tests/test_chunker_esbirka.py -k group_heading
 ```
+
+**Lint and format** (configuration in `[tool.ruff]` in `pyproject.toml`):
+```bash
+uv run ruff check .                             # lint
+uv run ruff format .                            # format in place
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs both jobs, `ruff check` + `ruff format --check` and `pytest`, on every pull request and on pushes to `main` and `esbirka-prototype`.
 
 **Parse a .docx into chunks JSON:**
 ```bash
