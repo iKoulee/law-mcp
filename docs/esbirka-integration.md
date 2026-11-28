@@ -104,7 +104,6 @@ Omezení prototypu:
 4. **Skupinové nadpisy:** kde přesně končí jejich dosah.
 5. **Dlouhé paragrafy a přílohy:** jak je dělit.
 6. **Co se stávajícím `chunker.py`:** opravit, nebo po přechodu na e-Sbírku odstranit?
-7. **Adresář `.cluade/`:** vypadá jako překlep za `.claude/` a agent v něm je psaný pro jiný projekt (Django).
 
 ## Úkoly
 
@@ -117,7 +116,7 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 - [x] Charakterizační testy pro `chunker_esbirka.py` nad malými nahranými odpověďmi SPARQL.
 - [x] Charakterizační testy pro `tools/compare_chunks.py`.
 - [ ] Charakterizační testy pro `indexer.py` a `mcp_law_server.py` před jejich úpravami.
-- [ ] Vyřešit adresář `.cluade/`.
+- [x] Vyřešit adresář `.cluade/`: smazán. Byl to překlep za `.claude/` a agent v něm patřil jinému projektu (Django), pravidla kvality jsou v `CLAUDE.md`.
 
 ### 1. Chunker e-Sbírky
 
