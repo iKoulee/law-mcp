@@ -284,8 +284,9 @@ def main(arguments: list[str] | None = None) -> None:
     )
 
     if args.transport == "sse":
-        # Známá vada: FastMCP.run() parametr port nemá, viz docs/esbirka-integration.md, fáze 7.
-        mcp.run(transport="sse", port=args.port)  # type: ignore[call-arg]
+        # FastMCP.run() port nepřijímá, uvicorn ho čte z nastavení serveru.
+        mcp.settings.port = args.port
+        mcp.run(transport="sse")
     else:
         mcp.run(transport="stdio")
 

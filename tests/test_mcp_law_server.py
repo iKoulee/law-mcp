@@ -463,3 +463,23 @@ def test_script_serves_over_stdio_by_default(
     run_script(monkeypatch)
 
     assert [run.transport for run in server_runs] == ["stdio"]
+
+
+def test_main_serves_over_sse_on_given_port(
+    monkeypatch: pytest.MonkeyPatch, server_runs: list[ServerRun]
+) -> None:
+    monkeypatch.setattr(mcp_law_server.mcp.settings, "port", mcp_law_server.mcp.settings.port)
+
+    mcp_law_server.main(["--transport", "sse", "--port", "8765"])
+
+    assert server_runs == [ServerRun("sse", 8765)]
+
+
+def test_main_serves_over_sse_on_port_8765_by_default(
+    monkeypatch: pytest.MonkeyPatch, server_runs: list[ServerRun]
+) -> None:
+    monkeypatch.setattr(mcp_law_server.mcp.settings, "port", mcp_law_server.mcp.settings.port)
+
+    mcp_law_server.main(["--transport", "sse"])
+
+    assert server_runs == [ServerRun("sse", 8765)]
