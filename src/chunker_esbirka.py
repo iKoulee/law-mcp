@@ -451,7 +451,8 @@ def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = Non
     if chunks:
         chars = [c.char_count for c in chunks]
         print(f"Průměr: {sum(chars) // len(chars)} znaků")
-        print(f"Max: {max(chars)} znaků (§ {max(chunks, key=lambda c: c.char_count).number})")
+        longest = max(chunks, key=lambda c: c.char_count)
+        print(f"Max: {longest.char_count} znaků ({longest.label})")
         with_heading = sum(1 for c in chunks if c.heading)
         print(f"S nadpisem: {with_heading} ({with_heading * 100 // len(chunks)} %)")
         with_group = sum(1 for c in chunks if c.group_heading)
