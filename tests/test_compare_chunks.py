@@ -34,8 +34,7 @@ def test_first_difference_shows_both_sides_around_the_first_change() -> None:
     report = first_difference("Kupující zaplatí cenu.", "Kupující zaplatí kupní cenu.")
 
     assert report == (
-        "      staré: …Kupující zaplatí cenu.…\n"
-        "      nové:  …Kupující zaplatí kupní cenu.…"
+        "      staré: …Kupující zaplatí cenu.…\n      nové:  …Kupující zaplatí kupní cenu.…"
     )
 
 

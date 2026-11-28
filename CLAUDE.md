@@ -34,10 +34,10 @@ Work in red → green → refactor cycles:
 - Add one behavior per cycle. Do not write several tests ahead of the code.
 - Refactor only on green, and never change behavior and structure in the same step.
 - Tests live in `tests/`, mirror the module they cover (`tests/test_chunker_esbirka.py`) and run with `uv run pytest`. `src/` and `tools/` are on the import path (see `[tool.pytest.ini_options]` in `pyproject.toml`).
-- Tests are fast, independent, repeatable, self-validating and written just before the code (F.I.R.S.T.). They must pass offline: no SPARQL endpoint, no EUR-Lex, no Ollama, no model download. An autouse fixture in `tests/conftest.py` fails any test that opens a network connection. Use small recorded responses in `tests/fixtures/` (the `endpoint` and `oz_endpoint` fixtures replay them in place of the SPARQL endpoint) and `tmp_path` for LanceDB.
+- Tests are fast, independent, repeatable, self-validating and written just before the code (F.I.R.S.T.). They must pass offline: no SPARQL endpoint, no EUR-Lex, no Ollama, no model download. An autouse fixture in `tests/conftest.py` fails any test that opens a network connection. Use small recorded responses in `tests/fixtures/` (the `endpoint` and `oz_endpoint` fixtures replay them in place of the SPARQL endpoint), the `fake_ollama` fixture in place of Ollama (it injects `FakeEmbeddings`, a deterministic hash-based embedding registered in the LanceDB registry) and a real LanceDB in `tmp_path`.
 - One concept per test, arranged as arrange → act → assert, named after the behavior (`test_group_heading_ends_at_next_structural_element`). Test code is held to the same quality standard as production code.
 
-**Most existing code has no tests** (`chunker.py`, `chunker_html.py`, `indexer.py`, `mcp_law_server.py`). `chunker_esbirka.py` and `tools/compare_chunks.py` are covered by characterization tests that pin the prototype's behavior as it is; tests named `known_defect` pin behavior that is wrong and must be changed together with its fix. Treat untested code as legacy code in Feathers's sense. Before changing any of it:
+**The docx and HTML chunkers have no tests** (`chunker.py`, `chunker_html.py`). `chunker_esbirka.py`, `tools/compare_chunks.py`, `indexer.py` and `mcp_law_server.py` are covered by characterization tests that pin their behavior as it is; tests named `known_defect` pin behavior that is wrong and must be changed together with its fix. Treat untested code as legacy code in Feathers's sense. Before changing any of it:
 
 1. Identify the change point and find or introduce a **seam** — a place where behavior can be replaced without editing the code under test (a parameter, a `Protocol`, an injected collaborator).
 2. Pin the current behavior with **characterization tests**, including behavior that looks wrong. Known defects of `chunker.py` are listed in `docs/esbirka-integration.md`.
@@ -66,7 +66,7 @@ Work in red → green → refactor cycles:
 
 ### Definition of done
 
-A change is done when its tests were written first and pass with `uv run pytest`, no test needs the network, the rules above hold for every line touched, and the task list in `docs/esbirka-integration.md` reflects the new state.
+A change is done when its tests were written first and pass with `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .` and `uv run mypy` are clean, no test needs the network, the rules above hold for every line touched, and the task list in `docs/esbirka-integration.md` reflects the new state.
 
 ## Environment setup
 
@@ -91,6 +91,17 @@ ollama pull nomic-embed-text
 uv run pytest                                   # whole suite, offline
 uv run pytest tests/test_chunker_esbirka.py -k group_heading
 ```
+
+**Lint and format** (configuration in `[tool.ruff]` in `pyproject.toml`):
+```bash
+uv run ruff check .                             # lint
+uv run ruff format .                            # format in place
+uv run mypy                                     # strict type check of src/, tools/ and tests/
+```
+
+mypy runs in strict mode (`[tool.mypy]` in `pyproject.toml`). LanceDB has no type information, so its imports are `Any`. Prefer a `cast` or a precise annotation over `# type: ignore`; when an ignore is unavoidable, give its error code and say why on the line above.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs three jobs, `ruff check` + `ruff format --check`, `mypy` and `pytest`, on every pull request and on pushes to `main` and `esbirka-prototype`.
 
 **Parse a .docx into chunks JSON:**
 ```bash

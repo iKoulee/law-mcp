@@ -1,18 +1,27 @@
-"""Sdílené fixtures: zákaz sítě a náhrada SPARQL endpointu nahranými odpověďmi."""
+"""Sdílené fixtures: zákaz sítě, náhrada SPARQL endpointu nahranými odpověďmi a náhrada Ollamy."""
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import socket
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar, cast
 
+import lancedb.embeddings
 import pytest
+from lancedb.embeddings import TextEmbeddingFunction, register
 
-SPARQL_FIXTURES = Path(__file__).parent / "fixtures" / "sparql"
+import indexer
+
+FIXTURES = Path(__file__).parent / "fixtures"
+SPARQL_FIXTURES = FIXTURES / "sparql"
+CHUNK_FIXTURES = FIXTURES / "chunks"
+
+FAKE_DIMENSIONS = 8
 
 CITATION_QUERY = "s:citace-právního-aktu"
 VERSIONS_QUERY = "s:má-znění"
@@ -40,7 +49,7 @@ class FakeEndpoint:
     @property
     def queries(self) -> list[str]:
         return [
-            urllib.parse.parse_qs(request.data.decode())["query"][0]
+            urllib.parse.parse_qs(cast(bytes, request.data).decode())["query"][0]
             for request in self.requests
         ]
 
@@ -80,3 +89,56 @@ def oz_endpoint(endpoint: FakeEndpoint) -> FakeEndpoint:
         FRAGMENTS_QUERY, (SPARQL_FIXTURES / "oz_2026_fragments_excerpt.json").read_bytes()
     )
     return endpoint
+
+
+def fake_vector(text: str) -> list[float]:
+    """Deterministický vektor z otisku textu: stejný text dá vždy stejný vektor."""
+    digest = hashlib.sha256(text.encode("utf-8")).digest()
+    return [byte / 255 - 0.5 for byte in digest[:FAKE_DIMENSIONS]]
+
+
+@register("fake-hash")
+class FakeEmbeddings(TextEmbeddingFunction):
+    """Embedding bez modelu a bez sítě. Zaznamená každou dávku textů, kterou dostal.
+
+    Je registrovaný v registru LanceDB, protože tabulka si jméno funkce ukládá
+    do metadat a při `open_table` ji podle něj obnovuje.
+    """
+
+    embedded_batches: ClassVar[list[list[str]]] = []
+
+    def ndims(self) -> int:
+        return FAKE_DIMENSIONS
+
+    def generate_embeddings(self, texts: Any, *args: Any, **kwargs: Any) -> list[list[float]]:
+        batch = list(texts)
+        FakeEmbeddings.embedded_batches.append(batch)
+        return [fake_vector(text) for text in batch]
+
+
+class FakeOllama:
+    """Náhrada třídy `OllamaEmbeddings`: zaznamená parametry `create` a vrátí `FakeEmbeddings`."""
+
+    def __init__(self) -> None:
+        self.created_with: list[dict[str, Any]] = []
+        self.connection_error: Exception | None = None
+
+    def create(self, **parameters: Any) -> FakeEmbeddings:
+        self.created_with.append(parameters)
+        if self.connection_error is not None:
+            raise self.connection_error
+        return cast(FakeEmbeddings, FakeEmbeddings.create())
+
+    @property
+    def embedded_batches(self) -> list[list[str]]:
+        return FakeEmbeddings.embedded_batches
+
+
+@pytest.fixture
+def fake_ollama(monkeypatch: pytest.MonkeyPatch) -> FakeOllama:
+    """Ollama nahrazená deterministickým embeddingem v indexeru i v MCP serveru."""
+    monkeypatch.setattr(FakeEmbeddings, "embedded_batches", [])
+    fake = FakeOllama()
+    monkeypatch.setattr(indexer, "OllamaEmbeddings", fake)
+    monkeypatch.setattr(lancedb.embeddings, "OllamaEmbeddings", fake)
+    return fake

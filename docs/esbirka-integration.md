@@ -16,7 +16,7 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Embeddingy | Zbavit se závislosti na externím kontejneru s Ollamou. |
 | Balení | Celý projekt do vlastního kontejneru. |
 | Provoz | Databáze běží v první řadě lokálně. Sdílení image v registru je možnost do budoucna. |
-| Python | Verze 3.14 není podmínkou, lze ji snížit kvůli závislostem. |
+| Python | Zůstává 3.14. Ověřeno 28. 11. 2026: všichni kandidáti na embedding v procesu mají pro cp314 binární wheely na linux x86_64 i aarch64 (viz níže). |
 | Kvalita | Vývoj podle TDD, kód podle SOLID a Clean Code. |
 
 ## Návrhy, které ještě nejsou potvrzené
@@ -67,6 +67,21 @@ Neověřeno:
 - Licenční podmínky datových sad v NKOD.
 - Počet paragrafů v účinných zněních celé Sbírky, a tedy doba prvotního indexování.
 
+### Závislosti pro embedding na Pythonu 3.14
+
+Ověřeno 28. 11. 2026 přes PyPI a `uv pip compile --python-version 3.14 --only-binary :all:` pro `x86_64-manylinux_2_28` i `aarch64-manylinux_2_28`. Současné závislosti se spolu se všemi kandidáty vyřeší bez kompilace ze zdrojů:
+
+| Balíček | Verze | Wheel pro cp314 |
+|---|---|---|
+| torch (CPU index) | 2.15.0+cpu | ano |
+| onnxruntime | 1.32.0 | ano |
+| sentence-transformers | 6.3.0 | čistý Python |
+| fastembed | 0.9.1 | čistý Python, závislosti (py-rust-stemmers, mmh3, pillow) mají wheely |
+| tokenizers, safetensors | 0.23.3, 0.8.0 | abi3 |
+| lancedb, pylance, pyarrow, numpy | 0.41.0, 14.0.3, 26.0.1, 2.5.5 | ano |
+
+Do `pyproject.toml` se kandidáti zatím nepřidávají, to je úkol fáze 3. Pro kontejner (fáze 7) je potřeba brát torch z CPU indexu `https://download.pytorch.org/whl/cpu`, jinak image naroste o knihovny CUDA.
+
 ## Výsledky prototypu
 
 `src/chunker_esbirka.py` skládá chunky po paragrafech ze SPARQL endpointu, `tools/compare_chunks.py` je porovnává se stávajícími chunky z docx.
@@ -104,7 +119,6 @@ Omezení prototypu:
 4. **Skupinové nadpisy:** kde přesně končí jejich dosah.
 5. **Dlouhé paragrafy a přílohy:** jak je dělit.
 6. **Co se stávajícím `chunker.py`:** opravit, nebo po přechodu na e-Sbírku odstranit?
-7. **Adresář `.cluade/`:** vypadá jako překlep za `.claude/` a agent v něm je psaný pro jiný projekt (Django).
 
 ## Úkoly
 
@@ -113,11 +127,11 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 ### 0. Základ pro TDD
 
 - [x] Přidat `pytest` jako vývojovou závislost a založit `tests/`.
-- [ ] Rozhodnout cílovou verzi Pythonu podle dostupnosti závislostí pro embedding.
+- [x] Rozhodnout cílovou verzi Pythonu podle dostupnosti závislostí pro embedding: zůstává 3.14.
 - [x] Charakterizační testy pro `chunker_esbirka.py` nad malými nahranými odpověďmi SPARQL.
 - [x] Charakterizační testy pro `tools/compare_chunks.py`.
-- [ ] Charakterizační testy pro `indexer.py` a `mcp_law_server.py` před jejich úpravami.
-- [ ] Vyřešit adresář `.cluade/`.
+- [x] Charakterizační testy pro `indexer.py` a `mcp_law_server.py` před jejich úpravami (`tests/test_indexer.py`, `tests/test_mcp_law_server.py`). Ollamu v nich nahrazuje deterministický `FakeEmbeddings` a LanceDB je skutečná v `tmp_path`. Vedle vad, na které odkazují úkoly níže, zachycují `known_defect` testy i drobnosti indexeru: chunk bez `char_count` skončí `KeyError` a `--dry-run` nad prázdným vstupem `ZeroDivisionError`.
+- [x] Vyřešit adresář `.cluade/`: smazán. Byl to překlep za `.claude/` a agent v něm patřil jinému projektu (Django), pravidla kvality jsou v `CLAUDE.md`.
 
 ### 1. Chunker e-Sbírky
 
@@ -132,7 +146,8 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 ### 2. Datový model
 
 - [ ] Navrhnout schéma metadat: akt, znění, chunk s ELI a platností od/do.
-- [ ] Identita chunku nezávislá na souboru a prefixu (dnes `oz_§_6`).
+- [ ] Identita chunku nezávislá na souboru a prefixu (dnes `oz_§_6`). Chunky z e-Sbírky mají stejná `id` jako chunky z docx a indexer je jako duplikáty tiše zahodí (`test_known_defect_esbirka_chunks_are_dropped_as_duplicates_of_docx_chunks`).
+- [ ] Přeskakování § vázat na akt, ne jen na číslo. Dnes `--skip 3080` vyřadí § 3080 ze všech předpisů (`test_known_defect_skip_paragraphs_ignores_the_source`).
 - [ ] Manifest databáze: model, dimenze, datum dat, verze schématu.
 - [ ] Schéma připravit na jiný zdroj než e-Sbírku (EUR-Lex: CELEX, články).
 
@@ -155,22 +170,22 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 
 - [ ] Porovnat dump znění s lokálním stavem a vypsat nová, změněná a zmizelá znění.
 - [ ] Dotáhnout detail změněných aktů přes SPARQL.
-- [ ] Přepočítat embedding jen u chunků se změněným otiskem obsahu, osiřelé chunky smazat.
+- [ ] Přepočítat embedding jen u chunků se změněným otiskem obsahu, osiřelé chunky smazat. Dnes indexer u existujícího `id` ponechá starý obsah (`test_known_defect_index_keeps_stale_content_of_existing_id`).
 - [ ] Souhrn po běhu: co přibylo, co se změnilo, co bylo odstraněno.
 - [ ] Později: timer a občasná kontrola úplnosti proti plným dumpům.
 
 ### 6. MCP server
 
-- [ ] Identifikace aktu citací („89/2012 Sb.“) místo `LIKE` nad názvem souboru.
+- [ ] Identifikace aktu citací („89/2012 Sb.“) místo `LIKE` nad názvem souboru. Filtr `oz`, který slibuje docstring, dnes nenajde nic (`test_known_defect_search_source_filter_by_law_abbreviation_finds_nothing`).
 - [ ] Filtr podle účinnosti k datu.
-- [ ] Nahradit skládání SQL filtrů z řetězců (`source LIKE '%{source_filter}%'`) bezpečnou variantou.
+- [ ] Nahradit skládání SQL filtrů z řetězců (`source LIKE '%{source_filter}%'`) bezpečnou variantou. Apostrof ve filtru nebo v čísle § dotaz rozbije (`test_known_defect_*_with_apostrophe_breaks_the_query`).
 - [ ] Nové nástroje: dohledání aktu, struktura aktu, co se změnilo od data.
 - [ ] Hybridní vyhledávání a ANN index pro velký objem.
 
 ### 7. Kontejner
 
 - [ ] Dockerfile s kódem a modelem, databáze ve volume.
-- [ ] HTTP transport pro dlouho běžící server.
+- [ ] HTTP transport pro dlouho běžící server. `--transport sse --port …` už funguje (port se dřív předával do `FastMCP.run()`, který ho nepřijímá, a server spadl s `TypeError`). Zbývá zvážit `streamable-http`, nastavitelný host (dnes jen `127.0.0.1`) a provoz v kontejneru.
 - [ ] Příkazy pro prvotní naplnění a aktualizaci uvnitř kontejneru.
 - [ ] Později: zveřejnění image a snímku databáze.
 

@@ -67,8 +67,8 @@ class Version:
     """Jedno znění právního aktu."""
 
     iri: str
-    valid_from: str          # ISO datum; vyhlášené znění má "0000-00-00"
-    valid_to: str | None     # None = bez omezení
+    valid_from: str  # ISO datum; vyhlášené znění má "0000-00-00"
+    valid_to: str | None  # None = bez omezení
 
     def is_effective_on(self, day: date) -> bool:
         iso = day.isoformat()
@@ -79,12 +79,12 @@ class Version:
 class Fragment:
     """Uzel stromu fragmentů jednoho znění."""
 
-    path: str                # část IRI za zněním, např. "/dokument/norma/cast_1/par_6"
-    key: HierKey             # pozice ve stromu, řadí se podle ní
-    kind: str                # typ fragmentu z číselníku (Paragraf, Odstavec_Dc…)
-    fragment_id: int         # ID textu; nezměněný text má stejné ID napříč zněními
-    citation: str            # "§ 6 odst. 1", prázdné u nadpisů a virtuálních uzlů
-    text: str                # očištěný text
+    path: str  # část IRI za zněním, např. "/dokument/norma/cast_1/par_6"
+    key: HierKey  # pozice ve stromu, řadí se podle ní
+    kind: str  # typ fragmentu z číselníku (Paragraf, Odstavec_Dc…)
+    fragment_id: int  # ID textu; nezměněný text má stejné ID napříč zněními
+    citation: str  # "§ 6 odst. 1", prázdné u nadpisů a virtuálních uzlů
+    text: str  # očištěný text
 
     @property
     def depth(self) -> int:
@@ -98,14 +98,14 @@ class Fragment:
 class EsbirkaChunk(Chunk):
     """Chunk rozšířený o identifikaci v e-Sbírce."""
 
-    eli: str = ""                    # ELI paragrafu v konkrétním znění
-    act: str = ""                    # "sb/2012/89"
-    citation: str = ""               # "§ 6"
-    group_heading: str = ""          # skupinový nadpis nad paragrafem
+    eli: str = ""  # ELI paragrafu v konkrétním znění
+    act: str = ""  # "sb/2012/89"
+    citation: str = ""  # "§ 6"
+    group_heading: str = ""  # skupinový nadpis nad paragrafem
     valid_from: str = ""
     valid_to: str | None = None
     fragment_ids: list[int] = field(default_factory=list)
-    content_hash: str = ""           # otisk embed textu — mění se jen při změně obsahu
+    content_hash: str = ""  # otisk embed textu — mění se jen při změně obsahu
 
     def to_embed_text(self) -> str:
         parts: list[str] = []
@@ -275,17 +275,19 @@ def build_chunks(
         if own_heading or frag.key[:-1] != group_scope:
             group_heading = ""
 
-        chunks.append(_make_chunk(
-            paragraph=frag,
-            body=[f for f in body if f.kind != _HEADING_BELOW and f.text],
-            heading=own_heading,
-            group_heading=group_heading,
-            breadcrumb=_breadcrumb(frag, by_key, names),
-            version=version,
-            act=act,
-            prefix=prefix,
-            source=source,
-        ))
+        chunks.append(
+            _make_chunk(
+                paragraph=frag,
+                body=[f for f in body if f.kind != _HEADING_BELOW and f.text],
+                heading=own_heading,
+                group_heading=group_heading,
+                breadcrumb=_breadcrumb(frag, by_key, names),
+                version=version,
+                act=act,
+                prefix=prefix,
+                source=source,
+            )
+        )
     return chunks
 
 
@@ -366,8 +368,12 @@ def main() -> None:
     )
     ap.add_argument("act", help="Akt ve tvaru sbírka/rok/číslo, např. sb/2012/89")
     ap.add_argument("--prefix", required=True, help="Prefix ID chunků, např. oz")
-    ap.add_argument("--date", type=date.fromisoformat, default=date.today(),
-                    help="Znění účinné k datu (výchozí: dnes)")
+    ap.add_argument(
+        "--date",
+        type=date.fromisoformat,
+        default=date.today(),
+        help="Znění účinné k datu (výchozí: dnes)",
+    )
     ap.add_argument("--output", "-o", type=Path, default=None)
     args = ap.parse_args()
 

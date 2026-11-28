@@ -45,8 +45,8 @@ def first_difference(old: str, new: str, context: int = 60) -> str:
             continue
         limit = 4 * context
         return (
-            f"      staré: …{old[max(0, i1 - context):i2 + context][:limit]}…\n"
-            f"      nové:  …{new[max(0, j1 - context):j2 + context][:limit]}…"
+            f"      staré: …{old[max(0, i1 - context) : i2 + context][:limit]}…\n"
+            f"      nové:  …{new[max(0, j1 - context) : j2 + context][:limit]}…"
         )
     return ""
 
@@ -69,9 +69,7 @@ def main() -> None:
         if numbers:
             print(f"{label} ({len(numbers)}): {', '.join(numbers[:30])}")
 
-    text_diffs = [
-        n for n in common if normalize(old[n]["text"]) != normalize(new[n]["text"])
-    ]
+    text_diffs = [n for n in common if normalize(old[n]["text"]) != normalize(new[n]["text"])]
     heading_diffs = [
         n for n in common if normalize(old[n]["heading"]) != normalize(new[n]["heading"])
     ]

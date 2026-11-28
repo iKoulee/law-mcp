@@ -1,0 +1,541 @@
+"""
+Charakterizační testy indexeru.
+
+Zachycují chování `indexer.py` tak, jak je, než se začne měnit (datový model,
+embedding bez Ollamy, detekce změn). Známé vady jsou v názvu testu označené
+`known_defect`. Ollamu nahrazuje `fake_ollama` z conftest.py, LanceDB je
+skutečná v `tmp_path`.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import lancedb
+import pytest
+
+import indexer
+from conftest import CHUNK_FIXTURES, FAKE_DIMENSIONS, FakeEmbeddings, FakeOllama, fake_vector
+from indexer import MAX_EMBED_CHARS, TABLE_NAME, dry_run, index, load_chunks
+
+OZ_DOCX_EXCERPT = CHUNK_FIXTURES / "oz_docx_excerpt.json"
+OZ_ESBIRKA_EXCERPT = CHUNK_FIXTURES / "oz_esbirka_excerpt.json"
+OZ_EXCERPT_IDS = ["oz_§_1", "oz_§_2", "oz_§_2079", "oz_§_3081"]
+CONNECTION_PROBE = ["test"]
+STORED_COLUMNS = [
+    "vector",
+    "embed_text",
+    "id",
+    "number",
+    "heading",
+    "text",
+    "breadcrumb",
+    "source",
+    "char_count",
+]
+
+
+# ---------------------------------------------------------------------------
+# Pomocné konstrukce
+# ---------------------------------------------------------------------------
+
+
+def chunk(number: str, text: str = "Text paragrafu.", **fields: Any) -> dict[str, Any]:
+    base = {
+        "id": f"test_§_{number}",
+        "number": number,
+        "heading": "",
+        "text": text,
+        "breadcrumb": "",
+        "source": "test.docx",
+        "char_count": len(text),
+    }
+    return base | fields
+
+
+def write_chunks(path: Path, chunks: list[dict[str, Any]]) -> Path:
+    path.write_text(json.dumps(chunks, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def open_table(db_path: Path) -> Any:
+    return lancedb.connect(str(db_path)).open_table(TABLE_NAME)
+
+
+def stored_rows(db_path: Path) -> dict[str, dict[str, Any]]:
+    rows = open_table(db_path).to_arrow().to_pylist()
+    return {row["id"]: row for row in rows}
+
+
+def embedded_texts(fake: FakeOllama) -> list[str]:
+    """Všechny embedované texty kromě zkušebního volání při připojení."""
+    return [text for batch in fake.embedded_batches[1:] for text in batch]
+
+
+@pytest.fixture
+def db_path(tmp_path: Path) -> Path:
+    return tmp_path / "law_db"
+
+
+@pytest.fixture
+def chunks_file(tmp_path: Path) -> Path:
+    return tmp_path / "chunks.json"
+
+
+# ---------------------------------------------------------------------------
+# load_chunks
+# ---------------------------------------------------------------------------
+
+
+def test_load_chunks_merges_files_in_given_order(tmp_path: Path) -> None:
+    first = write_chunks(tmp_path / "first.json", [chunk("1"), chunk("2")])
+    second = write_chunks(tmp_path / "second.json", [chunk("3")])
+
+    chunks = load_chunks([second, first])
+
+    assert [c["number"] for c in chunks] == ["3", "1", "2"]
+
+
+def test_load_chunks_keeps_first_occurrence_of_duplicate_id(tmp_path: Path) -> None:
+    first = write_chunks(tmp_path / "first.json", [chunk("1", "první")])
+    second = write_chunks(tmp_path / "second.json", [chunk("1", "druhý"), chunk("2")])
+
+    chunks = load_chunks([first, second])
+
+    assert [(c["number"], c["text"]) for c in chunks] == [("1", "první"), ("2", "Text paragrafu.")]
+
+
+def test_load_chunks_reports_skipped_duplicates_per_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = write_chunks(tmp_path / "first.json", [chunk("1")])
+    second = write_chunks(tmp_path / "second.json", [chunk("1"), chunk("2")])
+
+    load_chunks([first, second])
+
+    assert "second.json: 2 chunků (1 duplikátů přeskočeno)" in capsys.readouterr().out
+
+
+def test_known_defect_esbirka_chunks_are_dropped_as_duplicates_of_docx_chunks() -> None:
+    chunks = load_chunks([OZ_DOCX_EXCERPT, OZ_ESBIRKA_EXCERPT])
+
+    assert [c["id"] for c in chunks] == OZ_EXCERPT_IDS
+    assert {c["source"] for c in chunks} == {"Sb_2012_89_2026-01-01_IZ.docx"}
+
+
+# ---------------------------------------------------------------------------
+# index — schéma a připojení k modelu
+# ---------------------------------------------------------------------------
+
+
+def test_index_creates_law_chunks_table_with_fixed_columns(
+    fake_ollama: FakeOllama, db_path: Path
+) -> None:
+    index([OZ_DOCX_EXCERPT], db_path)
+
+    assert open_table(db_path).schema.names == STORED_COLUMNS
+
+
+def test_index_stores_every_chunk_of_the_input(fake_ollama: FakeOllama, db_path: Path) -> None:
+    index([OZ_DOCX_EXCERPT], db_path)
+
+    assert sorted(stored_rows(db_path)) == sorted(OZ_EXCERPT_IDS)
+
+
+def test_index_takes_vector_dimension_from_the_model(
+    fake_ollama: FakeOllama, db_path: Path
+) -> None:
+    index([OZ_DOCX_EXCERPT], db_path)
+
+    assert open_table(db_path).schema.field("vector").type.list_size == FAKE_DIMENSIONS
+
+
+def test_index_creates_model_with_given_name_and_host(
+    fake_ollama: FakeOllama, db_path: Path
+) -> None:
+    index([OZ_DOCX_EXCERPT], db_path, model="bge-m3", ollama_host="http://ollama:11434")
+
+    assert fake_ollama.created_with == [{"name": "bge-m3", "host": "http://ollama:11434"}]
+
+
+def test_index_probes_the_model_with_one_text_before_embedding_chunks(
+    fake_ollama: FakeOllama, db_path: Path
+) -> None:
+    index([OZ_DOCX_EXCERPT], db_path)
+
+    assert fake_ollama.embedded_batches[0] == CONNECTION_PROBE
+
+
+def test_index_exits_with_status_1_when_model_is_unreachable(
+    fake_ollama: FakeOllama, db_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake_ollama.connection_error = ConnectionError("Connection refused")
+
+    with pytest.raises(SystemExit) as exit_info:
+        index([OZ_DOCX_EXCERPT], db_path, model="nomic-embed-text")
+
+    assert exit_info.value.code == 1
+    assert "ollama pull nomic-embed-text" in capsys.readouterr().err
+
+
+def test_index_propagates_embedding_error_inside_a_batch(
+    fake_ollama: FakeOllama,
+    db_path: Path,
+    chunks_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_on_chunks(self: FakeEmbeddings, texts: Any, *args: Any, **kwargs: Any) -> Any:
+        if list(texts) != CONNECTION_PROBE:
+            raise RuntimeError("model spadl")
+        return [fake_vector(text) for text in texts]
+
+    monkeypatch.setattr(FakeEmbeddings, "generate_embeddings", fail_on_chunks)
+
+    with pytest.raises(RuntimeError, match="model spadl"):
+        index([write_chunks(chunks_file, [chunk("1")])], db_path)
+
+
+# ---------------------------------------------------------------------------
+# index — co se embeduje a co se uloží
+# ---------------------------------------------------------------------------
+
+
+def test_index_embeds_embed_text_of_the_chunk(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    write_chunks(chunks_file, [chunk("1", "text", embed_text="nadpis\ntext")])
+
+    index([chunks_file], db_path)
+
+    assert embedded_texts(fake_ollama) == ["nadpis\ntext"]
+
+
+@pytest.mark.parametrize("embed_text", [None, ""])
+def test_index_embeds_text_when_embed_text_is_missing_or_empty(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path, embed_text: str | None
+) -> None:
+    write_chunks(chunks_file, [chunk("1", "jen text", embed_text=embed_text)])
+
+    index([chunks_file], db_path)
+
+    assert embedded_texts(fake_ollama) == ["jen text"]
+    assert stored_rows(db_path)["test_§_1"]["embed_text"] == "jen text"
+
+
+def test_index_stores_vector_computed_from_embed_text(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    write_chunks(chunks_file, [chunk("1", embed_text="nadpis\ntext")])
+
+    index([chunks_file], db_path)
+
+    assert stored_rows(db_path)["test_§_1"]["vector"] == pytest.approx(fake_vector("nadpis\ntext"))
+
+
+def test_index_stores_missing_heading_as_empty_string(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    without_heading = chunk("1")
+    del without_heading["heading"]
+    write_chunks(chunks_file, [without_heading, chunk("2", heading=None)])
+
+    index([chunks_file], db_path)
+
+    assert [row["heading"] for row in stored_rows(db_path).values()] == ["", ""]
+
+
+def test_index_falls_back_to_context_heading_for_missing_breadcrumb(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    write_chunks(chunks_file, [chunk("1", breadcrumb="", context_heading="HLAVA I")])
+
+    index([chunks_file], db_path)
+
+    assert stored_rows(db_path)["test_§_1"]["breadcrumb"] == "HLAVA I"
+
+
+def test_index_stores_empty_breadcrumb_when_no_context_is_given(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    write_chunks(chunks_file, [chunk("1", breadcrumb=None)])
+
+    index([chunks_file], db_path)
+
+    assert stored_rows(db_path)["test_§_1"]["breadcrumb"] == ""
+
+
+def test_index_does_not_store_esbirka_specific_fields(
+    fake_ollama: FakeOllama, db_path: Path
+) -> None:
+    index([OZ_ESBIRKA_EXCERPT], db_path)
+
+    row = stored_rows(db_path)["oz_§_1"]
+    assert sorted(row) == sorted(STORED_COLUMNS)
+    assert row["source"] == "e-Sbírka sb/2012/89/2026-01-01"
+
+
+def test_known_defect_index_fails_on_chunk_without_char_count(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    without_char_count = chunk("1")
+    del without_char_count["char_count"]
+    write_chunks(chunks_file, [without_char_count])
+
+    with pytest.raises(KeyError, match="char_count"):
+        index([chunks_file], db_path)
+
+
+def test_index_truncates_long_embed_text_for_the_model_only(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    long_text = "a" * (MAX_EMBED_CHARS + 100)
+    write_chunks(chunks_file, [chunk("1", long_text)])
+
+    index([chunks_file], db_path)
+
+    assert embedded_texts(fake_ollama) == [long_text[:MAX_EMBED_CHARS]]
+    row = stored_rows(db_path)["test_§_1"]
+    assert row["text"] == long_text
+    assert row["embed_text"] == long_text
+
+
+def test_index_embeds_chunks_in_batches_of_given_size(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    write_chunks(chunks_file, [chunk(str(number)) for number in range(1, 6)])
+
+    index([chunks_file], db_path, batch_size=2)
+
+    assert [len(batch) for batch in fake_ollama.embedded_batches[1:]] == [2, 2, 1]
+
+
+def test_index_reports_ann_index_failure_as_warning_and_keeps_rows(
+    fake_ollama: FakeOllama, db_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    index([OZ_DOCX_EXCERPT], db_path)
+
+    assert "Varování: index se nepodařilo vytvořit" in capsys.readouterr().out
+    assert open_table(db_path).count_rows() == len(OZ_EXCERPT_IDS)
+
+
+# ---------------------------------------------------------------------------
+# index — přeskakování paragrafů
+# ---------------------------------------------------------------------------
+
+
+def test_index_skips_paragraphs_with_given_numbers(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    write_chunks(chunks_file, [chunk("3079"), chunk("3080"), chunk("3081")])
+
+    index([chunks_file], db_path, skip_paragraphs={"3080"})
+
+    assert sorted(stored_rows(db_path)) == ["test_§_3079", "test_§_3081"]
+
+
+def test_known_defect_skip_paragraphs_ignores_the_source(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    write_chunks(
+        chunks_file,
+        [
+            chunk("3080", id="oz_§_3080", source="Sb_2012_89_2026-01-01_IZ.docx"),
+            chunk("3080", id="jiny_§_3080", source="Sb_2099_1_2099-01-01_IZ.docx"),
+            chunk("1", id="jiny_§_1", source="Sb_2099_1_2099-01-01_IZ.docx"),
+        ],
+    )
+
+    index([chunks_file], db_path, skip_paragraphs={"3080"})
+
+    assert sorted(stored_rows(db_path)) == ["jiny_§_1"]
+
+
+# ---------------------------------------------------------------------------
+# index — existující tabulka
+# ---------------------------------------------------------------------------
+
+
+def test_index_adds_only_new_ids_to_existing_table(
+    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path
+) -> None:
+    index([write_chunks(tmp_path / "first.json", [chunk("1")])], db_path)
+    fake_ollama.embedded_batches.clear()
+
+    index([write_chunks(tmp_path / "second.json", [chunk("1"), chunk("2", "nový")])], db_path)
+
+    assert embedded_texts(fake_ollama) == ["nový"]
+    assert sorted(stored_rows(db_path)) == ["test_§_1", "test_§_2"]
+
+
+def test_index_does_not_embed_anything_when_all_ids_exist(
+    fake_ollama: FakeOllama, db_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    index([OZ_DOCX_EXCERPT], db_path)
+    fake_ollama.embedded_batches.clear()
+
+    index([OZ_DOCX_EXCERPT], db_path)
+
+    assert fake_ollama.embedded_batches == [CONNECTION_PROBE]
+    assert "Nic nového k indexování." in capsys.readouterr().out
+
+
+def test_known_defect_index_keeps_stale_content_of_existing_id(
+    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path
+) -> None:
+    index([write_chunks(tmp_path / "old.json", [chunk("1", "původní znění")])], db_path)
+
+    index([write_chunks(tmp_path / "new.json", [chunk("1", "novelizované znění")])], db_path)
+
+    assert stored_rows(db_path)["test_§_1"]["text"] == "původní znění"
+
+
+def test_index_with_recreate_replaces_existing_table(
+    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path
+) -> None:
+    index([write_chunks(tmp_path / "old.json", [chunk("1", "původní znění")])], db_path)
+
+    index(
+        [write_chunks(tmp_path / "new.json", [chunk("2", "jiný předpis")])],
+        db_path,
+        recreate=True,
+    )
+
+    assert sorted(stored_rows(db_path)) == ["test_§_2"]
+
+
+# ---------------------------------------------------------------------------
+# dry_run
+# ---------------------------------------------------------------------------
+
+
+def test_dry_run_reports_count_and_char_statistics(
+    chunks_file: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_chunks(chunks_file, [chunk("1", "a" * 10), chunk("2", "b" * 30), chunk("3", "c" * 20)])
+
+    dry_run([chunks_file])
+
+    output = capsys.readouterr().out
+    assert "Celkem chunků: 3" in output
+    assert "Průměr: 20 znaků" in output
+    assert "Min: 10 (§ 1)" in output
+    assert "Max: 30 (§ 2)" in output
+
+
+def test_dry_run_shows_embed_text_sample_of_paragraph_1200(
+    chunks_file: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_chunks(chunks_file, [chunk("1200", embed_text="Ukázkový embed text")])
+
+    dry_run([chunks_file])
+
+    assert "Ukázkový embed text" in capsys.readouterr().out
+
+
+def test_dry_run_does_not_touch_the_model(fake_ollama: FakeOllama) -> None:
+    dry_run([OZ_DOCX_EXCERPT])
+
+    assert fake_ollama.created_with == []
+
+
+def test_known_defect_dry_run_fails_on_empty_input(chunks_file: Path) -> None:
+    write_chunks(chunks_file, [])
+
+    with pytest.raises(ZeroDivisionError):
+        dry_run([chunks_file])
+
+
+# ---------------------------------------------------------------------------
+# main
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def index_calls(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(indexer, "index", lambda **arguments: calls.append(arguments))
+    return calls
+
+
+def run_cli(monkeypatch: pytest.MonkeyPatch, *arguments: str) -> None:
+    monkeypatch.setattr("sys.argv", ["indexer.py", *arguments])
+    indexer.main()
+
+
+def test_main_exits_with_status_1_for_missing_input(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    missing = tmp_path / "missing.json"
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, str(missing))
+
+    assert exit_info.value.code == 1
+    assert f"Chyba: {missing} neexistuje." in capsys.readouterr().err
+
+
+def test_main_passes_defaults_to_index(
+    monkeypatch: pytest.MonkeyPatch, index_calls: list[dict[str, Any]]
+) -> None:
+    run_cli(monkeypatch, str(OZ_DOCX_EXCERPT))
+
+    assert index_calls == [
+        {
+            "chunk_paths": [OZ_DOCX_EXCERPT],
+            "db_path": Path("./law_db"),
+            "model": "nomic-embed-text",
+            "ollama_host": "http://localhost:11434",
+            "recreate": False,
+            "batch_size": 32,
+            "skip_paragraphs": {"3080"},
+        }
+    ]
+
+
+def test_main_passes_options_to_index(
+    monkeypatch: pytest.MonkeyPatch, index_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    run_cli(
+        monkeypatch,
+        str(OZ_DOCX_EXCERPT),
+        str(OZ_ESBIRKA_EXCERPT),
+        "--db", str(tmp_path / "db"),
+        "--model", "bge-m3",
+        "--ollama-host", "http://ollama:11434",
+        "--recreate",
+        "--batch-size", "8",
+        "--skip", "1", "2",
+    )  # fmt: skip
+
+    assert index_calls == [
+        {
+            "chunk_paths": [OZ_DOCX_EXCERPT, OZ_ESBIRKA_EXCERPT],
+            "db_path": tmp_path / "db",
+            "model": "bge-m3",
+            "ollama_host": "http://ollama:11434",
+            "recreate": True,
+            "batch_size": 8,
+            "skip_paragraphs": {"1", "2"},
+        }
+    ]
+
+
+def test_main_with_empty_skip_disables_skipping(
+    monkeypatch: pytest.MonkeyPatch, index_calls: list[dict[str, Any]]
+) -> None:
+    run_cli(monkeypatch, str(OZ_DOCX_EXCERPT), "--skip")
+
+    assert index_calls[0]["skip_paragraphs"] is None
+
+
+def test_main_with_dry_run_does_not_index(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    run_cli(monkeypatch, str(OZ_DOCX_EXCERPT), "--dry-run")
+
+    assert index_calls == []
+    assert f"Celkem chunků: {len(OZ_EXCERPT_IDS)}" in capsys.readouterr().out
