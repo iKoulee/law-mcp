@@ -15,7 +15,7 @@ Pravidla skládání:
   Jednotka     = Paragraf nebo Clanek + všichni potomci v pořadí dokumentu;
                  souvislá řada fragmentů Preambule; Block_Priloha bez článků
   Nadpis §     = Nadpis_pod, který je přímým potomkem paragrafu nebo článku
-  Nadpis přílohy = první Nadpis v příloze, označení z Hlavicka_priloha
+  Nadpis přílohy = nadpis přímo pod Hlavicka_priloha, označení z Hlavicka_priloha
   Poznámky     = texty PPC, na které jednotka odkazuje
   Breadcrumb   = strukturní předci (Cast, Hlava, Dil, Oddil, Pododdil, Block_Priloha_Norma)
                  + jejich Nadpis_pod (u smlouvy všechny její Nadpis)
@@ -50,6 +50,8 @@ _STRUCTURAL_TYPES = frozenset({"Cast", "Hlava", "Dil", "Oddil", "Pododdil", _NOR
 _HEADING_BELOW = "Nadpis_pod"
 _HEADING_ABOVE = "Nadpis_nad"
 _TITLE = "Nadpis"
+# Název přílohy je nadpis přímo pod hlavičkou; hlouběji vnořené nadpisy (tabulek) jsou text.
+_ATTACHMENT_TITLES = frozenset({_TITLE, _HEADING_ABOVE, _HEADING_BELOW})
 _PREAMBLE = "Preambule"
 _ATTACHMENT = "Block_Priloha"
 _ATTACHMENT_HEADER = "Hlavicka_priloha"
@@ -274,8 +276,10 @@ def _preamble_unit(tree: _Tree, members: list[Fragment]) -> Unit:
 
 def _attachment_unit(block: Fragment, body: list[Fragment], ordinal: int) -> Unit:
     header = next((f for f in body if f.kind == _ATTACHMENT_HEADER), None)
-    title = next((f for f in body if f.kind == _TITLE), None)
     anchor = header or block
+    title = next(
+        (f for f in body if f.kind in _ATTACHMENT_TITLES and f.depth == anchor.depth + 1), None
+    )
     number = (
         header.path.rsplit(_ATTACHMENT_PATH_MARKER, 1)[-1] if header is not None else str(ordinal)
     )

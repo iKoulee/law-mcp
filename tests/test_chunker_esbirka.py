@@ -509,6 +509,25 @@ def test_attachment_text_holds_all_its_content_but_header_and_heading(
     assert second.text.startswith("CZ-CPA | Popis služby\n36.00.2 | Úprava a rozvod vody")
 
 
+def test_attachment_heading_is_the_title_right_below_its_header() -> None:
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Virtual_Prilohy"),
+            fragment("/1/1/", "Block_Priloha"),
+            fragment(
+                "/1/1/1/", "Hlavicka_priloha", "Příloha č. 2", path="/dokument/prilohy/priloha_2"
+            ),
+            fragment("/1/1/1/1/", "Nadpis_nad", "Chemické látky"),
+            fragment("/1/1/1/2/", "Cast", "Část A"),
+            fragment("/1/1/1/2/1/", "Nadpis", "Tabulka č. 1:"),
+            fragment("/1/1/1/2/2/", "Tabulka", "Látka | PEL"),
+        ]
+    )
+
+    assert chunks["2"].heading == "Chemické látky"
+    assert chunks["2"].text == "Část A\nTabulka č. 1:\nLátka | PEL"
+
+
 # ---------------------------------------------------------------------------
 # Dělení dlouhých jednotek
 # ---------------------------------------------------------------------------
