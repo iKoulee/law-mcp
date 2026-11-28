@@ -12,18 +12,23 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import inspect
+import runpy
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 
 import lancedb
 import pytest
+from mcp.server.fastmcp import FastMCP
 
 import indexer
 import mcp_law_server
 from conftest import FakeEmbeddings, FakeOllama, fake_vector
 
+SERVER_SCRIPT = Path(mcp_law_server.__file__)
 OZ_SOURCE = "Sb_2012_89_2026-01-01_IZ.docx"
 ZOK_SOURCE = "Sb_2012_90_2024-07-19_IZ.docx"
 INITIALIZATION_ERROR = "Chyba inicializace: "
@@ -415,3 +420,46 @@ def test_list_sources_of_empty_table_reports_zero_paragraphs(
     create_law_db(db_path, [])
 
     assert server.list_sources() == "# Zaindexované zákony (0 paragrafů celkem)\n"
+
+
+# ---------------------------------------------------------------------------
+# Spuštění z příkazové řádky
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ServerRun:
+    transport: str
+    port: int
+
+
+@pytest.fixture
+def server_runs(monkeypatch: pytest.MonkeyPatch) -> list[ServerRun]:
+    """Zaznamená spuštění serveru místo skutečného `FastMCP.run`.
+
+    Argumenty se ověřují proti podpisu skutečné metody, takže volání, které by
+    skutečný server odmítl, selže i tady.
+    """
+    runs: list[ServerRun] = []
+    real_signature = inspect.signature(FastMCP.run)
+
+    def run(server: FastMCP, *args: Any, **kwargs: Any) -> None:
+        arguments = real_signature.bind(server, *args, **kwargs)
+        arguments.apply_defaults()
+        runs.append(ServerRun(arguments.arguments["transport"], server.settings.port))
+
+    monkeypatch.setattr(FastMCP, "run", run)
+    return runs
+
+
+def run_script(monkeypatch: pytest.MonkeyPatch, *arguments: str) -> None:
+    monkeypatch.setattr("sys.argv", [SERVER_SCRIPT.name, *arguments])
+    runpy.run_path(str(SERVER_SCRIPT), run_name="__main__")
+
+
+def test_script_serves_over_stdio_by_default(
+    monkeypatch: pytest.MonkeyPatch, server_runs: list[ServerRun]
+) -> None:
+    run_script(monkeypatch)
+
+    assert [run.transport for run in server_runs] == ["stdio"]

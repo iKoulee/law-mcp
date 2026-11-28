@@ -265,13 +265,15 @@ def list_sources() -> str:
 # Spuštění
 # ---------------------------------------------------------------------------
 
-if __name__ == "__main__":
+
+def main(arguments: list[str] | None = None) -> None:
+    """Spustí MCP server s transportem zvoleným na příkazové řádce."""
     import argparse
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--transport", choices=["stdio", "sse"], default="stdio")
     ap.add_argument("--port", type=int, default=8765)
-    args = ap.parse_args()
+    args = ap.parse_args(arguments)
 
     print(
         f"Spouštím MCP law server\n"
@@ -286,3 +288,7 @@ if __name__ == "__main__":
         mcp.run(transport="sse", port=args.port)  # type: ignore[call-arg]
     else:
         mcp.run(transport="stdio")
+
+
+if __name__ == "__main__":
+    main()
