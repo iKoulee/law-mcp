@@ -31,7 +31,7 @@ import json
 import re
 import sys
 from collections.abc import Sequence
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
 
@@ -48,6 +48,31 @@ _FOOTNOTE_PATH_MARKER = "ppc_"
 
 _PARA_NUMBER_RE = re.compile(r"§\s*(\d+[a-z]*)")
 
+
+@dataclass(frozen=True)
+class ChunkContext:
+    """Údaje společné všem chunkům jednoho znění."""
+
+    version: Version
+    act: str
+    prefix: str
+    source: str
+
+
+@dataclass(frozen=True)
+class Unit:
+    """Část znění, ze které vzniká chunk (paragraf)."""
+
+    anchor: Fragment  # fragment, který jednotku identifikuje (ELI, citace)
+    number: str
+    id_suffix: str  # část ID za prefixem, např. "§_30"
+    heading: str
+    group_heading: str
+    breadcrumb: str
+    content: list[Fragment]  # fragmenty, jejichž text tvoří text chunku
+    members: list[Fragment]  # všechny fragmenty jednotky (kvůli poznámkám pod čarou)
+
+
 # ---------------------------------------------------------------------------
 # Skládání chunků
 # ---------------------------------------------------------------------------
@@ -61,11 +86,16 @@ def build_chunks(
     source: str,
 ) -> list[EsbirkaChunk]:
     """Složí z fragmentů seřazených v pořadí dokumentu jeden chunk na paragraf."""
+    context = ChunkContext(version=version, act=act, prefix=prefix, source=source)
+    footnotes = _footnote_texts(fragments)
+    return [_make_chunk(unit, footnotes, context) for unit in _units(fragments)]
+
+
+def _units(fragments: list[Fragment]) -> list[Unit]:
     by_key = {f.key: f for f in fragments}
     names = _structural_names(fragments, by_key)
-    footnotes = _footnote_texts(fragments)
 
-    chunks: list[EsbirkaChunk] = []
+    units: list[Unit] = []
     group_heading = ""
     group_scope: HierKey = ()
 
@@ -83,9 +113,7 @@ def build_chunks(
         if frag.kind != _PARAGRAPH:
             continue
 
-        end = i
-        while end < len(fragments) and fragments[end].is_descendant_of(frag):
-            end += 1
+        end = _subtree_end(fragments, i, frag)
         body = fragments[i:end]
         i = end
 
@@ -96,21 +124,33 @@ def build_chunks(
         if own_heading or frag.key[:-1] != group_scope:
             group_heading = ""
 
-        chunks.append(
-            _make_chunk(
-                paragraph=frag,
-                body=[f for f in body if f.kind != _HEADING_BELOW and f.text],
+        number = _paragraph_number(frag)
+        units.append(
+            Unit(
+                anchor=frag,
+                number=number,
+                id_suffix=f"§_{number}",
                 heading=own_heading,
                 group_heading=group_heading,
-                footnotes=_referenced_footnotes([frag, *body], footnotes),
                 breadcrumb=_breadcrumb(frag, by_key, names),
-                version=version,
-                act=act,
-                prefix=prefix,
-                source=source,
+                content=[f for f in body if f.kind != _HEADING_BELOW and f.text],
+                members=[frag, *body],
             )
         )
-    return chunks
+    return units
+
+
+def _subtree_end(fragments: list[Fragment], start: int, root: Fragment) -> int:
+    """Index prvního fragmentu od `start`, který už není potomkem `root`."""
+    end = start
+    while end < len(fragments) and fragments[end].is_descendant_of(root):
+        end += 1
+    return end
+
+
+def _paragraph_number(paragraph: Fragment) -> str:
+    match = _PARA_NUMBER_RE.search(paragraph.text)
+    return match.group(1) if match else paragraph.path.rsplit("par_", 1)[-1]
 
 
 def _footnote_texts(fragments: list[Fragment]) -> dict[str, str]:
@@ -159,36 +199,23 @@ def _breadcrumb(
     return " > ".join(parts)
 
 
-def _make_chunk(
-    *,
-    paragraph: Fragment,
-    body: list[Fragment],
-    heading: str,
-    group_heading: str,
-    footnotes: list[str],
-    breadcrumb: str,
-    version: Version,
-    act: str,
-    prefix: str,
-    source: str,
-) -> EsbirkaChunk:
-    match = _PARA_NUMBER_RE.search(paragraph.text)
-    number = match.group(1) if match else paragraph.path.rsplit("par_", 1)[-1]
+def _make_chunk(unit: Unit, footnotes: dict[str, str], context: ChunkContext) -> EsbirkaChunk:
+    version = context.version
     chunk = EsbirkaChunk(
-        id=f"{prefix}_§_{number}",
-        number=number,
-        heading=heading,
-        text="\n".join(f.text for f in body),
-        breadcrumb=breadcrumb,
-        source=source,
-        eli=version.iri.removeprefix(IRI_BASE.rstrip("/")) + paragraph.path,
-        act=act,
-        citation=paragraph.citation,
-        group_heading=group_heading,
+        id=f"{context.prefix}_{unit.id_suffix}",
+        number=unit.number,
+        heading=unit.heading,
+        text="\n".join(f.text for f in unit.content),
+        breadcrumb=unit.breadcrumb,
+        source=context.source,
+        eli=version.iri.removeprefix(IRI_BASE.rstrip("/")) + unit.anchor.path,
+        act=context.act,
+        citation=unit.anchor.citation,
+        group_heading=unit.group_heading,
         valid_from=version.valid_from,
         valid_to=version.valid_to,
-        fragment_ids=[paragraph.fragment_id, *(f.fragment_id for f in body)],
-        footnotes=footnotes,
+        fragment_ids=[unit.anchor.fragment_id, *(f.fragment_id for f in unit.content)],
+        footnotes=_referenced_footnotes(unit.members, footnotes),
     )
     chunk.content_hash = hashlib.sha256(chunk.to_embed_text().encode()).hexdigest()
     return chunk
