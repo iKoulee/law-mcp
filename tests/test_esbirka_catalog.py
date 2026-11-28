@@ -79,14 +79,20 @@ def test_pick_version_before_first_version_raises(oz_catalog: EsbirkaCatalog) ->
         pick_version(oz_catalog.versions(OZ), date(2012, 1, 1))
 
 
-def test_pick_version_known_defect_prefers_promulgated_text_over_first_version(
+def test_pick_version_prefers_consolidated_version_over_promulgated_text(
     oz_catalog: EsbirkaCatalog,
 ) -> None:
     """Vyhlášené znění (…/0000-00-00) nemá konec účinnosti a začíná stejný den
-    jako první znění, takže pro rok 2012–2013 vyhraje místo znění 2012-03-22."""
+    jako první znění, pro rok 2012–2013 ale platí konsolidované znění 2012-03-22."""
     picked = pick_version(oz_catalog.versions(OZ), date(2012, 6, 1))
 
-    assert picked.iri == f"{OZ_IRI}/0000-00-00"
+    assert picked.iri == f"{OZ_IRI}/2012-03-22"
+
+
+def test_pick_version_falls_back_to_promulgated_text_without_consolidated_version() -> None:
+    promulgated = Version(iri=f"{OZ_IRI}/0000-00-00", valid_from="2012-03-22", valid_to=None)
+
+    assert pick_version([promulgated], date(2012, 6, 1)) == promulgated
 
 
 # ---------------------------------------------------------------------------

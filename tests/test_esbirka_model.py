@@ -42,3 +42,12 @@ def test_fragment_is_descendant_of_its_ancestors_only() -> None:
     assert not paragraph.is_descendant_of(letter)
     assert not paragraph.is_descendant_of(paragraph)
     assert not sibling.is_descendant_of(paragraph)
+
+
+def test_version_is_promulgated_only_for_the_zero_dated_iri() -> None:
+    promulgated = Version(
+        iri="…/eli/cz/sb/2012/89/0000-00-00", valid_from="2012-03-22", valid_to=None
+    )
+
+    assert promulgated.is_promulgated
+    assert not OZ_2026.is_promulgated

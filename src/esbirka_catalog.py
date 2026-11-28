@@ -66,11 +66,15 @@ def act_iri(act: str) -> str:
 
 
 def pick_version(versions: list[Version], day: date) -> Version:
-    """Vybere znění účinné k danému dni."""
+    """Vybere znění účinné k danému dni.
+
+    Vyhlášené znění nemá konec účinnosti, takže formálně „platí“ i vedle
+    konsolidovaných znění. Použije se jen tam, kde žádné konsolidované není.
+    """
     effective = [version for version in versions if version.is_effective_on(day)]
     if not effective:
         raise LookupError(f"K datu {day.isoformat()} není účinné žádné znění.")
-    return effective[-1]
+    return max(effective, key=lambda version: (not version.is_promulgated, version.valid_from))
 
 
 def parse_hierarchy(value: str) -> HierKey:

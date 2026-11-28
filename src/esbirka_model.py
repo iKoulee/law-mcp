@@ -9,6 +9,9 @@ from chunker import Chunk  # sdílený datový typ
 
 IRI_BASE = "https://opendata.eselpoint.gov.cz/esel-esb/"
 
+# Vyhlášené znění (text, jak vyšel ve Sbírce) má v IRI místo data nuly.
+PROMULGATED_VERSION_SUFFIX = "/0000-00-00"
+
 type HierKey = tuple[tuple[int, ...], ...]
 
 
@@ -19,6 +22,10 @@ class Version:
     iri: str
     valid_from: str  # ISO datum; vyhlášené znění má "0000-00-00"
     valid_to: str | None  # None = bez omezení
+
+    @property
+    def is_promulgated(self) -> bool:
+        return self.iri.endswith(PROMULGATED_VERSION_SUFFIX)
 
     def is_effective_on(self, day: date) -> bool:
         iso = day.isoformat()
