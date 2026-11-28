@@ -8,6 +8,7 @@ import json
 import socket
 import urllib.parse
 import urllib.request
+from datetime import date
 from pathlib import Path
 from typing import Any, ClassVar, cast
 
@@ -16,6 +17,9 @@ import pytest
 from lancedb.embeddings import TextEmbeddingFunction, register
 
 import indexer
+from esbirka_catalog import EsbirkaCatalog
+from esbirka_model import Fragment, HierKey, Version
+from esbirka_sparql import Row, rows_from_results
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SPARQL_FIXTURES = FIXTURES / "sparql"
@@ -27,9 +31,37 @@ CITATION_QUERY = "s:citace-právního-aktu"
 VERSIONS_QUERY = "s:má-znění"
 FRAGMENTS_QUERY = "s:má-fragment-znění"
 
+OZ = "sb/2012/89"
+OZ_IRI = "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89"
+OZ_2026 = Version(iri=f"{OZ_IRI}/2026-01-01", valid_from="2026-01-01", valid_to="2026-12-31")
+TODAY = date(2026, 11, 27)
+
+
+def hier_key(hierarchy: str) -> HierKey:
+    return tuple((int(level),) for level in hierarchy.strip("/").split("/") if level)
+
+
+def fragment(
+    hierarchy: str,
+    kind: str,
+    text: str = "",
+    *,
+    fragment_id: int = 0,
+    path: str = "",
+) -> Fragment:
+    """Ručně postavený fragment pro testy skládání."""
+    return Fragment(
+        path=path,
+        key=hier_key(hierarchy),
+        kind=kind,
+        fragment_id=fragment_id,
+        citation="",
+        text=text,
+    )
+
 
 class FakeEndpoint:
-    """Náhrada SPARQL endpointu: podle obsahu dotazu vrátí připravenou odpověď."""
+    """Náhrada HTTP SPARQL endpointu pro testy `HttpSparqlClient`."""
 
     def __init__(self) -> None:
         self.requests: list[urllib.request.Request] = []
@@ -74,21 +106,55 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def endpoint(monkeypatch: pytest.MonkeyPatch) -> FakeEndpoint:
-    """Prázdný falešný endpoint; odpovědi si test připraví sám."""
+    """Falešný HTTP endpoint místo `urllib.request.urlopen`; odpovědi si test připraví sám."""
     fake = FakeEndpoint()
     monkeypatch.setattr(urllib.request, "urlopen", fake.urlopen)
     return fake
 
 
+class FakeSparqlClient:
+    """Náhrada SPARQL klienta: podle obsahu dotazu vrátí připravené řádky."""
+
+    def __init__(self) -> None:
+        self.queries: list[str] = []
+        self._responses: list[tuple[str, list[Row]]] = []
+
+    def respond_with_rows(self, marker: str, rows: list[Row]) -> None:
+        """Na dotaz obsahující `marker` odpoví danými řádky."""
+        self._responses.insert(0, (marker, rows))
+
+    def respond_with_recording(self, marker: str, file_name: str) -> None:
+        """Na dotaz obsahující `marker` odpoví nahranou odpovědí z `fixtures/sparql/`."""
+        payload = json.loads((SPARQL_FIXTURES / file_name).read_text(encoding="utf-8"))
+        self.respond_with_rows(marker, rows_from_results(payload))
+
+    def select(self, query: str) -> list[Row]:
+        self.queries.append(query)
+        for marker, rows in self._responses:
+            if marker in query:
+                return list(rows)
+        raise AssertionError(f"Nečekaný SPARQL dotaz: {query}")
+
+
 @pytest.fixture
-def oz_endpoint(endpoint: FakeEndpoint) -> FakeEndpoint:
-    """Endpoint s nahranými odpověďmi pro občanský zákoník (sb/2012/89)."""
-    endpoint.respond(CITATION_QUERY, (SPARQL_FIXTURES / "oz_citation.json").read_bytes())
-    endpoint.respond(VERSIONS_QUERY, (SPARQL_FIXTURES / "oz_versions.json").read_bytes())
-    endpoint.respond(
-        FRAGMENTS_QUERY, (SPARQL_FIXTURES / "oz_2026_fragments_excerpt.json").read_bytes()
-    )
-    return endpoint
+def sparql_client() -> FakeSparqlClient:
+    """Prázdný falešný SPARQL klient; odpovědi si test připraví sám."""
+    return FakeSparqlClient()
+
+
+@pytest.fixture
+def oz_client(sparql_client: FakeSparqlClient) -> FakeSparqlClient:
+    """SPARQL klient s nahranými odpověďmi pro občanský zákoník (sb/2012/89)."""
+    sparql_client.respond_with_recording(CITATION_QUERY, "oz_citation.json")
+    sparql_client.respond_with_recording(VERSIONS_QUERY, "oz_versions.json")
+    sparql_client.respond_with_recording(FRAGMENTS_QUERY, "oz_2026_fragments_excerpt.json")
+    return sparql_client
+
+
+@pytest.fixture
+def oz_catalog(oz_client: FakeSparqlClient) -> EsbirkaCatalog:
+    """Katalog e-Sbírky nad nahranými odpověďmi pro občanský zákoník."""
+    return EsbirkaCatalog(oz_client)
 
 
 def fake_vector(text: str) -> list[float]:

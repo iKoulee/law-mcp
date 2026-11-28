@@ -1,0 +1,43 @@
+"""Testy převodu inline značek e-Sbírky na čistý text."""
+
+from __future__ import annotations
+
+from esbirka_markup import clean_text
+
+# ---------------------------------------------------------------------------
+# clean_text
+# ---------------------------------------------------------------------------
+
+
+def test_clean_text_removes_label_markup() -> None:
+    assert clean_text("<var>(1)</var> Každý má povinnost.") == "(1) Každý má povinnost."
+
+
+def test_clean_text_keeps_link_text_without_the_link() -> None:
+    markup = 've shodě s <a data-odkaz-id="38153409" href="#" class="ext_odkaz">Listinou</a> a'
+
+    assert clean_text(markup) == "ve shodě s Listinou a"
+
+
+def test_clean_text_keeps_footnote_number() -> None:
+    assert clean_text("<var><sup>2</sup>)</var> Nařízení") == "2) Nařízení"
+
+
+def test_clean_text_turns_line_breaks_into_newlines() -> None:
+    assert clean_text("první<br>druhý<br/>třetí<BR />čtvrtý") == "první\ndruhý\ntřetí\nčtvrtý"
+
+
+def test_clean_text_unescapes_html_entities() -> None:
+    assert clean_text("A &amp; B &lt; C") == "A & B < C"
+
+
+def test_clean_text_collapses_spaces_and_non_breaking_spaces() -> None:
+    assert clean_text("  §\xa0 6 \t odst.  1  ") == "§ 6 odst. 1"
+
+
+def test_clean_text_drops_empty_lines() -> None:
+    assert clean_text("první<br><br>  <br>druhý") == "první\ndruhý"
+
+
+def test_clean_text_of_empty_markup_is_empty() -> None:
+    assert clean_text("") == ""

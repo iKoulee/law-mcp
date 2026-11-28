@@ -1,0 +1,71 @@
+"""Datové typy e-Sbírky: znění aktu, fragment stromu znění a chunk."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+
+from chunker import Chunk  # sdílený datový typ
+
+IRI_BASE = "https://opendata.eselpoint.gov.cz/esel-esb/"
+
+type HierKey = tuple[tuple[int, ...], ...]
+
+
+@dataclass(frozen=True)
+class Version:
+    """Jedno znění právního aktu."""
+
+    iri: str
+    valid_from: str  # ISO datum; vyhlášené znění má "0000-00-00"
+    valid_to: str | None  # None = bez omezení
+
+    def is_effective_on(self, day: date) -> bool:
+        iso = day.isoformat()
+        return self.valid_from <= iso and (self.valid_to is None or iso <= self.valid_to)
+
+
+@dataclass(frozen=True)
+class Fragment:
+    """Uzel stromu fragmentů jednoho znění."""
+
+    path: str  # část IRI za zněním, např. "/dokument/norma/cast_1/par_6"
+    key: HierKey  # pozice ve stromu, řadí se podle ní
+    kind: str  # typ fragmentu z číselníku (Paragraf, Odstavec_Dc…)
+    fragment_id: int  # ID textu; nezměněný text má stejné ID napříč zněními
+    citation: str  # "§ 6 odst. 1", prázdné u nadpisů a virtuálních uzlů
+    text: str  # očištěný text
+
+    @property
+    def depth(self) -> int:
+        return len(self.key)
+
+    def is_descendant_of(self, other: Fragment) -> bool:
+        return self.depth > other.depth and self.key[: other.depth] == other.key
+
+
+@dataclass
+class EsbirkaChunk(Chunk):
+    """Chunk rozšířený o identifikaci v e-Sbírce."""
+
+    eli: str = ""  # ELI paragrafu v konkrétním znění
+    act: str = ""  # "sb/2012/89"
+    citation: str = ""  # "§ 6"
+    group_heading: str = ""  # skupinový nadpis nad paragrafem
+    valid_from: str = ""
+    valid_to: str | None = None
+    fragment_ids: list[int] = field(default_factory=list)
+    content_hash: str = ""  # otisk embed textu — mění se jen při změně obsahu
+
+    def to_embed_text(self) -> str:
+        parts: list[str] = []
+        if self.breadcrumb:
+            parts.append(self.breadcrumb)
+        if self.group_heading:
+            parts.append(self.group_heading)
+        label = f"§ {self.number}"
+        if self.heading:
+            label += f" – {self.heading}"
+        parts.append(label)
+        parts.append(self.text)
+        return "\n".join(parts)
