@@ -185,7 +185,7 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 ### 7. Kontejner
 
 - [ ] Dockerfile s kódem a modelem, databáze ve volume.
-- [ ] HTTP transport pro dlouho běžící server.
+- [ ] HTTP transport pro dlouho běžící server. Dnešní `--transport sse --port …` skončí `TypeError`, protože `FastMCP.run()` parametr `port` nemá (port se nastavuje v `FastMCP(...)`). Našel to mypy, v `src/mcp_law_server.py` je to označené `type: ignore[call-arg]`. Oprava začne testem, který vadu zachytí, a tedy vytažením `main()` z bloku `__main__`.
 - [ ] Příkazy pro prvotní naplnění a aktualizaci uvnitř kontejneru.
 - [ ] Později: zveřejnění image a snímku databáze.
 

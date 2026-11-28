@@ -193,7 +193,8 @@ def parse_docx(path: Path, prefix: str = "oz") -> list[Chunk]:
                 and _is_heading(nxt, "")
             ):
                 hier[level] = text + " " + nxt
-                idx = nazev_idx + 1  # přeskoč nazev řádek
+                # nxt je neprázdné jen tehdy, když se nazev_idx našel
+                idx = nazev_idx + 1  # type: ignore[operator]
             else:
                 hier[level] = text
             continue

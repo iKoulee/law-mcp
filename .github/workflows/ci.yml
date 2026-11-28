@@ -33,6 +33,23 @@ jobs:
       - name: Ruff format
         run: uv run --no-sync ruff format --check --diff .
 
+  typecheck:
+    name: Type check (mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+
+      # mypy čte typy z nainstalovaných závislostí (mcp, pydantic, bs4, python-docx).
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Mypy
+        run: uv run --no-sync mypy
+
   test:
     name: Tests (pytest)
     runs-on: ubuntu-latest

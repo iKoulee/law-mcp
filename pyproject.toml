@@ -14,6 +14,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "mypy>=2.4.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
@@ -38,3 +39,19 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["chunker", "chunker_html", "chunker_esbirka", "compare_chunks", "indexer", "mcp_law_server", "conftest"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+files = ["src", "tools", "tests"]
+mypy_path = ["src", "tools", "tests"]
+
+[[tool.mypy.overrides]]
+# LanceDB nemá typové informace (chybí py.typed i stuby).
+module = ["lancedb", "lancedb.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# LanceModel a TextEmbeddingFunction jsou bez typů Any, dědit z nich je ale nutné.
+module = ["indexer", "conftest"]
+disallow_subclassing_any = false

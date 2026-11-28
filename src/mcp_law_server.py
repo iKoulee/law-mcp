@@ -282,6 +282,7 @@ if __name__ == "__main__":
     )
 
     if args.transport == "sse":
-        mcp.run(transport="sse", port=args.port)
+        # Známá vada: FastMCP.run() parametr port nemá, viz docs/esbirka-integration.md, fáze 7.
+        mcp.run(transport="sse", port=args.port)  # type: ignore[call-arg]
     else:
         mcp.run(transport="stdio")

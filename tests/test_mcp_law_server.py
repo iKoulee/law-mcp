@@ -111,7 +111,7 @@ def result_count(output: str) -> int:
 
 
 @pytest.fixture
-def clean_environment(monkeypatch: pytest.MonkeyPatch) -> Iterator[ModuleType]:
+def clean_environment(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.MonkeyPatch]:
     """Prostředí bez proměnných serveru; po testu se modul načte znovu s původním prostředím."""
     for variable in ("LAW_DB_PATH", "OLLAMA_HOST", "OLLAMA_MODEL"):
         monkeypatch.delenv(variable, raising=False)

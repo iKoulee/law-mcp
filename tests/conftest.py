@@ -9,7 +9,7 @@ import socket
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 
 import lancedb.embeddings
 import pytest
@@ -49,7 +49,8 @@ class FakeEndpoint:
     @property
     def queries(self) -> list[str]:
         return [
-            urllib.parse.parse_qs(request.data.decode())["query"][0] for request in self.requests
+            urllib.parse.parse_qs(cast(bytes, request.data).decode())["query"][0]
+            for request in self.requests
         ]
 
     def urlopen(self, request: urllib.request.Request, timeout: float | None = None) -> io.BytesIO:
@@ -126,7 +127,7 @@ class FakeOllama:
         self.created_with.append(parameters)
         if self.connection_error is not None:
             raise self.connection_error
-        return FakeEmbeddings.create()
+        return cast(FakeEmbeddings, FakeEmbeddings.create())
 
     @property
     def embedded_batches(self) -> list[list[str]]:

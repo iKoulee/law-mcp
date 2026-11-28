@@ -31,7 +31,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from bs4 import BeautifulSoup as BeautifulSoupType
@@ -161,7 +161,8 @@ def _parse_oj(soup: BeautifulSoupType, path: Path, prefix: str) -> list[Chunk]:
             current = found
 
     for art_div in art_divs:
-        art_num = art_div.get("id", "")[4:]
+        # Atribut id má v EUR-Lex vždy jednu hodnotu, typ z bs4 připouští i seznam.
+        art_num = cast(str, art_div.get("id", ""))[4:]
 
         title_p = art_div.find("p", class_="oj-sti-art")
         heading = title_p.get_text(strip=True) if title_p else ""
@@ -235,7 +236,8 @@ def _parse_consolidated(soup: BeautifulSoupType, path: Path, prefix: str) -> lis
             current = found
 
     for art_div in art_divs:
-        art_num = art_div.get("id", "")[4:]
+        # Atribut id má v EUR-Lex vždy jednu hodnotu, typ z bs4 připouští i seznam.
+        art_num = cast(str, art_div.get("id", ""))[4:]
 
         # Nadpis článku — v eli-title uvnitř article divu
         title_div = art_div.find("div", class_="eli-title")
