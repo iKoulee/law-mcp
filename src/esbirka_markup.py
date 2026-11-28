@@ -6,13 +6,21 @@ import html
 import re
 
 _BR_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
+_CELL_BOUNDARY_RE = re.compile(r"</t[dh]>\s*(?=<t[dh]\b)", re.IGNORECASE)
+_ROW_END_RE = re.compile(r"</tr>", re.IGNORECASE)
+_CELL_SEPARATOR = " | "
 _TAG_RE = re.compile(r"<[^>]+>")
 _SPACES_RE = re.compile(r"[ \t\xa0]+")
 
 
 def clean_text(markup: str) -> str:
-    """Odstraní inline značky e-Sbírky (<var>, <a>, <sup>) a normalizuje mezery."""
+    """Odstraní inline značky e-Sbírky (<var>, <a>, <sup>) a normalizuje mezery.
+
+    Tabulky (přílohy) se zploští: řádek tabulky na řádek textu, buňky oddělené svislítkem.
+    """
     text = _BR_RE.sub("\n", markup)
+    text = _CELL_BOUNDARY_RE.sub(_CELL_SEPARATOR, text)
+    text = _ROW_END_RE.sub("\n", text)
     text = _TAG_RE.sub("", text)
     text = html.unescape(text)
     lines = (_SPACES_RE.sub(" ", line).strip() for line in text.split("\n"))

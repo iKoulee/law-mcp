@@ -67,6 +67,8 @@ class EsbirkaChunk(Chunk):
     fragment_ids: list[int] = field(default_factory=list)
     content_hash: str = ""  # otisk embed textu — mění se jen při změně obsahu
     footnotes: list[str] = field(default_factory=list)  # texty odkazovaných poznámek pod čarou
+    unit: str = ""  # druh jednotky: paragraf, clanek, preambule, priloha
+    label: str = ""  # označení jednotky v textu: "§ 6", "Čl. 5", "Příloha č. 2"
 
     def to_embed_text(self) -> str:
         parts: list[str] = []
@@ -74,7 +76,7 @@ class EsbirkaChunk(Chunk):
             parts.append(self.breadcrumb)
         if self.group_heading:
             parts.append(self.group_heading)
-        label = f"§ {self.number}"
+        label = self.label
         if self.heading:
             label += f" – {self.heading}"
         parts.append(label)

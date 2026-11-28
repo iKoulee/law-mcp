@@ -1,0 +1,27 @@
+{
+ "head": {
+  "link": [],
+  "vars": [
+   "version",
+   "valid_from",
+   "valid_to"
+  ]
+ },
+ "results": {
+  "distinct": false,
+  "ordered": true,
+  "bindings": [
+   {
+    "version": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00"
+    },
+    "valid_from": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2000-01-05"
+    }
+   }
+  ]
+ }
+}

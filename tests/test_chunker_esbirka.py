@@ -22,11 +22,12 @@ from conftest import (
     OZ,
     OZ_2026,
     OZ_IRI,
+    VERSIONS_QUERY,
     FakeSparqlClient,
     fragment,
 )
 from esbirka_catalog import EsbirkaCatalog
-from esbirka_model import EsbirkaChunk, Fragment
+from esbirka_model import EsbirkaChunk, Fragment, Version
 
 OZ_BREADCRUMB_ODDIL_1 = (
     "ČÁST PRVNÍ OBECNÁ ČÁST > HLAVA II OSOBY > Díl 2 Fyzické osoby > Oddíl 1 Obecná ustanovení"
@@ -377,6 +378,138 @@ def test_embed_text_ends_with_referenced_footnotes(
 
 
 # ---------------------------------------------------------------------------
+# Články, preambule a přílohy — nahrané výřezy Ústavy, smlouvy a zákona o DPH
+# ---------------------------------------------------------------------------
+
+USTAVA_2026 = Version(
+    iri="https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01",
+    valid_from="2026-01-01",
+    valid_to=None,
+)
+TREATY = Version(
+    iri="https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00",
+    valid_from="2000-01-05",
+    valid_to=None,
+)
+DPH_2026 = Version(
+    iri="https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01",
+    valid_from="2026-01-01",
+    valid_to=None,
+)
+TREATY_TITLE = (
+    "DOHODA mezi vládou České republiky a vládou Tuniské republiky o zrušení vízové "
+    "povinnosti pro držitele diplomatických a služebních pasů České republiky a pro "
+    "držitele diplomatických a zvláštních pasů Tuniské republiky"
+)
+
+
+def recorded_chunks(
+    client: FakeSparqlClient, file_name: str, version: Version
+) -> dict[str, EsbirkaChunk]:
+    client.respond_with_recording(FRAGMENTS_QUERY, file_name)
+    chunks = build_chunks(
+        EsbirkaCatalog(client).fragments(version), version, act="a", prefix="p", source="test"
+    )
+    return {chunk.number: chunk for chunk in chunks}
+
+
+@pytest.fixture
+def ustava_chunks(sparql_client: FakeSparqlClient) -> dict[str, EsbirkaChunk]:
+    """Chunky z výřezu Ústavy: preambule, Čl. 1 a Čl. 10a v hlavě první."""
+    return recorded_chunks(sparql_client, "ustava_2026_fragments_excerpt.json", USTAVA_2026)
+
+
+@pytest.fixture
+def treaty_chunks(sparql_client: FakeSparqlClient) -> dict[str, EsbirkaChunk]:
+    """Chunky celé dohody 1/2000 Sb. m. s., jejíž text je v příloze sdělení."""
+    return recorded_chunks(sparql_client, "sm_2000_1_fragments.json", TREATY)
+
+
+@pytest.fixture
+def dph_chunks(sparql_client: FakeSparqlClient) -> dict[str, EsbirkaChunk]:
+    """Chunky z výřezu zákona o DPH: přílohy č. 1 a 2."""
+    return recorded_chunks(sparql_client, "dph_2026_attachments_excerpt.json", DPH_2026)
+
+
+def test_articles_are_chunks_of_their_own(ustava_chunks: dict[str, EsbirkaChunk]) -> None:
+    assert list(ustava_chunks) == ["preambule", "1", "10a"]
+
+
+def test_article_chunk_is_labelled_and_identified_as_article(
+    ustava_chunks: dict[str, EsbirkaChunk],
+) -> None:
+    article = ustava_chunks["10a"]
+
+    assert (article.unit, article.label, article.id) == ("clanek", "Čl. 10a", "p_čl_10a")
+    assert article.breadcrumb == "HLAVA PRVNÍ ZÁKLADNÍ USTANOVENÍ"
+    assert article.text.startswith("(1) Mezinárodní smlouvou mohou být některé pravomoci")
+
+
+def test_embed_text_uses_the_unit_label(ustava_chunks: dict[str, EsbirkaChunk]) -> None:
+    article = ustava_chunks["1"]
+
+    assert article.to_embed_text() == f"HLAVA PRVNÍ ZÁKLADNÍ USTANOVENÍ\nČl. 1\n{article.text}"
+
+
+def test_paragraph_chunk_is_labelled_with_section_sign(oz_chunks: dict[str, EsbirkaChunk]) -> None:
+    assert (oz_chunks["30"].unit, oz_chunks["30"].label) == ("paragraf", "§ 30")
+
+
+def test_preamble_is_one_chunk_of_all_its_lines(ustava_chunks: dict[str, EsbirkaChunk]) -> None:
+    preamble = ustava_chunks["preambule"]
+
+    assert (preamble.unit, preamble.label, preamble.id) == ("preambule", "Preambule", "p_preambule")
+    assert preamble.text.split("\n")[2] == (
+        "My, občané České republiky v Čechách, na Moravě a ve Slezsku,"
+    )
+    assert preamble.text.endswith("přijímáme tuto Ústavu České republiky")
+    assert len(preamble.fragment_ids) == 10
+
+
+def test_treaty_articles_are_numbered_from_article_heading(
+    treaty_chunks: dict[str, EsbirkaChunk],
+) -> None:
+    assert list(treaty_chunks) == ["preambule", "1", "2", "3", "4", "5", "6", "7", "8"]
+    assert treaty_chunks["8"].text.startswith("Tato dohoda vstoupí v platnost")
+
+
+def test_treaty_title_is_the_breadcrumb_of_its_articles(
+    treaty_chunks: dict[str, EsbirkaChunk],
+) -> None:
+    assert treaty_chunks["1"].breadcrumb == TREATY_TITLE
+    assert treaty_chunks["preambule"].breadcrumb == TREATY_TITLE
+
+
+def test_treaty_signatures_are_left_out(treaty_chunks: dict[str, EsbirkaChunk]) -> None:
+    assert all("Martin Palouš" not in chunk.text for chunk in treaty_chunks.values())
+
+
+def test_attachment_is_one_chunk_named_by_its_header(dph_chunks: dict[str, EsbirkaChunk]) -> None:
+    attachment = dph_chunks["2"]
+
+    assert list(dph_chunks) == ["1", "2"]
+    assert (attachment.unit, attachment.label, attachment.id) == (
+        "priloha",
+        "Příloha č. 2",
+        "p_příloha_2",
+    )
+    assert attachment.heading == "Seznam služeb podléhajících snížené sazbě daně"
+    assert attachment.citation == "Příloha č. 2"
+
+
+def test_attachment_text_holds_all_its_content_but_header_and_heading(
+    dph_chunks: dict[str, EsbirkaChunk],
+) -> None:
+    first, second = dph_chunks["1"], dph_chunks["2"]
+
+    assert first.heading == ""
+    assert first.text.startswith("Seznam plnění")
+    assert first.text.split("\n")[1] == "1. Dodání vody, plynu, tepla, chladu a elektřiny."
+    assert "Příloha č." not in second.text
+    assert second.text.startswith("CZ-CPA | Popis služby\n36.00.2 | Úprava a rozvod vody")
+
+
+# ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
 
@@ -411,6 +544,8 @@ def test_cli_writes_chunks_with_embed_text(oz_client: FakeSparqlClient, tmp_path
         "fragment_ids",
         "content_hash",
         "footnotes",
+        "unit",
+        "label",
         "embed_text",
     }
 
@@ -470,3 +605,20 @@ def test_cli_exits_with_error_when_no_version_is_effective(
 
     assert exit_info.value.code == 1
     assert "K datu 2012-01-01 není účinné žádné znění." in capsys.readouterr().err
+
+
+def test_cli_chunks_treaty_from_its_promulgated_text(
+    sparql_client: FakeSparqlClient, tmp_path: Path
+) -> None:
+    sparql_client.respond_with_rows(CITATION_QUERY, [{"citation": "1/2000 Sb. m. s."}])
+    sparql_client.respond_with_recording(VERSIONS_QUERY, "sm_2000_1_versions.json")
+    sparql_client.respond_with_recording(FRAGMENTS_QUERY, "sm_2000_1_fragments.json")
+    output = tmp_path / "sm.json"
+
+    run_cli(
+        sparql_client, "sm/2000/1", "--prefix", "sm1", "--date", "2026-11-27", "-o", str(output)
+    )
+
+    written = json.loads(output.read_text(encoding="utf-8"))
+    assert [chunk["id"] for chunk in written[:2]] == ["sm1_preambule", "sm1_čl_1"]
+    assert written[1]["source"] == "e-Sbírka sm/2000/1/2000-01-05"

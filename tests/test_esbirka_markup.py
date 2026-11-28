@@ -43,6 +43,15 @@ def test_clean_text_of_empty_markup_is_empty() -> None:
     assert clean_text("") == ""
 
 
+def test_clean_text_flattens_table_rows_into_lines_of_cells() -> None:
+    markup = (
+        '<table class="TABLE0"><tbody><tr><th style="x">CZ-CPA</th><th>Popis</th></tr>'
+        "<tr><td>36.00.2</td><td>Úprava vody.</td></tr></tbody></table>"
+    )
+
+    assert clean_text(markup) == "CZ-CPA | Popis\n36.00.2 | Úprava vody."
+
+
 # ---------------------------------------------------------------------------
 # footnote_references
 # ---------------------------------------------------------------------------

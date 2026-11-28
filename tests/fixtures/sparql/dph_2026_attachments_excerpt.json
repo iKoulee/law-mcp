@@ -1,0 +1,804 @@
+{
+ "head": {
+  "link": [],
+  "vars": [
+   "node",
+   "citation",
+   "hierarchy",
+   "fragment",
+   "kind",
+   "text"
+  ]
+ },
+ "results": {
+  "distinct": false,
+  "ordered": true,
+  "bindings": [
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/frag_5907061"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5907061"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Block_Priloha"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5902537"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Prilohy"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2/frag_5911653"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/1/1/8/4/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5911653"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Nealkoholickým nápojem se pro účely daně z přidané hodnoty rozumí nápoj jiný než alkoholický nápoj podle <a data-odkaz-id=\"33001475\" href=\"#\" class=\"ext_odkaz\">zákona č. 65/2017 Sb., o ochraně zdraví před škodlivými účinky návykových látek</a>, ve znění pozdějších předpisů."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2/frag_5911645"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/1/1/8/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5911645"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Vybraným nápojem se pro účely daně z přidané hodnoty rozumí nealkoholický nápoj, pokud jde o"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2/frag_5911643"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/1/1/7/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5911643"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Vnitřním vodovodem se pro účely daně z přidané hodnoty rozumí potrubí určené pro rozvod vody po pozemku nebo stavbě, které navazuje na konec vodovodní přípojky."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2/frag_5911641"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/1/1/6/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5911641"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Vodovodem se pro účely daně z přidané hodnoty rozumí provozně samostatný soubor staveb a zařízení zahrnující vodovodní řady a vodárenské objekty, jimiž jsou zejména stavby pro jímání a odběr povrchové nebo podzemní vody, její úpravu a shromažďování."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2/frag_5911639"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/1/1/5/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5911639"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Pitnou vodou se pro účely daně z přidané hodnoty rozumí voda splňující požadavky pro pitnou vodu stanovené <a data-odkaz-id=\"33001451\" href=\"#\" class=\"ext_odkaz\">zákonem č. 258/2000 Sb., o ochraně veřejného zdraví a o změně některých souvisejících zákonů</a>, ve znění pozdějších předpisů, dodávaná odběratelům vodovodem a teplá voda splňující podmínky pro teplou vodu podle <a data-odkaz-id=\"33001455\" href=\"#\" class=\"ext_odkaz\">zákona č. 258/2000 Sb., o ochraně veřejného zdraví a o změně některých souvisejících zákonů</a>, ve znění pozdějších předpisů, dodávaná odběratelům potrubím nebo vnitřním vodovodem, které jsou konstrukčně propojeny směšovací baterií s vodovodním potrubím pitné vody."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2/frag_5911637"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/1/1/4/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5911637"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Hromadnou dopravou osob se pro účely daně z přidané hodnoty rozumí přeprava osob po stanovených trasách, kdy cestující nastupují a vystupují na předem určených zastávkách nebo místech podle předem stanovených jízdních řádů schválených podle <a data-odkaz-id=\"33001439\" href=\"#\" class=\"ext_odkaz\">zákona č. 266/1994 Sb., o dráhách</a>, ve znění pozdějších předpisů, nebo <a data-odkaz-id=\"33001443\" href=\"#\" class=\"ext_odkaz\">zákona č. 114/1995 Sb., o vnitrozemské plavbě</a>, ve znění pozdějších předpisů, a přeprava osob, která je linkovou osobní dopravou nebo příležitostnou osobní silniční dopravou podle <a data-odkaz-id=\"33001447\" href=\"#\" class=\"ext_odkaz\">zákona č. 111/1994 Sb., o silniční dopravě</a>, ve znění pozdějších předpisů."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2/frag_5911635"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/1/1/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5911635"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Kódem nomenklatury celního sazebníku se rozumí kód popisu vybraných výrobků uvedený v celním sazebníku, ve znění platném k 1. lednu 2018."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2/frag_5911633"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/1/1/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5911633"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Snížené sazbě daně podléhají služby, které odpovídají současně číselnému kódu klasifikace produkce CZ-CPA, ve znění platném k 1. lednu 2015, a výslovně uvedenému slovnímu popisu k tomuto kódu v textové části této přílohy."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2/frag_5911631"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/1/1/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5911631"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Tabulka"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<table class=\"TABLE0\"><tbody><tr><th style=\"width:18%;text-align:left;vertical-align:top;\">CZ-CPA</th><th style=\"width:82%;text-align:left;vertical-align:top;\">Popis služby</th></tr><tr><td style=\"vertical-align:top;\">36.00.2</td><td style=\"vertical-align:top;\">Úprava a rozvod vody prostřednictvím sítí.</td></tr><tr><td style=\"vertical-align:top;\">37</td><td style=\"vertical-align:top;\">Odvádění a čištění odpadních vod včetně ostatních služeb souvisejících s těmito činnostmi.</td></tr><tr><td style=\"vertical-align:top;\">49</td><td style=\"vertical-align:bottom;\">Pozemní hromadná doprava osob a jejich zavazadel; osobní doprava lyžařskými vleky.</td></tr><tr><td style=\"vertical-align:top;\">50</td><td style=\"vertical-align:top;\">Vodní hromadná doprava osob a jejich zavazadel.</td></tr><tr><td style=\"vertical-align:top;\">55</td><td style=\"vertical-align:top;\">Ubytovací služby.</td></tr><tr><td style=\"vertical-align:top;\">56</td><td style=\"vertical-align:top;\">Stravovací služby s výjimkou podávání nápojů jiných než pitné vody a vybraných nápojů; podávání pitné vody a vybraných nápojů.</td></tr><tr><td style=\"vertical-align:top;\">59.14, 90, 91, 93</td><td style=\"vertical-align:bottom;\">Poskytnutí oprávnění ke vstupu na představení, do divadel, do cirkusů, do zábavních parků, na koncerty, do muzeí, do zoologických zahrad, do kin, na výstavy a na podobné kulturní události nebo do podobných kulturních zařízení; poskytnutí oprávnění ke vstupu do botanických zahrad, přírodních rezervací a národních parků.</td></tr><tr><td style=\"vertical-align:top;\">77, 85, 91</td><td style=\"vertical-align:bottom;\">Půjčování nebo nájem novin, časopisů a periodik, na jejichž dodání se uplatňuje snížená sazba daně, pokud se jedná o veřejné knihovnické a informační nebo další služby poskytované podle knihovního zákona nebo obdobné služby poskytované podle jiného právního předpisu.</td></tr><tr><td style=\"vertical-align:top;\">86</td><td style=\"vertical-align:top;\">Zdravotní péče.</td></tr><tr><td style=\"vertical-align:top;\">87</td><td style=\"vertical-align:top;\">Sociální péče.</td></tr><tr><td style=\"vertical-align:bottom;\">88.10, 88.91</td><td style=\"vertical-align:bottom;\">Domácí péče o děti, staré, nemocné nebo zdravotně postižené občany.</td></tr><tr><td style=\"vertical-align:top;\">93.11, 93.12, 93.13, 93.29.11,</td><td style=\"vertical-align:bottom;\">Poskytnutí oprávnění ke vstupu na sportovní události; použití krytých i nekrytých sportovních zařízení ke sportovním činnostem; služby související</td></tr><tr><td style=\"vertical-align:top;\">93.29.19</td><td style=\"vertical-align:top;\">s provozem rekreačních parků a pláží; provoz lyžařských svahů.</td></tr><tr><td style=\"vertical-align:top;\">96.03</td><td style=\"vertical-align:top;\">Pohřební a související služby mimo pohřebních služeb pro zvířata.</td></tr><tr><td style=\"vertical-align:bottom;\">96.04</td><td style=\"vertical-align:bottom;\">Služby tureckých lázní, saun, parních lázní a solných jeskyní.</td></tr></tbody></table>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2/frag_5911629"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/1/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5911629"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Seznam služeb podléhajících snížené sazbě daně"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_1/frag_5908223"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/1/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5908223"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Pred_Odrazka"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Seznam plnění, při jejichž provádění se subjekty, které vykonávají veřejnou správu, považují za osoby povinné k dani"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2/pism_c"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 2 písm. c)"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/1/1/8/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5911651"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Pismeno_Lb"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>c)</var> mléko a tekuté mléčné výrobky podle <a data-odkaz-id=\"33001459\" href=\"#\" class=\"int_odkaz\">písmene a)</a> a nápoje podle <a data-odkaz-id=\"33001463\" href=\"#\" class=\"int_odkaz\">písmene b)</a> obsahující přidaný cukr nebo jiné sladidlo, přísadu nebo jinou potravinu, pokud si zachovávají podstatný charakter mléka nebo tekutých mléčných výrobků podle <a data-odkaz-id=\"33001467\" href=\"#\" class=\"int_odkaz\">písmene a)</a> nebo nápojů podle <a data-odkaz-id=\"33001471\" href=\"#\" class=\"int_odkaz\">písmene b)</a>."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5911627"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Hlavicka_priloha"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>Příloha č. 2</var> k zákonu č. 235/2004 Sb."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_1/bod_9"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 1 bod 9"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/1/1/9/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5908241"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Bod_Dd"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>9.</var> Provozování prodejen pro zaměstnance, kantýn, závodních a podobných jídelen."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_1/bod_8"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 1 bod 8"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/1/1/8/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5908239"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Bod_Dd"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>8.</var> Služby pořádání výstav, veletrhů a kongresů."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_1/bod_7"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 1 bod 7"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/1/1/7/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5908237"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Bod_Dd"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>7.</var> Služby reklamních agentur."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_1/bod_6"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 1 bod 6"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/1/1/6/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5908235"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Bod_Dd"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>6.</var> Služby cestovních kanceláří a agentur, průvodcovské služby."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_1/bod_5"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 1 bod 5"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/1/1/5/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5908233"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Bod_Dd"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>5.</var> Skladování, přístavní a letištní služby."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_1/bod_4"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 1 bod 4"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/1/1/4/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5908231"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Bod_Dd"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>4.</var> Přeprava osobní a nákladní."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_1/bod_3"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 1 bod 3"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/1/1/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5908229"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Bod_Dd"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>3.</var> Služby telekomunikační."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_1/bod_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 1 bod 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/1/1/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5908227"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Bod_Dd"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>2.</var> Dodání nového zboží vyrobeného za účelem prodeje."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_1/bod_11"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 1 bod 11"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/1/1/11/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5908245"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Bod_Dd"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>11.</var> Plnění uskutečněná Státním zemědělským intervenčním fondem týkající se dodání zemědělských a potravinářských výrobků podle předpisů platných pro činnost tohoto fondu."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_1/bod_10"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 1 bod 10"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/1/1/10/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5908243"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Bod_Dd"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>10.</var> Služby provozovatelů rozhlasového a televizního vysílání jiné než osvobozené od daně podle <a data-odkaz-id=\"32952067\" href=\"#\" class=\"int_odkaz\">§ 53</a>."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_1/bod_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 1 bod 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/1/1/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5908225"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Bod_Dd"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>1.</var> Dodání vody, plynu, tepla, chladu a elektřiny."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/frag_5907063"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5907063"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Block_Priloha"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2/pism_b"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 2 písm. b)"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/1/1/8/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5911649"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Pismeno_Lb"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>b)</var> nápoje uvedené pod kódy nomenklatury celního sazebníku 2202 99 11 a 2202 99 15,"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2/pism_a"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 2 písm. a)"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/2/1/1/8/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5911647"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Pismeno_Lb"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>a)</var> mléko a tekuté mléčné výrobky uvedené pod kódy nomenklatury celního sazebníku v kapitole 4,"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha č. 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/4/1/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/5908221"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Hlavicka_priloha"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>Příloha č. 1</var> k zákonu č. 235/2004 Sb."
+    }
+   }
+  ]
+ }
+}

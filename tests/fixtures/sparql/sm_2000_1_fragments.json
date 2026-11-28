@@ -1,0 +1,1210 @@
+{
+ "head": {
+  "link": [],
+  "vars": [
+   "node",
+   "citation",
+   "hierarchy",
+   "fragment",
+   "kind",
+   "text"
+  ]
+ },
+ "results": {
+  "distinct": false,
+  "ordered": true,
+  "bindings": [
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha  Čl. 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/8/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068313"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Clanek"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Článek 1"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha  Čl. 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/9/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068319"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Clanek"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Článek 2"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_8"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha  Čl. 8"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/15/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068355"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Clanek"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Článek 8"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_3"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha  Čl. 3"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/10/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068327"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Clanek"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Článek 3"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_4"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha  Čl. 4"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/11/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068331"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Clanek"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Článek 4"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_5"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha  Čl. 5"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/12/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068335"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Clanek"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Článek 5"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha  Čl. 6"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/13/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068341"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Clanek"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Článek 6"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Příloha  Čl. 7"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/14/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068347"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Clanek"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Článek 7"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prefix/frag_11068293"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068293"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Prefix_Number"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "1"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prefix/frag_11068295"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068295"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Prefix_Type"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "SDĚLENÍ"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prefix/frag_11068297"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068297"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Prefix_Author"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Ministerstva zahraničních věcí"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/norma/frag_11068299"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068299"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Ministerstvo zahraničních věcí sděluje, že dne 8. října 1999 byla v Praze podepsána Dohoda mezi vládou České republiky a vládou Tuniské republiky o zrušení vízové povinnosti pro držitele diplomatických a služebních pasů České republiky a pro držitele diplomatických a zvláštních pasů Tuniské republiky."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/norma/frag_11068301"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068301"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Dohoda vstoupila v platnost na základě svého <a data-odkaz-id=\"30347931\" href=\"#\" class=\"int_odkaz\">článku 8</a> dne 1. ledna 2000."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/norma/frag_11068303"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068303"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "České znění Dohody a francouzské znění, jež je pro její výklad rozhodné, se vyhlašují současně."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068305"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068305"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "DOHODA"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068307"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068307"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "mezi vládou České republiky a vládou Tuniské republiky"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068309"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/5/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068309"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Preambule"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Vláda České republiky a vláda Tuniské republiky (dále jen „smluvní strany“),"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1/frag_11068315"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/8/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068315"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Státní příslušníci České republiky, kteří jsou držiteli platných diplomatických či služebních pasů, mohou bez víza vstupovat na území Tuniské republiky a pobývat zde nanejvýš devadesát (90) dní."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1/frag_11068317"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/8/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068317"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Státní příslušníci Tuniské republiky, kteří jsou držiteli platných diplomatických či zvláštních pasů, mohou bez víza vstupovat na území České republiky a pobývat zde nanejvýš devadesát (90) dní."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068321"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/9/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068321"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Státní příslušníci České republiky, členové diplomatické či konzulární mise a držitelé diplomatických či služebních pasů mohou bez víza pobývat na území Tuniské republiky po dobu svého přidělení k diplomatické či konzulární misi."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068323"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/9/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068323"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Státní příslušníci Tuniské republiky, členové diplomatické či konzulární mise a držitelé diplomatických či zvláštních pasů mohou bez víza pobývat na území České republiky po dobu svého přidělení k diplomatické či konzulární misi."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068325"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/9/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068325"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Tato dohoda se vztahuje i na rodinné příslušníky osob vyjmenovaných v <a data-odkaz-id=\"30347933\" href=\"#\" class=\"int_odkaz\">odstavcích 1</a> a <a data-odkaz-id=\"30347935\" href=\"#\" class=\"int_odkaz\">2</a> tohoto článku, kteří s nimi žijí ve společné domácnosti a jsou držiteli diplomatických, služebních či zvláštních pasů."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_3/frag_11068329"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/10/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068329"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Osoby uvedené v <a data-odkaz-id=\"30345953\" href=\"#\" class=\"int_odkaz\">článcích 1</a> a <a data-odkaz-id=\"30345955\" href=\"#\" class=\"int_odkaz\">2</a> mohou státní hranice států obou smluvních stran překračovat na všech hraničních přechodech určených pro mezinárodní styk."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_4/frag_11068333"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/11/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068333"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Tato dohoda se nedotýká práv každé smluvní strany odmítnout vstup či zakázat pobyt těm osobám, jejichž přítomnost shledala na území svého státu nežádoucí."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_5/frag_11068337"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/12/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068337"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Každá ze smluvních stran může dočasně, zcela či částečně pozastavit provádění této dohody z důvodu bezpečnosti, zdraví či veřejného pořádku."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_5/frag_11068339"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/12/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068339"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Zavedení či odvolání těchto opatření bude neodkladně diplomatickou cestou sděleno druhé smluvní straně. Toto opatření vstoupí v platnost dnem doručení takové nóty druhé smluvní straně."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6/frag_11068343"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/13/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068343"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Smluvní strany si diplomatickou cestou vymění vzory platných diplomatických, služebních či zvláštních pasů, a to nejpozději ve lhůtě do 15 dnů po podpisu této dohody."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6/frag_11068345"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/13/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068345"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "V případě změny platných cestovních dokladů uvedených v <a data-odkaz-id=\"30345957\" href=\"#\" class=\"int_odkaz\">odstavci 1</a> tohoto článku si smluvní strany diplomatickou cestou zašlou jejich nové vzory včetně údajů o užití těchto dokladů, a to nejpozději 30 dní před jejich zavedením v praxi."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7/frag_11068349"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/14/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068349"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Tato dohoda se sjednává na dobu neurčitou."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7/frag_11068351"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/14/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068351"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Každá smluvní strana může tuto dohodu písemně vypovědět. Platnost této dohody skončí třicátého dne ode dne doručení oznámení o výpovědi druhé smluvní straně."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7/frag_11068353"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/14/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068353"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Všechny změny této dohody mohou být provedeny pouze po vzájemné dohodě smluvních stran, výměnou diplomatických nót."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_8/frag_11068357"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/15/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068357"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Tato dohoda vstoupí v platnost třicátého dne po dni výměny diplomatických nót, kterými si smluvní strany sdělí, že byly splněny všechny vnitrostátní právní podmínky nutné pro její vstup v platnost."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068359"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/16/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068359"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Postfix"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Dáno v Praze dne 8. října 1999 ve dvou původních vyhotoveních, každé v jazyce českém, arabském a francouzském."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068361"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/17/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068361"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Postfix"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "V případě rozdílnosti ve výkladu je rozhodující znění v jazyce francouzském."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068363"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/18/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068363"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Postfix"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Za vládu České republiky"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068365"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/21/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068365"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Postfix"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Za vládu Tuniské republiky"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068369"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/19/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068369"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Postfix"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Martin Palouš"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068371"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/20/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068371"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Postfix"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "náměstek ministra zahraničních věcí"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068373"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/22/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068373"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Postfix"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Tahar Sioud"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068375"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/23/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068375"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Postfix"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "státní tajemník Ministerstva zahraničních věcí"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068377"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/6/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068377"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Preambule"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "ve snaze upevnit přátelské vztahy a prohloubit vzájemnou spolupráci mezi oběma státy,"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068379"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/7/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068379"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Preambule"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "se dohodly takto:"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068381"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068381"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "o zrušení vízové povinnosti pro držitele diplomatických a služebních pasů České republiky"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068383"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/4/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068383"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "a pro držitele diplomatických a zvláštních pasů Tuniské republiky"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068289"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Document"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/norma"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068387"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Norma"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prefix"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068291"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Prefix"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068311"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Prilohy"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/3/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/11068385"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Block_Priloha_Norma"
+    }
+   }
+  ]
+ }
+}

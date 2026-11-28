@@ -1,0 +1,668 @@
+{
+ "head": {
+  "link": [],
+  "vars": [
+   "node",
+   "citation",
+   "hierarchy",
+   "fragment",
+   "kind",
+   "text"
+  ]
+ },
+ "results": {
+  "distinct": false,
+  "ordered": true,
+  "bindings": [
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624023"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Prefix"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624053"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Norma"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2625047"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/13/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2625047"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Preambule"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "jako součást rodiny evropských a světových demokracií,"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2625045"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/6/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2625045"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Prefix"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "ze dne 16. prosince 1992"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma/hlava_1/frag_2624057"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624057"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "ZÁKLADNÍ USTANOVENÍ"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624051"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/16/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624051"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Preambule"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "prostřednictvím svých svobodně zvolených zástupců přijímáme tuto Ústavu České republiky"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624049"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/15/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624049"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Preambule"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "odhodláni řídit se všemi osvědčenými principy právního státu,"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624047"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/14/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624047"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Preambule"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "odhodláni společně střežit a rozvíjet zděděné přírodní a kulturní, hmotné a duchovní bohatství,"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624045"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/12/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624045"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Preambule"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "odhodláni budovat, chránit a rozvíjet Českou republiku v duchu nedotknutelných hodnot lidské důstojnosti a svobody jako vlast rovnoprávných, svobodných občanů, kteří jsou si vědomi svých povinností vůči druhým a zodpovědnosti vůči celku, jako svobodný a demokratický stát, založený na úctě k lidským právům a na zásadách občanské společnosti,"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624043"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/11/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624043"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Preambule"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "věrni všem dobrým tradicím dávné státnosti zemí Koruny české i státnosti československé,"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624041"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/10/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624041"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Preambule"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "v čase obnovy samostatného českého státu,"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624039"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/9/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624039"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Preambule"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "My, občané České republiky v Čechách, na Moravě a ve Slezsku,"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624037"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/8/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624037"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Preambule"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "PREAMBULE"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624035"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/7/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624035"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Preambule"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Česká národní rada se usnesla na tomto ústavním zákoně:"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624033"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/5/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624033"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Prefix"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "ÚSTAVA ČESKÉ REPUBLIKY"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624031"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/4/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624031"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Prefix_Date"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "ze dne 16. prosince 1992"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624029"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/3/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624029"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Prefix_Author"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "České národní rady"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624027"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624027"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Prefix_Type"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "ÚSTAVNÍ ZÁKON"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624025"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/1/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624025"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Prefix_Number"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "1"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma/hlava_1/cl_10a/odst_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Čl. 10a odst. 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/12/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624121"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(2)</var> K ratifikaci mezinárodní smlouvy uvedené v <a data-odkaz-id=\"26347807\" href=\"#\" class=\"int_odkaz\">odstavci 1</a> je třeba souhlasu Parlamentu, nestanoví-li ústavní zákon, že k ratifikaci je třeba souhlasu daného v referendu."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma/hlava_1/cl_1/odst_2"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Čl. 1 odst. 2"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624065"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(2)</var> Česká republika dodržuje závazky, které pro ni vyplývají z mezinárodního práva."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma/hlava_1/cl_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Čl. 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624059"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Clanek"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>Čl. 1</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma/hlava_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Hlava 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624055"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Hlava"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>HLAVA PRVNÍ</var>"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma/hlava_1/cl_1/odst_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Čl. 1 odst. 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/2/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624063"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(1)</var> Česká republika je svrchovaný, jednotný a demokratický právní stát založený na úctě k právům a svobodám člověka a občana."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma/hlava_1/cl_10a/odst_1"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Čl. 10a odst. 1"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/12/1/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624119"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>(1)</var> Mezinárodní smlouvou mohou být některé pravomoci orgánů České republiky přeneseny na mezinárodní organizaci nebo instituci."
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma/hlava_1/cl_10a"
+    },
+    "citation": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "Čl. 10a"
+    },
+    "hierarchy": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "/2/1/12/"
+    },
+    "fragment": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/2624117"
+    },
+    "kind": {
+     "type": "uri",
+     "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Clanek"
+    },
+    "text": {
+     "type": "typed-literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "<var>Čl. 10a</var>"
+    }
+   }
+  ]
+ }
+}
