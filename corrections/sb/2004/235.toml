@@ -1,0 +1,10 @@
+# Opravy dat e-Sbírky pro zákon č. 235/2004 Sb., o dani z přidané hodnoty.
+# Formát popisuje src/esbirka_corrections.py.
+
+[[correction]]
+id        = "dph-57-cizi-nadpis"
+target    = "§ 57"
+operation = "clear_group_heading"
+expect    = { group_heading = "Nájem nemovité věci" }
+reason    = "§ 57 (výchova a vzdělávání) nemá vlastní nadpis a přenosem dostane nadpis § 56a, který se k němu nevztahuje."
+found     = 2026-11-29

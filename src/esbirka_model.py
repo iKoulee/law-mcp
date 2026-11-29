@@ -55,6 +55,23 @@ class Fragment:
         return self.depth > other.depth and self.key[: other.depth] == other.key
 
 
+@dataclass(frozen=True)
+class Unit:
+    """Část znění, ze které vzniká chunk: paragraf, článek, preambule nebo příloha."""
+
+    unit: str
+    label: str
+    anchor: Fragment  # fragment, který jednotku identifikuje (ELI, citace)
+    number: str
+    id_suffix: str  # část ID za prefixem, např. "§_30"
+    heading: str
+    group_heading: str
+    breadcrumb: str
+    content: list[Fragment]  # fragmenty, jejichž text tvoří text chunku
+    members: list[Fragment]  # všechny fragmenty jednotky (kvůli poznámkám pod čarou)
+    corrections: tuple[str, ...] = ()  # ID oprav, které se na jednotku uplatnily
+
+
 @dataclass
 class EsbirkaChunk(Chunk):
     """Chunk rozšířený o identifikaci v e-Sbírce."""
@@ -72,6 +89,7 @@ class EsbirkaChunk(Chunk):
     label: str = ""  # označení jednotky v textu: "§ 6", "Čl. 5", "Příloha č. 2"
     part: int = 1  # pořadí části dlouhé jednotky rozdělené po odstavcích
     part_count: int = 1
+    corrections: list[str] = field(default_factory=list)  # ID uplatněných oprav dat
 
     def embed_header(self) -> str:
         """Řádky embed textu před textem jednotky: hierarchie, skupinový nadpis, označení."""
