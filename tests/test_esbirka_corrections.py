@@ -257,3 +257,37 @@ def test_invalid_file_is_an_error(tmp_path: Path, valid: str, invalid: str, mess
 def test_duplicate_id_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(CorrectionError, match="dph-57-cizi-nadpis"):
         corrections_in(tmp_path, DPH_CORRECTION_TOML * 2).for_act(DPH)
+
+
+# ---------------------------------------------------------------------------
+# Opravy uložené v repozitáři
+# ---------------------------------------------------------------------------
+
+REPOSITORY_CORRECTIONS = Path(__file__).parent.parent / "corrections"
+REPOSITORY_FILES = sorted(REPOSITORY_CORRECTIONS.rglob("*.toml"))
+
+
+def act_of(path: Path) -> str:
+    return path.relative_to(REPOSITORY_CORRECTIONS).with_suffix("").as_posix()
+
+
+@pytest.mark.parametrize("path", REPOSITORY_FILES, ids=act_of)
+def test_repository_file_holds_valid_corrections(path: Path) -> None:
+    assert TomlCorrections(REPOSITORY_CORRECTIONS).for_act(act_of(path))
+
+
+@pytest.mark.parametrize(
+    ("act", "target", "carried_heading"),
+    [
+        ("sb/2004/235", "§ 57", "Nájem nemovité věci"),
+        ("sb/2020/12", "§ 9r", "Prokazující"),
+    ],
+)
+def test_repository_clears_the_known_wrongly_carried_headings(
+    act: str, target: str, carried_heading: str
+) -> None:
+    corrections = TomlCorrections(REPOSITORY_CORRECTIONS).for_act(act)
+
+    assert [(c.target, c.operation, c.expect.group_heading) for c in corrections] == [
+        (target, Operation.CLEAR_GROUP_HEADING, carried_heading)
+    ]
