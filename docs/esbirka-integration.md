@@ -1,6 +1,6 @@
 # Rozšíření na celou Sbírku zákonů přes e-Sbírku
 
-Stav k 28. 11. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
+Stav k 29. 11. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
 
 ## Cíl
 
@@ -129,7 +129,7 @@ Akty mimo docx:
 Omezení:
 
 - Nadpis vnořený hlouběji v paragrafu se zahodí (není nadpisem ani součástí textu). Ve stromech OZ, Ústavy, zákona o DPH, NV 361/2007 a smlouvy 1/2000 se nevyskytuje.
-- Dosah skupinového nadpisu a přenos vlastního nadpisu na další paragrafy jsou heuristiky (viz otevřená otázka 4). Mimo OZ a ZOK přenos občas přiřadí nadpis, který k paragrafu nepatří.
+- Dosah skupinového nadpisu a přenos vlastního nadpisu na další paragrafy jsou heuristiky (viz otevřená otázka 4). Mimo OZ a ZOK přenos občas přiřadí nadpis, který k paragrafu nepatří. Známé případy řeší opravy dat (viz níže).
 - **Fragment delší než limit se dělí po řádcích.** Jde hlavně o velké tabulky v přílohách: tabulka PEL v příloze č. 2 NV 361/2007 má 32 tisíc znaků a dělí se na 5 částí. Každá část tabulky začíná jejím záhlavím (úvodní řádky jen s buňkami `<th>`). Zalomení uvnitř buňky je mezera, aby řádek tabulky zůstal jedním řádkem textu. Tím se změnil text příloh NV 361/2007 a přílohy č. 3 zákona o DPH.
   - Celý zůstane jen řádek delší než limit. V ověřených datech žádný není.
   - Nadpis nad tabulkou může zůstat v samostatné krátké části, když se k první části tabulky nevejde (příloha č. 2 NV 361/2007: „ČÁST A Seznam chemických látek…“, 193 znaků).
@@ -141,6 +141,31 @@ Omezení:
 - Paragraf vnořený v článku zůstává součástí textu článku. Ve stejných stromech se nevyskytuje.
 - Chunky z e-Sbírky nejsou zaindexované s embeddingy, prošly jen `indexer.py --dry-run`.
 
+## Opravy dat
+
+Výjimky z pravidel chunkeru nejsou v kódu, ale v datech: `corrections/<akt>.toml`, tedy například `corrections/sb/2004/235.toml`. Načítá a uplatňuje je `src/esbirka_corrections.py`.
+
+```toml
+[[correction]]
+id        = "dph-57-cizi-nadpis"
+target    = "§ 57"
+operation = "clear_group_heading"
+expect    = { group_heading = "Nájem nemovité věci" }
+reason    = "§ 57 (výchova a vzdělávání) nemá vlastní nadpis a přenosem dostane nadpis § 56a, který se k němu nevztahuje."
+found     = 2026-11-29
+```
+
+- **Nejsou to migrace.** Chunky se pokaždé skládají znovu ze zdroje, oprava se proto uplatní při každém běhu a nikde se neeviduje, že už proběhla. Uplatňuje se na složené jednotky před dělením na části, takže `content_hash` pokrývá opravený text a detekce změn (fáze 5) opravený chunk přepočítá sama.
+- **Cíl** je označení jednotky (`§ 57`, `Čl. 5`, `Příloha č. 2`) a v aktu musí být jediný.
+- **Pojistka `expect`:** oprava říká, co má v datech najít. Když to nenajde (e-Sbírka chybu opravila, novela ustanovení změnila), neuplatní se. Rozsah znění se proto u opravy neuvádí.
+- **Operace** jsou uzavřená sada v kódu, soubor je jen parametrizuje. Zatím existuje jediná, `clear_group_heading`. Další (nastavení nadpisu, přetypování fragmentu u chyby ve zdroji) se přidá, až ji bude potřebovat konkrétní případ.
+- **Výsledek:** CLI vypíše počet uplatněných oprav a ke každé neuplatněné varování (zastaralá, bez cíle, nejednoznačný cíl). Neuplatněná oprava data nemění a běh nezastaví. Chybný soubor oprav běh ukončí dřív, než se cokoli stáhne.
+- **Dohledatelnost:** chunk nese v poli `corrections` ID oprav, které se na něj uplatnily.
+
+Ověřeno 29. 11. 2026 na živých datech: u zákona o DPH (znění 2026-01-01) a zákona 12/2020 (znění 2025-11-01) se změnil jen cílový paragraf. V OZ se neuplatňuje žádná oprava a všech 3 112 otisků obsahu zůstalo stejných.
+
+Omezení: ruční opravy neškálují na celou Sbírku. Hodí se na známé výjimky, o kvalitě zbytku rozhoduje heuristika.
+
 ## Otevřené otázky
 
 1. **Historie znění:** stačí aktuální stav, nebo mají jít dotazy typu „znění k 1. 1. 2020“?
@@ -150,7 +175,7 @@ Omezení:
    - e-Sbírka v nich vede nadpis jako vlastní nadpis paragrafu, věcně se ale zřejmě vztahuje i na další paragrafy bez nadpisu (např. OZ „Sídlo“ nad § 136 a § 137, ZOK „Převod vlastnického práva“ nad § 25 a § 26).
    - **Rozhodnuto 29. 11. 2026: vlastní nadpis se přenáší.** Paragrafy bez nadpisu, které za ním následují, ho dostanou jako skupinový nadpis (`group_heading`), a to až do dalšího nadpisu nebo do konce nadřazeného prvku. Pole `heading` zůstává jen pro nadpis, který má paragraf v e-Sbírce.
    - Týká se to 363 paragrafů: 304 v OZ, 55 v ZOK, 2 v zákoně 300/2008, 1 v zákoně o DPH a 1 v zákoně 12/2020. V OZ a ZOK nadpis na vzorku sedí (např. „Základní ustanovení“ pachtu pro § 2332–2341). Umístění nadpisu pod označením paragrafu ani v docx tyto případy od vlastních nadpisů nerozliší.
-   - Známé omyly: § 57 zákona o DPH (výchova a vzdělávání) dostane „Nájem nemovité věci“ z § 56a a § 9r zákona 12/2020 (přestupky) dostane „Prokazující“ z § 9q.
+   - Známé omyly: § 57 zákona o DPH (výchova a vzdělávání) dostane „Nájem nemovité věci“ z § 56a a § 9r zákona 12/2020 (přestupky) dostane „Prokazující“ z § 9q. Oba řeší opravy dat v `corrections/` (viz Opravy dat).
 5. **Dlouhé paragrafy a přílohy:** rozhodnuto dělit po odstavcích, odstavec nad limit podle písmen a bodů. Limit je 8 000 znaků embed textu (`--max-chars`) a upřesní se s embedding modelem ve fázi 3. Fragment nad limit (velká tabulka) se dělí po řádcích se zopakovaným záhlavím.
 6. **Co se stávajícím `chunker.py`:** opravit, nebo po přechodu na e-Sbírku odstranit?
 
@@ -178,6 +203,7 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 - [x] Ověřit chunker na předpisech z `docs/legal/chunked/`, Ústavě, smlouvě, zákoně o DPH, vyhlášce 259/2012 a NV 361/2007: viz výsledky výše. Oprava nalezená na NV 361/2007: název přílohy se bere přímo pod hlavičkou.
 - [x] Dělit velké tabulky po řádcích: fragment nad limit se dělí po řádcích, záhlaví tabulky se opakuje v každé části.
 - [x] Rozhodnout přenos vlastního nadpisu paragrafu na následující paragrafy bez nadpisu: přenáší se jako skupinový nadpis (otevřená otázka 4).
+- [x] Opravy dat mimo kód: soubory `corrections/<akt>.toml` s pojistkou proti zastarání (`esbirka_corrections.py`), dva známé omyly přenosu nadpisu opravené.
 
 ### 2. Datový model
 
