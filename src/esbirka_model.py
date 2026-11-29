@@ -55,6 +55,22 @@ class Fragment:
         return self.depth > other.depth and self.key[: other.depth] == other.key
 
 
+@dataclass(frozen=True)
+class Unit:
+    """Část znění, ze které vzniká chunk: paragraf, článek, preambule nebo příloha."""
+
+    unit: str
+    label: str
+    anchor: Fragment  # fragment, který jednotku identifikuje (ELI, citace)
+    number: str
+    id_suffix: str  # část ID za prefixem, např. "§_30"
+    heading: str
+    group_heading: str
+    breadcrumb: str
+    content: list[Fragment]  # fragmenty, jejichž text tvoří text chunku
+    members: list[Fragment]  # všechny fragmenty jednotky (kvůli poznámkám pod čarou)
+
+
 @dataclass
 class EsbirkaChunk(Chunk):
     """Chunk rozšířený o identifikaci v e-Sbírce."""
