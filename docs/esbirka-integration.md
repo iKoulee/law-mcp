@@ -130,7 +130,10 @@ Omezení:
 
 - Nadpis vnořený hlouběji v paragrafu se zahodí (není nadpisem ani součástí textu). Ve stromech OZ, Ústavy, zákona o DPH, NV 361/2007 a smlouvy 1/2000 se nevyskytuje.
 - Dosah skupinového nadpisu je heuristika (viz otevřená otázka 4).
-- **Jeden fragment delší než limit se nedělí.** Jde hlavně o velké tabulky v přílohách (tabulka PEL v příloze č. 2 NV 361/2007 má 32 tisíc znaků). Rozumné by bylo dělit tabulku po řádcích a hlavičku opakovat.
+- **Fragment delší než limit se dělí po řádcích.** Jde hlavně o velké tabulky v přílohách: tabulka PEL v příloze č. 2 NV 361/2007 má 32 tisíc znaků a dělí se na 5 částí. Každá část tabulky začíná jejím záhlavím (úvodní řádky jen s buňkami `<th>`). Zalomení uvnitř buňky je mezera, aby řádek tabulky zůstal jedním řádkem textu. Tím se změnil text příloh NV 361/2007 a přílohy č. 3 zákona o DPH.
+  - Celý zůstane jen řádek delší než limit. V ověřených datech žádný není.
+  - Nadpis nad tabulkou může zůstat v samostatné krátké části, když se k první části tabulky nevejde (příloha č. 2 NV 361/2007: „ČÁST A Seznam chemických látek…“, 193 znaků).
+  - Každá část tabulky nese všechny poznámky pod čarou, na které tabulka odkazuje. Odkazy se zjišťují z markupu celého fragmentu, ne po řádcích.
 - **Poznámky pod čarou se do limitu části nepočítají.** Embed text pak může limit přesáhnout (§ 1 NV 361/2007 a příloha č. 3 zákona o DPH). Indexer zkracuje od konce, takže přijde o konec poznámek, ne o text ustanovení.
 - Úvodní text sdělení MZV ke smlouvě (datum podpisu, vstup v platnost) není v žádném chunku, protože neleží v článku ani v preambuli.
 - Vzorce v MathML se převedou na prostý text bez struktury.
@@ -146,7 +149,7 @@ Omezení:
 4. **Skupinové nadpisy:** heuristika (nadpis platí do dalšího nadpisu, do paragrafu s vlastním nadpisem nebo do konce nadřazeného prvku) sedí na Ústavě přesně: prezident Čl. 54–66, vláda Čl. 67–80, Ústavní soud Čl. 83–89, soudy Čl. 90–96. Otevřených zůstává 19 míst (13 v OZ, 6 v ZOK).
    - e-Sbírka v nich vede nadpis jako vlastní nadpis paragrafu, věcně se ale zřejmě vztahuje i na další paragrafy bez nadpisu (např. OZ „Sídlo“ nad § 136 a § 137, ZOK „Převod vlastnického práva“ nad § 25 a § 26).
    - Chunker se zatím drží značení e-Sbírky. Rozhodnout, zda vlastní nadpis přenášet na následující paragrafy bez nadpisu.
-5. **Dlouhé paragrafy a přílohy:** rozhodnuto dělit po odstavcích, odstavec nad limit podle písmen a bodů. Limit je 8 000 znaků embed textu (`--max-chars`) a upřesní se s embedding modelem ve fázi 3. Otevřené zůstává dělení velkých tabulek.
+5. **Dlouhé paragrafy a přílohy:** rozhodnuto dělit po odstavcích, odstavec nad limit podle písmen a bodů. Limit je 8 000 znaků embed textu (`--max-chars`) a upřesní se s embedding modelem ve fázi 3. Fragment nad limit (velká tabulka) se dělí po řádcích se zopakovaným záhlavím.
 6. **Co se stávajícím `chunker.py`:** opravit, nebo po přechodu na e-Sbírku odstranit?
 
 ## Úkoly
@@ -171,7 +174,7 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 - [x] Dělení dlouhých jednotek po odstavcích (`esbirka_splitting.py`, `--max-chars`). Části mají `part`/`part_count` a ID `…#k`.
 - [x] Ověřit pravidlo pro dosah skupinového nadpisu: viz otevřená otázka 4.
 - [x] Ověřit chunker na předpisech z `docs/legal/chunked/`, Ústavě, smlouvě, zákoně o DPH, vyhlášce 259/2012 a NV 361/2007: viz výsledky výše. Oprava nalezená na NV 361/2007: název přílohy se bere přímo pod hlavičkou.
-- [ ] Dělit velké tabulky po řádcích.
+- [x] Dělit velké tabulky po řádcích: fragment nad limit se dělí po řádcích, záhlaví tabulky se opakuje v každé části.
 - [ ] Rozhodnout přenos vlastního nadpisu paragrafu na následující paragrafy bez nadpisu (otevřená otázka 4).
 
 ### 2. Datový model
