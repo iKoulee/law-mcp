@@ -55,7 +55,7 @@ def test_subsection_over_limit_is_split_by_its_letters() -> None:
     ]
 
 
-def test_single_fragment_over_limit_stays_whole() -> None:
+def test_single_line_over_limit_stays_whole() -> None:
     content = [
         fragment("/1/1/", "Odstavec_Dc", "a" * 200),
         fragment("/1/2/", "Odstavec_Dc", "b" * 10),
@@ -71,3 +71,12 @@ def test_parts_are_cut_at_the_shallowest_level_present() -> None:
     ]
 
     assert texts(split_into_parts(content, limit=50)) == [["a" * 40], ["b" * 40]]
+
+
+def test_fragment_over_limit_is_split_by_its_lines() -> None:
+    table = fragment("/1/1/", "Tabulka", "\n".join(["a" * 40, "b" * 40, "c" * 40]))
+
+    assert texts(split_into_parts([table], limit=90)) == [
+        ["a" * 40 + "\n" + "b" * 40],
+        ["c" * 40],
+    ]

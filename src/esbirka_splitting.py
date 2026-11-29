@@ -4,10 +4,14 @@ Dělení dlouhých jednotek (paragraf, článek, příloha) na části po odstav
 Embedding model má omezený kontext a indexer text nad limit zkracuje, konec
 dlouhého paragrafu by se tak do vektoru nedostal. Části se skládají z celých
 odstavců; odstavec delší než limit se dělí podle svých písmen a bodů.
-Fragment, který je sám delší než limit, zůstane celý.
+Fragment, který je sám delší než limit (typicky tabulka přílohy), se dělí
+po řádcích; celý zůstane jen řádek delší než limit.
 """
 
 from __future__ import annotations
+
+from collections.abc import Callable, Iterable
+from dataclasses import replace
 
 from esbirka_model import Fragment
 
@@ -21,30 +25,52 @@ def split_into_parts(content: list[Fragment], limit: int) -> list[Part]:
     if text_length(content) <= limit:
         return [content]
 
-    parts: list[Part] = []
-    current: Part = []
-    for group in _top_level_groups(content):
-        for piece in _pieces(group, limit):
-            if current and text_length(current + piece) > limit:
-                parts.append(current)
-                current = []
-            current = current + piece
-    if current:
-        parts.append(current)
-    return parts
+    pieces = (piece for group in _top_level_groups(content) for piece in _pieces(group, limit))
+    return _pack(pieces, text_length, limit)
 
 
 def text_length(fragments: list[Fragment]) -> int:
     """Délka textu, který z fragmentů vznikne (řádek na fragment)."""
-    return len(_LINE_SEPARATOR.join(f.text for f in fragments))
+    return _joined_length([f.text for f in fragments])
 
 
 def _pieces(group: Part, limit: int) -> list[Part]:
     """Skupina, která se vejde, zůstane celá; jinak její úvod a části jejích potomků."""
     head, descendants = group[0], group[1:]
-    if text_length(group) <= limit or not descendants:
+    if text_length(group) <= limit:
         return [group]
+    if not descendants:
+        return _line_pieces(head, limit)
     return [[head], *split_into_parts(descendants, limit)]
+
+
+def _line_pieces(fragment: Fragment, limit: int) -> list[Part]:
+    """Fragment delší než limit (typicky tabulka) rozdělený po řádcích textu."""
+    lines = ([line] for line in fragment.text.split(_LINE_SEPARATOR))
+    return [
+        [replace(fragment, text=_LINE_SEPARATOR.join(piece))]
+        for piece in _pack(lines, _joined_length, limit)
+    ]
+
+
+def _pack[T](
+    pieces: Iterable[list[T]], measure: Callable[[list[T]], int], limit: int
+) -> list[list[T]]:
+    """Hladově skládá kusy v pořadí do co největších celků, jejichž `measure` nepřesáhne limit."""
+    packed: list[list[T]] = []
+    current: list[T] = []
+    for piece in pieces:
+        if current and measure(current + piece) > limit:
+            packed.append(current)
+            current = []
+        current = current + piece
+    if current:
+        packed.append(current)
+    return packed
+
+
+def _joined_length(lines: list[str]) -> int:
+    return len(_LINE_SEPARATOR.join(lines))
 
 
 def _top_level_groups(content: list[Fragment]) -> list[Part]:
