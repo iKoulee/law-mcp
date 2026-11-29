@@ -52,6 +52,15 @@ def test_clean_text_flattens_table_rows_into_lines_of_cells() -> None:
     assert clean_text(markup) == "CZ-CPA | Popis\n36.00.2 | Úprava vody."
 
 
+def test_clean_text_keeps_table_row_on_one_line_despite_line_breaks_in_cells() -> None:
+    markup = (
+        "<table><tr><th>Proudění <br/> vzduchu<br/>m.s<sup>-1</sup></th><th>Popis</th></tr>"
+        "<tr><td>Potraviny.<br/> Mimo nápojů.</td><td>A</td></tr></table>"
+    )
+
+    assert clean_text(markup) == "Proudění vzduchu m.s-1 | Popis\nPotraviny. Mimo nápojů. | A"
+
+
 # ---------------------------------------------------------------------------
 # footnote_references
 # ---------------------------------------------------------------------------
