@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from esbirka_markup import clean_text, footnote_references
+from esbirka_markup import clean_text, footnote_references, header_line_count
 from esbirka_model import IRI_BASE, Fragment, HierKey, Version
 from esbirka_sparql import Row, SparqlClient
 
@@ -108,4 +108,5 @@ def _fragment_from_row(row: Row, version: Version) -> Fragment:
         citation=row.get("citation", ""),
         text=clean_text(markup),
         footnote_refs=footnote_references(markup),
+        header_lines=header_line_count(markup),
     )

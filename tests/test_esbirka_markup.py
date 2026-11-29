@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from esbirka_markup import clean_text, footnote_references
+from esbirka_markup import clean_text, footnote_references, header_line_count
 
 # ---------------------------------------------------------------------------
 # clean_text
@@ -59,6 +59,20 @@ def test_clean_text_keeps_table_row_on_one_line_despite_line_breaks_in_cells() -
     )
 
     assert clean_text(markup) == "Proudění vzduchu m.s-1 | Popis\nPotraviny. Mimo nápojů. | A"
+
+
+# ---------------------------------------------------------------------------
+# header_line_count
+# ---------------------------------------------------------------------------
+
+
+def test_header_line_count_counts_leading_rows_of_header_cells() -> None:
+    markup = (
+        "<table><tr><th>Teplota</th><th>Doba</th></tr><tr><th>(°C)</th><th>(min)</th></tr>"
+        "<tr><td>20</td><td>480</td></tr><tr><th>Mezisoučet</th><th>1</th></tr></table>"
+    )
+
+    assert header_line_count(markup) == 2
 
 
 # ---------------------------------------------------------------------------

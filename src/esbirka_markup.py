@@ -9,6 +9,8 @@ _BR_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
 _CELL_RE = re.compile(r"<t[dh]\b.*?</t[dh]>", re.IGNORECASE | re.DOTALL)
 _CELL_BOUNDARY_RE = re.compile(r"</t[dh]>\s*(?=<t[dh]\b)", re.IGNORECASE)
 _ROW_END_RE = re.compile(r"</tr>", re.IGNORECASE)
+_ROW_RE = re.compile(r"<tr\b.*?</tr>", re.IGNORECASE | re.DOTALL)
+_DATA_CELL_RE = re.compile(r"<td\b", re.IGNORECASE)
 _CELL_SEPARATOR = " | "
 _TAG_RE = re.compile(r"<[^>]+>")
 _SPACES_RE = re.compile(r"[ \t\xa0]+")
@@ -32,6 +34,16 @@ def clean_text(markup: str) -> str:
 
 def _join_cell_lines(cell: re.Match[str]) -> str:
     return _BR_RE.sub(" ", cell.group(0))
+
+
+def header_line_count(markup: str) -> int:
+    """Počet úvodních řádků textu, které tvoří záhlaví tabulky (řádky jen s buňkami <th>)."""
+    header_end = 0
+    for row in _ROW_RE.finditer(markup):
+        if _DATA_CELL_RE.search(row.group(0)):
+            break
+        header_end = row.end()
+    return len(clean_text(markup[:header_end]).splitlines())
 
 
 # Odkaz na poznámku pod čarou je odkaz, jehož obsahem je jen číslo v <sup> se závorkou.

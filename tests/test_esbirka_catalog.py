@@ -158,3 +158,22 @@ def test_fragments_carry_footnote_references_from_markup(sparql_client: FakeSpar
 
 def test_parse_hierarchy_supports_dotted_levels() -> None:
     assert parse_hierarchy("/2/1.5/3/") == ((2,), (1, 5), (3,))
+
+
+def test_fragments_carry_table_header_line_count(sparql_client: FakeSparqlClient) -> None:
+    sparql_client.respond_with_rows(
+        FRAGMENTS_QUERY,
+        [
+            {
+                "node": f"{OZ_2026.iri}/dokument/prilohy/priloha_1/tab_1",
+                "hierarchy": "/5/1/2/",
+                "kind": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Tabulka",
+                "fragment": "https://opendata.eselpoint.gov.cz/esel-esb/právní-akt-fragment/1",
+                "text": "<table><tr><th>Látka</th></tr><tr><td>aceton</td></tr></table>",
+            }
+        ],
+    )
+
+    [table] = EsbirkaCatalog(sparql_client).fragments(OZ_2026)
+
+    assert table.header_lines == 1

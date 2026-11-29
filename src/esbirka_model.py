@@ -45,6 +45,7 @@ class Fragment:
     citation: str  # "§ 6 odst. 1", prázdné u nadpisů a virtuálních uzlů
     text: str  # očištěný text
     footnote_refs: tuple[str, ...] = ()  # čísla poznámek pod čarou, na které text odkazuje
+    header_lines: int = 0  # úvodní řádky textu, které tvoří záhlaví tabulky
 
     @property
     def depth(self) -> int:
