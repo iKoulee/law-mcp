@@ -89,6 +89,7 @@ class EsbirkaChunk(Chunk):
     label: str = ""  # označení jednotky v textu: "§ 6", "Čl. 5", "Příloha č. 2"
     part: int = 1  # pořadí části dlouhé jednotky rozdělené po odstavcích
     part_count: int = 1
+    corrections: list[str] = field(default_factory=list)  # ID uplatněných oprav dat
 
     def embed_header(self) -> str:
         """Řádky embed textu před textem jednotky: hierarchie, skupinový nadpis, označení."""

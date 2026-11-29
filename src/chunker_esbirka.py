@@ -40,6 +40,7 @@ from datetime import date
 from pathlib import Path
 
 from esbirka_catalog import EsbirkaCatalog, pick_version
+from esbirka_corrections import Correction, apply_corrections
 from esbirka_model import IRI_BASE, EsbirkaChunk, Fragment, HierKey, Unit, Version
 from esbirka_sparql import HttpSparqlClient
 from esbirka_splitting import split_into_parts
@@ -148,21 +149,20 @@ def build_chunks(
     prefix: str,
     source: str,
     max_chars: int = MAX_CHUNK_CHARS,
+    corrections: Sequence[Correction] = (),
 ) -> list[EsbirkaChunk]:
     """Složí z fragmentů seřazených v pořadí dokumentu chunky po jednotkách.
 
     Jednotkou je paragraf, článek, preambule a příloha, která neobsahuje články.
+    Opravy se uplatní na složené jednotky, před jejich dělením.
     Jednotka, jejíž embed text by přesáhl `max_chars`, se rozdělí na části po odstavcích.
     """
     context = ChunkContext(
         version=version, act=act, prefix=prefix, source=source, max_chars=max_chars
     )
     footnotes = _footnote_texts(fragments)
-    return [
-        chunk
-        for unit in _units(_Tree(fragments))
-        for chunk in _make_chunks(unit, footnotes, context)
-    ]
+    units = apply_corrections(_units(_Tree(fragments)), corrections)
+    return [chunk for unit in units for chunk in _make_chunks(unit, footnotes, context)]
 
 
 def _units(tree: _Tree) -> list[Unit]:
@@ -379,6 +379,7 @@ def _make_chunk(
         label=unit.label,
         part=part.number,
         part_count=part.count,
+        corrections=list(unit.corrections),
     )
     chunk.content_hash = hashlib.sha256(chunk.to_embed_text().encode()).hexdigest()
     return chunk

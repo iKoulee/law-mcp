@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -27,6 +28,7 @@ from conftest import (
     fragment,
 )
 from esbirka_catalog import EsbirkaCatalog
+from esbirka_corrections import Correction, Expectation, Operation
 from esbirka_model import EsbirkaChunk, Fragment, Version
 
 OZ_BREADCRUMB_ODDIL_1 = (
@@ -596,6 +598,71 @@ def test_part_fragment_ids_and_footnotes_come_from_its_own_content() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Opravy dat
+# ---------------------------------------------------------------------------
+
+CARRIED_HEADING = "Nájem nemovité věci"
+FOREIGN_HEADING_CORRECTION = Correction(
+    id="dph-57-cizi-nadpis",
+    target="§ 57",
+    operation=Operation.CLEAR_GROUP_HEADING,
+    expect=Expectation(group_heading=CARRIED_HEADING),
+    reason="§ 57 nepatří pod nadpis § 56a.",
+    found=date(2026, 11, 29),
+)
+
+
+def corrected_chunks(max_chars: int = chunker_esbirka.MAX_CHUNK_CHARS) -> list[EsbirkaChunk]:
+    """§ 57 bez nadpisu za § 56a, jehož vlastní nadpis se na něj přenáší."""
+    fragments = [
+        fragment("/1/", "Paragraf", "§ 56a"),
+        fragment("/1/1/", "Nadpis_pod", CARRIED_HEADING),
+        fragment("/1/2/", "Odstavec_Dc", "(1) Nájem."),
+        fragment("/2/", "Paragraf", "§ 57"),
+        fragment("/2/1/", "Odstavec_Dc", "(1) " + "a" * 60),
+        fragment("/2/2/", "Odstavec_Dc", "(2) " + "b" * 60),
+    ]
+    return build_chunks(
+        fragments,
+        OZ_2026,
+        act=OZ,
+        prefix="dph",
+        source="test",
+        max_chars=max_chars,
+        corrections=[FOREIGN_HEADING_CORRECTION],
+    )
+
+
+def test_correction_removes_the_group_heading_from_chunk_and_embed_text() -> None:
+    _, corrected = corrected_chunks()
+
+    assert corrected.group_heading == ""
+    assert CARRIED_HEADING not in corrected.to_embed_text()
+
+
+def test_chunk_lists_the_corrections_applied_to_it() -> None:
+    untouched, corrected = corrected_chunks()
+
+    assert untouched.corrections == []
+    assert corrected.corrections == ["dph-57-cizi-nadpis"]
+
+
+def test_content_hash_covers_the_corrected_embed_text() -> None:
+    _, corrected = corrected_chunks()
+
+    expected = hashlib.sha256(corrected.to_embed_text().encode()).hexdigest()
+    assert corrected.content_hash == expected
+
+
+def test_correction_holds_for_every_part_of_a_split_unit() -> None:
+    _, first, second = corrected_chunks(max_chars=LONG_PARAGRAPH_LIMIT)
+
+    assert (first.id, second.id) == ("dph_§_57#1", "dph_§_57#2")
+    for part in (first, second):
+        assert (part.group_heading, part.corrections) == ("", ["dph-57-cizi-nadpis"])
+
+
+# ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
 
@@ -634,6 +701,7 @@ def test_cli_writes_chunks_with_embed_text(oz_client: FakeSparqlClient, tmp_path
         "label",
         "part",
         "part_count",
+        "corrections",
         "embed_text",
     }
 
