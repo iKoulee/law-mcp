@@ -69,6 +69,7 @@ class Unit:
     breadcrumb: str
     content: list[Fragment]  # fragmenty, jejichž text tvoří text chunku
     members: list[Fragment]  # všechny fragmenty jednotky (kvůli poznámkám pod čarou)
+    corrections: tuple[str, ...] = ()  # ID oprav, které se na jednotku uplatnily
 
 
 @dataclass
