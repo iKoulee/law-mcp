@@ -24,13 +24,24 @@ _WHITESPACE_RE = re.compile(r"\s+")
 
 
 def load(path: Path) -> dict[str, ChunkDict]:
+    """Chunky podle čísla paragrafu; části rozděleného paragrafu se spojí do jednoho."""
     chunks = json.loads(path.read_text(encoding="utf-8"))
     by_number: dict[str, ChunkDict] = {}
     for chunk in chunks:
-        if chunk["number"] in by_number:
-            print(f"  ! {path.name}: duplicitní § {chunk['number']}")
-        by_number[chunk["number"]] = chunk
+        number = chunk["number"]
+        if _is_continuation(chunk) and number in by_number:
+            joined = by_number[number]
+            by_number[number] = joined | {"text": f"{joined['text']}\n{chunk['text']}"}
+            continue
+        if number in by_number:
+            print(f"  ! {path.name}: duplicitní § {number}")
+        by_number[number] = chunk
     return by_number
+
+
+def _is_continuation(chunk: ChunkDict) -> bool:
+    """Další než první část paragrafu rozděleného chunkerem e-Sbírky."""
+    return int(chunk.get("part", 1)) > 1
 
 
 def normalize(text: str) -> str:

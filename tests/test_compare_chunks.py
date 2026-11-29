@@ -71,6 +71,21 @@ def test_load_reports_duplicate_paragraph_and_keeps_the_last(
     assert "! a.json: duplicitní § 1" in capsys.readouterr().out
 
 
+def test_load_joins_parts_of_a_split_paragraph_into_one_text(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    parts = [
+        chunk("5", "(1) první") | {"part": 1, "part_count": 2},
+        chunk("5", "(2) druhý") | {"part": 2, "part_count": 2},
+    ]
+    path = write_chunks(tmp_path / "a.json", parts)
+
+    loaded = load(path)
+
+    assert loaded["5"]["text"] == "(1) první\n(2) druhý"
+    assert "duplicitní" not in capsys.readouterr().out
+
+
 def test_cli_reports_counts_and_paragraphs_missing_on_either_side(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

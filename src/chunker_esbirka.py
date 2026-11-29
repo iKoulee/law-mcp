@@ -4,14 +4,21 @@ Chunker právních aktů z otevřených dat e-Sbírky (SPARQL endpoint) — prot
 Zdroj: https://opendata.eselpoint.gov.cz/sparql (bez registrace).
 
 e-Sbírka ukládá každé znění aktu jako strom fragmentů (část, hlava, díl,
-paragraf, odstavec, písmeno, bod…). Chunker stáhne celý strom jednoho znění
-jedním dotazem a složí z něj jeden chunk na paragraf — stejný formát jako
+paragraf, článek, odstavec, písmeno, bod…). Chunker stáhne celý strom jednoho
+znění jedním dotazem a složí z něj jeden chunk na jednotku — stejný formát jako
 chunker.py a chunker_html.py, rozšířený o identifikaci v e-Sbírce.
 
+Stahování obstarává `esbirka_catalog.EsbirkaCatalog`, tento modul jen skládá
+chunky a obsahuje CLI.
+
 Pravidla skládání:
-  Chunk        = fragment typu Paragraf + všichni jeho potomci v pořadí dokumentu
-  Nadpis §     = Nadpis_pod, který je přímým potomkem paragrafu
-  Breadcrumb   = strukturní předci (Cast, Hlava, Dil, Oddil, Pododdil) + jejich Nadpis_pod
+  Jednotka     = Paragraf nebo Clanek + všichni potomci v pořadí dokumentu;
+                 souvislá řada fragmentů Preambule; Block_Priloha bez článků
+  Nadpis §     = Nadpis_pod, který je přímým potomkem paragrafu nebo článku
+  Nadpis přílohy = nadpis přímo pod Hlavicka_priloha, označení z Hlavicka_priloha
+  Poznámky     = texty PPC, na které jednotka odkazuje
+  Breadcrumb   = strukturní předci (Cast, Hlava, Dil, Oddil, Pododdil, Block_Priloha_Norma)
+                 + jejich Nadpis_pod (u smlouvy všechny její Nadpis)
   Skupinový nadpis = Nadpis_nad před paragrafem; platí do dalšího nadpisu
                      nebo do konce nadřazeného strukturního prvku
 
@@ -22,215 +29,132 @@ Použití:
 
 from __future__ import annotations
 
+import argparse
 import hashlib
-import html
 import json
 import re
 import sys
-import urllib.parse
-import urllib.request
-from dataclasses import asdict, dataclass, field
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
 
-from chunker import Chunk  # sdílený datový typ
+from esbirka_catalog import EsbirkaCatalog, pick_version
+from esbirka_model import IRI_BASE, EsbirkaChunk, Fragment, HierKey, Version
+from esbirka_sparql import HttpSparqlClient
+from esbirka_splitting import split_into_parts
 
-# ---------------------------------------------------------------------------
-# Konfigurace
-# ---------------------------------------------------------------------------
-
-SPARQL_ENDPOINT = "https://opendata.eselpoint.gov.cz/sparql"
-IRI_BASE = "https://opendata.eselpoint.gov.cz/esel-esb/"
-VOCAB = "https://slovník.gov.cz/datový/sbírka/pojem/"
-USER_AGENT = "legal-mcp/0.1"
-TIMEOUT_S = 180
-
-_STRUCTURAL_TYPES = frozenset({"Cast", "Hlava", "Dil", "Oddil", "Pododdil"})
+# Block_Priloha_Norma je příloha s vlastní normou (text mezinárodní smlouvy ve sdělení).
+_NORM_ATTACHMENT = "Block_Priloha_Norma"
+_STRUCTURAL_TYPES = frozenset({"Cast", "Hlava", "Dil", "Oddil", "Pododdil", _NORM_ATTACHMENT})
 _HEADING_BELOW = "Nadpis_pod"
 _HEADING_ABOVE = "Nadpis_nad"
-_PARAGRAPH = "Paragraf"
+_TITLE = "Nadpis"
+# Název přílohy je nadpis přímo pod hlavičkou; hlouběji vnořené nadpisy (tabulek) jsou text.
+_ATTACHMENT_TITLES = frozenset({_TITLE, _HEADING_ABOVE, _HEADING_BELOW})
+_PREAMBLE = "Preambule"
+_ATTACHMENT = "Block_Priloha"
+_ATTACHMENT_HEADER = "Hlavicka_priloha"
+_ATTACHMENT_PATH_MARKER = "priloha_"
+_FOOTNOTE = "PPC"
+_FOOTNOTE_PATH_MARKER = "ppc_"
 
-_BR_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
-_TAG_RE = re.compile(r"<[^>]+>")
-_SPACES_RE = re.compile(r"[ \t\xa0]+")
-_PARA_NUMBER_RE = re.compile(r"§\s*(\d+[a-z]*)")
-
-type HierKey = tuple[tuple[int, ...], ...]
-
-# ---------------------------------------------------------------------------
-# Datové typy
-# ---------------------------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class Version:
-    """Jedno znění právního aktu."""
-
-    iri: str
-    valid_from: str  # ISO datum; vyhlášené znění má "0000-00-00"
-    valid_to: str | None  # None = bez omezení
-
-    def is_effective_on(self, day: date) -> bool:
-        iso = day.isoformat()
-        return self.valid_from <= iso and (self.valid_to is None or iso <= self.valid_to)
+# Limit embed textu jedné části ve znacích; shodný s MAX_EMBED_CHARS v indexeru,
+# dokud se ve fázi 3 neurčí podle zvoleného embedding modelu.
+MAX_CHUNK_CHARS = 8_000
+_PART_ID_SEPARATOR = "#"
 
 
 @dataclass(frozen=True)
-class Fragment:
-    """Uzel stromu fragmentů jednoho znění."""
+class ArticleKind:
+    """Druh článkované jednotky: paragraf nebo článek."""
 
-    path: str  # část IRI za zněním, např. "/dokument/norma/cast_1/par_6"
-    key: HierKey  # pozice ve stromu, řadí se podle ní
-    kind: str  # typ fragmentu z číselníku (Paragraf, Odstavec_Dc…)
-    fragment_id: int  # ID textu; nezměněný text má stejné ID napříč zněními
-    citation: str  # "§ 6 odst. 1", prázdné u nadpisů a virtuálních uzlů
-    text: str  # očištěný text
-
-    @property
-    def depth(self) -> int:
-        return len(self.key)
-
-    def is_descendant_of(self, other: Fragment) -> bool:
-        return self.depth > other.depth and self.key[: other.depth] == other.key
+    unit: str  # hodnota EsbirkaChunk.unit
+    symbol: str  # označení v textu a v ID
+    id_marker: str
+    path_marker: str  # poslední část cesty, když číslo chybí v textu
+    number_pattern: re.Pattern[str]
 
 
-@dataclass
-class EsbirkaChunk(Chunk):
-    """Chunk rozšířený o identifikaci v e-Sbírce."""
+_ARTICLE_KINDS = {
+    "Paragraf": ArticleKind("paragraf", "§", "§", "par_", re.compile(r"§\s*(\d+[a-z]*)")),
+    "Clanek": ArticleKind(
+        "clanek", "Čl.", "čl", "cl_", re.compile(r"(?:Čl\.|Článek)\s*(\d+[a-z]*|[IVXLCDM]+)\b")
+    ),
+}
+_PREAMBLE_UNIT = "preambule"
+_PREAMBLE_LABEL = "Preambule"
+_ATTACHMENT_UNIT = "priloha"
+_ATTACHMENT_LABEL = "Příloha č."
+_ATTACHMENT_ID_MARKER = "příloha"
 
-    eli: str = ""  # ELI paragrafu v konkrétním znění
-    act: str = ""  # "sb/2012/89"
-    citation: str = ""  # "§ 6"
-    group_heading: str = ""  # skupinový nadpis nad paragrafem
-    valid_from: str = ""
-    valid_to: str | None = None
-    fragment_ids: list[int] = field(default_factory=list)
-    content_hash: str = ""  # otisk embed textu — mění se jen při změně obsahu
 
-    def to_embed_text(self) -> str:
+@dataclass(frozen=True)
+class ChunkContext:
+    """Údaje společné všem chunkům jednoho znění."""
+
+    version: Version
+    act: str
+    prefix: str
+    source: str
+    max_chars: int
+
+
+@dataclass(frozen=True)
+class Unit:
+    """Část znění, ze které vzniká chunk: paragraf, článek, preambule nebo příloha."""
+
+    unit: str
+    label: str
+    anchor: Fragment  # fragment, který jednotku identifikuje (ELI, citace)
+    number: str
+    id_suffix: str  # část ID za prefixem, např. "§_30"
+    heading: str
+    group_heading: str
+    breadcrumb: str
+    content: list[Fragment]  # fragmenty, jejichž text tvoří text chunku
+    members: list[Fragment]  # všechny fragmenty jednotky (kvůli poznámkám pod čarou)
+
+
+@dataclass(frozen=True)
+class _Part:
+    """Část jednotky, ze které vzniká jeden chunk."""
+
+    content: list[Fragment]
+    members: list[Fragment]
+    number: int
+    count: int
+
+
+class _Tree:
+    """Fragmenty jednoho znění v pořadí dokumentu s rychlým přístupem ke stromu."""
+
+    def __init__(self, fragments: list[Fragment]) -> None:
+        self.fragments = fragments
+        self._by_key = {f.key: f for f in fragments}
+        self._names = _structural_names(fragments, self._by_key)
+
+    def subtree_end(self, start: int, root: Fragment) -> int:
+        """Index prvního fragmentu od `start`, který už není potomkem `root`."""
+        end = start
+        while end < len(self.fragments) and self.fragments[end].is_descendant_of(root):
+            end += 1
+        return end
+
+    def breadcrumb(self, fragment: Fragment) -> str:
         parts: list[str] = []
-        if self.breadcrumb:
-            parts.append(self.breadcrumb)
-        if self.group_heading:
-            parts.append(self.group_heading)
-        label = f"§ {self.number}"
-        if self.heading:
-            label += f" – {self.heading}"
-        parts.append(label)
-        parts.append(self.text)
-        return "\n".join(parts)
-
-
-# ---------------------------------------------------------------------------
-# SPARQL
-# ---------------------------------------------------------------------------
-
-
-def sparql(query: str) -> list[dict[str, str]]:
-    """Spustí SELECT dotaz a vrátí řádky jako slovníky proměnná → hodnota."""
-    body = urllib.parse.urlencode({"query": query}).encode()
-    request = urllib.request.Request(
-        SPARQL_ENDPOINT,
-        data=body,
-        headers={
-            "Accept": "application/sparql-results+json",
-            "User-Agent": USER_AGENT,
-        },
-    )
-    with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
-        payload = json.load(response)
-    return [
-        {name: cell["value"] for name, cell in row.items()}
-        for row in payload["results"]["bindings"]
-    ]
-
-
-def fetch_act_citation(act: str) -> str:
-    rows = sparql(f"""
-        PREFIX s: <{VOCAB}>
-        SELECT ?citation WHERE {{ <{IRI_BASE}eli/cz/{act}> s:citace-právního-aktu ?citation }}
-    """)
-    if not rows:
-        raise LookupError(f"Akt {act!r} v e-Sbírce nenalezen.")
-    return rows[0]["citation"]
-
-
-def fetch_versions(act: str) -> list[Version]:
-    rows = sparql(f"""
-        PREFIX s: <{VOCAB}>
-        SELECT ?version ?valid_from ?valid_to WHERE {{
-          <{IRI_BASE}eli/cz/{act}> s:má-znění ?version .
-          OPTIONAL {{ ?version s:účinnost-znění-od ?valid_from }}
-          OPTIONAL {{ ?version s:účinnost-znění-do ?valid_to }}
-        }}
-    """)
-    versions = [
-        Version(
-            iri=row["version"],
-            valid_from=row.get("valid_from") or row["version"].rsplit("/", 1)[-1],
-            valid_to=row.get("valid_to"),
-        )
-        for row in rows
-    ]
-    return sorted(versions, key=lambda v: v.valid_from)
-
-
-def pick_version(versions: list[Version], day: date) -> Version:
-    """Vybere znění účinné k danému dni."""
-    effective = [v for v in versions if v.is_effective_on(day)]
-    if not effective:
-        raise LookupError(f"K datu {day.isoformat()} není účinné žádné znění.")
-    return effective[-1]
-
-
-def fetch_fragments(version: Version) -> list[Fragment]:
-    """Stáhne celý strom fragmentů znění, seřazený v pořadí dokumentu."""
-    rows = sparql(f"""
-        PREFIX s: <{VOCAB}>
-        SELECT ?node ?citation ?hierarchy ?fragment ?kind ?text WHERE {{
-          <{version.iri}> s:má-fragment-znění ?node .
-          ?node s:hierarchie-fragmentu-znění-právního-aktu ?hierarchy ;
-                s:obsahuje-fragment ?fragment .
-          ?fragment s:má-typ-fragmentu ?kind .
-          OPTIONAL {{ ?node s:citace-označení-fragmentu-znění-právního-aktu ?citation }}
-          OPTIONAL {{ ?fragment s:text-fragmentu ?text }}
-        }}
-    """)
-    fragments = [
-        Fragment(
-            path=row["node"].removeprefix(version.iri),
-            key=_parse_hierarchy(row["hierarchy"]),
-            kind=row["kind"].rsplit("/", 1)[-1],
-            fragment_id=int(row["fragment"].rsplit("/", 1)[-1]),
-            citation=row.get("citation", ""),
-            text=clean_text(row.get("text", "")),
-        )
-        for row in rows
-    ]
-    return sorted(fragments, key=lambda f: f.key)
-
-
-def _parse_hierarchy(value: str) -> HierKey:
-    """'/2/1/3/' → ((2,), (1,), (3,)). Podporuje i tečkované úrovně ('1.5')."""
-    return tuple(
-        tuple(int(part) for part in level.split("."))
-        for level in value.strip("/").split("/")
-        if level
-    )
+        for depth in range(1, fragment.depth):
+            ancestor = self._by_key.get(fragment.key[:depth])
+            if ancestor is None or ancestor.kind not in _STRUCTURAL_TYPES:
+                continue
+            name = self._names.get(ancestor.key, "")
+            parts.append(f"{ancestor.text} {name}".strip())
+        return " > ".join(parts)
 
 
 # ---------------------------------------------------------------------------
 # Skládání chunků
 # ---------------------------------------------------------------------------
-
-
-def clean_text(markup: str) -> str:
-    """Odstraní inline značky e-Sbírky (<var>, <a>, <sup>) a normalizuje mezery."""
-    text = _BR_RE.sub("\n", markup)
-    text = _TAG_RE.sub("", text)
-    text = html.unescape(text)
-    lines = (_SPACES_RE.sub(" ", line).strip() for line in text.split("\n"))
-    return "\n".join(line for line in lines if line)
 
 
 def build_chunks(
@@ -239,12 +163,27 @@ def build_chunks(
     act: str,
     prefix: str,
     source: str,
+    max_chars: int = MAX_CHUNK_CHARS,
 ) -> list[EsbirkaChunk]:
-    """Složí z fragmentů seřazených v pořadí dokumentu jeden chunk na paragraf."""
-    by_key = {f.key: f for f in fragments}
-    names = _structural_names(fragments, by_key)
+    """Složí z fragmentů seřazených v pořadí dokumentu chunky po jednotkách.
 
-    chunks: list[EsbirkaChunk] = []
+    Jednotkou je paragraf, článek, preambule a příloha, která neobsahuje články.
+    Jednotka, jejíž embed text by přesáhl `max_chars`, se rozdělí na části po odstavcích.
+    """
+    context = ChunkContext(
+        version=version, act=act, prefix=prefix, source=source, max_chars=max_chars
+    )
+    footnotes = _footnote_texts(fragments)
+    return [
+        chunk
+        for unit in _units(_Tree(fragments))
+        for chunk in _make_chunks(unit, footnotes, context)
+    ]
+
+
+def _units(tree: _Tree) -> list[Unit]:
+    fragments = tree.fragments
+    units: list[Unit] = []
     group_heading = ""
     group_scope: HierKey = ()
 
@@ -259,12 +198,23 @@ def build_chunks(
         if frag.kind in _STRUCTURAL_TYPES:
             group_heading = ""
             continue
-        if frag.kind != _PARAGRAPH:
+        if frag.kind == _PREAMBLE:
+            end = _preamble_end(tree, i, frag)
+            units.append(_preamble_unit(tree, fragments[i - 1 : end]))
+            i = end
+            continue
+        if frag.kind == _ATTACHMENT:
+            end = tree.subtree_end(i, frag)
+            body = fragments[i:end]
+            if any(f.kind in _ARTICLE_KINDS for f in body):
+                continue  # příloha s články je jen obal, chunky dají její články
+            units.append(_attachment_unit(frag, body, len(units)))
+            i = end
+            continue
+        if frag.kind not in _ARTICLE_KINDS:
             continue
 
-        end = i
-        while end < len(fragments) and fragments[end].is_descendant_of(frag):
-            end += 1
+        end = tree.subtree_end(i, frag)
         body = fragments[i:end]
         i = end
 
@@ -274,82 +224,173 @@ def build_chunks(
         )
         if own_heading or frag.key[:-1] != group_scope:
             group_heading = ""
+        units.append(_article_unit(tree, frag, body, own_heading, group_heading))
+    return units
 
-        chunks.append(
-            _make_chunk(
-                paragraph=frag,
-                body=[f for f in body if f.kind != _HEADING_BELOW and f.text],
-                heading=own_heading,
-                group_heading=group_heading,
-                breadcrumb=_breadcrumb(frag, by_key, names),
-                version=version,
-                act=act,
-                prefix=prefix,
-                source=source,
-            )
-        )
-    return chunks
+
+def _article_unit(
+    tree: _Tree, article: Fragment, body: list[Fragment], heading: str, group_heading: str
+) -> Unit:
+    kind = _ARTICLE_KINDS[article.kind]
+    match = kind.number_pattern.search(article.text)
+    number = match.group(1) if match else article.path.rsplit(kind.path_marker, 1)[-1]
+    return Unit(
+        unit=kind.unit,
+        label=f"{kind.symbol} {number}",
+        anchor=article,
+        number=number,
+        id_suffix=f"{kind.id_marker}_{number}",
+        heading=heading,
+        group_heading=group_heading,
+        breadcrumb=tree.breadcrumb(article),
+        content=[f for f in body if f.kind != _HEADING_BELOW and f.text],
+        members=[article, *body],
+    )
+
+
+def _preamble_end(tree: _Tree, start: int, first: Fragment) -> int:
+    """Konec souvislé řady sourozenců typu Preambule (včetně jejich potomků)."""
+    end = tree.subtree_end(start, first)
+    while end < len(tree.fragments):
+        sibling = tree.fragments[end]
+        if sibling.kind != _PREAMBLE or sibling.key[:-1] != first.key[:-1]:
+            break
+        end = tree.subtree_end(end + 1, sibling)
+    return end
+
+
+def _preamble_unit(tree: _Tree, members: list[Fragment]) -> Unit:
+    return Unit(
+        unit=_PREAMBLE_UNIT,
+        label=_PREAMBLE_LABEL,
+        anchor=members[0],
+        number=_PREAMBLE_UNIT,
+        id_suffix=_PREAMBLE_UNIT,
+        heading="",
+        group_heading="",
+        breadcrumb=tree.breadcrumb(members[0]),
+        content=[f for f in members if f.text],
+        members=members,
+    )
+
+
+def _attachment_unit(block: Fragment, body: list[Fragment], ordinal: int) -> Unit:
+    header = next((f for f in body if f.kind == _ATTACHMENT_HEADER), None)
+    anchor = header or block
+    title = next(
+        (f for f in body if f.kind in _ATTACHMENT_TITLES and f.depth == anchor.depth + 1), None
+    )
+    number = (
+        header.path.rsplit(_ATTACHMENT_PATH_MARKER, 1)[-1] if header is not None else str(ordinal)
+    )
+    return Unit(
+        unit=_ATTACHMENT_UNIT,
+        label=f"{_ATTACHMENT_LABEL} {number}",
+        anchor=anchor,
+        number=number,
+        id_suffix=f"{_ATTACHMENT_ID_MARKER}_{number}",
+        heading=title.text if title is not None else "",
+        group_heading="",
+        breadcrumb="",
+        content=[f for f in body if f.text and f is not header and f is not title],
+        members=[block, *body],
+    )
+
+
+def _footnote_texts(fragments: list[Fragment]) -> dict[str, str]:
+    """Číslo poznámky pod čarou (z cesty `…/ppc_N`) → její text."""
+    return {
+        f.path.rsplit(_FOOTNOTE_PATH_MARKER, 1)[-1]: f.text
+        for f in fragments
+        if f.kind == _FOOTNOTE
+    }
+
+
+def _referenced_footnotes(fragments: list[Fragment], footnotes: dict[str, str]) -> list[str]:
+    """Texty poznámek, na které fragmenty odkazují — každá jednou, v pořadí prvního odkazu."""
+    numbers = dict.fromkeys(ref for f in fragments for ref in f.footnote_refs)
+    return [footnotes[number] for number in numbers if number in footnotes]
 
 
 def _structural_names(
     fragments: list[Fragment], by_key: dict[HierKey, Fragment]
 ) -> dict[HierKey, str]:
-    """Název strukturního prvku = jeho první přímý potomek typu Nadpis_pod."""
+    """Název strukturního prvku = jeho první přímý potomek typu Nadpis_pod.
+
+    Příloha s normou (smlouva) nemá Nadpis_pod, jejím názvem jsou všechny
+    přímé potomky typu Nadpis za sebou.
+    """
     names: dict[HierKey, str] = {}
+    titles: dict[HierKey, list[str]] = {}
     for frag in fragments:
         parent_key = frag.key[:-1]
         parent = by_key.get(parent_key)
-        if (
-            frag.kind == _HEADING_BELOW
-            and parent is not None
-            and parent.kind in _STRUCTURAL_TYPES
-            and parent_key not in names
-        ):
+        if parent is None or parent.kind not in _STRUCTURAL_TYPES:
+            continue
+        if frag.kind == _HEADING_BELOW and parent_key not in names:
             names[parent_key] = frag.text
+        if frag.kind == _TITLE:
+            titles.setdefault(parent_key, []).append(frag.text)
+    for key, lines in titles.items():
+        names.setdefault(key, " ".join(lines))
     return names
 
 
-def _breadcrumb(
-    paragraph: Fragment, by_key: dict[HierKey, Fragment], names: dict[HierKey, str]
-) -> str:
-    parts: list[str] = []
-    for depth in range(1, paragraph.depth):
-        ancestor = by_key.get(paragraph.key[:depth])
-        if ancestor is None or ancestor.kind not in _STRUCTURAL_TYPES:
-            continue
-        name = names.get(ancestor.key, "")
-        parts.append(f"{ancestor.text} {name}".strip())
-    return " > ".join(parts)
+def _make_chunks(
+    unit: Unit, footnotes: dict[str, str], context: ChunkContext
+) -> list[EsbirkaChunk]:
+    whole = _make_chunk(unit, _Part(unit.content, unit.members, 1, 1), footnotes, context)
+    text_limit = context.max_chars - len(whole.embed_header()) - len("\n")
+    pieces = split_into_parts(unit.content, text_limit)
+    if len(pieces) == 1:
+        return [whole]
+
+    content_keys = {f.key for f in unit.content}
+    outside_content = [f for f in unit.members if f.key not in content_keys]
+    return [
+        _make_chunk(
+            unit,
+            _Part(
+                content=piece,
+                members=[*outside_content, *piece] if number == 1 else piece,
+                number=number,
+                count=len(pieces),
+            ),
+            footnotes,
+            context,
+        )
+        for number, piece in enumerate(pieces, start=1)
+    ]
 
 
 def _make_chunk(
-    *,
-    paragraph: Fragment,
-    body: list[Fragment],
-    heading: str,
-    group_heading: str,
-    breadcrumb: str,
-    version: Version,
-    act: str,
-    prefix: str,
-    source: str,
+    unit: Unit, part: _Part, footnotes: dict[str, str], context: ChunkContext
 ) -> EsbirkaChunk:
-    match = _PARA_NUMBER_RE.search(paragraph.text)
-    number = match.group(1) if match else paragraph.path.rsplit("par_", 1)[-1]
+    version = context.version
+    chunk_id = f"{context.prefix}_{unit.id_suffix}"
+    if part.count > 1:
+        chunk_id += f"{_PART_ID_SEPARATOR}{part.number}"
     chunk = EsbirkaChunk(
-        id=f"{prefix}_§_{number}",
-        number=number,
-        heading=heading,
-        text="\n".join(f.text for f in body),
-        breadcrumb=breadcrumb,
-        source=source,
-        eli=version.iri.removeprefix(IRI_BASE.rstrip("/")) + paragraph.path,
-        act=act,
-        citation=paragraph.citation,
-        group_heading=group_heading,
+        id=chunk_id,
+        number=unit.number,
+        heading=unit.heading,
+        text="\n".join(f.text for f in part.content),
+        breadcrumb=unit.breadcrumb,
+        source=context.source,
+        eli=version.iri.removeprefix(IRI_BASE.rstrip("/")) + unit.anchor.path,
+        act=context.act,
+        citation=unit.anchor.citation,
+        group_heading=unit.group_heading,
         valid_from=version.valid_from,
         valid_to=version.valid_to,
-        fragment_ids=[paragraph.fragment_id, *(f.fragment_id for f in body)],
+        fragment_ids=list(
+            dict.fromkeys([unit.anchor.fragment_id, *(f.fragment_id for f in part.content)])
+        ),
+        footnotes=_referenced_footnotes(part.members, footnotes),
+        unit=unit.unit,
+        label=unit.label,
+        part=part.number,
+        part_count=part.count,
     )
     chunk.content_hash = hashlib.sha256(chunk.to_embed_text().encode()).hexdigest()
     return chunk
@@ -360,9 +401,7 @@ def _make_chunk(
 # ---------------------------------------------------------------------------
 
 
-def main() -> None:
-    import argparse
-
+def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = None) -> None:
     ap = argparse.ArgumentParser(
         description="Stáhni znění aktu z otevřených dat e-Sbírky a rozděl ho na JSON chunky."
     )
@@ -374,13 +413,20 @@ def main() -> None:
         default=date.today(),
         help="Znění účinné k datu (výchozí: dnes)",
     )
+    ap.add_argument(
+        "--max-chars",
+        type=int,
+        default=MAX_CHUNK_CHARS,
+        help=f"Delší jednotky rozděl na části po odstavcích (výchozí: {MAX_CHUNK_CHARS} znaků)",
+    )
     ap.add_argument("--output", "-o", type=Path, default=None)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
+    catalog = catalog or EsbirkaCatalog(HttpSparqlClient())
 
     act = args.act.strip("/")
     try:
-        citation = fetch_act_citation(act)
-        versions = fetch_versions(act)
+        citation = catalog.act_citation(act)
+        versions = catalog.versions(act)
         version = pick_version(versions, args.date)
     except LookupError as exc:
         print(f"Chyba: {exc}", file=sys.stderr)
@@ -389,7 +435,7 @@ def main() -> None:
     print(f"Akt: {citation} ({len(versions)} znění)")
     print(f"Znění: {version.valid_from} – {version.valid_to or 'bez omezení'}")
 
-    fragments = fetch_fragments(version)
+    fragments = catalog.fragments(version)
     print(f"Fragmentů: {len(fragments)}")
 
     chunks = build_chunks(
@@ -398,13 +444,15 @@ def main() -> None:
         act=act,
         prefix=args.prefix,
         source=f"e-Sbírka {act}/{version.valid_from}",
+        max_chars=args.max_chars,
     )
     print(f"Nalezeno §: {len(chunks)}")
 
     if chunks:
         chars = [c.char_count for c in chunks]
         print(f"Průměr: {sum(chars) // len(chars)} znaků")
-        print(f"Max: {max(chars)} znaků (§ {max(chunks, key=lambda c: c.char_count).number})")
+        longest = max(chunks, key=lambda c: c.char_count)
+        print(f"Max: {longest.char_count} znaků ({longest.label})")
         with_heading = sum(1 for c in chunks if c.heading)
         print(f"S nadpisem: {with_heading} ({with_heading * 100 // len(chunks)} %)")
         with_group = sum(1 for c in chunks if c.group_heading)

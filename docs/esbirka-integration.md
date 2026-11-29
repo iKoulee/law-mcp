@@ -1,6 +1,6 @@
 # Rozšíření na celou Sbírku zákonů přes e-Sbírku
 
-Stav k 27. 11. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
+Stav k 28. 11. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
 
 ## Cíl
 
@@ -57,7 +57,11 @@ Zjištění ze SPARQL endpointu:
 - Budoucí znění jsou v datech předem (OZ má znění účinné od 1. 1. 2027).
 - Texty obsahují inline značky `<var>`, `<a>`, `<sup>`, `<br>`.
 - Celé znění OZ (10 472 fragmentů) se stáhne jedním dotazem za 2 sekundy. Plošný filtr přes všechna data po 60 sekundách vypršel, endpoint se tedy hodí na dotazy na jeden akt, ne na hromadné stahování.
-- Mezinárodní smlouvy mají strukturovaný text, člení se ale na články (`Clanek`) a vlastní text smlouvy je v příloze sdělení (`Block_Priloha_Norma`).
+- Mezinárodní smlouvy mají strukturovaný text, člení se ale na články (`Clanek`) a vlastní text smlouvy je v příloze sdělení (`Block_Priloha_Norma`). Ta obsahuje název smlouvy (`Nadpis`), preambuli, články a podpisy (`Postfix`). Smlouvy mají jen vyhlášené znění (`…/0000-00-00`).
+- Preambule je souvislá řada sourozenců typu `Preambule`, u Ústavy v hlavičce (`Virtual_Prefix`), u smlouvy v `Block_Priloha_Norma`.
+- Přílohy: `Virtual_Prilohy` > `Block_Priloha` > `Hlavicka_priloha` (citace „Příloha č. N“) a pod ní obsah. Název přílohy je přímo pod hlavičkou, a to jako `Nadpis` (zákon o DPH) nebo `Nadpis_nad` (NV 361/2007). Hlouběji jsou nadpisy tabulek, tabulky (`Tabulka`, HTML `<table>`), části (`Cast`), poznámky (`Poznamka`) a vzorce v MathML (`Obecny_text`).
+- Cesta uzlu nemusí odpovídat stromu: obsah přílohy má cestu `…/prilohy/priloha_N/…`, kdežto blok přílohy `…/prilohy/frag_…`. Strom dává jen hierarchie.
+- Poznámky pod čarou jsou fragmenty `PPC` s cestou `…/poznamkypodcarou/ppc_N`. Text na ně odkazuje značkou `<a class="int_odkaz"><sup>N</sup>)</a>`.
 
 Neověřeno:
 
@@ -82,42 +86,70 @@ Ověřeno 28. 11. 2026 přes PyPI a `uv pip compile --python-version 3.14 --only
 
 Do `pyproject.toml` se kandidáti zatím nepřidávají, to je úkol fáze 3. Pro kontejner (fáze 7) je potřeba brát torch z CPU indexu `https://download.pytorch.org/whl/cpu`, jinak image naroste o knihovny CUDA.
 
-## Výsledky prototypu
+## Výsledky chunkeru e-Sbírky
 
-`src/chunker_esbirka.py` skládá chunky po paragrafech ze SPARQL endpointu, `tools/compare_chunks.py` je porovnává se stávajícími chunky z docx.
+`src/chunker_esbirka.py` skládá chunky ze SPARQL endpointu, `tools/compare_chunks.py` je porovnává se stávajícími chunky z docx. Jednotkou chunku je paragraf, článek, preambule nebo příloha. Dlouhé jednotky se dělí na části po odstavcích.
 
-| | OZ (89/2012) | ZOK (90/2012) |
-|---|---|---|
-| Počet § | 3 106 = 3 106 | 791 = 791 |
-| Shodný text | 3 105 | 689 |
-| Shodný nadpis | 3 106 | 790 |
-| Shodná hierarchie | 0 | 566 |
+Ověřeno 28. 11. 2026 na zněních ze stejného dne, jako mají soubory v `docs/legal/chunked/`:
 
-Všechny rozdíly jsou vady `chunker.py`, které současný index obsahuje:
+| Předpis | Znění | § docx / e-Sbírka | Shodný text | Shodný nadpis | Shodná hierarchie |
+|---|---|---|---|---|---|
+| 300/2008 | 2026-01-01 | 40 / 40 | 35 | 39 | 40 |
+| 89/2012 (OZ) | 2026-01-01 | 3 106 / 3 106 | 3 105 | 3 106 | 0 |
+| 90/2012 (ZOK) | 2024-07-19 | 791 / 791 | 689 | 790 | 566 |
+| 67/2013 | 2026-01-01 | 19 / 19 | 17 | 19 | 19 |
+| 297/2016 | 2023-04-01 | 22 / 22 | 16 | 22 | 22 |
+| 250/2017 | 2023-04-01 | 27 / 27 | 22 | 27 | 27 |
+| 12/2020 | 2025-11-01 | 57 / 47 | 39 z 47 | 45 z 47 | 47 z 47 |
+| 269/2021 | 2026-01-01 | 72 / 72 | 66 | 72 | 71 |
 
-- **Skupinové nadpisy:** nadpis nad skupinou paragrafů se lepí na konec textu předchozího paragrafu (100 § v ZOK) nebo do názvu oddílu v hierarchii (865 § v OZ).
-- **Poslední paragraf** přibírá podpisy a poznámky pod čarou (§ 3081 OZ, § 786 ZOK).
+Všechny prověřené rozdíly jsou vady `chunker.py`, které současný index obsahuje:
+
+- **Skupinové nadpisy:**
+  - Nadpis nad skupinou paragrafů se lepí na konec textu předchozího paragrafu (100 § v ZOK, dále např. § 8 a § 14b zákona 300/2008, § 9 a § 9p zákona 12/2020).
+  - Jinde se lepí do názvu oddílu v hierarchii (865 § v OZ).
+- **Poslední paragraf** přibírá podpisy a poznámky pod čarou (§ 3081 OZ, § 786 ZOK, § 15 zákona 67/2013).
 - **Pododdíl přepisuje oddíl** v hierarchii (1 535 § v OZ).
 - **Chybí označení části** („ČÁST PRVNÍ“) v hierarchii OZ.
 - **§ 255 ZOK:** nerozpoznaný nadpis zůstal v textu.
+- **Paragrafy citované v novelizační části** považuje za paragrafy předpisu. U zákona 12/2020 jsou § 6h–6q z části třetí (změna zákona o informačních systémech veřejné správy) navíc.
 
-Omezení prototypu:
+Akty mimo docx:
 
-- Vznikl bez testů. Jeho chování teď zachycují charakterizační testy (76 testů, běží offline), návrh ale pravidla v `CLAUDE.md` ještě nesplňuje.
-- **Výběr znění má vadu:** vyhlášené znění (`…/0000-00-00`) nemá konec účinnosti a začíná stejný den jako první znění, takže pro data před prvním konsolidovaným zněním (u OZ 2012–2013) vyhraje místo něj. Zachyceno testem `known_defect`.
-- Nadpis vnořený hlouběji v paragrafu se zahodí (není nadpisem ani součástí textu). V datech OZ se nevyskytuje.
-- Zpracovává jen paragrafy, ne články.
-- Pravidlo pro dosah skupinového nadpisu je heuristika (platí do dalšího nadpisu nebo konce nadřazeného prvku).
-- Nedělí dlouhé paragrafy (§ 3080 OZ má 48 tisíc znaků).
-- Nové chunky nejsou zaindexované, prošly jen `indexer.py --dry-run`.
+| Předpis | Znění | Chunky |
+|---|---|---|
+| Ústava 1/1993 | 2026-01-01 | preambule + 114 článků |
+| 1/2000 Sb. m. s. (dohoda s Tuniskem) | vyhlášené | preambule + 8 článků, hierarchie = název dohody |
+| 235/2004 (DPH) | 2026-01-01 | 353 § + 6 příloh, 6 jednotek rozdělených |
+| vyhláška 259/2012 | 2024-07-01 | 29 § |
+| NV 361/2007 | 2026-09-01 | 65 § + 9 příloh, 5 jednotek rozdělených |
+
+`indexer.py --dry-run` projde nad všemi výstupy. Přegenerovaný `docs/legal/chunked/esbirka_2012_89_chunks.json` má stejné texty jako dřív, § 3080 je rozdělený na 7 částí.
+
+Omezení:
+
+- Nadpis vnořený hlouběji v paragrafu se zahodí (není nadpisem ani součástí textu). Ve stromech OZ, Ústavy, zákona o DPH, NV 361/2007 a smlouvy 1/2000 se nevyskytuje.
+- Dosah skupinového nadpisu je heuristika (viz otevřená otázka 4).
+- **Fragment delší než limit se dělí po řádcích.** Jde hlavně o velké tabulky v přílohách: tabulka PEL v příloze č. 2 NV 361/2007 má 32 tisíc znaků a dělí se na 5 částí. Každá část tabulky začíná jejím záhlavím (úvodní řádky jen s buňkami `<th>`). Zalomení uvnitř buňky je mezera, aby řádek tabulky zůstal jedním řádkem textu. Tím se změnil text příloh NV 361/2007 a přílohy č. 3 zákona o DPH.
+  - Celý zůstane jen řádek delší než limit. V ověřených datech žádný není.
+  - Nadpis nad tabulkou může zůstat v samostatné krátké části, když se k první části tabulky nevejde (příloha č. 2 NV 361/2007: „ČÁST A Seznam chemických látek…“, 193 znaků).
+  - Každá část tabulky nese všechny poznámky pod čarou, na které tabulka odkazuje. Odkazy se zjišťují z markupu celého fragmentu, ne po řádcích.
+- **Poznámky pod čarou se do limitu části nepočítají.** Embed text pak může limit přesáhnout (§ 1 NV 361/2007 a příloha č. 3 zákona o DPH). Indexer zkracuje od konce, takže přijde o konec poznámek, ne o text ustanovení.
+- Úvodní text sdělení MZV ke smlouvě (datum podpisu, vstup v platnost) není v žádném chunku, protože neleží v článku ani v preambuli.
+- Vzorce v MathML se převedou na prostý text bez struktury.
+- Akt s více preambulemi by dostal duplicitní ID `…_preambule`. V ověřených datech se nevyskytuje.
+- Paragraf vnořený v článku zůstává součástí textu článku. Ve stejných stromech se nevyskytuje.
+- Chunky z e-Sbírky nejsou zaindexované s embeddingy, prošly jen `indexer.py --dry-run`.
 
 ## Otevřené otázky
 
 1. **Historie znění:** stačí aktuální stav, nebo mají jít dotazy typu „znění k 1. 1. 2020“?
 2. **Embedding model:** který model a v jakém běhovém prostředí. Změna modelu znamená přepočítat celý index.
 3. **Ollama:** úplně vypustit, nebo přibalit do kontejneru?
-4. **Skupinové nadpisy:** kde přesně končí jejich dosah.
-5. **Dlouhé paragrafy a přílohy:** jak je dělit.
+4. **Skupinové nadpisy:** heuristika (nadpis platí do dalšího nadpisu, do paragrafu s vlastním nadpisem nebo do konce nadřazeného prvku) sedí na Ústavě přesně: prezident Čl. 54–66, vláda Čl. 67–80, Ústavní soud Čl. 83–89, soudy Čl. 90–96. Otevřených zůstává 19 míst (13 v OZ, 6 v ZOK).
+   - e-Sbírka v nich vede nadpis jako vlastní nadpis paragrafu, věcně se ale zřejmě vztahuje i na další paragrafy bez nadpisu (např. OZ „Sídlo“ nad § 136 a § 137, ZOK „Převod vlastnického práva“ nad § 25 a § 26).
+   - Chunker se zatím drží značení e-Sbírky. Rozhodnout, zda vlastní nadpis přenášet na následující paragrafy bez nadpisu.
+5. **Dlouhé paragrafy a přílohy:** rozhodnuto dělit po odstavcích, odstavec nad limit podle písmen a bodů. Limit je 8 000 znaků embed textu (`--max-chars`) a upřesní se s embedding modelem ve fázi 3. Fragment nad limit (velká tabulka) se dělí po řádcích se zopakovaným záhlavím.
 6. **Co se stávajícím `chunker.py`:** opravit, nebo po přechodu na e-Sbírku odstranit?
 
 ## Úkoly
@@ -135,13 +167,15 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 
 ### 1. Chunker e-Sbírky
 
-- [ ] Oddělit SPARQL klienta od skládání chunků za abstrakci, aby šel v testech nahradit (dnes testy nahrazují `urllib.request.urlopen`).
-- [ ] Opravit výběr znění, aby vyhlášené znění nevyhrávalo nad konsolidovaným.
-- [ ] Podpora aktů členěných na články (mezinárodní smlouvy, ústavní zákony).
-- [ ] Zpracování příloh, preambulí a poznámek pod čarou.
-- [ ] Dělení dlouhých paragrafů.
-- [ ] Ověřit pravidlo pro dosah skupinového nadpisu.
-- [ ] Ověřit prototyp na dalších předpisech z `docs/legal/chunked/` a na vyhlášce a nařízení vlády.
+- [x] Oddělit SPARQL klienta od skládání chunků za abstrakci: `SparqlClient` v `esbirka_sparql.py`, dotazy v `EsbirkaCatalog` (`esbirka_catalog.py`). Testy dostávají `FakeSparqlClient`, jen testy `HttpSparqlClient` nahrazují `urlopen`.
+- [x] Opravit výběr znění: vyhlášené znění se použije, jen když žádné konsolidované není účinné (smlouvy mají jen vyhlášené).
+- [x] Podpora aktů členěných na články (Ústava, mezinárodní smlouvy). U smlouvy je hierarchií její název.
+- [x] Zpracování příloh (tabulky zploštěné na řádky „buňka | buňka“), preambulí a poznámek pod čarou. Poznámky jsou připojené k chunku, který na ně odkazuje (`footnotes`, na konci embed textu).
+- [x] Dělení dlouhých jednotek po odstavcích (`esbirka_splitting.py`, `--max-chars`). Části mají `part`/`part_count` a ID `…#k`.
+- [x] Ověřit pravidlo pro dosah skupinového nadpisu: viz otevřená otázka 4.
+- [x] Ověřit chunker na předpisech z `docs/legal/chunked/`, Ústavě, smlouvě, zákoně o DPH, vyhlášce 259/2012 a NV 361/2007: viz výsledky výše. Oprava nalezená na NV 361/2007: název přílohy se bere přímo pod hlavičkou.
+- [x] Dělit velké tabulky po řádcích: fragment nad limit se dělí po řádcích, záhlaví tabulky se opakuje v každé části.
+- [ ] Rozhodnout přenos vlastního nadpisu paragrafu na následující paragrafy bez nadpisu (otevřená otázka 4).
 
 ### 2. Datový model
 
