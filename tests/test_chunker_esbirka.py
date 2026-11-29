@@ -800,3 +800,158 @@ def test_cli_splits_units_longer_than_max_chars(
 
     ids = [chunk["id"] for chunk in json.loads(output.read_text(encoding="utf-8"))]
     assert "oz_§_3#1" in ids
+
+
+# ---------------------------------------------------------------------------
+# CLI — opravy dat
+# ---------------------------------------------------------------------------
+
+# Zachyceno při importu, než fixture `default_corrections_dir` výchozí adresář nahradí.
+REPOSITORY_CORRECTIONS_DIR = chunker_esbirka.DEFAULT_CORRECTIONS_DIR
+
+OZ_CORRECTION_TOML = """
+[[correction]]
+id        = "oz-31-nadpis"
+target    = "§ 31"
+operation = "clear_group_heading"
+expect    = { group_heading = "Nezletilí" }
+reason    = "Zkušební oprava nad výřezem občanského zákoníku."
+found     = 2026-11-29
+"""
+
+
+@pytest.fixture(autouse=True)
+def default_corrections_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Výchozí adresář oprav mimo repozitář, aby testy CLI nezávisely na jeho datech."""
+    directory = tmp_path / "default-corrections"
+    monkeypatch.setattr(chunker_esbirka, "DEFAULT_CORRECTIONS_DIR", directory)
+    return directory
+
+
+def write_oz_corrections(directory: Path, content: str = OZ_CORRECTION_TOML) -> Path:
+    path = directory / f"{OZ}.toml"
+    path.parent.mkdir(parents=True)
+    path.write_text(content, encoding="utf-8")
+    return directory
+
+
+def run_oz_cli(
+    client: FakeSparqlClient, output: Path, *arguments: str
+) -> dict[str, dict[str, object]]:
+    """Spustí CLI nad občanským zákoníkem a vrátí zapsané chunky podle čísla."""
+    run_cli(client, OZ, "--prefix", "oz", "--date", "2026-11-27", "-o", str(output), *arguments)
+    written = json.loads(output.read_text(encoding="utf-8"))
+    return {chunk["number"]: chunk for chunk in written}
+
+
+def test_cli_applies_corrections_from_the_given_directory(
+    oz_client: FakeSparqlClient, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    directory = write_oz_corrections(tmp_path / "corrections")
+
+    chunks = run_oz_cli(oz_client, tmp_path / "oz.json", "--corrections", str(directory))
+
+    assert (chunks["31"]["group_heading"], chunks["31"]["corrections"]) == ("", ["oz-31-nadpis"])
+    assert (chunks["32"]["group_heading"], chunks["32"]["corrections"]) == ("Nezletilí", [])
+    assert "Uplatněné opravy: 1 z 1" in capsys.readouterr().out
+
+
+def test_cli_reads_corrections_from_the_default_directory(
+    oz_client: FakeSparqlClient, tmp_path: Path, default_corrections_dir: Path
+) -> None:
+    write_oz_corrections(default_corrections_dir)
+
+    chunks = run_oz_cli(oz_client, tmp_path / "oz.json")
+
+    assert chunks["31"]["corrections"] == ["oz-31-nadpis"]
+
+
+def test_default_corrections_directory_is_in_the_repository() -> None:
+    repository = Path(chunker_esbirka.__file__).resolve().parent.parent
+
+    assert repository / "corrections" == REPOSITORY_CORRECTIONS_DIR
+
+
+def test_cli_reports_no_corrections_for_an_act_without_any(
+    oz_client: FakeSparqlClient, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run_oz_cli(oz_client, tmp_path / "oz.json")
+
+    assert "opravy" not in capsys.readouterr().out.lower()
+
+
+@pytest.mark.parametrize(
+    ("valid", "changed", "warning"),
+    [
+        (
+            'group_heading = "Nezletilí"',
+            'group_heading = "Zletilí"',
+            "Varování: oprava oz-31-nadpis (§ 31) se neuplatnila: "
+            "cíl má skupinový nadpis „Nezletilí“, oprava očekává „Zletilí“.",
+        ),
+        (
+            'target    = "§ 31"',
+            'target    = "§ 999"',
+            "Varování: oprava oz-31-nadpis (§ 999) se neuplatnila: cíl ve znění není.",
+        ),
+    ],
+    ids=["stale", "missing"],
+)
+def test_cli_warns_about_a_correction_that_was_not_applied(
+    oz_client: FakeSparqlClient,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    valid: str,
+    changed: str,
+    warning: str,
+) -> None:
+    directory = write_oz_corrections(
+        tmp_path / "corrections", OZ_CORRECTION_TOML.replace(valid, changed)
+    )
+
+    chunks = run_oz_cli(oz_client, tmp_path / "oz.json", "--corrections", str(directory))
+
+    captured = capsys.readouterr()
+    assert warning in captured.err
+    assert "Uplatněné opravy: 0 z 1" in captured.out
+    assert chunks["31"]["group_heading"] == "Nezletilí"
+
+
+def test_cli_warns_about_a_correction_with_an_ambiguous_target(
+    oz_client: FakeSparqlClient, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    oz_client.respond_with_rows(
+        FRAGMENTS_QUERY,
+        [
+            {
+                "node": f"{OZ_IRI}/2026-01-01/dokument/{container}/par_31",
+                "hierarchy": hierarchy,
+                "fragment": f"https://example.test/fragment/{number}",
+                "kind": "https://example.test/typ/Paragraf",
+                "text": "§ 31",
+            }
+            for number, (container, hierarchy) in enumerate(
+                [("norma", "/1/"), ("priloha", "/2/")], start=1
+            )
+        ],
+    )
+    directory = write_oz_corrections(tmp_path / "corrections")
+
+    run_oz_cli(oz_client, tmp_path / "oz.json", "--corrections", str(directory))
+
+    assert "(§ 31) se neuplatnila: označení cíle má víc jednotek." in capsys.readouterr().err
+
+
+def test_cli_exits_with_error_for_an_invalid_corrections_file(
+    oz_client: FakeSparqlClient, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    directory = write_oz_corrections(
+        tmp_path / "corrections", OZ_CORRECTION_TOML.replace("clear_group_heading", "smazat")
+    )
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_oz_cli(oz_client, tmp_path / "oz.json", "--corrections", str(directory))
+
+    assert exit_info.value.code == 1
+    assert "Chyba:" in capsys.readouterr().err
+    assert oz_client.queries == []

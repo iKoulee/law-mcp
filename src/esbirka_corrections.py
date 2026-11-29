@@ -25,7 +25,6 @@ from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
 from pathlib import Path
-from typing import Protocol
 
 from esbirka_model import EsbirkaChunk, Unit
 
@@ -140,12 +139,6 @@ def _outcome(correction: Correction, chunks: Sequence[EsbirkaChunk]) -> Outcome:
 # ---------------------------------------------------------------------------
 # Načítání ze souborů
 # ---------------------------------------------------------------------------
-
-
-class CorrectionSource(Protocol):
-    """Zdroj oprav podle aktu."""
-
-    def for_act(self, act: str) -> list[Correction]: ...
 
 
 class TomlCorrections:
