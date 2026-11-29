@@ -80,3 +80,19 @@ def test_fragment_over_limit_is_split_by_its_lines() -> None:
         ["a" * 40 + "\n" + "b" * 40],
         ["c" * 40],
     ]
+
+
+def test_every_part_of_a_table_repeats_its_header() -> None:
+    rows = ["Látka | PEL", "a" * 40, "b" * 40, "c" * 40]
+    table = fragment("/1/1/", "Tabulka", "\n".join(rows), header_lines=1)
+
+    assert texts(split_into_parts([table], limit=100)) == [
+        ["Látka | PEL\n" + "a" * 40 + "\n" + "b" * 40],
+        ["Látka | PEL\n" + "c" * 40],
+    ]
+
+
+def test_table_of_header_rows_only_is_split_by_its_lines() -> None:
+    table = fragment("/1/1/", "Tabulka", "\n".join(["a" * 40, "b" * 40]), header_lines=2)
+
+    assert texts(split_into_parts([table], limit=50)) == [["a" * 40], ["b" * 40]]

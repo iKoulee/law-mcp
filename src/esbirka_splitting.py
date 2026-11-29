@@ -45,11 +45,21 @@ def _pieces(group: Part, limit: int) -> list[Part]:
 
 
 def _line_pieces(fragment: Fragment, limit: int) -> list[Part]:
-    """Fragment delší než limit (typicky tabulka) rozdělený po řádcích textu."""
-    lines = ([line] for line in fragment.text.split(_LINE_SEPARATOR))
+    """Fragment delší než limit (typicky tabulka) rozdělený po řádcích textu.
+
+    Záhlaví tabulky se opakuje v každém kusu, bez něj by řádky s čísly nedávaly smysl.
+    Tabulka ze samých řádků záhlaví se dělí jako běžný text.
+    """
+    lines = fragment.text.split(_LINE_SEPARATOR)
+    header_size = fragment.header_lines if fragment.header_lines < len(lines) else 0
+    header, rows = lines[:header_size], lines[header_size:]
+
+    def length_with_header(piece: list[str]) -> int:
+        return _joined_length(header + piece)
+
     return [
-        [replace(fragment, text=_LINE_SEPARATOR.join(piece))]
-        for piece in _pack(lines, _joined_length, limit)
+        [replace(fragment, text=_LINE_SEPARATOR.join(header + piece))]
+        for piece in _pack(([row] for row in rows), length_with_header, limit)
     ]
 
 
