@@ -18,8 +18,9 @@ from lancedb.embeddings import TextEmbeddingFunction, register
 
 import indexer
 from esbirka_catalog import EsbirkaCatalog
-from esbirka_model import Fragment, HierKey, Version
+from esbirka_model import Fragment, HierKey, Version, act_version
 from esbirka_sparql import Row, rows_from_results
+from law_model import Act, ActVersion
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SPARQL_FIXTURES = FIXTURES / "sparql"
@@ -35,6 +36,18 @@ OZ = "sb/2012/89"
 OZ_IRI = "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89"
 OZ_2026 = Version(iri=f"{OZ_IRI}/2026-01-01", valid_from="2026-01-01", valid_to="2026-12-31")
 TODAY = date(2026, 11, 27)
+OZ_ACT = Act(
+    act_id="cz/sb/2012/89",
+    source_system="esbirka",
+    source_key=OZ,
+    source_iri=OZ_IRI,
+    jurisdiction="cz",
+    collection="sb",
+    year=2012,
+    number="89",
+    citation="89/2012 Sb.",
+)
+OZ_ACT_VERSION: ActVersion = act_version(OZ_2026, TODAY)
 
 
 def hier_key(hierarchy: str) -> HierKey:
