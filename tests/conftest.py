@@ -47,13 +47,17 @@ def fragment(
     text: str = "",
     *,
     fragment_id: int = 0,
-    path: str = "",
+    path: str | None = None,
     footnote_refs: tuple[str, ...] = (),
     header_lines: int = 0,
 ) -> Fragment:
-    """Ručně postavený fragment pro testy skládání."""
+    """Ručně postavený fragment pro testy skládání.
+
+    Bez zadané cesty dostane cestu odvozenou z hierarchie, protože cesta uzlu
+    je ve znění jedinečná a identifikuje chunk.
+    """
     return Fragment(
-        path=path,
+        path=path if path is not None else f"/uzel{hierarchy.rstrip('/')}",
         key=hier_key(hierarchy),
         kind=kind,
         fragment_id=fragment_id,
