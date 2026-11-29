@@ -5,8 +5,16 @@ from __future__ import annotations
 from datetime import date
 
 from conftest import fragment
-from esbirka_corrections import Correction, Expectation, Operation, apply_corrections
-from esbirka_model import Unit
+from esbirka_corrections import (
+    Correction,
+    Expectation,
+    Operation,
+    Outcome,
+    Status,
+    apply_corrections,
+    review_corrections,
+)
+from esbirka_model import EsbirkaChunk, Unit
 
 FOUND = date(2026, 11, 29)
 
@@ -30,6 +38,24 @@ def unit(label: str, *, heading: str = "", group_heading: str = "") -> Unit:
         breadcrumb="",
         content=[],
         members=[anchor],
+    )
+
+
+def chunk(
+    label: str, *, group_heading: str = "", corrections: tuple[str, ...] = (), part: int = 1
+) -> EsbirkaChunk:
+    """Chunk jen s údaji, podle kterých se opravy vyhodnocují."""
+    return EsbirkaChunk(
+        id=f"{label}#{part}",
+        number=label,
+        heading="",
+        text="",
+        breadcrumb="",
+        source="test",
+        label=label,
+        group_heading=group_heading,
+        corrections=list(corrections),
+        part=part,
     )
 
 
@@ -88,3 +114,52 @@ def test_correction_is_not_applied_when_its_target_is_ambiguous() -> None:
     corrected = apply_corrections(units, [clear_group_heading("Čl. 1", expected="Nájem")])
 
     assert corrected == units
+
+
+# ---------------------------------------------------------------------------
+# Vyhodnocení oprav nad hotovými chunky
+# ---------------------------------------------------------------------------
+
+
+def test_correction_recorded_on_a_chunk_is_reported_as_applied() -> None:
+    correction = clear_group_heading("§ 57", "Nájem", "dph-57")
+
+    outcomes = review_corrections([correction], [chunk("§ 57", corrections=("dph-57",))])
+
+    assert outcomes == [Outcome(correction, Status.APPLIED)]
+
+
+def test_correction_of_a_changed_target_is_reported_as_stale_with_what_was_found() -> None:
+    correction = clear_group_heading("§ 57", expected="Nájem")
+
+    outcomes = review_corrections([correction], [chunk("§ 57", group_heading="Výchova")])
+
+    assert outcomes == [Outcome(correction, Status.STALE, found="Výchova")]
+
+
+def test_correction_without_a_target_is_reported_as_missing() -> None:
+    correction = clear_group_heading("§ 57", expected="Nájem")
+
+    outcomes = review_corrections([correction], [chunk("§ 56")])
+
+    assert outcomes == [Outcome(correction, Status.MISSING)]
+
+
+def test_correction_with_several_targets_is_reported_as_ambiguous() -> None:
+    correction = clear_group_heading("Čl. 1", expected="Nájem")
+
+    outcomes = review_corrections([correction], [chunk("Čl. 1"), chunk("Čl. 1")])
+
+    assert outcomes == [Outcome(correction, Status.AMBIGUOUS)]
+
+
+def test_parts_of_a_split_unit_are_one_target() -> None:
+    correction = clear_group_heading("§ 57", "Nájem", "dph-57")
+    parts = [
+        chunk("§ 57", corrections=("dph-57",), part=1),
+        chunk("§ 57", corrections=("dph-57",), part=2),
+    ]
+
+    outcomes = review_corrections([correction], parts)
+
+    assert outcomes == [Outcome(correction, Status.APPLIED)]

@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
 
-from esbirka_model import Unit
+from esbirka_model import EsbirkaChunk, Unit
 
 
 class Operation(StrEnum):
@@ -42,6 +42,24 @@ class Correction:
     expect: Expectation
     reason: str
     found: date  # kdy byla chyba zjištěna
+
+
+class Status(StrEnum):
+    """Jak oprava dopadla při skládání chunků."""
+
+    APPLIED = "applied"
+    STALE = "stale"  # cíl existuje, ale neodpovídá očekávání
+    MISSING = "missing"  # žádná jednotka s označením cíle
+    AMBIGUOUS = "ambiguous"  # víc jednotek se stejným označením
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """Výsledek jedné opravy."""
+
+    correction: Correction
+    status: Status
+    found: str = ""  # u zastaralé opravy hodnota, kterou má cíl místo očekávané
 
 
 def _clear_group_heading(unit: Unit) -> Unit:
@@ -74,3 +92,23 @@ def apply_corrections(units: Sequence[Unit], corrections: Sequence[Correction]) 
 def _applied(correction: Correction, unit: Unit) -> Unit:
     changed = _OPERATIONS[correction.operation](unit)
     return replace(changed, corrections=(*unit.corrections, correction.id))
+
+
+def review_corrections(
+    corrections: Sequence[Correction], chunks: Sequence[EsbirkaChunk]
+) -> list[Outcome]:
+    """Zjistí z hotových chunků, jak každá oprava dopadla."""
+    return [_outcome(correction, chunks) for correction in corrections]
+
+
+def _outcome(correction: Correction, chunks: Sequence[EsbirkaChunk]) -> Outcome:
+    # Části rozdělené jednotky nesou stejné označení, jednotku zastupuje její první část.
+    targets = [chunk for chunk in chunks if chunk.label == correction.target and chunk.part == 1]
+    if not targets:
+        return Outcome(correction, Status.MISSING)
+    if len(targets) > 1:
+        return Outcome(correction, Status.AMBIGUOUS)
+    target = targets[0]
+    if correction.id in target.corrections:
+        return Outcome(correction, Status.APPLIED)
+    return Outcome(correction, Status.STALE, found=target.group_heading)
