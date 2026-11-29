@@ -225,6 +225,10 @@ def _units(tree: _Tree) -> list[Unit]:
         if own_heading or frag.key[:-1] != group_scope:
             group_heading = ""
         units.append(_article_unit(tree, frag, body, own_heading, group_heading))
+        if own_heading:
+            # e-Sbírka vede jako vlastní nadpis i nadpis, který věcně patří
+            # i k dalším paragrafům bez nadpisu (OZ „Sídlo“ nad § 136 a § 137).
+            group_heading, group_scope = own_heading, frag.key[:-1]
     return units
 
 
