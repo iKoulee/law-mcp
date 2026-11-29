@@ -1,31 +1,32 @@
 """
 Indexer zákonných chunků do LanceDB.
 
-Načte JSON z chunkeru, vygeneruje embeddingy přes Ollama
-a uloží do LanceDB vektorové databáze.
+Načte soubory chunků z chunker_esbirka.py (formát s popisem aktu a znění,
+viz chunk_file.py), vygeneruje embeddingy přes Ollama a uloží je do LanceDB.
+Soubory ve starém formátu (holý seznam chunků z chunker.py a chunker_html.py)
+odmítne.
 
 Použití:
     # Základní (nomic-embed-text přes lokální Ollama)
-    python indexer.py oz_chunks_v2.json --db ./law_db
+    python indexer.py esbirka_sb_2012_89_chunks.json --db ./law_db
 
-    # Víc souborů najednou (OZ + ZOK + eIDAS...)
-    python indexer.py oz_chunks_v2.json zok_chunks.json eidas_chunks.json --db ./law_db
+    # Víc souborů najednou
+    python indexer.py esbirka_sb_2012_89_chunks.json esbirka_sb_2012_90_chunks.json --db ./law_db
 
     # Jiný model nebo host
-    python indexer.py oz_chunks_v2.json --db ./law_db \
+    python indexer.py esbirka_sb_2012_89_chunks.json --db ./law_db \
         --model mxbai-embed-large --ollama-host http://localhost:11434
 
     # Vyčisti DB a zaindexuj znovu
-    python indexer.py oz_chunks_v2.json --db ./law_db --recreate
+    python indexer.py esbirka_sb_2012_89_chunks.json --db ./law_db --recreate
 
     # Test bez skutečného embeddingu (ověř parsing)
-    python indexer.py oz_chunks_v2.json --dry-run
+    python indexer.py esbirka_sb_2012_89_chunks.json --dry-run
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import time
 from pathlib import Path
@@ -34,6 +35,8 @@ from typing import Any
 import lancedb
 from lancedb.embeddings import OllamaEmbeddings
 from lancedb.pydantic import LanceModel, Vector
+
+from chunk_file import ChunkFileError, read_chunk_file
 
 # ---------------------------------------------------------------------------
 # Konfigurace
@@ -130,13 +133,12 @@ def embed_batch(
 
 
 def load_chunks(paths: list[Path]) -> list[dict[str, Any]]:
-    """Načte a sloučí chunky z více JSON souborů."""
+    """Načte a sloučí chunky z více souborů chunků."""
     all_chunks: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
 
     for path in paths:
-        with open(path, encoding="utf-8") as f:
-            chunks = json.load(f)
+        chunks = read_chunk_file(path).chunks
 
         duplicates = 0
         for chunk in chunks:
@@ -361,19 +363,23 @@ def main() -> None:
             print(f"Chyba: {p} neexistuje.", file=sys.stderr)
             sys.exit(1)
 
-    if args.dry_run:
-        dry_run(args.inputs)
-        return
+    try:
+        if args.dry_run:
+            dry_run(args.inputs)
+            return
 
-    index(
-        chunk_paths=args.inputs,
-        db_path=args.db,
-        model=args.model,
-        ollama_host=args.ollama_host,
-        recreate=args.recreate,
-        batch_size=args.batch_size,
-        skip_paragraphs=set(args.skip) if args.skip else None,
-    )
+        index(
+            chunk_paths=args.inputs,
+            db_path=args.db,
+            model=args.model,
+            ollama_host=args.ollama_host,
+            recreate=args.recreate,
+            batch_size=args.batch_size,
+            skip_paragraphs=set(args.skip) if args.skip else None,
+        )
+    except ChunkFileError as error:
+        print(f"Chyba: {error}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

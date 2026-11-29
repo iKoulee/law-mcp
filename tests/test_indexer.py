@@ -9,7 +9,6 @@ skutečná v `tmp_path`.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
@@ -17,12 +16,27 @@ import lancedb
 import pytest
 
 import indexer
-from conftest import CHUNK_FIXTURES, FAKE_DIMENSIONS, FakeEmbeddings, FakeOllama, fake_vector
+from chunk_file import ChunkFile, ChunkFileError, write_chunk_file
+from conftest import (
+    CHUNK_FIXTURES,
+    FAKE_DIMENSIONS,
+    OZ_ACT,
+    OZ_ACT_VERSION,
+    FakeEmbeddings,
+    FakeOllama,
+    fake_vector,
+)
 from indexer import MAX_EMBED_CHARS, TABLE_NAME, dry_run, index, load_chunks
 
-OZ_DOCX_EXCERPT = CHUNK_FIXTURES / "oz_docx_excerpt.json"
-OZ_ESBIRKA_EXCERPT = CHUNK_FIXTURES / "oz_esbirka_excerpt.json"
-OZ_EXCERPT_IDS = ["oz_§_1", "oz_§_2", "oz_§_2079", "oz_§_3081"]
+OZ_EXCERPT = CHUNK_FIXTURES / "oz_esbirka_excerpt.json"
+OLD_FORMAT_EXCERPT = CHUNK_FIXTURES / "oz_docx_excerpt.json"
+OZ_NORM = "cz/sb/2012/89/2026-01-01/dokument/norma"
+OZ_EXCERPT_IDS = [
+    f"{OZ_NORM}/cast_1/hlava_1/dil_1/par_1",
+    f"{OZ_NORM}/cast_1/hlava_1/dil_1/par_2",
+    f"{OZ_NORM}/cast_4/hlava_2/dil_1/oddil_2/pododdil_1/par_2079",
+    f"{OZ_NORM}/cast_5/hlava_2/dil_2/par_3081",
+]
 CONNECTION_PROBE = ["test"]
 STORED_COLUMNS = [
     "vector",
@@ -56,7 +70,8 @@ def chunk(number: str, text: str = "Text paragrafu.", **fields: Any) -> dict[str
 
 
 def write_chunks(path: Path, chunks: list[dict[str, Any]]) -> Path:
-    path.write_text(json.dumps(chunks, ensure_ascii=False), encoding="utf-8")
+    """Zapíše chunky jako soubor jednoho znění občanského zákoníku."""
+    write_chunk_file(path, ChunkFile(act=OZ_ACT, version=OZ_ACT_VERSION, chunks=chunks))
     return path
 
 
@@ -118,11 +133,15 @@ def test_load_chunks_reports_skipped_duplicates_per_file(
     assert "second.json: 2 chunků (1 duplikátů přeskočeno)" in capsys.readouterr().out
 
 
-def test_known_defect_esbirka_chunks_are_dropped_as_duplicates_of_docx_chunks() -> None:
-    chunks = load_chunks([OZ_DOCX_EXCERPT, OZ_ESBIRKA_EXCERPT])
+def test_load_chunks_reads_chunks_of_a_file_with_act_and_version() -> None:
+    chunks = load_chunks([OZ_EXCERPT])
 
     assert [c["id"] for c in chunks] == OZ_EXCERPT_IDS
-    assert {c["source"] for c in chunks} == {"Sb_2012_89_2026-01-01_IZ.docx"}
+
+
+def test_load_chunks_rejects_a_file_in_the_old_format() -> None:
+    with pytest.raises(ChunkFileError, match="starém formátu"):
+        load_chunks([OZ_EXCERPT, OLD_FORMAT_EXCERPT])
 
 
 # ---------------------------------------------------------------------------
@@ -133,13 +152,13 @@ def test_known_defect_esbirka_chunks_are_dropped_as_duplicates_of_docx_chunks() 
 def test_index_creates_law_chunks_table_with_fixed_columns(
     fake_ollama: FakeOllama, db_path: Path
 ) -> None:
-    index([OZ_DOCX_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path)
 
     assert open_table(db_path).schema.names == STORED_COLUMNS
 
 
 def test_index_stores_every_chunk_of_the_input(fake_ollama: FakeOllama, db_path: Path) -> None:
-    index([OZ_DOCX_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path)
 
     assert sorted(stored_rows(db_path)) == sorted(OZ_EXCERPT_IDS)
 
@@ -147,7 +166,7 @@ def test_index_stores_every_chunk_of_the_input(fake_ollama: FakeOllama, db_path:
 def test_index_takes_vector_dimension_from_the_model(
     fake_ollama: FakeOllama, db_path: Path
 ) -> None:
-    index([OZ_DOCX_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path)
 
     assert open_table(db_path).schema.field("vector").type.list_size == FAKE_DIMENSIONS
 
@@ -155,7 +174,7 @@ def test_index_takes_vector_dimension_from_the_model(
 def test_index_creates_model_with_given_name_and_host(
     fake_ollama: FakeOllama, db_path: Path
 ) -> None:
-    index([OZ_DOCX_EXCERPT], db_path, model="bge-m3", ollama_host="http://ollama:11434")
+    index([OZ_EXCERPT], db_path, model="bge-m3", ollama_host="http://ollama:11434")
 
     assert fake_ollama.created_with == [{"name": "bge-m3", "host": "http://ollama:11434"}]
 
@@ -163,7 +182,7 @@ def test_index_creates_model_with_given_name_and_host(
 def test_index_probes_the_model_with_one_text_before_embedding_chunks(
     fake_ollama: FakeOllama, db_path: Path
 ) -> None:
-    index([OZ_DOCX_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path)
 
     assert fake_ollama.embedded_batches[0] == CONNECTION_PROBE
 
@@ -174,7 +193,7 @@ def test_index_exits_with_status_1_when_model_is_unreachable(
     fake_ollama.connection_error = ConnectionError("Connection refused")
 
     with pytest.raises(SystemExit) as exit_info:
-        index([OZ_DOCX_EXCERPT], db_path, model="nomic-embed-text")
+        index([OZ_EXCERPT], db_path, model="nomic-embed-text")
 
     assert exit_info.value.code == 1
     assert "ollama pull nomic-embed-text" in capsys.readouterr().err
@@ -269,9 +288,9 @@ def test_index_stores_empty_breadcrumb_when_no_context_is_given(
 def test_index_does_not_store_esbirka_specific_fields(
     fake_ollama: FakeOllama, db_path: Path
 ) -> None:
-    index([OZ_ESBIRKA_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path)
 
-    row = stored_rows(db_path)["oz_§_1"]
+    row = stored_rows(db_path)[OZ_EXCERPT_IDS[0]]
     assert sorted(row) == sorted(STORED_COLUMNS)
     assert row["source"] == "e-Sbírka sb/2012/89/2026-01-01"
 
@@ -314,7 +333,7 @@ def test_index_embeds_chunks_in_batches_of_given_size(
 def test_index_reports_ann_index_failure_as_warning_and_keeps_rows(
     fake_ollama: FakeOllama, db_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    index([OZ_DOCX_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path)
 
     assert "Varování: index se nepodařilo vytvořit" in capsys.readouterr().out
     assert open_table(db_path).count_rows() == len(OZ_EXCERPT_IDS)
@@ -372,10 +391,10 @@ def test_index_adds_only_new_ids_to_existing_table(
 def test_index_does_not_embed_anything_when_all_ids_exist(
     fake_ollama: FakeOllama, db_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    index([OZ_DOCX_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path)
     fake_ollama.embedded_batches.clear()
 
-    index([OZ_DOCX_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path)
 
     assert fake_ollama.embedded_batches == [CONNECTION_PROBE]
     assert "Nic nového k indexování." in capsys.readouterr().out
@@ -403,6 +422,17 @@ def test_index_with_recreate_replaces_existing_table(
     )
 
     assert sorted(stored_rows(db_path)) == ["test_§_2"]
+
+
+def test_index_with_recreate_keeps_the_table_when_an_input_is_in_the_old_format(
+    fake_ollama: FakeOllama, db_path: Path
+) -> None:
+    index([OZ_EXCERPT], db_path)
+
+    with pytest.raises(ChunkFileError):
+        index([OLD_FORMAT_EXCERPT], db_path, recreate=True)
+
+    assert sorted(stored_rows(db_path)) == sorted(OZ_EXCERPT_IDS)
 
 
 # ---------------------------------------------------------------------------
@@ -435,7 +465,7 @@ def test_dry_run_shows_embed_text_sample_of_paragraph_1200(
 
 
 def test_dry_run_does_not_touch_the_model(fake_ollama: FakeOllama) -> None:
-    dry_run([OZ_DOCX_EXCERPT])
+    dry_run([OZ_EXCERPT])
 
     assert fake_ollama.created_with == []
 
@@ -479,11 +509,11 @@ def test_main_exits_with_status_1_for_missing_input(
 def test_main_passes_defaults_to_index(
     monkeypatch: pytest.MonkeyPatch, index_calls: list[dict[str, Any]]
 ) -> None:
-    run_cli(monkeypatch, str(OZ_DOCX_EXCERPT))
+    run_cli(monkeypatch, str(OZ_EXCERPT))
 
     assert index_calls == [
         {
-            "chunk_paths": [OZ_DOCX_EXCERPT],
+            "chunk_paths": [OZ_EXCERPT],
             "db_path": Path("./law_db"),
             "model": "nomic-embed-text",
             "ollama_host": "http://localhost:11434",
@@ -499,8 +529,8 @@ def test_main_passes_options_to_index(
 ) -> None:
     run_cli(
         monkeypatch,
-        str(OZ_DOCX_EXCERPT),
-        str(OZ_ESBIRKA_EXCERPT),
+        str(OZ_EXCERPT),
+        str(OLD_FORMAT_EXCERPT),
         "--db", str(tmp_path / "db"),
         "--model", "bge-m3",
         "--ollama-host", "http://ollama:11434",
@@ -511,7 +541,7 @@ def test_main_passes_options_to_index(
 
     assert index_calls == [
         {
-            "chunk_paths": [OZ_DOCX_EXCERPT, OZ_ESBIRKA_EXCERPT],
+            "chunk_paths": [OZ_EXCERPT, OLD_FORMAT_EXCERPT],
             "db_path": tmp_path / "db",
             "model": "bge-m3",
             "ollama_host": "http://ollama:11434",
@@ -525,7 +555,7 @@ def test_main_passes_options_to_index(
 def test_main_with_empty_skip_disables_skipping(
     monkeypatch: pytest.MonkeyPatch, index_calls: list[dict[str, Any]]
 ) -> None:
-    run_cli(monkeypatch, str(OZ_DOCX_EXCERPT), "--skip")
+    run_cli(monkeypatch, str(OZ_EXCERPT), "--skip")
 
     assert index_calls[0]["skip_paragraphs"] is None
 
@@ -535,7 +565,22 @@ def test_main_with_dry_run_does_not_index(
     index_calls: list[dict[str, Any]],
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    run_cli(monkeypatch, str(OZ_DOCX_EXCERPT), "--dry-run")
+    run_cli(monkeypatch, str(OZ_EXCERPT), "--dry-run")
 
     assert index_calls == []
     assert f"Celkem chunků: {len(OZ_EXCERPT_IDS)}" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("mode", [[], ["--dry-run"]])
+def test_main_reports_a_file_in_the_old_format_and_exits_with_status_1(
+    monkeypatch: pytest.MonkeyPatch,
+    fake_ollama: FakeOllama,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    mode: list[str],
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, str(OLD_FORMAT_EXCERPT), "--db", str(tmp_path / "db"), *mode)
+
+    assert exit_info.value.code == 1
+    assert "Chyba: oz_docx_excerpt.json je ve starém formátu" in capsys.readouterr().err
