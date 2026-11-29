@@ -21,9 +21,11 @@ Pravidla skládání:
                  + jejich Nadpis_pod (u smlouvy všechny její Nadpis)
   Skupinový nadpis = Nadpis_nad před paragrafem; platí do dalšího nadpisu
                      nebo do konce nadřazeného strukturního prvku
+  ID chunku    = znění + cesta uzlu, který jednotku identifikuje (ELI bez „/eli/“);
+                 části rozdělené jednotky mají navíc „#k“
 
 Použití:
-  uv run python src/chunker_esbirka.py sb/2012/89 --prefix oz \
+  uv run python src/chunker_esbirka.py sb/2012/89 \
       --output docs/legal/chunked/esbirka_2012_89_chunks.json
 """
 
@@ -40,7 +42,7 @@ from datetime import date
 from pathlib import Path
 
 from esbirka_catalog import EsbirkaCatalog, pick_version
-from esbirka_model import IRI_BASE, EsbirkaChunk, Fragment, HierKey, Version
+from esbirka_model import EsbirkaChunk, Fragment, HierKey, Version, eli_id
 from esbirka_sparql import HttpSparqlClient
 from esbirka_splitting import split_into_parts
 
@@ -63,6 +65,11 @@ _FOOTNOTE_PATH_MARKER = "ppc_"
 # dokud se ve fázi 3 neurčí podle zvoleného embedding modelu.
 MAX_CHUNK_CHARS = 8_000
 _PART_ID_SEPARATOR = "#"
+_ELI_PREFIX = "/eli/"
+
+
+class DuplicateChunkIdError(ValueError):
+    """Dvě jednotky jednoho znění mají stejnou cestu uzlu, a tedy stejné ID chunku."""
 
 
 @dataclass(frozen=True)
@@ -70,23 +77,21 @@ class ArticleKind:
     """Druh článkované jednotky: paragraf nebo článek."""
 
     unit: str  # hodnota EsbirkaChunk.unit
-    symbol: str  # označení v textu a v ID
-    id_marker: str
+    symbol: str  # označení v textu
     path_marker: str  # poslední část cesty, když číslo chybí v textu
     number_pattern: re.Pattern[str]
 
 
 _ARTICLE_KINDS = {
-    "Paragraf": ArticleKind("paragraf", "§", "§", "par_", re.compile(r"§\s*(\d+[a-z]*)")),
+    "Paragraf": ArticleKind("paragraf", "§", "par_", re.compile(r"§\s*(\d+[a-z]*)")),
     "Clanek": ArticleKind(
-        "clanek", "Čl.", "čl", "cl_", re.compile(r"(?:Čl\.|Článek)\s*(\d+[a-z]*|[IVXLCDM]+)\b")
+        "clanek", "Čl.", "cl_", re.compile(r"(?:Čl\.|Článek)\s*(\d+[a-z]*|[IVXLCDM]+)\b")
     ),
 }
 _PREAMBLE_UNIT = "preambule"
 _PREAMBLE_LABEL = "Preambule"
 _ATTACHMENT_UNIT = "priloha"
 _ATTACHMENT_LABEL = "Příloha č."
-_ATTACHMENT_ID_MARKER = "příloha"
 
 
 @dataclass(frozen=True)
@@ -95,7 +100,6 @@ class ChunkContext:
 
     version: Version
     act: str
-    prefix: str
     source: str
     max_chars: int
 
@@ -106,9 +110,8 @@ class Unit:
 
     unit: str
     label: str
-    anchor: Fragment  # fragment, který jednotku identifikuje (ELI, citace)
+    anchor: Fragment  # fragment, který jednotku identifikuje (ID, ELI, citace)
     number: str
-    id_suffix: str  # část ID za prefixem, např. "§_30"
     heading: str
     group_heading: str
     breadcrumb: str
@@ -161,7 +164,6 @@ def build_chunks(
     fragments: list[Fragment],
     version: Version,
     act: str,
-    prefix: str,
     source: str,
     max_chars: int = MAX_CHUNK_CHARS,
 ) -> list[EsbirkaChunk]:
@@ -170,15 +172,23 @@ def build_chunks(
     Jednotkou je paragraf, článek, preambule a příloha, která neobsahuje články.
     Jednotka, jejíž embed text by přesáhl `max_chars`, se rozdělí na části po odstavcích.
     """
-    context = ChunkContext(
-        version=version, act=act, prefix=prefix, source=source, max_chars=max_chars
-    )
+    context = ChunkContext(version=version, act=act, source=source, max_chars=max_chars)
     footnotes = _footnote_texts(fragments)
-    return [
+    chunks = [
         chunk
         for unit in _units(_Tree(fragments))
         for chunk in _make_chunks(unit, footnotes, context)
     ]
+    _require_unique_ids(chunks)
+    return chunks
+
+
+def _require_unique_ids(chunks: list[EsbirkaChunk]) -> None:
+    seen: set[str] = set()
+    for chunk in chunks:
+        if chunk.id in seen:
+            raise DuplicateChunkIdError(f"Dvě jednotky znění mají stejnou cestu uzlu: {chunk.id}")
+        seen.add(chunk.id)
 
 
 def _units(tree: _Tree) -> list[Unit]:
@@ -243,7 +253,6 @@ def _article_unit(
         label=f"{kind.symbol} {number}",
         anchor=article,
         number=number,
-        id_suffix=f"{kind.id_marker}_{number}",
         heading=heading,
         group_heading=group_heading,
         breadcrumb=tree.breadcrumb(article),
@@ -269,7 +278,6 @@ def _preamble_unit(tree: _Tree, members: list[Fragment]) -> Unit:
         label=_PREAMBLE_LABEL,
         anchor=members[0],
         number=_PREAMBLE_UNIT,
-        id_suffix=_PREAMBLE_UNIT,
         heading="",
         group_heading="",
         breadcrumb=tree.breadcrumb(members[0]),
@@ -292,7 +300,6 @@ def _attachment_unit(block: Fragment, body: list[Fragment], ordinal: int) -> Uni
         label=f"{_ATTACHMENT_LABEL} {number}",
         anchor=anchor,
         number=number,
-        id_suffix=f"{_ATTACHMENT_ID_MARKER}_{number}",
         heading=title.text if title is not None else "",
         group_heading="",
         breadcrumb="",
@@ -371,7 +378,8 @@ def _make_chunk(
     unit: Unit, part: _Part, footnotes: dict[str, str], context: ChunkContext
 ) -> EsbirkaChunk:
     version = context.version
-    chunk_id = f"{context.prefix}_{unit.id_suffix}"
+    unit_id = eli_id(version.iri) + unit.anchor.path
+    chunk_id = unit_id
     if part.count > 1:
         chunk_id += f"{_PART_ID_SEPARATOR}{part.number}"
     chunk = EsbirkaChunk(
@@ -381,7 +389,7 @@ def _make_chunk(
         text="\n".join(f.text for f in part.content),
         breadcrumb=unit.breadcrumb,
         source=context.source,
-        eli=version.iri.removeprefix(IRI_BASE.rstrip("/")) + unit.anchor.path,
+        eli=_ELI_PREFIX + unit_id,
         act=context.act,
         citation=unit.anchor.citation,
         group_heading=unit.group_heading,
@@ -410,7 +418,6 @@ def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = Non
         description="Stáhni znění aktu z otevřených dat e-Sbírky a rozděl ho na JSON chunky."
     )
     ap.add_argument("act", help="Akt ve tvaru sbírka/rok/číslo, např. sb/2012/89")
-    ap.add_argument("--prefix", required=True, help="Prefix ID chunků, např. oz")
     ap.add_argument(
         "--date",
         type=date.fromisoformat,
@@ -442,14 +449,17 @@ def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = Non
     fragments = catalog.fragments(version)
     print(f"Fragmentů: {len(fragments)}")
 
-    chunks = build_chunks(
-        fragments,
-        version,
-        act=act,
-        prefix=args.prefix,
-        source=f"e-Sbírka {act}/{version.valid_from}",
-        max_chars=args.max_chars,
-    )
+    try:
+        chunks = build_chunks(
+            fragments,
+            version,
+            act=act,
+            source=f"e-Sbírka {act}/{version.valid_from}",
+            max_chars=args.max_chars,
+        )
+    except DuplicateChunkIdError as exc:
+        print(f"Chyba: {exc}", file=sys.stderr)
+        sys.exit(1)
     print(f"Nalezeno §: {len(chunks)}")
 
     if chunks:
