@@ -429,7 +429,7 @@ def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = Non
 
     act = args.act.strip("/")
     try:
-        citation = catalog.act_citation(act)
+        citation = catalog.act(act).citation
         versions = catalog.versions(act)
         version = pick_version(versions, args.date)
     except LookupError as exc:

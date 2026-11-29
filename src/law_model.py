@@ -1,0 +1,37 @@
+"""Datový model právních předpisů nezávislý na zdroji: akt a jeho znění.
+
+Identifikátory (`act_id`, `version_id`) přiděluje modul zdroje a jinde se
+s nimi zachází jako s neprůhlednými řetězci.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Act:
+    """Právní akt, jak ho vede zdroj, ze kterého pochází."""
+
+    act_id: str  # "cz/sb/2012/89"
+    source_system: str  # "esbirka"
+    source_key: str  # klíč aktu ve zdroji: "sb/2012/89", u EUR-Lex CELEX
+    source_iri: str
+    jurisdiction: str  # "cz", "eu"
+    collection: str | None  # "sb", "sm"; zdroj bez sbírek nemá žádnou
+    year: int | None
+    number: str | None
+    citation: str  # "89/2012 Sb."
+
+
+@dataclass(frozen=True)
+class ActVersion:
+    """Jedno znění aktu a den, kdy bylo ze zdroje staženo."""
+
+    version_id: str  # "cz/sb/2012/89/2026-01-01"
+    act_id: str
+    valid_from: str  # ISO datum
+    valid_to: str | None  # None = bez omezení
+    is_promulgated: bool  # text, jak byl vyhlášen, ne konsolidované znění
+    source_iri: str
+    retrieved_on: str  # ISO datum
