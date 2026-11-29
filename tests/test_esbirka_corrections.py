@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
+
+import pytest
 
 from conftest import fragment
 from esbirka_corrections import (
     Correction,
+    CorrectionError,
     Expectation,
     Operation,
     Outcome,
     Status,
+    TomlCorrections,
     apply_corrections,
     review_corrections,
 )
@@ -163,3 +168,92 @@ def test_parts_of_a_split_unit_are_one_target() -> None:
     outcomes = review_corrections([correction], parts)
 
     assert outcomes == [Outcome(correction, Status.APPLIED)]
+
+
+# ---------------------------------------------------------------------------
+# Načítání oprav ze souborů
+# ---------------------------------------------------------------------------
+
+DPH = "sb/2004/235"
+DPH_CORRECTION_TOML = """
+[[correction]]
+id        = "dph-57-cizi-nadpis"
+target    = "§ 57"
+operation = "clear_group_heading"
+expect    = { group_heading = "Nájem nemovité věci" }
+reason    = "§ 57 nepatří pod nadpis § 56a."
+found     = 2026-11-29
+"""
+
+
+def corrections_in(root: Path, content: str) -> TomlCorrections:
+    """Adresář oprav se souborem zákona o DPH daného obsahu."""
+    path = root / f"{DPH}.toml"
+    path.parent.mkdir(parents=True)
+    path.write_text(content, encoding="utf-8")
+    return TomlCorrections(root)
+
+
+def test_corrections_of_an_act_are_read_from_its_file(tmp_path: Path) -> None:
+    corrections = corrections_in(tmp_path, DPH_CORRECTION_TOML).for_act(DPH)
+
+    assert corrections == [
+        Correction(
+            id="dph-57-cizi-nadpis",
+            target="§ 57",
+            operation=Operation.CLEAR_GROUP_HEADING,
+            expect=Expectation(group_heading="Nájem nemovité věci"),
+            reason="§ 57 nepatří pod nadpis § 56a.",
+            found=date(2026, 11, 29),
+        )
+    ]
+
+
+def test_act_without_a_file_has_no_corrections(tmp_path: Path) -> None:
+    assert TomlCorrections(tmp_path).for_act("sb/2012/89") == []
+
+
+def test_file_without_corrections_is_valid(tmp_path: Path) -> None:
+    assert corrections_in(tmp_path, "").for_act(DPH) == []
+
+
+def test_error_names_the_file_and_the_correction(tmp_path: Path) -> None:
+    content = DPH_CORRECTION_TOML.replace("clear_group_heading", "clear_everything")
+
+    with pytest.raises(CorrectionError, match=r"235\.toml.*dph-57-cizi-nadpis"):
+        corrections_in(tmp_path, content).for_act(DPH)
+
+
+@pytest.mark.parametrize(
+    ("valid", "invalid", "message"),
+    [
+        ("clear_group_heading", "clear_everything", "clear_everything"),
+        ('reason    = "§ 57 nepatří pod nadpis § 56a."', "", "reason"),
+        ("expect ", "expext ", "expext"),
+        ("group_heading =", "heading =", "heading"),
+        ("found     = 2026-11-29", 'found = "včera"', "found"),
+        ('target    = "§ 57"', "target = 57", "target"),
+        ("[[correction]]", "[[correction]", "TOML"),
+        ("[[correction]]", "[[corection]]", "corection"),
+    ],
+    ids=[
+        "unknown operation",
+        "missing field",
+        "unknown field",
+        "unknown expectation",
+        "found is not a date",
+        "target is not text",
+        "invalid TOML",
+        "unknown table",
+    ],
+)
+def test_invalid_file_is_an_error(tmp_path: Path, valid: str, invalid: str, message: str) -> None:
+    content = DPH_CORRECTION_TOML.replace(valid, invalid)
+
+    with pytest.raises(CorrectionError, match=message):
+        corrections_in(tmp_path, content).for_act(DPH)
+
+
+def test_duplicate_id_is_an_error(tmp_path: Path) -> None:
+    with pytest.raises(CorrectionError, match="dph-57-cizi-nadpis"):
+        corrections_in(tmp_path, DPH_CORRECTION_TOML * 2).for_act(DPH)
