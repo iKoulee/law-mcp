@@ -154,7 +154,8 @@ def test_content_hash_is_sha256_of_embed_text(oz_chunks: dict[str, EsbirkaChunk]
 # ---------------------------------------------------------------------------
 
 
-def test_group_heading_ends_at_paragraph_with_its_own_heading() -> None:
+def test_own_heading_becomes_group_heading_of_following_paragraphs_without_heading() -> None:
+    """OZ „Sídlo“ je vlastní nadpis § 136, věcně ale patří i k § 137."""
     chunks = chunks_of(
         [
             fragment("/1/", "Oddil", "Oddíl 1"),
@@ -166,7 +167,11 @@ def test_group_heading_ends_at_paragraph_with_its_own_heading() -> None:
         ]
     )
 
-    assert [chunks[n].group_heading for n in ("1", "2", "3")] == ["Skupina", "", ""]
+    assert [(chunks[n].heading, chunks[n].group_heading) for n in ("1", "2", "3")] == [
+        ("", "Skupina"),
+        ("Vlastní nadpis", ""),
+        ("", "Vlastní nadpis"),
+    ]
 
 
 def test_group_heading_ends_at_next_structural_element() -> None:
