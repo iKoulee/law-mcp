@@ -124,12 +124,12 @@ Akty mimo docx:
 | vyhláška 259/2012 | 2024-07-01 | 29 § |
 | NV 361/2007 | 2026-09-01 | 65 § + 9 příloh, 5 jednotek rozdělených |
 
-`indexer.py --dry-run` projde nad všemi výstupy. Přegenerovaný `docs/legal/chunked/esbirka_2012_89_chunks.json` má stejné texty jako dřív, § 3080 je rozdělený na 7 částí.
+`indexer.py --dry-run` projde nad všemi výstupy. Přegenerovaný `docs/legal/chunked/esbirka_2012_89_chunks.json` má stejné texty jako dřív, § 3080 je rozdělený na 7 částí a 304 paragrafů má přenesený skupinový nadpis.
 
 Omezení:
 
 - Nadpis vnořený hlouběji v paragrafu se zahodí (není nadpisem ani součástí textu). Ve stromech OZ, Ústavy, zákona o DPH, NV 361/2007 a smlouvy 1/2000 se nevyskytuje.
-- Dosah skupinového nadpisu je heuristika (viz otevřená otázka 4).
+- Dosah skupinového nadpisu a přenos vlastního nadpisu na další paragrafy jsou heuristiky (viz otevřená otázka 4). Mimo OZ a ZOK přenos občas přiřadí nadpis, který k paragrafu nepatří.
 - **Fragment delší než limit se dělí po řádcích.** Jde hlavně o velké tabulky v přílohách: tabulka PEL v příloze č. 2 NV 361/2007 má 32 tisíc znaků a dělí se na 5 částí. Každá část tabulky začíná jejím záhlavím (úvodní řádky jen s buňkami `<th>`). Zalomení uvnitř buňky je mezera, aby řádek tabulky zůstal jedním řádkem textu. Tím se změnil text příloh NV 361/2007 a přílohy č. 3 zákona o DPH.
   - Celý zůstane jen řádek delší než limit. V ověřených datech žádný není.
   - Nadpis nad tabulkou může zůstat v samostatné krátké části, když se k první části tabulky nevejde (příloha č. 2 NV 361/2007: „ČÁST A Seznam chemických látek…“, 193 znaků).
@@ -148,7 +148,9 @@ Omezení:
 3. **Ollama:** úplně vypustit, nebo přibalit do kontejneru?
 4. **Skupinové nadpisy:** heuristika (nadpis platí do dalšího nadpisu, do paragrafu s vlastním nadpisem nebo do konce nadřazeného prvku) sedí na Ústavě přesně: prezident Čl. 54–66, vláda Čl. 67–80, Ústavní soud Čl. 83–89, soudy Čl. 90–96. Otevřených zůstává 19 míst (13 v OZ, 6 v ZOK).
    - e-Sbírka v nich vede nadpis jako vlastní nadpis paragrafu, věcně se ale zřejmě vztahuje i na další paragrafy bez nadpisu (např. OZ „Sídlo“ nad § 136 a § 137, ZOK „Převod vlastnického práva“ nad § 25 a § 26).
-   - Chunker se zatím drží značení e-Sbírky. Rozhodnout, zda vlastní nadpis přenášet na následující paragrafy bez nadpisu.
+   - **Rozhodnuto 29. 11. 2026: vlastní nadpis se přenáší.** Paragrafy bez nadpisu, které za ním následují, ho dostanou jako skupinový nadpis (`group_heading`), a to až do dalšího nadpisu nebo do konce nadřazeného prvku. Pole `heading` zůstává jen pro nadpis, který má paragraf v e-Sbírce.
+   - Týká se to 363 paragrafů: 304 v OZ, 55 v ZOK, 2 v zákoně 300/2008, 1 v zákoně o DPH a 1 v zákoně 12/2020. V OZ a ZOK nadpis na vzorku sedí (např. „Základní ustanovení“ pachtu pro § 2332–2341). Umístění nadpisu pod označením paragrafu ani v docx tyto případy od vlastních nadpisů nerozliší.
+   - Známé omyly: § 57 zákona o DPH (výchova a vzdělávání) dostane „Nájem nemovité věci“ z § 56a a § 9r zákona 12/2020 (přestupky) dostane „Prokazující“ z § 9q.
 5. **Dlouhé paragrafy a přílohy:** rozhodnuto dělit po odstavcích, odstavec nad limit podle písmen a bodů. Limit je 8 000 znaků embed textu (`--max-chars`) a upřesní se s embedding modelem ve fázi 3. Fragment nad limit (velká tabulka) se dělí po řádcích se zopakovaným záhlavím.
 6. **Co se stávajícím `chunker.py`:** opravit, nebo po přechodu na e-Sbírku odstranit?
 
@@ -175,7 +177,7 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 - [x] Ověřit pravidlo pro dosah skupinového nadpisu: viz otevřená otázka 4.
 - [x] Ověřit chunker na předpisech z `docs/legal/chunked/`, Ústavě, smlouvě, zákoně o DPH, vyhlášce 259/2012 a NV 361/2007: viz výsledky výše. Oprava nalezená na NV 361/2007: název přílohy se bere přímo pod hlavičkou.
 - [x] Dělit velké tabulky po řádcích: fragment nad limit se dělí po řádcích, záhlaví tabulky se opakuje v každé části.
-- [ ] Rozhodnout přenos vlastního nadpisu paragrafu na následující paragrafy bez nadpisu (otevřená otázka 4).
+- [x] Rozhodnout přenos vlastního nadpisu paragrafu na následující paragrafy bez nadpisu: přenáší se jako skupinový nadpis (otevřená otázka 4).
 
 ### 2. Datový model
 
