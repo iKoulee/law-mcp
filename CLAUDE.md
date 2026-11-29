@@ -101,7 +101,9 @@ uv run mypy                                     # strict type check of src/, too
 
 mypy runs in strict mode (`[tool.mypy]` in `pyproject.toml`). LanceDB has no type information, so its imports are `Any`. Prefer a `cast` or a precise annotation over `# type: ignore`; when an ignore is unavoidable, give its error code and say why on the line above.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs three jobs, `ruff check` + `ruff format --check`, `mypy` and `pytest`, on every pull request and on pushes to `main` and `esbirka-prototype`.
+GitHub Actions (`.github/workflows/ci.yml`) runs three jobs, `ruff check` + `ruff format --check`, `mypy` and `pytest`, on every pull request and on pushes to `main`.
+
+**Branches:** `main` is the development branch. `legacy` (tagged `v0.1.0`) is the last state in which the `.docx` + Ollama pipeline works as a whole; it takes fixes of that pipeline only, through pull requests.
 
 **Parse a .docx into chunks JSON:**
 ```bash
