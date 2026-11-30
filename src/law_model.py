@@ -69,3 +69,12 @@ class UnitRef:
             kinds = ", ".join(UnitKind)
             raise ValueError(f"Neznámý druh jednotky {unit!r}, známé jsou: {kinds}.")
         return cls(act_id=act_id, unit=UnitKind(unit), number=number)
+
+
+@dataclass(frozen=True)
+class Manifest:
+    """Čím a v jakém schématu databáze vznikla; s jiným modelem ji nelze doplňovat ani číst."""
+
+    schema_version: int
+    embedding_model: str
+    embedding_dimensions: int
