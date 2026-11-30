@@ -37,6 +37,7 @@ from lancedb.embeddings import OllamaEmbeddings
 from lancedb.pydantic import LanceModel, Vector
 
 from chunk_file import ChunkFileError, read_chunk_file
+from law_model import UnitKind, UnitRef
 
 # ---------------------------------------------------------------------------
 # Konfigurace
@@ -49,6 +50,9 @@ TABLE_NAME = "law_chunks"
 # 2× pomalejší), nebo bge-m3 (nejlepší pro češtinu, 3× pomalejší).
 DEFAULT_MODEL = "nomic-embed-text"
 DEFAULT_HOST = "http://localhost:11434"
+
+# § 3080 občanského zákoníku je seznam zrušených předpisů, ne věcný obsah.
+DEFAULT_SKIPPED_UNITS = (UnitRef("cz/sb/2012/89", UnitKind.PARAGRAPH, "3080"),)
 
 # Batch size pro volání Ollama — příliš velký batch zahltí RAM
 BATCH_SIZE = 32
@@ -133,12 +137,13 @@ def embed_batch(
 
 
 def load_chunks(paths: list[Path]) -> list[dict[str, Any]]:
-    """Načte a sloučí chunky z více souborů chunků."""
+    """Načte a sloučí chunky z více souborů chunků; každý chunk nese ID svého aktu."""
     all_chunks: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
 
     for path in paths:
-        chunks = read_chunk_file(path).chunks
+        chunk_file = read_chunk_file(path)
+        chunks = [chunk | {"act_id": chunk_file.act.act_id} for chunk in chunk_file.chunks]
 
         duplicates = 0
         for chunk in chunks:
@@ -163,7 +168,7 @@ def index(
     ollama_host: str = DEFAULT_HOST,
     recreate: bool = False,
     batch_size: int = BATCH_SIZE,
-    skip_paragraphs: set[str] | None = None,
+    skip_units: set[UnitRef] | None = None,
 ) -> None:
     """
     Zaindexuje chunky do LanceDB.
@@ -175,17 +180,18 @@ def index(
         ollama_host: URL Ollama API.
         recreate: Pokud True, smaže existující tabulku a vytvoří novou.
         batch_size: Počet chunků v jednom Ollama volání.
-        skip_paragraphs: Množina čísel § které přeskočit (např. {"3080"} pro seznam zrušených zákonů).
+        skip_units: Jednotky, které se neindexují, ve všech zněních aktu a se všemi částmi
+            (např. § 3080 občanského zákoníku, seznam zrušených zákonů).
     """
 
     # 1) Načti chunky
     print("\n1) Načítám chunky...")
     chunks = load_chunks(chunk_paths)
 
-    if skip_paragraphs:
+    if skip_units:
         before = len(chunks)
-        chunks = [c for c in chunks if c["number"] not in skip_paragraphs]
-        print(f"   Přeskočeno {before - len(chunks)} § dle skip_paragraphs")
+        chunks = [c for c in chunks if _unit_ref(c) not in skip_units]
+        print(f"   Přeskočeno {before - len(chunks)} chunků dle skip_units")
 
     print(f"   Celkem ke zpracování: {len(chunks)} chunků")
 
@@ -300,6 +306,10 @@ def index(
     print(f"\n✓ Hotovo! DB: {db_path}, tabulka: {TABLE_NAME}, záznamy: {total_rows}")
 
 
+def _unit_ref(chunk: dict[str, Any]) -> UnitRef:
+    return UnitRef(act_id=chunk["act_id"], unit=UnitKind(chunk["unit"]), number=chunk["number"])
+
+
 # ---------------------------------------------------------------------------
 # Dry run — ověř parsing bez embeddingů
 # ---------------------------------------------------------------------------
@@ -327,6 +337,13 @@ def dry_run(chunk_paths: list[Path]) -> None:
 # ---------------------------------------------------------------------------
 
 
+def _skip_entry(entry: str) -> UnitRef:
+    try:
+        return UnitRef.parse(entry)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Zaindexuj zákonné chunky do LanceDB.")
     ap.add_argument("inputs", nargs="+", type=Path, help="JSON soubory z chunkeru")
@@ -351,8 +368,13 @@ def main() -> None:
     ap.add_argument(
         "--skip",
         nargs="*",
-        default=["3080"],
-        help="§ čísla k přeskočení (výchozí: 3080 = seznam zrušených zákonů)",
+        type=_skip_entry,
+        default=list(DEFAULT_SKIPPED_UNITS),
+        metavar="AKT:JEDNOTKA:ČÍSLO",
+        help=(
+            "Jednotky k přeskočení, např. cz/sb/2012/89:paragraf:3080 "
+            "(výchozí: § 3080 občanského zákoníku = seznam zrušených zákonů)"
+        ),
     )
     ap.add_argument("--dry-run", action="store_true", help="Ověř chunky bez volání Ollama")
     args = ap.parse_args()
@@ -375,7 +397,7 @@ def main() -> None:
             ollama_host=args.ollama_host,
             recreate=args.recreate,
             batch_size=args.batch_size,
-            skip_paragraphs=set(args.skip) if args.skip else None,
+            skip_units=set(args.skip) if args.skip else None,
         )
     except ChunkFileError as error:
         print(f"Chyba: {error}", file=sys.stderr)

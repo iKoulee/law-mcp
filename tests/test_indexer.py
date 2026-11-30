@@ -9,6 +9,7 @@ skutečná v `tmp_path`.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +32,7 @@ from conftest import (
 )
 from esbirka_catalog import EsbirkaCatalog
 from indexer import MAX_EMBED_CHARS, TABLE_NAME, dry_run, index, load_chunks
+from law_model import UnitKind, UnitRef
 
 OZ_EXCERPT = CHUNK_FIXTURES / "oz_esbirka_excerpt.json"
 OLD_FORMAT_EXCERPT = CHUNK_FIXTURES / "oz_docx_excerpt.json"
@@ -41,6 +43,12 @@ OZ_EXCERPT_IDS = [
     f"{OZ_NORM}/cast_4/hlava_2/dil_1/oddil_2/pododdil_1/par_2079",
     f"{OZ_NORM}/cast_5/hlava_2/dil_2/par_3081",
 ]
+OZ_PARAGRAPH_3080 = UnitRef(OZ_ACT.act_id, UnitKind.PARAGRAPH, "3080")
+OTHER_ACT_FILE = ChunkFile(
+    act=replace(OZ_ACT, act_id="cz/sb/2099/1", source_key="sb/2099/1", citation="1/2099 Sb."),
+    version=replace(OZ_ACT_VERSION, act_id="cz/sb/2099/1", version_id="cz/sb/2099/1/2099-01-01"),
+    chunks=[],
+)
 CONNECTION_PROBE = ["test"]
 STORED_COLUMNS = [
     "vector",
@@ -69,6 +77,7 @@ def chunk(number: str, text: str = "Text paragrafu.", **fields: Any) -> dict[str
         "breadcrumb": "",
         "source": "test.docx",
         "char_count": len(text),
+        "unit": "paragraf",
     }
     return base | fields
 
@@ -76,6 +85,11 @@ def chunk(number: str, text: str = "Text paragrafu.", **fields: Any) -> dict[str
 def write_chunks(path: Path, chunks: list[dict[str, Any]]) -> Path:
     """Zapíše chunky jako soubor jednoho znění občanského zákoníku."""
     write_chunk_file(path, ChunkFile(act=OZ_ACT, version=OZ_ACT_VERSION, chunks=chunks))
+    return path
+
+
+def write_chunks_of_other_act(path: Path, chunks: list[dict[str, Any]]) -> Path:
+    write_chunk_file(path, replace(OTHER_ACT_FILE, chunks=chunks))
     return path
 
 
@@ -360,31 +374,46 @@ def test_index_reports_ann_index_failure_as_warning_and_keeps_rows(
 # ---------------------------------------------------------------------------
 
 
-def test_index_skips_paragraphs_with_given_numbers(
+def test_index_skips_the_given_unit(
     fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
 ) -> None:
     write_chunks(chunks_file, [chunk("3079"), chunk("3080"), chunk("3081")])
 
-    index([chunks_file], db_path, skip_paragraphs={"3080"})
+    index([chunks_file], db_path, skip_units={OZ_PARAGRAPH_3080})
 
     assert sorted(stored_rows(db_path)) == ["test_§_3079", "test_§_3081"]
 
 
-def test_known_defect_skip_paragraphs_ignores_the_source(
+def test_index_skips_the_unit_only_in_the_given_act(
+    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path
+) -> None:
+    civil_code = write_chunks(tmp_path / "oz.json", [chunk("3080")])
+    other_act = write_chunks_of_other_act(tmp_path / "other.json", [chunk("3080", id="other_3080")])
+
+    index([civil_code, other_act], db_path, skip_units={OZ_PARAGRAPH_3080})
+
+    assert sorted(stored_rows(db_path)) == ["other_3080"]
+
+
+def test_index_skips_only_the_given_kind_of_unit(
     fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
 ) -> None:
-    write_chunks(
-        chunks_file,
-        [
-            chunk("3080", id="oz_§_3080", source="Sb_2012_89_2026-01-01_IZ.docx"),
-            chunk("3080", id="jiny_§_3080", source="Sb_2099_1_2099-01-01_IZ.docx"),
-            chunk("1", id="jiny_§_1", source="Sb_2099_1_2099-01-01_IZ.docx"),
-        ],
-    )
+    write_chunks(chunks_file, [chunk("3080"), chunk("3080", id="article", unit="clanek")])
 
-    index([chunks_file], db_path, skip_paragraphs={"3080"})
+    index([chunks_file], db_path, skip_units={OZ_PARAGRAPH_3080})
 
-    assert sorted(stored_rows(db_path)) == ["jiny_§_1"]
+    assert sorted(stored_rows(db_path)) == ["article"]
+
+
+def test_index_skips_every_part_of_a_skipped_unit(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    parts = [chunk("3080", id=f"par_3080#{part}", part=part, part_count=2) for part in (1, 2)]
+    write_chunks(chunks_file, [*parts, chunk("3081")])
+
+    index([chunks_file], db_path, skip_units={OZ_PARAGRAPH_3080})
+
+    assert sorted(stored_rows(db_path)) == ["test_§_3081"]
 
 
 # ---------------------------------------------------------------------------
@@ -535,7 +564,7 @@ def test_main_passes_defaults_to_index(
             "ollama_host": "http://localhost:11434",
             "recreate": False,
             "batch_size": 32,
-            "skip_paragraphs": {"3080"},
+            "skip_units": {OZ_PARAGRAPH_3080},
         }
     ]
 
@@ -552,7 +581,7 @@ def test_main_passes_options_to_index(
         "--ollama-host", "http://ollama:11434",
         "--recreate",
         "--batch-size", "8",
-        "--skip", "1", "2",
+        "--skip", "cz/sb/2012/89:paragraf:1", "cz/sb/2012/90:clanek:2",
     )  # fmt: skip
 
     assert index_calls == [
@@ -563,7 +592,10 @@ def test_main_passes_options_to_index(
             "ollama_host": "http://ollama:11434",
             "recreate": True,
             "batch_size": 8,
-            "skip_paragraphs": {"1", "2"},
+            "skip_units": {
+                UnitRef("cz/sb/2012/89", UnitKind.PARAGRAPH, "1"),
+                UnitRef("cz/sb/2012/90", UnitKind.ARTICLE, "2"),
+            },
         }
     ]
 
@@ -573,7 +605,20 @@ def test_main_with_empty_skip_disables_skipping(
 ) -> None:
     run_cli(monkeypatch, str(OZ_EXCERPT), "--skip")
 
-    assert index_calls[0]["skip_paragraphs"] is None
+    assert index_calls[0]["skip_units"] is None
+
+
+def test_main_rejects_a_skip_entry_that_names_no_act(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, str(OZ_EXCERPT), "--skip", "3080")
+
+    assert exit_info.value.code == 2
+    assert "Jednotka '3080' nemá tvar AKT:JEDNOTKA:ČÍSLO." in capsys.readouterr().err
+    assert index_calls == []
 
 
 def test_main_with_dry_run_does_not_index(
