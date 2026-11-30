@@ -63,6 +63,9 @@ BATCH_SIZE = 32
 # Při překročení je text zkrácen s upozorněním (celý text paragrafu zůstává v DB).
 MAX_EMBED_CHARS = 8_000
 
+# Počet řádků v jednom zápisu do LanceDB
+STORE_BATCH_SIZE = 500
+
 # ---------------------------------------------------------------------------
 # Schema
 # ---------------------------------------------------------------------------
@@ -253,26 +256,56 @@ def index(
         skip_units: Jednotky, které se neindexují, ve všech zněních aktu a se všemi částmi
             (např. § 3080 občanského zákoníku, seznam zrušených zákonů).
     """
-
-    # 1) Načti chunky
     print("\n1) Načítám chunky...")
-    chunks = load_chunks(chunk_paths)
-
-    if skip_units:
-        before = len(chunks)
-        chunks = [c for c in chunks if _unit_ref(c) not in skip_units]
-        print(f"   Přeskočeno {before - len(chunks)} chunků dle skip_units")
-
+    chunks = _without_skipped(load_chunks(chunk_paths), skip_units)
     print(f"   Celkem ke zpracování: {len(chunks)} chunků")
 
-    # 2) Připoj Ollama
     print(f"\n2) Připojuji Ollama ({ollama_host}, model={model})...")
+    embed_func, ndims = _connect_model(model, ollama_host)
+
+    print(f"\n3) Připojuji LanceDB ({db_path})...")
+    db = lancedb.connect(str(db_path))
+    table_exists = TABLE_NAME in db.table_names()
+    if table_exists and not recreate:
+        table = db.open_table(TABLE_NAME)
+        chunks = _chunks_missing_in(table, chunks)
+        if not chunks:
+            print("   Nic nového k indexování.")
+            return
+    else:
+        if table_exists:
+            db.drop_table(TABLE_NAME)
+            print("   Existující tabulka smazána.")
+        table = db.create_table(TABLE_NAME, schema=make_schema(embed_func), mode="create")
+        print("   Nová tabulka vytvořena.")
+
+    print(f"\n4) Generuji embeddingy ({len(chunks)} chunků, batch={batch_size})...")
+    vectors = _embed(embed_func, chunks, batch_size)
+
+    print("\n5) Ukládám do LanceDB...")
+    _store(table, [_row(chunk, vector) for chunk, vector in zip(chunks, vectors, strict=False)])
+
+    print("\n6) Vytvářím ANN index (IVF_PQ)...")
+    _create_ann_index(table, ndims)
+
+    print(f"\n✓ Hotovo! DB: {db_path}, tabulka: {TABLE_NAME}, záznamy: {table.count_rows()}")
+
+
+def _without_skipped(
+    chunks: list[dict[str, Any]], skip_units: set[UnitRef] | None
+) -> list[dict[str, Any]]:
+    if not skip_units:
+        return chunks
+    kept = [c for c in chunks if _unit_ref(c) not in skip_units]
+    print(f"   Přeskočeno {len(chunks) - len(kept)} chunků dle skip_units")
+    return kept
+
+
+def _connect_model(model: str, ollama_host: str) -> tuple[OllamaEmbeddings, int]:
+    """Připojí embedding model a jedním zkušebním textem zjistí dimenzi jeho vektorů."""
     try:
         embed_func = OllamaEmbeddings.create(name=model, host=ollama_host)
-        # Otestuj spojení jedním textem
-        test_vec = embed_func.compute_source_embeddings(["test"])
-        ndims = len(test_vec[0])
-        print(f"   OK — dimenze vektoru: {ndims}")
+        ndims = len(embed_func.compute_source_embeddings(["test"])[0])
     except Exception as e:
         print(f"   CHYBA: {e}", file=sys.stderr)
         print(
@@ -283,70 +316,49 @@ def index(
             file=sys.stderr,
         )
         sys.exit(1)
+    print(f"   OK — dimenze vektoru: {ndims}")
+    return embed_func, ndims
 
-    # 3) Připoj / vytvoř LanceDB tabulku
-    print(f"\n3) Připojuji LanceDB ({db_path})...")
-    db = lancedb.connect(str(db_path))
 
-    existing_tables = db.table_names()
-    ChunkSchema = make_schema(embed_func)
+def _chunks_missing_in(table: Any, chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Chunky, jejichž `id` v tabulce ještě není."""
+    existing_count = table.count_rows()
+    print(f"   Tabulka existuje ({existing_count} záznamů). Přidám nové.")
+    rows = table.search().select(["id"]).limit(existing_count + 1).to_list()
+    existing_ids = {row["id"] for row in rows}
+    new_chunks = [c for c in chunks if c["id"] not in existing_ids]
+    print(f"   Nových chunků k přidání: {len(new_chunks)}")
+    return new_chunks
 
-    if TABLE_NAME in existing_tables and not recreate:
-        table = db.open_table(TABLE_NAME)
-        existing_count = table.count_rows()
-        print(f"   Tabulka existuje ({existing_count} záznamů). Přidám nové.")
-        # Přidej jen chunky které ještě nejsou v DB
-        existing_ids = set(
-            row["id"] for row in table.search().select(["id"]).limit(existing_count + 1).to_list()
-        )
-        new_chunks = [c for c in chunks if c["id"] not in existing_ids]
-        print(f"   Nových chunků k přidání: {len(new_chunks)}")
-        if not new_chunks:
-            print("   Nic nového k indexování.")
-            return
-        chunks = new_chunks
-    else:
-        if TABLE_NAME in existing_tables and recreate:
-            db.drop_table(TABLE_NAME)
-            print("   Existující tabulka smazána.")
-        table = db.create_table(TABLE_NAME, schema=ChunkSchema, mode="create")
-        print("   Nová tabulka vytvořena.")
 
-    # 4) Generuj embeddingy
-    print(f"\n4) Generuji embeddingy ({len(chunks)} chunků, batch={batch_size})...")
+def _embed(
+    embed_func: OllamaEmbeddings, chunks: list[dict[str, Any]], batch_size: int
+) -> list[list[float]]:
+    """Vektory embed textů; text nad kontext modelu se zkrátí (v DB zůstává celý)."""
     t_start = time.time()
-
     embed_texts = [c.get("embed_text") or c["text"] for c in chunks]
-
-    # Zkrať texty překračující kontext modelu (celý text paragrafu zůstává v DB)
-    truncated = 0
-    for i, t in enumerate(embed_texts):
-        if len(t) > MAX_EMBED_CHARS:
-            embed_texts[i] = t[:MAX_EMBED_CHARS]
-            truncated += 1
+    truncated = sum(1 for text in embed_texts if len(text) > MAX_EMBED_CHARS)
     if truncated:
         print(
             f"   Upozornění: {truncated} chunk(ů) zkráceno na {MAX_EMBED_CHARS} znaků pro embedding."
         )
 
-    vectors = embed_batch(embed_func, embed_texts, batch_size)
+    vectors = embed_batch(embed_func, [text[:MAX_EMBED_CHARS] for text in embed_texts], batch_size)
 
     t_embed = time.time() - t_start
     print(f"   Hotovo za {t_embed:.1f}s ({len(chunks) / t_embed:.1f} chunků/s)")
+    return vectors
 
-    # 5) Ulož do LanceDB
-    print("\n5) Ukládám do LanceDB...")
-    rows = [_row(chunk, vector) for chunk, vector in zip(chunks, vectors, strict=False)]
 
-    # Přidej po dávkách (ochrana před OOM u velkých kolekcí)
-    for i in range(0, len(rows), 500):
-        batch = rows[i : i + 500]
-        table.add(batch)
-        print(f"   Uloženo {min(i + 500, len(rows))}/{len(rows)}", end="\r")
+def _store(table: Any, rows: list[dict[str, Any]]) -> None:
+    """Přidá řádky po dávkách (ochrana před OOM u velkých kolekcí)."""
+    for i in range(0, len(rows), STORE_BATCH_SIZE):
+        table.add(rows[i : i + STORE_BATCH_SIZE])
+        print(f"   Uloženo {min(i + STORE_BATCH_SIZE, len(rows))}/{len(rows)}", end="\r")
     print()
 
-    # 6) Vytvoř index pro rychlé vyhledávání
-    print("\n6) Vytvářím ANN index (IVF_PQ)...")
+
+def _create_ann_index(table: Any, ndims: int) -> None:
     try:
         table.create_index(
             metric="cosine",
@@ -356,10 +368,6 @@ def index(
         print("   Index vytvořen.")
     except Exception as e:
         print(f"   Varování: index se nepodařilo vytvořit ({e}). Vyhledávání bude pomalejší.")
-
-    # 7) Výsledek
-    total_rows = table.count_rows()
-    print(f"\n✓ Hotovo! DB: {db_path}, tabulka: {TABLE_NAME}, záznamy: {total_rows}")
 
 
 def _unit_ref(chunk: dict[str, Any]) -> UnitRef:
