@@ -9,14 +9,16 @@ An MCP (Model Context Protocol) server for semantic search over Czech law texts.
 - `get_paragraph` — direct lookup by paragraph number (§)
 - `list_sources` — list indexed laws and paragraph counts
 
-Two parsing pipelines feed into the same indexer:
-- `.docx` (PSP format from psp.cz) → `chunker.py` → JSON → `indexer.py` → LanceDB → `mcp_law_server.py`
-- `.html` (EUR-Lex format) → `chunker_html.py` → JSON → `indexer.py` → LanceDB → `mcp_law_server.py`
+The pipeline that feeds the index reads e-Sbírka open data and is being extended to the whole Sbírka zákonů:
+- e-Sbírka open data (SPARQL) → `esbirka_catalog.py` → `chunker_esbirka.py` → chunk file (format 2) → `indexer.py` → LanceDB + SQLite → `mcp_law_server.py`
 
-A third pipeline is being built to replace the `.docx` one and extend coverage to the whole Sbírka zákonů:
-- e-Sbírka open data (SPARQL) → `esbirka_catalog.py` → `chunker_esbirka.py` → JSON → `indexer.py` → LanceDB → `mcp_law_server.py`
+Two older pipelines still produce chunk JSON, but the indexer no longer accepts their output (a bare list without act and version):
+- `.docx` (PSP format from psp.cz) → `chunker.py` → JSON
+- `.html` (EUR-Lex format) → `chunker_html.py` → JSON
 
-The chunker is done (phase 1); its chunks are not indexed yet. The decisions made so far, the open questions and the task list are in `docs/esbirka-integration.md` — read it before working on anything related to e-Sbírka, embeddings, updates or packaging, and keep its task list current.
+The existing `law_db` built from them keeps working with the server. Re-indexing the docx acts from e-Sbírka and EUR-Lex support are later phases.
+
+The chunker (phase 1) and the data model (phase 2) are done. The decisions made so far, the open questions and the task list are in `docs/esbirka-integration.md` — read it before working on anything related to e-Sbírka, embeddings, updates or packaging, and keep its task list current.
 
 ## Development rules
 
@@ -34,7 +36,7 @@ Work in red → green → refactor cycles:
 - Add one behavior per cycle. Do not write several tests ahead of the code.
 - Refactor only on green, and never change behavior and structure in the same step.
 - Tests live in `tests/`, mirror the module they cover (`tests/test_chunker_esbirka.py`) and run with `uv run pytest`. `src/` and `tools/` are on the import path (see `[tool.pytest.ini_options]` in `pyproject.toml`).
-- Tests are fast, independent, repeatable, self-validating and written just before the code (F.I.R.S.T.). They must pass offline: no SPARQL endpoint, no EUR-Lex, no Ollama, no model download. An autouse fixture in `tests/conftest.py` fails any test that opens a network connection. Use small recorded responses in `tests/fixtures/` (`FakeSparqlClient` replays them in place of the SPARQL endpoint: the `oz_client` and `oz_catalog` fixtures for the civil code, `sparql_client.respond_with_recording(...)` for other recordings; the `endpoint` fixture fakes `urlopen` only for `HttpSparqlClient` tests), the `fake_ollama` fixture in place of Ollama (it injects `FakeEmbeddings`, a deterministic hash-based embedding registered in the LanceDB registry) and a real LanceDB in `tmp_path`.
+- Tests are fast, independent, repeatable, self-validating and written just before the code (F.I.R.S.T.). They must pass offline: no SPARQL endpoint, no EUR-Lex, no Ollama, no model download. An autouse fixture in `tests/conftest.py` fails any test that opens a network connection. Use small recorded responses in `tests/fixtures/` (`FakeSparqlClient` replays them in place of the SPARQL endpoint: the `oz_client` and `oz_catalog` fixtures for the civil code, `sparql_client.respond_with_recording(...)` for other recordings; the `endpoint` fixture fakes `urlopen` only for `HttpSparqlClient` tests), the `fake_ollama` fixture in place of Ollama (it injects `FakeEmbeddings`, a deterministic hash-based embedding registered in the LanceDB registry) and a real LanceDB and a real SQLite file in `tmp_path`.
 - One concept per test, arranged as arrange → act → assert, named after the behavior (`test_group_heading_ends_at_next_structural_element`). Test code is held to the same quality standard as production code.
 
 **The docx and HTML chunkers have no tests** (`chunker.py`, `chunker_html.py`). The e-Sbírka modules (`esbirka_*.py`, `chunker_esbirka.py`) were written under TDD. `tools/compare_chunks.py`, `indexer.py` and `mcp_law_server.py` are covered by characterization tests that pin their behavior as it is; tests named `known_defect` pin behavior that is wrong and must be changed together with its fix. Treat untested code as legacy code in Feathers's sense. Before changing any of it:
@@ -120,11 +122,11 @@ uv run python src/chunker_html.py docs/legal/html/eidas_910_2014.html \
 **Build chunks from e-Sbírka open data (needs network):**
 ```bash
 # Act is given as collection/year/number; --date selects the version effective on that day (default: today)
-uv run python src/chunker_esbirka.py sb/2012/89 --prefix oz \
+uv run python src/chunker_esbirka.py sb/2012/89 \
   --output docs/legal/chunked/esbirka_2012_89_chunks.json
 # Treaties (collection sm), the Constitution and acts with attachments work the same way;
 # --max-chars sets the embed-text limit above which a unit is split (default 8000)
-uv run python src/chunker_esbirka.py sm/2000/1 --prefix sm_2000_1 --max-chars 4000
+uv run python src/chunker_esbirka.py sm/2000/1 --max-chars 4000
 ```
 
 **Compare two chunk files of the same act:**
@@ -133,13 +135,15 @@ uv run python tools/compare_chunks.py docs/legal/chunked/2012_89_2026-01-01_chun
   docs/legal/chunked/esbirka_2012_89_chunks.json
 ```
 
-**Index chunks into LanceDB:**
+**Index chunks into LanceDB** (only format 2 files written by `chunker_esbirka.py`):
 ```bash
-uv run python src/indexer.py oz_chunks.json --db ./law_db
+uv run python src/indexer.py docs/legal/chunked/esbirka_2012_89_chunks.json --db ./law_db
 # Multiple files at once:
 uv run python src/indexer.py oz_chunks.json zok_chunks.json --db ./law_db
-# Rebuild from scratch:
+# Rebuild from scratch (required for a database built in the old schema or with another model):
 uv run python src/indexer.py oz_chunks.json --db ./law_db --recreate
+# Skip units of an act (ACT:UNIT:NUMBER; default cz/sb/2012/89:paragraf:3080, bare --skip skips nothing):
+uv run python src/indexer.py oz_chunks.json --skip cz/sb/2012/89:paragraf:3080
 # Verify parsing without calling Ollama:
 uv run python src/indexer.py oz_chunks.json --dry-run
 ```
@@ -166,31 +170,42 @@ uv run python src/mcp_law_server.py --transport sse --port 8765  # HTTP SSE
 ## Architecture
 
 ### chunker.py
-Parses PSP-format `.docx` files into `Chunk` objects (one per `§`). Detection is **content-based** (text pattern matching), not style-based — works across all laws without per-file configuration. Key patterns: `^§\s*\d+[a-z]*\s*$` for paragraph markers, Czech keywords (`ČÁST`, `HLAVA`, `Díl`…) for hierarchy. The `Chunk` dataclass (`id`, `number`, `heading`, `text`, `breadcrumb`, `source`) is shared with `chunker_html.py`.
+Parses PSP-format `.docx` files into `Chunk` objects (one per `§`). Detection is **content-based** (text pattern matching), not style-based — works across all laws without per-file configuration. Key patterns: `^§\s*\d+[a-z]*\s*$` for paragraph markers, Czech keywords (`ČÁST`, `HLAVA`, `Díl`…) for hierarchy. The `Chunk` dataclass (`id`, `number`, `heading`, `text`, `breadcrumb`, `source`) is shared with `chunker_html.py` and extended by `EsbirkaChunk`.
 
 ### chunker_html.py
 Parses EUR-Lex HTML regulations (Czech language) into the same `Chunk` format. Uses BeautifulSoup to find `<div class="eli-subdivision" id="art_N">` for article boundaries, `<p class="oj-ti-section-1">` for KAPITOLA/ODDÍL headers (both use the same class — distinguished by text content), and flattens EUR-Lex's 4%/96% table layout for list items.
 
+### law_model.py
+Source-independent model: `Act`, `ActVersion` (one *znění* and the day it was retrieved), `UnitKind` (`paragraf`, `clanek`, `preambule`, `priloha`), `UnitRef` (a unit of an act regardless of version and part, parsed from `ACT:UNIT:NUMBER`) and `Manifest` (schema version, embedding model, dimensions). The identifiers `act_id` (`cz/sb/2012/89`) and `version_id` (`cz/sb/2012/89/2026-01-01`) are assigned by the source module and are opaque everywhere else.
+
+### chunk_file.py
+The chunk file of one version, format 2: `{"format_version": 2, "act": {…}, "version": {…}, "chunks": […]}`. `read_chunk_file` raises `ChunkFileError` for a bare list (the output of `chunker.py` and `chunker_html.py`) and for another format version.
+
+### metadata_store.py
+`SqliteMetadataStore` over `<db>/metadata.sqlite` with the tables `manifest` (a single row), `act` and `version`. Policy code depends on the protocols `ManifestStore` (`manifest()`, `reset(manifest)`) and `VersionRegistry` (`register(act, version)`, insert-if-absent); the readers `acts()`, `versions(act_id)` and `data_date()` exist only on the concrete class. The columns are ready for EUR-Lex (`source_system`, `source_key`, nullable `collection`/`year`/`number`).
+
 ### esbirka_sparql.py, esbirka_catalog.py, esbirka_model.py, esbirka_markup.py
-`SparqlClient` is a one-method `Protocol` (`select(query) -> rows`); `HttpSparqlClient` posts to the public e-Sbírka endpoint (`https://opendata.eselpoint.gov.cz/sparql`, no registration). `EsbirkaCatalog(client)` queries an act's citation, its versions (*znění*) and the fragment tree of one version; `pick_version` picks the consolidated version effective on a day and falls back to the promulgated text (`…/0000-00-00`, the only version treaties have). `esbirka_markup` turns fragment markup into text (tables become `cell | cell` lines) and finds footnote references. `esbirka_model` holds `Version`, `Fragment` and `EsbirkaChunk`.
+`SparqlClient` is a one-method `Protocol` (`select(query) -> rows`); `HttpSparqlClient` posts to the public e-Sbírka endpoint (`https://opendata.eselpoint.gov.cz/sparql`, no registration). `EsbirkaCatalog(client)` returns an act as `Act` (with its citation), its versions (*znění*) and the fragment tree of one version; `pick_version` picks the consolidated version effective on a day and falls back to the promulgated text (`…/0000-00-00`, the only version treaties have). `esbirka_markup` turns fragment markup into text (tables become `cell | cell` lines) and finds footnote references. `esbirka_model` holds `Version`, `Fragment` and `EsbirkaChunk`, turns an IRI into an identifier (`eli_id`, the IRI without the common `…/eli/` start) and a `Version` into an `ActVersion` (`act_version`).
 
 ### chunker_esbirka.py
-Composes chunks from one version's fragment tree, ordered by hierarchy path (fragment paths do not always follow the tree). A chunk unit is a `Paragraf` or `Clanek` with its descendants, a contiguous run of `Preambule` fragments, or a `Block_Priloha` without articles (label and number from `Hlavicka_priloha`, heading from the title right below it). A `Block_Priloha_Norma` (the treaty text attached to an MZV notice) is a structural container named by its `Nadpis` lines. The heading is the unit's direct `Nadpis_pod`, the breadcrumb comes from structural ancestors (`Cast`, `Hlava`, `Dil`, `Oddil`, `Pododdil`, `Block_Priloha_Norma`), `Nadpis_nad` is a separate group heading (an own heading also becomes the group heading of the following paragraphs without one), and the texts of referenced footnotes (`PPC`) go to `footnotes` and the end of the embed text. `EsbirkaChunk` extends `Chunk` with `eli`, `act`, `unit`, `label`, `valid_from`/`valid_to`, `fragment_ids`, `footnotes`, `part`/`part_count` and `content_hash`. `main()` is the composition root and accepts an injected catalog.
+Composes chunks from one version's fragment tree, ordered by hierarchy path (fragment paths do not always follow the tree). A chunk unit is a `Paragraf` or `Clanek` with its descendants, a contiguous run of `Preambule` fragments, or a `Block_Priloha` without articles (label and number from `Hlavicka_priloha`, heading from the title right below it). A `Block_Priloha_Norma` (the treaty text attached to an MZV notice) is a structural container named by its `Nadpis` lines. The heading is the unit's direct `Nadpis_pod`, the breadcrumb comes from structural ancestors (`Cast`, `Hlava`, `Dil`, `Oddil`, `Pododdil`, `Block_Priloha_Norma`), `Nadpis_nad` is a separate group heading (an own heading also becomes the group heading of the following paragraphs without one), and the texts of referenced footnotes (`PPC`) go to `footnotes` and the end of the embed text. `EsbirkaChunk` extends `Chunk` with `eli`, `act`, `unit`, `label`, `valid_from`/`valid_to`, `fragment_ids`, `footnotes`, `part`/`part_count` and `content_hash`. The chunk `id` is the version id plus the node path of the fragment the unit starts with (`cz/sb/2012/89/2026-01-01/dokument/norma/…/par_30`); two units sharing a node path raise `DuplicateChunkIdError`. `main()` is the composition root, accepts an injected catalog and the current day, and writes a format 2 chunk file.
 
 ### esbirka_splitting.py
 Splits a unit whose embed text would exceed `--max-chars` into parts of whole subsections; a subsection over the limit is split by its letters and points, and a single fragment over the limit (a table in an attachment) is split by its lines, repeating the table header (`Fragment.header_lines`) in every part. Parts get the id `<id>#<k>`.
 
 ### tools/compare_chunks.py
-Pairs two chunk JSON files of the same act by paragraph number (joining the parts of a split paragraph) and reports differences in text, heading and breadcrumb after whitespace normalization. Used to validate a new pipeline against an existing one.
+Pairs two chunk JSON files of the same act by paragraph number (joining the parts of a split paragraph) and reports differences in text, heading and breadcrumb after whitespace normalization. Reads both the bare list and format 2. Used to validate a new pipeline against an existing one.
 
 ### indexer.py
-Reads chunk JSON files, calls Ollama to compute embeddings in batches (`BATCH_SIZE=32`), and stores everything in a LanceDB table named `law_chunks`. Schema is dynamic — vector dimensions are determined by querying the model at runtime. Incremental indexing: skips chunks whose `id` already exists in the table. Skips § 3080 by default (it's a list of repealed laws, not substantive content).
+Reads format 2 chunk files, calls Ollama to compute embeddings in batches (`BATCH_SIZE=32`), and stores the chunks in a LanceDB table named `law_chunks` (schema version 2: besides the text and the vector every row carries `act_id`, `version_id`, `act_citation`, `unit`, `label`, `part`/`part_count`, `ordinal`, `group_heading`, `footnotes`, `eli`, `valid_from`/`valid_to` and `content_hash`). Vector dimensions are determined by querying the model at runtime. The row builder emits every column, because `table.add` silently drops a column missing in the first row of a batch.
+
+`index()` loads all files before it deletes anything. On a new database or `--recreate` it drops the table, resets `metadata.sqlite` with the manifest and creates the table, so an existing table always has a manifest. Appending to a database without a manifest, or with another model, dimension or schema version, raises `IncompatibleDatabaseError`. Acts and versions are registered before the chunk rows. Incremental indexing: skips chunks whose `id` already exists in the table. Skips § 3080 of the civil code by default (a list of repealed laws); `--skip` takes `ACT:UNIT:NUMBER` entries.
 
 ### mcp_law_server.py
 Lazy-initializes the LanceDB connection on first tool call. `search_law` converts the query to a vector via Ollama, runs cosine similarity search, and optionally filters by `source` with a SQL `LIKE` clause. `_distance` from LanceDB is cosine distance (0=identical), converted to similarity as `1 - distance` for display.
 
 ### law_db/
-LanceDB vector database directory (not in git). Contains the `law_chunks` table with vectors + metadata.
+Database directory (not in git). Contains the LanceDB table `law_chunks` with vectors and chunk metadata and, in a database built since phase 2, `metadata.sqlite` with the manifest, acts and versions.
 
 ### docs/legal/docx/
 Source `.docx` files from psp.cz. Filename format: `Sb_{year}_{number}_{date}_IZ.docx`. Currently includes OZ (89/2012), ZOK (90/2012), ZŘS (292/2013 → actually 67/2013), and others.
