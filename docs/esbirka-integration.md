@@ -188,7 +188,7 @@ Zavedeno 30. 11. 2026 (fáze 2).
 ## Otevřené otázky
 
 1. **Historie znění:** stačí aktuální stav, nebo mají jít dotazy typu „znění k 1. 1. 2020“?
-2. **Embedding model:** který model a v jakém běhovém prostředí. Změna modelu znamená přepočítat celý index.
+2. **Embedding model:** který model a v jakém běhovém prostředí. Změna modelu znamená přepočítat celý index. Rozhodne se měřením, jehož výsledky se ukládají pro každý model a verzi (viz požadavky u fáze 3).
 3. **Ollama:** úplně vypustit, nebo přibalit do kontejneru?
 4. **Skupinové nadpisy:** heuristika (nadpis platí do dalšího nadpisu, do paragrafu s vlastním nadpisem nebo do konce nadřazeného prvku) sedí na Ústavě přesně: prezident Čl. 54–66, vláda Čl. 67–80, Ústavní soud Čl. 83–89, soudy Čl. 90–96. Otevřených zůstává 19 míst (13 v OZ, 6 v ZOK).
    - e-Sbírka v nich vede nadpis jako vlastní nadpis paragrafu, věcně se ale zřejmě vztahuje i na další paragrafy bez nadpisu (např. OZ „Sídlo“ nad § 136 a § 137, ZOK „Převod vlastnického práva“ nad § 25 a § 26).
@@ -236,10 +236,27 @@ Popis výsledku je v oddílu Datový model.
 ### 3. Embedding bez Ollamy
 
 - [ ] Sestavit sadu testovacích dotazů se známými správnými paragrafy.
-- [ ] Porovnat `nomic-embed-text` s vícejazyčnými modely (bge-m3, multilingual-e5) na stávajících předpisech.
+- [ ] Porovnat `nomic-embed-text` s vícejazyčnými modely (bge-m3, multilingual-e5, qwen3-embedding, embeddinggemma) měřením podle požadavků níže.
+- [ ] Uložit výsledky měření pro každý model a jeho verzi do repozitáře.
+- [ ] Zapsat rozhodnutí o finálním modelu s odkazem na uložené výsledky.
 - [ ] Zavést abstrakci pro embedding a implementaci běžící v procesu.
 - [ ] Změřit rychlost a odhadnout dobu prvotního indexování celé Sbírky.
 - [ ] Nastavit `--max-chars` podle kontextu zvoleného modelu a rozhodnout, co s jednotkou, která se do něj nevejde.
+
+**Požadavky na výběr modelu** (zadáno 30. 11. 2026). Finální model se vybírá měřením a výběr musí jít zpětně doložit:
+
+- **Stejné podmínky pro všechny kandidáty.** Každý model se vyhodnotí nad stejnými chunky a stejnou sadou dotazů, přesným hledáním bez ANN indexu (jeho vada je zapsaná u fáze 6).
+- **Výsledky se ukládají pro každý model a jeho verzi zvlášť**, ve strojově čitelném tvaru v repozitáři. Nové měření starší výsledky nepřepisuje, aby šly modely i jejich verze porovnat později.
+- **Záznam jednoho měření nese:**
+  - model a jeho přesnou verzi (digest v Ollamě, revizi na Hugging Face),
+  - běhové prostředí a jeho verzi (Ollama, sentence-transformers, ONNX),
+  - dimenze, délku kontextu a použité prefixy pro dotaz a dokument,
+  - limit `--max-chars` a počet chunků zkrácených na kontext modelu,
+  - soubory chunků s datem dat a verzi sady dotazů,
+  - metriky kvality a výsledek každého dotazu, aby šlo dohledat, kde se modely liší,
+  - rychlost indexování a dotazu, hardware a datum měření.
+- **Souhrn a rozhodnutí patří do tohoto dokumentu:** srovnávací tabulka modelů, zvolený model a důvod volby.
+- Metriky, tvar záznamu a umístění souborů určí plán fáze 3.
 
 Zjištěno 30. 11. 2026 při zkušebním indexování OZ:
 
