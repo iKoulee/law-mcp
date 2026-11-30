@@ -1,0 +1,10 @@
+# Opravy dat e-Sbírky pro zákon č. 12/2020 Sb., o právu na digitální služby.
+# Formát popisuje src/esbirka_corrections.py.
+
+[[correction]]
+id        = "pds-9r-cizi-nadpis"
+target    = "§ 9r"
+operation = "clear_group_heading"
+expect    = { group_heading = "Prokazující" }
+reason    = "§ 9r (přestupky) nemá vlastní nadpis a přenosem dostane nadpis § 9q, který se k němu nevztahuje."
+found     = 2026-11-29

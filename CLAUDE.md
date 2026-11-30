@@ -10,7 +10,7 @@ An MCP (Model Context Protocol) server for semantic search over Czech law texts.
 - `list_sources` — list indexed laws and paragraph counts
 
 The pipeline that feeds the index reads e-Sbírka open data and is being extended to the whole Sbírka zákonů:
-- e-Sbírka open data (SPARQL) → `esbirka_catalog.py` → `chunker_esbirka.py` → chunk file (format 2) → `indexer.py` → LanceDB + SQLite → `mcp_law_server.py`
+- e-Sbírka open data (SPARQL) → `esbirka_catalog.py` → `chunker_esbirka.py` (+ data corrections from `corrections/`) → chunk file (format 2) → `indexer.py` → LanceDB + SQLite → `mcp_law_server.py`
 
 Two older pipelines still produce chunk JSON, but the indexer no longer accepts their output (a bare list without act and version):
 - `.docx` (PSP format from psp.cz) → `chunker.py` → JSON
@@ -103,7 +103,9 @@ uv run mypy                                     # strict type check of src/, too
 
 mypy runs in strict mode (`[tool.mypy]` in `pyproject.toml`). LanceDB has no type information, so its imports are `Any`. Prefer a `cast` or a precise annotation over `# type: ignore`; when an ignore is unavoidable, give its error code and say why on the line above.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs three jobs, `ruff check` + `ruff format --check`, `mypy` and `pytest`, on every pull request and on pushes to `main` and `esbirka-prototype`.
+GitHub Actions (`.github/workflows/ci.yml`) runs three jobs, `ruff check` + `ruff format --check`, `mypy` and `pytest`, on every pull request and on pushes to `main`.
+
+**Branches:** `main` is the development branch. `legacy` (tagged `v0.1.0`) is the last state in which the `.docx` + Ollama pipeline works as a whole; it takes fixes of that pipeline only, through pull requests.
 
 **Parse a .docx into chunks JSON:**
 ```bash
@@ -127,6 +129,7 @@ uv run python src/chunker_esbirka.py sb/2012/89 \
 # Treaties (collection sm), the Constitution and acts with attachments work the same way;
 # --max-chars sets the embed-text limit above which a unit is split (default 8000)
 uv run python src/chunker_esbirka.py sm/2000/1 --max-chars 4000
+# Data corrections of the act are read from corrections/<act>.toml; --corrections DIR overrides the directory
 ```
 
 **Compare two chunk files of the same act:**
@@ -188,7 +191,10 @@ The chunk file of one version, format 2: `{"format_version": 2, "act": {…}, "v
 `SparqlClient` is a one-method `Protocol` (`select(query) -> rows`); `HttpSparqlClient` posts to the public e-Sbírka endpoint (`https://opendata.eselpoint.gov.cz/sparql`, no registration). `EsbirkaCatalog(client)` returns an act as `Act` (with its citation), its versions (*znění*) and the fragment tree of one version; `pick_version` picks the consolidated version effective on a day and falls back to the promulgated text (`…/0000-00-00`, the only version treaties have). `esbirka_markup` turns fragment markup into text (tables become `cell | cell` lines) and finds footnote references. `esbirka_model` holds `Version`, `Fragment` and `EsbirkaChunk`, turns an IRI into an identifier (`eli_id`, the IRI without the common `…/eli/` start) and a `Version` into an `ActVersion` (`act_version`).
 
 ### chunker_esbirka.py
-Composes chunks from one version's fragment tree, ordered by hierarchy path (fragment paths do not always follow the tree). A chunk unit is a `Paragraf` or `Clanek` with its descendants, a contiguous run of `Preambule` fragments, or a `Block_Priloha` without articles (label and number from `Hlavicka_priloha`, heading from the title right below it). A `Block_Priloha_Norma` (the treaty text attached to an MZV notice) is a structural container named by its `Nadpis` lines. The heading is the unit's direct `Nadpis_pod`, the breadcrumb comes from structural ancestors (`Cast`, `Hlava`, `Dil`, `Oddil`, `Pododdil`, `Block_Priloha_Norma`), `Nadpis_nad` is a separate group heading (an own heading also becomes the group heading of the following paragraphs without one), and the texts of referenced footnotes (`PPC`) go to `footnotes` and the end of the embed text. `EsbirkaChunk` extends `Chunk` with `eli`, `act`, `unit`, `label`, `valid_from`/`valid_to`, `fragment_ids`, `footnotes`, `part`/`part_count` and `content_hash`. The chunk `id` is the version id plus the node path of the fragment the unit starts with (`cz/sb/2012/89/2026-01-01/dokument/norma/…/par_30`); two units sharing a node path raise `DuplicateChunkIdError`. `main()` is the composition root, accepts an injected catalog and the current day, and writes a format 2 chunk file.
+Composes chunks from one version's fragment tree, ordered by hierarchy path (fragment paths do not always follow the tree). A chunk unit is a `Paragraf` or `Clanek` with its descendants, a contiguous run of `Preambule` fragments, or a `Block_Priloha` without articles (label and number from `Hlavicka_priloha`, heading from the title right below it). A `Block_Priloha_Norma` (the treaty text attached to an MZV notice) is a structural container named by its `Nadpis` lines. The heading is the unit's direct `Nadpis_pod`, the breadcrumb comes from structural ancestors (`Cast`, `Hlava`, `Dil`, `Oddil`, `Pododdil`, `Block_Priloha_Norma`), `Nadpis_nad` is a separate group heading (an own heading also becomes the group heading of the following paragraphs without one), and the texts of referenced footnotes (`PPC`) go to `footnotes` and the end of the embed text. `EsbirkaChunk` extends `Chunk` with `eli`, `act`, `unit`, `label`, `valid_from`/`valid_to`, `fragment_ids`, `footnotes`, `part`/`part_count` and `content_hash`. The chunk `id` is the version id plus the node path of the fragment the unit starts with (`cz/sb/2012/89/2026-01-01/dokument/norma/…/par_30`); two units sharing a node path raise `DuplicateChunkIdError`. `build_chunks` applies the act's data corrections to the composed units before splitting them. `main()` is the composition root and accepts an injected catalog and the current day; it reads the corrections, reports how many were applied, warns about those that were not, and writes a format 2 chunk file.
+
+### esbirka_corrections.py, corrections/
+Exceptions to the chunker's rules are data, not code: `corrections/<act>.toml` (e.g. `corrections/sb/2004/235.toml`) lists `[[correction]]` tables with `id`, `target` (a unit label such as `§ 57`, unique in the act), `operation`, `expect`, `reason` and `found`. `TomlCorrections(root).for_act(act)` parses and validates them (`CorrectionError` names the file and the correction). `apply_corrections(units, corrections)` applies a correction only to a single target whose state matches `expect`, so a correction goes stale instead of damaging data when the source changes; `review_corrections(corrections, chunks)` reports each one as applied, stale, missing or ambiguous. Operations are a closed set registered in `_OPERATIONS` (so far only `clear_group_heading`); a new kind of correction is a new operation with tests, never an `if` for one act in the chunker. `EsbirkaChunk.corrections` lists the ids applied to a chunk.
 
 ### esbirka_splitting.py
 Splits a unit whose embed text would exceed `--max-chars` into parts of whole subsections; a subsection over the limit is split by its letters and points, and a single fragment over the limit (a table in an attachment) is split by its lines, repeating the table header (`Fragment.header_lines`) in every part. Parts get the id `<id>#<k>`.

@@ -42,7 +42,16 @@ from pathlib import Path
 
 from chunk_file import ChunkFile, write_chunk_file
 from esbirka_catalog import EsbirkaCatalog, pick_version
-from esbirka_model import EsbirkaChunk, Fragment, HierKey, Version, act_version, eli_id
+from esbirka_corrections import (
+    Correction,
+    CorrectionError,
+    Outcome,
+    Status,
+    TomlCorrections,
+    apply_corrections,
+    review_corrections,
+)
+from esbirka_model import EsbirkaChunk, Fragment, HierKey, Unit, Version, act_version, eli_id
 from esbirka_sparql import HttpSparqlClient
 from esbirka_splitting import split_into_parts
 from law_model import UnitKind
@@ -65,6 +74,8 @@ _FOOTNOTE_PATH_MARKER = "ppc_"
 # Limit embed textu jedné části ve znacích; shodný s MAX_EMBED_CHARS v indexeru,
 # dokud se ve fázi 3 neurčí podle zvoleného embedding modelu.
 MAX_CHUNK_CHARS = 8_000
+# Opravy dat se verzují s kódem: <repozitář>/corrections/<akt>.toml.
+DEFAULT_CORRECTIONS_DIR = Path(__file__).resolve().parent.parent / "corrections"
 _PART_ID_SEPARATOR = "#"
 _ELI_PREFIX = "/eli/"
 
@@ -104,21 +115,6 @@ class ChunkContext:
     act: str
     source: str
     max_chars: int
-
-
-@dataclass(frozen=True)
-class Unit:
-    """Část znění, ze které vzniká chunk: paragraf, článek, preambule nebo příloha."""
-
-    unit: UnitKind
-    label: str
-    anchor: Fragment  # fragment, který jednotku identifikuje (ID, ELI, citace)
-    number: str
-    heading: str
-    group_heading: str
-    breadcrumb: str
-    content: list[Fragment]  # fragmenty, jejichž text tvoří text chunku
-    members: list[Fragment]  # všechny fragmenty jednotky (kvůli poznámkám pod čarou)
 
 
 @dataclass(frozen=True)
@@ -168,19 +164,18 @@ def build_chunks(
     act: str,
     source: str,
     max_chars: int = MAX_CHUNK_CHARS,
+    corrections: Sequence[Correction] = (),
 ) -> list[EsbirkaChunk]:
     """Složí z fragmentů seřazených v pořadí dokumentu chunky po jednotkách.
 
     Jednotkou je paragraf, článek, preambule a příloha, která neobsahuje články.
+    Opravy se uplatní na složené jednotky, před jejich dělením.
     Jednotka, jejíž embed text by přesáhl `max_chars`, se rozdělí na části po odstavcích.
     """
     context = ChunkContext(version=version, act=act, source=source, max_chars=max_chars)
     footnotes = _footnote_texts(fragments)
-    chunks = [
-        chunk
-        for unit in _units(_Tree(fragments))
-        for chunk in _make_chunks(unit, footnotes, context)
-    ]
+    units = apply_corrections(_units(_Tree(fragments)), corrections)
+    chunks = [chunk for unit in units for chunk in _make_chunks(unit, footnotes, context)]
     _require_unique_ids(chunks)
     return chunks
 
@@ -405,6 +400,7 @@ def _make_chunk(
         label=unit.label,
         part=part.number,
         part_count=part.count,
+        corrections=list(unit.corrections),
     )
     chunk.content_hash = hashlib.sha256(chunk.to_embed_text().encode()).hexdigest()
     return chunk
@@ -413,6 +409,32 @@ def _make_chunk(
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
+
+
+def _report_corrections(outcomes: Sequence[Outcome]) -> None:
+    """Vypíše počet uplatněných oprav a varování ke každé, která se neuplatnila."""
+    if not outcomes:
+        return
+    applied = sum(1 for outcome in outcomes if outcome.status is Status.APPLIED)
+    print(f"Uplatněné opravy: {applied} z {len(outcomes)}")
+    for outcome in outcomes:
+        if outcome.status is Status.APPLIED:
+            continue
+        correction = outcome.correction
+        print(
+            f"Varování: oprava {correction.id} ({correction.target}) se neuplatnila: "
+            f"{_not_applied_reason(outcome)}.",
+            file=sys.stderr,
+        )
+
+
+def _not_applied_reason(outcome: Outcome) -> str:
+    if outcome.status is Status.MISSING:
+        return "cíl ve znění není"
+    if outcome.status is Status.AMBIGUOUS:
+        return "označení cíle má víc jednotek"
+    expected = outcome.correction.expect.group_heading
+    return f"cíl má skupinový nadpis „{outcome.found}“, oprava očekává „{expected}“"
 
 
 def main(
@@ -437,16 +459,23 @@ def main(
         default=MAX_CHUNK_CHARS,
         help=f"Delší jednotky rozděl na části po odstavcích (výchozí: {MAX_CHUNK_CHARS} znaků)",
     )
+    ap.add_argument(
+        "--corrections",
+        type=Path,
+        default=DEFAULT_CORRECTIONS_DIR,
+        help="Adresář se soubory oprav dat <akt>.toml (výchozí: corrections/ v repozitáři)",
+    )
     ap.add_argument("--output", "-o", type=Path, default=None)
     args = ap.parse_args(argv)
     catalog = catalog or EsbirkaCatalog(HttpSparqlClient())
 
     act_key = args.act.strip("/")
     try:
+        corrections = TomlCorrections(args.corrections).for_act(act_key)
         act = catalog.act(act_key)
         versions = catalog.versions(act_key)
         version = pick_version(versions, args.date)
-    except LookupError as exc:
+    except (LookupError, CorrectionError) as exc:
         print(f"Chyba: {exc}", file=sys.stderr)
         sys.exit(1)
 
@@ -463,11 +492,13 @@ def main(
             act=act_key,
             source=f"e-Sbírka {act_key}/{version.valid_from}",
             max_chars=args.max_chars,
+            corrections=corrections,
         )
     except DuplicateChunkIdError as exc:
         print(f"Chyba: {exc}", file=sys.stderr)
         sys.exit(1)
     print(f"Nalezeno §: {len(chunks)}")
+    _report_corrections(review_corrections(corrections, chunks))
 
     if chunks:
         chars = [c.char_count for c in chunks]
