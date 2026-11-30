@@ -9,19 +9,24 @@ SPARQL klient z conftest.py s odpověďmi nahranými ze skutečného endpointu.
 from __future__ import annotations
 
 import hashlib
-import json
+from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 import chunker_esbirka
+from chunk_file import read_chunk_file
 from chunker_esbirka import DuplicateChunkIdError, build_chunks
 from conftest import (
     CITATION_QUERY,
     FRAGMENTS_QUERY,
     OZ,
     OZ_2026,
+    OZ_ACT,
+    OZ_ACT_VERSION,
     OZ_IRI,
+    TODAY,
     VERSIONS_QUERY,
     FakeSparqlClient,
     fragment,
@@ -618,8 +623,12 @@ def test_part_fragment_ids_and_footnotes_come_from_its_own_content() -> None:
 # ---------------------------------------------------------------------------
 
 
-def run_cli(client: FakeSparqlClient, *arguments: str) -> None:
-    chunker_esbirka.main(list(arguments), catalog=EsbirkaCatalog(client))
+def run_cli(client: FakeSparqlClient, *arguments: str, today: date = TODAY) -> None:
+    chunker_esbirka.main(list(arguments), catalog=EsbirkaCatalog(client), today=today)
+
+
+def written_chunks(output: Path) -> list[dict[str, Any]]:
+    return read_chunk_file(output).chunks
 
 
 def test_cli_writes_chunks_with_embed_text(oz_client: FakeSparqlClient, tmp_path: Path) -> None:
@@ -627,7 +636,7 @@ def test_cli_writes_chunks_with_embed_text(oz_client: FakeSparqlClient, tmp_path
 
     run_cli(oz_client, OZ, "--date", "2026-11-27", "--output", str(output))
 
-    written = json.loads(output.read_text(encoding="utf-8"))
+    written = written_chunks(output)
     assert [chunk["number"] for chunk in written] == ["1", "2", "3", "30", "31", "32"]
     assert written[3]["source"] == "e-Sbírka sb/2012/89/2026-01-01"
     assert written[3]["embed_text"].startswith(f"{OZ_BREADCRUMB_ODDIL_1}\n§ 30 – Zletilost\n")
@@ -656,6 +665,19 @@ def test_cli_writes_chunks_with_embed_text(oz_client: FakeSparqlClient, tmp_path
     }
 
 
+def test_cli_writes_the_act_the_version_and_the_day_of_retrieval(
+    oz_client: FakeSparqlClient, tmp_path: Path
+) -> None:
+    output = tmp_path / "oz.json"
+
+    run_cli(oz_client, OZ, "--date", "2026-11-27", "--output", str(output), today=TODAY)
+
+    chunk_file = read_chunk_file(output)
+    assert chunk_file.act == OZ_ACT
+    assert chunk_file.version == OZ_ACT_VERSION
+    assert chunk_file.version.retrieved_on == TODAY.isoformat()
+
+
 def test_cli_reports_act_version_and_counts(
     oz_client: FakeSparqlClient,
     tmp_path: Path,
@@ -676,6 +698,15 @@ def test_cli_fetches_version_effective_on_given_date(
     oz_client: FakeSparqlClient, tmp_path: Path
 ) -> None:
     run_cli(oz_client, OZ, "--date", "2027-06-01", "-o", str(tmp_path / "o.json"))
+
+    fragments_query = next(q for q in oz_client.queries if FRAGMENTS_QUERY in q)
+    assert f"<{OZ_IRI}/2027-01-01>" in fragments_query
+
+
+def test_cli_fetches_version_effective_today_by_default(
+    oz_client: FakeSparqlClient, tmp_path: Path
+) -> None:
+    run_cli(oz_client, OZ, "-o", str(tmp_path / "o.json"), today=date(2027, 6, 1))
 
     fragments_query = next(q for q in oz_client.queries if FRAGMENTS_QUERY in q)
     assert f"<{OZ_IRI}/2027-01-01>" in fragments_query
@@ -723,7 +754,7 @@ def test_cli_chunks_treaty_from_its_promulgated_text(
 
     run_cli(sparql_client, "sm/2000/1", "--date", "2026-11-27", "-o", str(output))
 
-    written = json.loads(output.read_text(encoding="utf-8"))
+    written = written_chunks(output)
     assert [chunk["id"] for chunk in written[:2]] == [
         "cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068309",
         "cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1",
@@ -738,7 +769,7 @@ def test_cli_splits_units_longer_than_max_chars(
 
     run_cli(oz_client, OZ, "--date", "2026-11-27", "--max-chars", "300", "-o", str(output))
 
-    ids = [chunk["id"] for chunk in json.loads(output.read_text(encoding="utf-8"))]
+    ids = [chunk["id"] for chunk in written_chunks(output)]
     assert "cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3#1" in ids
 
 

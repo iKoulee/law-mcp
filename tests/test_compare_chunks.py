@@ -54,6 +54,14 @@ def test_first_difference_of_identical_texts_is_empty() -> None:
     assert first_difference("stejné", "stejné") == ""
 
 
+def test_load_reads_chunks_of_a_file_with_act_and_version(tmp_path: Path) -> None:
+    path = tmp_path / "a.json"
+    document = {"format_version": 2, "act": {}, "version": {}, "chunks": [chunk("1", "první")]}
+    path.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
+
+    assert list(load(path)) == ["1"]
+
+
 def test_load_indexes_chunks_by_paragraph_number(tmp_path: Path) -> None:
     path = write_chunks(tmp_path / "a.json", [chunk("1", "první"), chunk("2", "druhý")])
 

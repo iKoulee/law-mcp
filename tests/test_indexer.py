@@ -15,17 +15,21 @@ from typing import Any
 import lancedb
 import pytest
 
+import chunker_esbirka
 import indexer
 from chunk_file import ChunkFile, ChunkFileError, write_chunk_file
 from conftest import (
     CHUNK_FIXTURES,
     FAKE_DIMENSIONS,
+    OZ,
     OZ_ACT,
     OZ_ACT_VERSION,
+    TODAY,
     FakeEmbeddings,
     FakeOllama,
     fake_vector,
 )
+from esbirka_catalog import EsbirkaCatalog
 from indexer import MAX_EMBED_CHARS, TABLE_NAME, dry_run, index, load_chunks
 
 OZ_EXCERPT = CHUNK_FIXTURES / "oz_esbirka_excerpt.json"
@@ -142,6 +146,18 @@ def test_load_chunks_reads_chunks_of_a_file_with_act_and_version() -> None:
 def test_load_chunks_rejects_a_file_in_the_old_format() -> None:
     with pytest.raises(ChunkFileError, match="starém formátu"):
         load_chunks([OZ_EXCERPT, OLD_FORMAT_EXCERPT])
+
+
+def test_index_accepts_the_file_written_by_the_esbirka_chunker(
+    fake_ollama: FakeOllama, oz_catalog: EsbirkaCatalog, db_path: Path, chunks_file: Path
+) -> None:
+    chunker_esbirka.main([OZ, "--date", "2026-11-27", "-o", str(chunks_file)], oz_catalog, TODAY)
+
+    index([chunks_file], db_path)
+
+    assert [row["number"] for row in stored_rows(db_path).values()] == [
+        "1", "2", "3", "30", "31", "32"
+    ]  # fmt: skip
 
 
 # ---------------------------------------------------------------------------

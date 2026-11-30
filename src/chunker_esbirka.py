@@ -33,7 +33,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import re
 import sys
 from collections.abc import Sequence
@@ -41,8 +40,9 @@ from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
 
+from chunk_file import ChunkFile, write_chunk_file
 from esbirka_catalog import EsbirkaCatalog, pick_version
-from esbirka_model import EsbirkaChunk, Fragment, HierKey, Version, eli_id
+from esbirka_model import EsbirkaChunk, Fragment, HierKey, Version, act_version, eli_id
 from esbirka_sparql import HttpSparqlClient
 from esbirka_splitting import split_into_parts
 
@@ -413,7 +413,12 @@ def _make_chunk(
 # ---------------------------------------------------------------------------
 
 
-def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = None) -> None:
+def main(
+    argv: Sequence[str] | None = None,
+    catalog: EsbirkaCatalog | None = None,
+    today: date | None = None,
+) -> None:
+    today = today or date.today()
     ap = argparse.ArgumentParser(
         description="Stáhni znění aktu z otevřených dat e-Sbírky a rozděl ho na JSON chunky."
     )
@@ -421,7 +426,7 @@ def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = Non
     ap.add_argument(
         "--date",
         type=date.fromisoformat,
-        default=date.today(),
+        default=today,
         help="Znění účinné k datu (výchozí: dnes)",
     )
     ap.add_argument(
@@ -434,16 +439,16 @@ def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = Non
     args = ap.parse_args(argv)
     catalog = catalog or EsbirkaCatalog(HttpSparqlClient())
 
-    act = args.act.strip("/")
+    act_key = args.act.strip("/")
     try:
-        citation = catalog.act(act).citation
-        versions = catalog.versions(act)
+        act = catalog.act(act_key)
+        versions = catalog.versions(act_key)
         version = pick_version(versions, args.date)
     except LookupError as exc:
         print(f"Chyba: {exc}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"Akt: {citation} ({len(versions)} znění)")
+    print(f"Akt: {act.citation} ({len(versions)} znění)")
     print(f"Znění: {version.valid_from} – {version.valid_to or 'bez omezení'}")
 
     fragments = catalog.fragments(version)
@@ -453,8 +458,8 @@ def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = Non
         chunks = build_chunks(
             fragments,
             version,
-            act=act,
-            source=f"e-Sbírka {act}/{version.valid_from}",
+            act=act_key,
+            source=f"e-Sbírka {act_key}/{version.valid_from}",
             max_chars=args.max_chars,
         )
     except DuplicateChunkIdError as exc:
@@ -472,9 +477,15 @@ def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = Non
         with_group = sum(1 for c in chunks if c.group_heading)
         print(f"Se skupinovým nadpisem: {with_group}")
 
-    out = args.output or Path(f"esbirka_{act.replace('/', '_')}_chunks.json")
-    data = [asdict(c) | {"embed_text": c.to_embed_text()} for c in chunks]
-    out.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    out = args.output or Path(f"esbirka_{act_key.replace('/', '_')}_chunks.json")
+    write_chunk_file(
+        out,
+        ChunkFile(
+            act=act,
+            version=act_version(version, today),
+            chunks=[asdict(c) | {"embed_text": c.to_embed_text()} for c in chunks],
+        ),
+    )
     print(f"Uloženo: {out}")
 
 
