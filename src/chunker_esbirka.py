@@ -45,6 +45,7 @@ from esbirka_catalog import EsbirkaCatalog, pick_version
 from esbirka_model import EsbirkaChunk, Fragment, HierKey, Version, act_version, eli_id
 from esbirka_sparql import HttpSparqlClient
 from esbirka_splitting import split_into_parts
+from law_model import UnitKind
 
 # Block_Priloha_Norma je příloha s vlastní normou (text mezinárodní smlouvy ve sdělení).
 _NORM_ATTACHMENT = "Block_Priloha_Norma"
@@ -76,21 +77,22 @@ class DuplicateChunkIdError(ValueError):
 class ArticleKind:
     """Druh článkované jednotky: paragraf nebo článek."""
 
-    unit: str  # hodnota EsbirkaChunk.unit
+    unit: UnitKind
     symbol: str  # označení v textu
     path_marker: str  # poslední část cesty, když číslo chybí v textu
     number_pattern: re.Pattern[str]
 
 
 _ARTICLE_KINDS = {
-    "Paragraf": ArticleKind("paragraf", "§", "par_", re.compile(r"§\s*(\d+[a-z]*)")),
+    "Paragraf": ArticleKind(UnitKind.PARAGRAPH, "§", "par_", re.compile(r"§\s*(\d+[a-z]*)")),
     "Clanek": ArticleKind(
-        "clanek", "Čl.", "cl_", re.compile(r"(?:Čl\.|Článek)\s*(\d+[a-z]*|[IVXLCDM]+)\b")
+        UnitKind.ARTICLE,
+        "Čl.",
+        "cl_",
+        re.compile(r"(?:Čl\.|Článek)\s*(\d+[a-z]*|[IVXLCDM]+)\b"),
     ),
 }
-_PREAMBLE_UNIT = "preambule"
 _PREAMBLE_LABEL = "Preambule"
-_ATTACHMENT_UNIT = "priloha"
 _ATTACHMENT_LABEL = "Příloha č."
 
 
@@ -108,7 +110,7 @@ class ChunkContext:
 class Unit:
     """Část znění, ze které vzniká chunk: paragraf, článek, preambule nebo příloha."""
 
-    unit: str
+    unit: UnitKind
     label: str
     anchor: Fragment  # fragment, který jednotku identifikuje (ID, ELI, citace)
     number: str
@@ -274,10 +276,10 @@ def _preamble_end(tree: _Tree, start: int, first: Fragment) -> int:
 
 def _preamble_unit(tree: _Tree, members: list[Fragment]) -> Unit:
     return Unit(
-        unit=_PREAMBLE_UNIT,
+        unit=UnitKind.PREAMBLE,
         label=_PREAMBLE_LABEL,
         anchor=members[0],
-        number=_PREAMBLE_UNIT,
+        number=UnitKind.PREAMBLE.value,
         heading="",
         group_heading="",
         breadcrumb=tree.breadcrumb(members[0]),
@@ -296,7 +298,7 @@ def _attachment_unit(block: Fragment, body: list[Fragment], ordinal: int) -> Uni
         header.path.rsplit(_ATTACHMENT_PATH_MARKER, 1)[-1] if header is not None else str(ordinal)
     )
     return Unit(
-        unit=_ATTACHMENT_UNIT,
+        unit=UnitKind.ATTACHMENT,
         label=f"{_ATTACHMENT_LABEL} {number}",
         anchor=anchor,
         number=number,
@@ -399,7 +401,7 @@ def _make_chunk(
             dict.fromkeys([unit.anchor.fragment_id, *(f.fragment_id for f in part.content)])
         ),
         footnotes=_referenced_footnotes(part.members, footnotes),
-        unit=unit.unit,
+        unit=unit.unit.value,
         label=unit.label,
         part=part.number,
         part_count=part.count,

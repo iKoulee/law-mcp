@@ -1,4 +1,4 @@
-"""Datový model právních předpisů nezávislý na zdroji: akt a jeho znění.
+"""Datový model právních předpisů nezávislý na zdroji: akt, jeho znění a druhy jednotek.
 
 Identifikátory (`act_id`, `version_id`) přiděluje modul zdroje a jinde se
 s nimi zachází jako s neprůhlednými řetězci.
@@ -7,6 +7,16 @@ s nimi zachází jako s neprůhlednými řetězci.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
+
+
+class UnitKind(StrEnum):
+    """Druh jednotky znění, ze které vzniká chunk."""
+
+    PARAGRAPH = "paragraf"
+    ARTICLE = "clanek"
+    PREAMBLE = "preambule"
+    ATTACHMENT = "priloha"
 
 
 @dataclass(frozen=True)
