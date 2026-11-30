@@ -19,27 +19,38 @@ from conftest import (
 )
 from esbirka_catalog import EsbirkaCatalog, parse_hierarchy, pick_version
 from esbirka_model import Fragment, Version
+from law_model import Act
 
 # ---------------------------------------------------------------------------
 # Citace a znění aktu
 # ---------------------------------------------------------------------------
 
 
-def test_act_citation_returns_citation(oz_catalog: EsbirkaCatalog) -> None:
-    assert oz_catalog.act_citation(OZ) == "89/2012 Sb."
+def test_act_describes_the_act_by_its_eli_and_citation(oz_catalog: EsbirkaCatalog) -> None:
+    assert oz_catalog.act(OZ) == Act(
+        act_id="cz/sb/2012/89",
+        source_system="esbirka",
+        source_key="sb/2012/89",
+        source_iri=OZ_IRI,
+        jurisdiction="cz",
+        collection="sb",
+        year=2012,
+        number="89",
+        citation="89/2012 Sb.",
+    )
 
 
-def test_act_citation_asks_for_the_act_iri(oz_client: FakeSparqlClient) -> None:
-    EsbirkaCatalog(oz_client).act_citation(OZ)
+def test_act_asks_for_the_act_iri(oz_client: FakeSparqlClient) -> None:
+    EsbirkaCatalog(oz_client).act(OZ)
 
     assert f"<{OZ_IRI}>" in oz_client.queries[0]
 
 
-def test_act_citation_of_unknown_act_raises(sparql_client: FakeSparqlClient) -> None:
+def test_act_of_unknown_act_raises(sparql_client: FakeSparqlClient) -> None:
     sparql_client.respond_with_rows(CITATION_QUERY, [])
 
     with pytest.raises(LookupError, match="sb/1900/1"):
-        EsbirkaCatalog(sparql_client).act_citation("sb/1900/1")
+        EsbirkaCatalog(sparql_client).act("sb/1900/1")
 
 
 def test_versions_returns_all_versions_ordered_by_validity(oz_catalog: EsbirkaCatalog) -> None:

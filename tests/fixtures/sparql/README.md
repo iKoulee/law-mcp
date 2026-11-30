@@ -4,7 +4,7 @@ Surová těla odpovědí z `https://opendata.eselpoint.gov.cz/sparql` na dotazy,
 
 | Soubor | Dotaz | Úprava |
 |---|---|---|
-| `oz_citation.json` | `act_citation` | žádná |
+| `oz_citation.json` | `act` | žádná |
 | `oz_versions.json` | `versions` | žádná (21 znění) |
 | `oz_2026_fragments_excerpt.json` | `fragments` pro znění 2026-01-01 | oříznuto z 10 472 na 53 fragmentů |
 | `oz_2026_footnotes_excerpt.json` | `fragments` pro znění 2026-01-01 | § 2544a a § 3015 s předky a poznámky pod čarou `ppc_1`, `ppc_2` (18 fragmentů) |

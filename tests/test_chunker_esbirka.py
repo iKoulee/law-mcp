@@ -9,20 +9,24 @@ SPARQL klient z conftest.py s odpověďmi nahranými ze skutečného endpointu.
 from __future__ import annotations
 
 import hashlib
-import json
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 import chunker_esbirka
-from chunker_esbirka import build_chunks
+from chunk_file import read_chunk_file
+from chunker_esbirka import DuplicateChunkIdError, build_chunks
 from conftest import (
     CITATION_QUERY,
     FRAGMENTS_QUERY,
     OZ,
     OZ_2026,
+    OZ_ACT,
+    OZ_ACT_VERSION,
     OZ_IRI,
+    TODAY,
     VERSIONS_QUERY,
     FakeSparqlClient,
     fragment,
@@ -42,7 +46,7 @@ OZ_BREADCRUMB_ODDIL_1 = (
 
 
 def chunks_of(fragments: list[Fragment]) -> dict[str, EsbirkaChunk]:
-    chunks = build_chunks(fragments, OZ_2026, act=OZ, prefix="oz", source="test")
+    chunks = build_chunks(fragments, OZ_2026, act=OZ, source="test")
     return {chunk.number: chunk for chunk in chunks}
 
 
@@ -110,7 +114,6 @@ def test_chunk_carries_identification_of_paragraph_and_version(
 ) -> None:
     chunk = oz_chunks["30"]
 
-    assert chunk.id == "oz_§_30"
     assert chunk.act == OZ
     assert chunk.citation == "§ 30"
     assert chunk.source == "test"
@@ -118,6 +121,27 @@ def test_chunk_carries_identification_of_paragraph_and_version(
         "/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1/par_30"
     )
     assert (chunk.valid_from, chunk.valid_to) == ("2026-01-01", "2026-12-31")
+
+
+def test_chunk_id_is_the_version_and_the_node_path_of_the_unit(
+    oz_chunks: dict[str, EsbirkaChunk],
+) -> None:
+    assert oz_chunks["30"].id == (
+        "cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1/par_30"
+    )
+
+
+def test_build_chunks_rejects_units_sharing_a_node_path() -> None:
+    same_path = "/dokument/norma/par_1"
+    fragments = [
+        fragment("/1/", "Paragraf", "§ 1", path=same_path),
+        fragment("/2/", "Paragraf", "§ 1", path=same_path),
+    ]
+
+    with pytest.raises(
+        DuplicateChunkIdError, match="cz/sb/2012/89/2026-01-01/dokument/norma/par_1"
+    ):
+        chunks_of(fragments)
 
 
 def test_chunk_fragment_ids_start_with_paragraph_and_skip_heading(
@@ -295,7 +319,7 @@ def test_fragments_without_text_are_left_out_of_text_and_fragment_ids() -> None:
 def test_paragraph_number_keeps_letter_suffix() -> None:
     chunks = chunks_of([fragment("/1/", "Paragraf", "§ 1024a")])
 
-    assert chunks["1024a"].id == "oz_§_1024a"
+    assert chunks["1024a"].label == "§ 1024a"
 
 
 def test_paragraph_number_falls_back_to_path_when_label_has_none() -> None:
@@ -415,7 +439,7 @@ def recorded_chunks(
 ) -> dict[str, EsbirkaChunk]:
     client.respond_with_recording(FRAGMENTS_QUERY, file_name)
     chunks = build_chunks(
-        EsbirkaCatalog(client).fragments(version), version, act="a", prefix="p", source="test"
+        EsbirkaCatalog(client).fragments(version), version, act="a", source="test"
     )
     return {chunk.number: chunk for chunk in chunks}
 
@@ -447,7 +471,8 @@ def test_article_chunk_is_labelled_and_identified_as_article(
 ) -> None:
     article = ustava_chunks["10a"]
 
-    assert (article.unit, article.label, article.id) == ("clanek", "Čl. 10a", "p_čl_10a")
+    assert (article.unit, article.label) == ("clanek", "Čl. 10a")
+    assert article.id == "cz/sb/1993/1/2026-01-01/dokument/norma/hlava_1/cl_10a"
     assert article.breadcrumb == "HLAVA PRVNÍ ZÁKLADNÍ USTANOVENÍ"
     assert article.text.startswith("(1) Mezinárodní smlouvou mohou být některé pravomoci")
 
@@ -465,7 +490,8 @@ def test_paragraph_chunk_is_labelled_with_section_sign(oz_chunks: dict[str, Esbi
 def test_preamble_is_one_chunk_of_all_its_lines(ustava_chunks: dict[str, EsbirkaChunk]) -> None:
     preamble = ustava_chunks["preambule"]
 
-    assert (preamble.unit, preamble.label, preamble.id) == ("preambule", "Preambule", "p_preambule")
+    assert (preamble.unit, preamble.label) == ("preambule", "Preambule")
+    assert preamble.id == "cz/sb/1993/1/2026-01-01/dokument/prefix/frag_2624035"
     assert preamble.text.split("\n")[2] == (
         "My, občané České republiky v Čechách, na Moravě a ve Slezsku,"
     )
@@ -495,11 +521,8 @@ def test_attachment_is_one_chunk_named_by_its_header(dph_chunks: dict[str, Esbir
     attachment = dph_chunks["2"]
 
     assert list(dph_chunks) == ["1", "2"]
-    assert (attachment.unit, attachment.label, attachment.id) == (
-        "priloha",
-        "Příloha č. 2",
-        "p_příloha_2",
-    )
+    assert (attachment.unit, attachment.label) == ("priloha", "Příloha č. 2")
+    assert attachment.id == "cz/sb/2004/235/2026-01-01/dokument/prilohy/priloha_2"
     assert attachment.heading == "Seznam služeb podléhajících snížené sazbě daně"
     assert attachment.citation == "Příloha č. 2"
 
@@ -555,23 +578,22 @@ def long_paragraph_chunks() -> list[EsbirkaChunk]:
         fragment("/2/", "Virtual_PPC"),
         fragment("/2/1/", "PPC", "1) Poznámka.", path="/dokument/poznamkypodcarou/ppc_1"),
     ]
-    return build_chunks(
-        fragments, OZ_2026, act=OZ, prefix="oz", source="test", max_chars=LONG_PARAGRAPH_LIMIT
-    )
+    return build_chunks(fragments, OZ_2026, act=OZ, source="test", max_chars=LONG_PARAGRAPH_LIMIT)
 
 
 def test_chunk_within_limit_is_a_single_part(oz_chunks: dict[str, EsbirkaChunk]) -> None:
     chunk = oz_chunks["30"]
 
-    assert (chunk.id, chunk.part, chunk.part_count) == ("oz_§_30", 1, 1)
+    assert "#" not in chunk.id
+    assert (chunk.part, chunk.part_count) == (1, 1)
 
 
 def test_long_paragraph_is_split_into_numbered_parts_by_subsection() -> None:
     parts = long_paragraph_chunks()
 
     assert [(c.id, c.part, c.part_count) for c in parts] == [
-        ("oz_§_5#1", 1, 2),
-        ("oz_§_5#2", 2, 2),
+        ("cz/sb/2012/89/2026-01-01/uzel/1/1#1", 1, 2),
+        ("cz/sb/2012/89/2026-01-01/uzel/1/1#2", 2, 2),
     ]
     assert [c.text[:3] for c in parts] == ["(1)", "(2)"]
 
@@ -626,7 +648,6 @@ def corrected_chunks(max_chars: int = chunker_esbirka.MAX_CHUNK_CHARS) -> list[E
         fragments,
         OZ_2026,
         act=OZ,
-        prefix="dph",
         source="test",
         max_chars=max_chars,
         corrections=[FOREIGN_HEADING_CORRECTION],
@@ -657,7 +678,10 @@ def test_content_hash_covers_the_corrected_embed_text() -> None:
 def test_correction_holds_for_every_part_of_a_split_unit() -> None:
     _, first, second = corrected_chunks(max_chars=LONG_PARAGRAPH_LIMIT)
 
-    assert (first.id, second.id) == ("dph_§_57#1", "dph_§_57#2")
+    assert (first.id, second.id) == (
+        "cz/sb/2012/89/2026-01-01/uzel/2#1",
+        "cz/sb/2012/89/2026-01-01/uzel/2#2",
+    )
     for part in (first, second):
         assert (part.group_heading, part.corrections) == ("", ["dph-57-cizi-nadpis"])
 
@@ -667,16 +691,20 @@ def test_correction_holds_for_every_part_of_a_split_unit() -> None:
 # ---------------------------------------------------------------------------
 
 
-def run_cli(client: FakeSparqlClient, *arguments: str) -> None:
-    chunker_esbirka.main(list(arguments), catalog=EsbirkaCatalog(client))
+def run_cli(client: FakeSparqlClient, *arguments: str, today: date = TODAY) -> None:
+    chunker_esbirka.main(list(arguments), catalog=EsbirkaCatalog(client), today=today)
+
+
+def written_chunks(output: Path) -> list[dict[str, Any]]:
+    return read_chunk_file(output).chunks
 
 
 def test_cli_writes_chunks_with_embed_text(oz_client: FakeSparqlClient, tmp_path: Path) -> None:
     output = tmp_path / "oz.json"
 
-    run_cli(oz_client, OZ, "--prefix", "oz", "--date", "2026-11-27", "--output", str(output))
+    run_cli(oz_client, OZ, "--date", "2026-11-27", "--output", str(output))
 
-    written = json.loads(output.read_text(encoding="utf-8"))
+    written = written_chunks(output)
     assert [chunk["number"] for chunk in written] == ["1", "2", "3", "30", "31", "32"]
     assert written[3]["source"] == "e-Sbírka sb/2012/89/2026-01-01"
     assert written[3]["embed_text"].startswith(f"{OZ_BREADCRUMB_ODDIL_1}\n§ 30 – Zletilost\n")
@@ -706,12 +734,25 @@ def test_cli_writes_chunks_with_embed_text(oz_client: FakeSparqlClient, tmp_path
     }
 
 
+def test_cli_writes_the_act_the_version_and_the_day_of_retrieval(
+    oz_client: FakeSparqlClient, tmp_path: Path
+) -> None:
+    output = tmp_path / "oz.json"
+
+    run_cli(oz_client, OZ, "--date", "2026-11-27", "--output", str(output), today=TODAY)
+
+    chunk_file = read_chunk_file(output)
+    assert chunk_file.act == OZ_ACT
+    assert chunk_file.version == OZ_ACT_VERSION
+    assert chunk_file.version.retrieved_on == TODAY.isoformat()
+
+
 def test_cli_reports_act_version_and_counts(
     oz_client: FakeSparqlClient,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    run_cli(oz_client, OZ, "--prefix", "oz", "--date", "2026-11-27", "-o", str(tmp_path / "o.json"))
+    run_cli(oz_client, OZ, "--date", "2026-11-27", "-o", str(tmp_path / "o.json"))
 
     printed = capsys.readouterr().out
     assert "Akt: 89/2012 Sb. (21 znění)" in printed
@@ -725,7 +766,16 @@ def test_cli_reports_act_version_and_counts(
 def test_cli_fetches_version_effective_on_given_date(
     oz_client: FakeSparqlClient, tmp_path: Path
 ) -> None:
-    run_cli(oz_client, OZ, "--prefix", "oz", "--date", "2027-06-01", "-o", str(tmp_path / "o.json"))
+    run_cli(oz_client, OZ, "--date", "2027-06-01", "-o", str(tmp_path / "o.json"))
+
+    fragments_query = next(q for q in oz_client.queries if FRAGMENTS_QUERY in q)
+    assert f"<{OZ_IRI}/2027-01-01>" in fragments_query
+
+
+def test_cli_fetches_version_effective_today_by_default(
+    oz_client: FakeSparqlClient, tmp_path: Path
+) -> None:
+    run_cli(oz_client, OZ, "-o", str(tmp_path / "o.json"), today=date(2027, 6, 1))
 
     fragments_query = next(q for q in oz_client.queries if FRAGMENTS_QUERY in q)
     assert f"<{OZ_IRI}/2027-01-01>" in fragments_query
@@ -736,7 +786,7 @@ def test_cli_names_default_output_after_the_act(
 ) -> None:
     monkeypatch.chdir(tmp_path)
 
-    run_cli(oz_client, "/sb/2012/89/", "--prefix", "oz", "--date", "2026-11-27")
+    run_cli(oz_client, "/sb/2012/89/", "--date", "2026-11-27")
 
     assert (tmp_path / "esbirka_sb_2012_89_chunks.json").exists()
 
@@ -747,7 +797,7 @@ def test_cli_exits_with_error_for_unknown_act(
     sparql_client.respond_with_rows(CITATION_QUERY, [])
 
     with pytest.raises(SystemExit) as exit_info:
-        run_cli(sparql_client, "sb/1900/1", "--prefix", "x")
+        run_cli(sparql_client, "sb/1900/1")
 
     assert exit_info.value.code == 1
     assert "Chyba: Akt 'sb/1900/1' v e-Sbírce nenalezen." in capsys.readouterr().err
@@ -757,7 +807,7 @@ def test_cli_exits_with_error_when_no_version_is_effective(
     oz_client: FakeSparqlClient, capsys: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(SystemExit) as exit_info:
-        run_cli(oz_client, OZ, "--prefix", "oz", "--date", "2012-01-01")
+        run_cli(oz_client, OZ, "--date", "2012-01-01")
 
     assert exit_info.value.code == 1
     assert "K datu 2012-01-01 není účinné žádné znění." in capsys.readouterr().err
@@ -771,12 +821,13 @@ def test_cli_chunks_treaty_from_its_promulgated_text(
     sparql_client.respond_with_recording(FRAGMENTS_QUERY, "sm_2000_1_fragments.json")
     output = tmp_path / "sm.json"
 
-    run_cli(
-        sparql_client, "sm/2000/1", "--prefix", "sm1", "--date", "2026-11-27", "-o", str(output)
-    )
+    run_cli(sparql_client, "sm/2000/1", "--date", "2026-11-27", "-o", str(output))
 
-    written = json.loads(output.read_text(encoding="utf-8"))
-    assert [chunk["id"] for chunk in written[:2]] == ["sm1_preambule", "sm1_čl_1"]
+    written = written_chunks(output)
+    assert [chunk["id"] for chunk in written[:2]] == [
+        "cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068309",
+        "cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1",
+    ]
     assert written[1]["source"] == "e-Sbírka sm/2000/1/2000-01-05"
 
 
@@ -785,21 +836,33 @@ def test_cli_splits_units_longer_than_max_chars(
 ) -> None:
     output = tmp_path / "oz.json"
 
-    run_cli(
-        oz_client,
-        OZ,
-        "--prefix",
-        "oz",
-        "--date",
-        "2026-11-27",
-        "--max-chars",
-        "300",
-        "-o",
-        str(output),
+    run_cli(oz_client, OZ, "--date", "2026-11-27", "--max-chars", "300", "-o", str(output))
+
+    ids = [chunk["id"] for chunk in written_chunks(output)]
+    assert "cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3#1" in ids
+
+
+def test_cli_exits_with_error_when_two_units_share_a_node_path(
+    oz_client: FakeSparqlClient, capsys: pytest.CaptureFixture[str]
+) -> None:
+    paragraph = {
+        "node": f"{OZ_2026.iri}/dokument/norma/par_1",
+        "kind": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Paragraf",
+        "text": "§ 1",
+    }
+    oz_client.respond_with_rows(
+        FRAGMENTS_QUERY,
+        [
+            paragraph | {"hierarchy": "/1/", "fragment": "https://e/fragment/1"},
+            paragraph | {"hierarchy": "/2/", "fragment": "https://e/fragment/2"},
+        ],
     )
 
-    ids = [chunk["id"] for chunk in json.loads(output.read_text(encoding="utf-8"))]
-    assert "oz_§_3#1" in ids
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(oz_client, OZ, "--date", "2026-11-27")
+
+    assert exit_info.value.code == 1
+    assert "Chyba: Dvě jednotky znění mají stejnou cestu uzlu" in capsys.readouterr().err
 
 
 # ---------------------------------------------------------------------------
@@ -839,9 +902,8 @@ def run_oz_cli(
     client: FakeSparqlClient, output: Path, *arguments: str
 ) -> dict[str, dict[str, object]]:
     """Spustí CLI nad občanským zákoníkem a vrátí zapsané chunky podle čísla."""
-    run_cli(client, OZ, "--prefix", "oz", "--date", "2026-11-27", "-o", str(output), *arguments)
-    written = json.loads(output.read_text(encoding="utf-8"))
-    return {chunk["number"]: chunk for chunk in written}
+    run_cli(client, OZ, "--date", "2026-11-27", "-o", str(output), *arguments)
+    return {chunk["number"]: chunk for chunk in written_chunks(output)}
 
 
 def test_cli_applies_corrections_from_the_given_directory(

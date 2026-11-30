@@ -6,8 +6,11 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from chunker import Chunk  # sdílený datový typ
+from law_model import ActVersion, UnitKind
 
 IRI_BASE = "https://opendata.eselpoint.gov.cz/esel-esb/"
+ELI_BASE = IRI_BASE + "eli/"
+SOURCE_SYSTEM = "esbirka"
 
 # Vyhlášené znění (text, jak vyšel ve Sbírce) má v IRI místo data nuly.
 PROMULGATED_VERSION_SUFFIX = "/0000-00-00"
@@ -15,6 +18,14 @@ PROMULGATED_VERSION_SUFFIX = "/0000-00-00"
 FOOTNOTES_HEADING = "Poznámky pod čarou:"
 
 type HierKey = tuple[tuple[int, ...], ...]
+
+
+def eli_id(iri: str) -> str:
+    """IRI aktu, znění nebo uzlu → identifikátor nezávislý na adrese e-Sbírky.
+
+    'https://…/esel-esb/eli/cz/sb/2012/89' → 'cz/sb/2012/89'
+    """
+    return iri.removeprefix(ELI_BASE)
 
 
 @dataclass(frozen=True)
@@ -32,6 +43,20 @@ class Version:
     def is_effective_on(self, day: date) -> bool:
         iso = day.isoformat()
         return self.valid_from <= iso and (self.valid_to is None or iso <= self.valid_to)
+
+
+def act_version(version: Version, retrieved_on: date) -> ActVersion:
+    """Znění e-Sbírky popsané nezávisle na zdroji."""
+    version_id = eli_id(version.iri)
+    return ActVersion(
+        version_id=version_id,
+        act_id=version_id.rsplit("/", 1)[0],
+        valid_from=version.valid_from,
+        valid_to=version.valid_to,
+        is_promulgated=version.is_promulgated,
+        source_iri=version.iri,
+        retrieved_on=retrieved_on.isoformat(),
+    )
 
 
 @dataclass(frozen=True)
@@ -59,11 +84,10 @@ class Fragment:
 class Unit:
     """Část znění, ze které vzniká chunk: paragraf, článek, preambule nebo příloha."""
 
-    unit: str
+    unit: UnitKind
     label: str
-    anchor: Fragment  # fragment, který jednotku identifikuje (ELI, citace)
+    anchor: Fragment  # fragment, který jednotku identifikuje (ID, ELI, citace)
     number: str
-    id_suffix: str  # část ID za prefixem, např. "§_30"
     heading: str
     group_heading: str
     breadcrumb: str

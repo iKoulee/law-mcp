@@ -10,10 +10,12 @@ from __future__ import annotations
 from datetime import date
 
 from esbirka_markup import clean_text, footnote_references, header_line_count
-from esbirka_model import IRI_BASE, Fragment, HierKey, Version
+from esbirka_model import ELI_BASE, SOURCE_SYSTEM, Fragment, HierKey, Version, eli_id
 from esbirka_sparql import Row, SparqlClient
+from law_model import Act
 
 VOCAB = "https://slovník.gov.cz/datový/sbírka/pojem/"
+JURISDICTION = "cz"
 
 
 class EsbirkaCatalog:
@@ -22,14 +24,27 @@ class EsbirkaCatalog:
     def __init__(self, client: SparqlClient) -> None:
         self._client = client
 
-    def act_citation(self, act: str) -> str:
+    def act(self, act: str) -> Act:
+        """Popis aktu: citace z e-Sbírky, sbírka, rok a číslo z jeho klíče."""
+        iri = act_iri(act)
         rows = self._client.select(f"""
             PREFIX s: <{VOCAB}>
-            SELECT ?citation WHERE {{ <{act_iri(act)}> s:citace-právního-aktu ?citation }}
+            SELECT ?citation WHERE {{ <{iri}> s:citace-právního-aktu ?citation }}
         """)
         if not rows:
             raise LookupError(f"Akt {act!r} v e-Sbírce nenalezen.")
-        return rows[0]["citation"]
+        collection, year, number = act.split("/")
+        return Act(
+            act_id=eli_id(iri),
+            source_system=SOURCE_SYSTEM,
+            source_key=act,
+            source_iri=iri,
+            jurisdiction=JURISDICTION,
+            collection=collection,
+            year=int(year),
+            number=number,
+            citation=rows[0]["citation"],
+        )
 
     def versions(self, act: str) -> list[Version]:
         rows = self._client.select(f"""
@@ -62,7 +77,7 @@ class EsbirkaCatalog:
 
 def act_iri(act: str) -> str:
     """'sb/2012/89' → IRI aktu v e-Sbírce."""
-    return f"{IRI_BASE}eli/cz/{act}"
+    return f"{ELI_BASE}{JURISDICTION}/{act}"
 
 
 def pick_version(versions: list[Version], day: date) -> Version:

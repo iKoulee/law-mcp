@@ -1,0 +1,177 @@
+"""Úložiště metadat databáze: manifest, akty a jejich znění.
+
+Chunky s vektory drží LanceDB; tady je to, co se k nim dohledává podle aktu
+a znění, a manifest, podle kterého se pozná, čím databáze vznikla.
+`SqliteMetadataStore` ukládá do jednoho souboru SQLite v adresáři databáze.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import astuple
+from pathlib import Path
+from typing import Protocol
+
+from law_model import Act, ActVersion, Manifest
+
+_MANIFEST_TABLE = "manifest"
+
+# Pořadí sloupců odpovídá pořadí polí v Manifest, Act a ActVersion.
+_SCHEMA = """
+    DROP TABLE IF EXISTS version;
+    DROP TABLE IF EXISTS act;
+    DROP TABLE IF EXISTS manifest;
+
+    CREATE TABLE manifest (
+        id                   INTEGER PRIMARY KEY CHECK (id = 1),
+        schema_version       INTEGER NOT NULL,
+        embedding_model      TEXT    NOT NULL,
+        embedding_dimensions INTEGER NOT NULL CHECK (embedding_dimensions > 0)
+    ) STRICT;
+
+    CREATE TABLE act (
+        act_id        TEXT PRIMARY KEY,
+        source_system TEXT NOT NULL,
+        source_key    TEXT NOT NULL,
+        source_iri    TEXT NOT NULL,
+        jurisdiction  TEXT NOT NULL,
+        collection    TEXT,
+        year          INTEGER,
+        number        TEXT,
+        citation      TEXT NOT NULL,
+        UNIQUE (source_system, source_key)
+    ) STRICT, WITHOUT ROWID;
+    CREATE INDEX act_citation ON act (citation);
+
+    CREATE TABLE version (
+        version_id     TEXT PRIMARY KEY,
+        act_id         TEXT NOT NULL REFERENCES act (act_id),
+        valid_from     TEXT NOT NULL,
+        valid_to       TEXT,
+        is_promulgated INTEGER NOT NULL CHECK (is_promulgated IN (0, 1)),
+        source_iri     TEXT NOT NULL,
+        retrieved_on   TEXT NOT NULL
+    ) STRICT, WITHOUT ROWID;
+    CREATE INDEX version_act ON version (act_id, valid_from);
+"""
+_MANIFEST_COLUMNS = "schema_version, embedding_model, embedding_dimensions"
+_ACT_COLUMNS = (
+    "act_id, source_system, source_key, source_iri, jurisdiction, collection, year, number, "
+    "citation"
+)
+_VERSION_COLUMNS = (
+    "version_id, act_id, valid_from, valid_to, is_promulgated, source_iri, retrieved_on"
+)
+
+
+class MissingManifestError(LookupError):
+    """Databáze nemá manifest: ještě nevznikla, nebo vznikla před zavedením manifestu."""
+
+
+class ManifestStore(Protocol):
+    """Co potřebuje ten, kdo zakládá databázi nebo ověřuje, že do ní smí zapisovat."""
+
+    def manifest(self) -> Manifest: ...
+
+    def reset(self, manifest: Manifest) -> None: ...
+
+
+class VersionRegistry(Protocol):
+    """Co potřebuje ten, kdo do databáze přidává chunky nějakého znění."""
+
+    def register(self, act: Act, version: ActVersion) -> None: ...
+
+
+class SqliteMetadataStore:
+    """Manifest, akty a znění v souboru SQLite."""
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+
+    def manifest(self) -> Manifest:
+        if not self._path.exists():
+            raise MissingManifestError(f"{self._path} neexistuje.")
+        with self._transaction() as connection:
+            if not _has_table(connection, _MANIFEST_TABLE):
+                raise MissingManifestError(f"{self._path} neobsahuje manifest.")
+            row = connection.execute(f"SELECT {_MANIFEST_COLUMNS} FROM manifest").fetchone()
+        return Manifest(*row)
+
+    def reset(self, manifest: Manifest) -> None:
+        """Založí prázdnou databázi metadat s daným manifestem; dosavadní obsah zahodí."""
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        with self._transaction() as connection:
+            connection.executescript(_SCHEMA)
+            connection.execute(
+                f"INSERT INTO manifest (id, {_MANIFEST_COLUMNS}) VALUES (1, ?, ?, ?)",
+                astuple(manifest),
+            )
+
+    def register(self, act: Act, version: ActVersion) -> None:
+        """Zapíše akt a znění, pokud je databáze ještě nezná."""
+        with self._transaction() as connection:
+            connection.execute(
+                f"INSERT INTO act ({_ACT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT (act_id) DO NOTHING",
+                astuple(act),
+            )
+            connection.execute(
+                f"INSERT INTO version ({_VERSION_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT (version_id) DO NOTHING",
+                astuple(version),
+            )
+
+    def acts(self) -> list[Act]:
+        with self._transaction() as connection:
+            rows = connection.execute(f"SELECT {_ACT_COLUMNS} FROM act ORDER BY act_id").fetchall()
+        return [Act(*row) for row in rows]
+
+    def versions(self, act_id: str) -> list[ActVersion]:
+        """Známá znění aktu od nejstaršího."""
+        with self._transaction() as connection:
+            rows = connection.execute(
+                f"SELECT {_VERSION_COLUMNS} FROM version WHERE act_id = ? ORDER BY valid_from",
+                (act_id,),
+            ).fetchall()
+        return [_version(row) for row in rows]
+
+    def data_date(self) -> str | None:
+        """Den, ke kterému jsou data jistě aktuální: nejstarší stažení znění. None bez znění."""
+        with self._transaction() as connection:
+            row = connection.execute("SELECT MIN(retrieved_on) FROM version").fetchone()
+        oldest: str | None = row[0]
+        return oldest
+
+    @contextmanager
+    def _transaction(self) -> Iterator[sqlite3.Connection]:
+        # Cizí klíče jde zapnout jen mimo transakci, proto se autocommit vypíná až potom.
+        connection = sqlite3.connect(self._path, autocommit=True)
+        try:
+            connection.execute("PRAGMA foreign_keys = ON")
+            connection.autocommit = False
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
+
+def _has_table(connection: sqlite3.Connection, name: str) -> bool:
+    row = connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)
+    ).fetchone()
+    return row is not None
+
+
+def _version(row: tuple[str, str, str, str | None, int, str, str]) -> ActVersion:
+    version_id, act_id, valid_from, valid_to, is_promulgated, source_iri, retrieved_on = row
+    return ActVersion(
+        version_id=version_id,
+        act_id=act_id,
+        valid_from=valid_from,
+        valid_to=valid_to,
+        is_promulgated=bool(is_promulgated),
+        source_iri=source_iri,
+        retrieved_on=retrieved_on,
+    )

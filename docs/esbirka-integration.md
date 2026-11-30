@@ -1,6 +1,6 @@
 # Rozšíření na celou Sbírku zákonů přes e-Sbírku
 
-Stav k 29. 11. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
+Stav k 30. 11. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
 
 ## Cíl
 
@@ -18,11 +18,12 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Provoz | Databáze běží v první řadě lokálně. Sdílení image v registru je možnost do budoucna. |
 | Python | Zůstává 3.14. Ověřeno 28. 11. 2026: všichni kandidáti na embedding v procesu mají pro cp314 binární wheely na linux x86_64 i aarch64 (viz níže). |
 | Kvalita | Vývoj podle TDD, kód podle SOLID a Clean Code. |
+| Úložiště | Dvě úložiště v jednom adresáři: SQLite (`metadata.sqlite`, stdlib `sqlite3`) pro manifest, akty a znění, LanceDB pro chunky s vektory a se sloupci pro filtr. Rozhodnuto 30. 11. 2026; SQLite dostalo přednost před DuckDB, protože je ve standardní knihovně. |
+| Rozsah indexu | Nový index přijímá jen chunky z e-Sbírky. Výstupy `chunker.py` a `chunker_html.py` indexer odmítne, dokud nepřijde migrace (fáze 8) a EUR-Lex (fáze 9). Rozhodnuto 30. 11. 2026. |
 
 ## Návrhy, které ještě nejsou potvrzené
 
 - **Embedding přímo v procesu serveru** (sentence-transformers nebo ONNX) místo Ollamy přibalené do kontejneru. Ollama je potřeba jen na embeddingy a ve stejném kontejneru by znamenala druhý proces a větší image.
-- **Dvě úložiště:** relační vrstva (SQLite nebo DuckDB) pro akty, znění a vazby, LanceDB jen pro vektory.
 - **Vektorizovat jen účinná a už vyhlášená budoucí znění**, metadata držet pro všechno. Novely samotné a zrušené předpisy nevektorizovat.
 - **Účinnost řešit filtrem při dotazu:** chunk nese platnost od/do a server filtruje k dnešnímu datu. Budoucí znění jsou v datech předem, takže denní přepínání účinnosti není potřeba a měsíční synchronizace stačí.
 - **Image obsahuje kód a model, databáze žije ve volume.** Dlouho běžící kontejner s HTTP transportem místo stdio.
@@ -68,6 +69,7 @@ Neověřeno:
 - Skutečný tvar dat v dumpech (znám jen příklady z příručky), včetně pole s časem poslední změny znění, které ve SPARQL není vidět.
 - Stabilita identifikátorů fragmentů. Web varoval před změnami do 15. 1. 2026, stránka je naposledy aktualizovaná 2. 7. 2025.
 - Limity SPARQL endpointu (počet řádků, četnost dotazů) a jeho aktuálnost vůči dumpům.
+- Spolehlivost SPARQL endpointu. 30. 11. 2026 kolem 14:00 vracel pro fragmenty kteréhokoli znění nula řádků: uzly znění v něm byly, texty fragmentů k nim ne (dotaz na fragment 922086447 z OZ nevrátil nic). Krátce po půlnoci téhož dne vrátil celé znění OZ. Příčina není známá.
 - Licenční podmínky datových sad v NKOD.
 - Počet paragrafů v účinných zněních celé Sbírky, a tedy doba prvotního indexování.
 
@@ -124,7 +126,7 @@ Akty mimo docx:
 | vyhláška 259/2012 | 2024-07-01 | 29 § |
 | NV 361/2007 | 2026-09-01 | 65 § + 9 příloh, 5 jednotek rozdělených |
 
-`indexer.py --dry-run` projde nad všemi výstupy. Přegenerovaný `docs/legal/chunked/esbirka_2012_89_chunks.json` má stejné texty jako dřív, § 3080 je rozdělený na 7 částí a 304 paragrafů má přenesený skupinový nadpis.
+`docs/legal/chunked/esbirka_2012_89_chunks.json` je od 30. 11. 2026 ve formátu 2 (viz Datový model): 3 112 chunků, které se od souboru před změnou identity liší jen v `id`. § 3080 je rozdělený na 7 částí a 304 paragrafů má přenesený skupinový nadpis. Ostatní výstupy z tabulek výše vznikly ve starém formátu a v repozitáři nejsou.
 
 Omezení:
 
@@ -137,9 +139,53 @@ Omezení:
 - **Poznámky pod čarou se do limitu části nepočítají.** Embed text pak může limit přesáhnout (§ 1 NV 361/2007 a příloha č. 3 zákona o DPH). Indexer zkracuje od konce, takže přijde o konec poznámek, ne o text ustanovení.
 - Úvodní text sdělení MZV ke smlouvě (datum podpisu, vstup v platnost) není v žádném chunku, protože neleží v článku ani v preambuli.
 - Vzorce v MathML se převedou na prostý text bez struktury.
-- Akt s více preambulemi by dostal duplicitní ID `…_preambule`. V ověřených datech se nevyskytuje.
 - Paragraf vnořený v článku zůstává součástí textu článku. Ve stejných stromech se nevyskytuje.
-- Chunky z e-Sbírky nejsou zaindexované s embeddingy, prošly jen `indexer.py --dry-run`.
+- S embeddingy je zkušebně zaindexovaný jen OZ, a to do dočasné databáze (viz Datový model). Databáze `law_db` na disku je pořád ta z docx.
+
+## Datový model
+
+Zavedeno 30. 11. 2026 (fáze 2).
+
+**Identita.** Identifikátory přiděluje modul zdroje, jinde jsou to neprůhledné řetězce. U e-Sbírky jsou to IRI bez společného začátku `…/esel-esb/eli/`:
+
+| Identifikátor | Příklad |
+|---|---|
+| `act_id` | `cz/sb/2012/89` |
+| `version_id` | `cz/sb/2012/89/2026-01-01`, vyhlášené znění `cz/sm/2000/1/0000-00-00` |
+| `id` chunku | `cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_2/dil_2/oddil_1/par_30`, část jednotky `…/par_5#2` |
+
+`id` chunku je znění a cesta uzlu, kterým jednotka začíná. Přirozený klíč (druh jednotky a číslo) v celé Sbírce jednoznačný není (články uvnitř příloh, více preambulí), cesta uzlu ve znění ano. Když dvě jednotky cestu sdílí, chunker akt odmítne (`DuplicateChunkIdError`). `--prefix` zanikl. Každé znění má vlastní řádky, takže stejný paragraf ze dvou znění je v indexu dvakrát.
+
+**Soubor chunků, formát 2** (`src/chunk_file.py`): `{"format_version": 2, "act": {…}, "version": {…}, "chunks": […]}`. Akt a znění popisují `Act` a `ActVersion` z `src/law_model.py`, znění nese i den stažení (`retrieved_on`). Holý seznam chunků (výstup `chunker.py` a `chunker_html.py`) indexer odmítne se srozumitelnou chybou. `tools/compare_chunks.py` čte oba tvary.
+
+**Úložiště.** V adresáři databáze je tabulka LanceDB `law_chunks` a soubor `metadata.sqlite`:
+
+- `metadata.sqlite` (`src/metadata_store.py`) má tabulky `manifest` (jeden řádek: verze schématu, embedding model, dimenze), `act` a `version`. Datum dat se neukládá, je to nejstarší `retrieved_on` mezi zněními. Sloupce `source_system` a `source_key` a nepovinné `collection`, `year` a `number` počítají s EUR-Lex (`eu/…`, klíčem je CELEX); test úložiště takový akt ukládá.
+- `law_chunks` má verzi schématu 2. K dosavadním sloupcům přibyly `act_id`, `version_id`, `act_citation`, `unit`, `label`, `part`, `part_count`, `ordinal` (pořadí v dokumentu), `group_heading`, `footnotes`, `eli`, `valid_from`, `valid_to` a `content_hash`.
+
+**Pravidla indexeru.**
+
+- Vstupy se načtou dřív, než se cokoli smaže. `--recreate` se špatným vstupem databázi nezničí.
+- Nová databáze a `--recreate`: smazat tabulku, založit metadata s manifestem, vytvořit tabulku. Existující tabulka má proto vždy manifest.
+- Přidávání do databáze bez manifestu (staré schéma) nebo s jiným modelem, dimenzí či verzí schématu indexer odmítne a poradí `--recreate`.
+- Akt a znění se zapisují před chunky a jen když chybí. Nedokončený běh opraví opakované spuštění.
+- Přeskakování je vázané na akt: `--skip AKT:JEDNOTKA:ČÍSLO`, výchozí `cz/sb/2012/89:paragraf:3080`. Platí pro všechna znění aktu a všechny části jednotky, holé `--skip` ho vypne.
+
+**Ověřeno 30. 11. 2026 s Ollamou** (`nomic-embed-text`, RTX 4070) na dočasné databázi:
+
+- OZ: 3 105 řádků (3 112 chunků bez sedmi částí § 3080) za 13 sekund, manifest `2 / nomic-embed-text / 768`, jeden akt, jedno znění.
+- Druhý běh nepřidal nic. Běh s `--model nomic-embed-text:latest` skončil odmítnutím a databázi nezměnil. Soubor ve starém formátu skončil chybou.
+- `search_law`, `get_paragraph` a `list_sources` nad novou databází fungují bez změny serveru.
+
+**Omezení a co z fáze 2 plyne:**
+
+- **Obsah indexu.** Po `--recreate` jsou v indexu jen akty z e-Sbírky. Stávající `law_db` se serverem funguje dál, indexer do něj ale bez `--recreate` nic nepřidá.
+- **Opravy dat se do indexu nepropisují jako údaj.** Chunk je v indexu opravený, pole `corrections` s ID uplatněných oprav ale zůstává jen v souboru chunků.
+- **Jméno modelu je v manifestu doslova.** `nomic-embed-text` a `nomic-embed-text:latest` jsou týž model, manifest je ale bere jako různé.
+- **Server se neměnil.** Nad novým indexem tiskne `§` i u článků, preambulí a příloh, `get_paragraph` vrací nejvýš 5 řádků (§ 3080 má 7 částí) a míchá znění téhož aktu. Patří do fáze 6.
+- **Platnost znění se po novele neaktualizuje**, protože zápis znění existující řádek nemění. Stejně tak zůstává zastaralý obsah existujícího `id`. Patří do fáze 5.
+- **Jedinečnost cesty uzlu** je ověřená na pěti nahrávkách a na OZ, ne na celé Sbírce.
+- **`--recreate` maže před úspěchem.** Selhaný embedding nechá prázdný index, oprava je opakované spuštění.
 
 ## Opravy dat
 
@@ -169,14 +215,14 @@ Omezení: ruční opravy neškálují na celou Sbírku. Hodí se na známé výj
 ## Otevřené otázky
 
 1. **Historie znění:** stačí aktuální stav, nebo mají jít dotazy typu „znění k 1. 1. 2020“?
-2. **Embedding model:** který model a v jakém běhovém prostředí. Změna modelu znamená přepočítat celý index.
+2. **Embedding model:** který model a v jakém běhovém prostředí. Změna modelu znamená přepočítat celý index. Rozhodne se měřením, jehož výsledky se ukládají pro každý model a verzi (viz požadavky u fáze 3).
 3. **Ollama:** úplně vypustit, nebo přibalit do kontejneru?
 4. **Skupinové nadpisy:** heuristika (nadpis platí do dalšího nadpisu, do paragrafu s vlastním nadpisem nebo do konce nadřazeného prvku) sedí na Ústavě přesně: prezident Čl. 54–66, vláda Čl. 67–80, Ústavní soud Čl. 83–89, soudy Čl. 90–96. Otevřených zůstává 19 míst (13 v OZ, 6 v ZOK).
    - e-Sbírka v nich vede nadpis jako vlastní nadpis paragrafu, věcně se ale zřejmě vztahuje i na další paragrafy bez nadpisu (např. OZ „Sídlo“ nad § 136 a § 137, ZOK „Převod vlastnického práva“ nad § 25 a § 26).
    - **Rozhodnuto 29. 11. 2026: vlastní nadpis se přenáší.** Paragrafy bez nadpisu, které za ním následují, ho dostanou jako skupinový nadpis (`group_heading`), a to až do dalšího nadpisu nebo do konce nadřazeného prvku. Pole `heading` zůstává jen pro nadpis, který má paragraf v e-Sbírce.
    - Týká se to 363 paragrafů: 304 v OZ, 55 v ZOK, 2 v zákoně 300/2008, 1 v zákoně o DPH a 1 v zákoně 12/2020. V OZ a ZOK nadpis na vzorku sedí (např. „Základní ustanovení“ pachtu pro § 2332–2341). Umístění nadpisu pod označením paragrafu ani v docx tyto případy od vlastních nadpisů nerozliší.
    - Známé omyly: § 57 zákona o DPH (výchova a vzdělávání) dostane „Nájem nemovité věci“ z § 56a a § 9r zákona 12/2020 (přestupky) dostane „Prokazující“ z § 9q. Oba řeší opravy dat v `corrections/` (viz Opravy dat).
-5. **Dlouhé paragrafy a přílohy:** rozhodnuto dělit po odstavcích, odstavec nad limit podle písmen a bodů. Limit je 8 000 znaků embed textu (`--max-chars`) a upřesní se s embedding modelem ve fázi 3. Fragment nad limit (velká tabulka) se dělí po řádcích se zopakovaným záhlavím.
+5. **Dlouhé paragrafy a přílohy:** rozhodnuto dělit po odstavcích, odstavec nad limit podle písmen a bodů. Limit je 8 000 znaků embed textu (`--max-chars`) a upřesní se s embedding modelem ve fázi 3. Pro `nomic-embed-text` je moc vysoký (viz zjištění u fáze 3). Fragment nad limit (velká tabulka) se dělí po řádcích se zopakovaným záhlavím.
 6. **Co se stávajícím `chunker.py`:** opravit, nebo po přechodu na e-Sbírku odstranit?
 
 ## Úkoly
@@ -203,22 +249,49 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 - [x] Ověřit chunker na předpisech z `docs/legal/chunked/`, Ústavě, smlouvě, zákoně o DPH, vyhlášce 259/2012 a NV 361/2007: viz výsledky výše. Oprava nalezená na NV 361/2007: název přílohy se bere přímo pod hlavičkou.
 - [x] Dělit velké tabulky po řádcích: fragment nad limit se dělí po řádcích, záhlaví tabulky se opakuje v každé části.
 - [x] Rozhodnout přenos vlastního nadpisu paragrafu na následující paragrafy bez nadpisu: přenáší se jako skupinový nadpis (otevřená otázka 4).
+- [ ] Odmítnout znění bez fragmentů. Když endpoint nevrátí žádný fragment, chunker dnes bez chyby zapíše soubor s nula chunky a přepíše jím dosavadní výstup (zjištěno 30. 11. 2026, viz Neověřeno).
 - [x] Opravy dat mimo kód: soubory `corrections/<akt>.toml` s pojistkou proti zastarání (`esbirka_corrections.py`), dva známé omyly přenosu nadpisu opravené.
 
 ### 2. Datový model
 
-- [ ] Navrhnout schéma metadat: akt, znění, chunk s ELI a platností od/do.
-- [ ] Identita chunku nezávislá na souboru a prefixu (dnes `oz_§_6`). Chunky z e-Sbírky mají stejná `id` jako chunky z docx a indexer je jako duplikáty tiše zahodí (`test_known_defect_esbirka_chunks_are_dropped_as_duplicates_of_docx_chunks`).
-- [ ] Přeskakování § vázat na akt, ne jen na číslo. Dnes `--skip 3080` vyřadí § 3080 ze všech předpisů (`test_known_defect_skip_paragraphs_ignores_the_source`).
-- [ ] Manifest databáze: model, dimenze, datum dat, verze schématu.
-- [ ] Schéma připravit na jiný zdroj než e-Sbírku (EUR-Lex: CELEX, články).
+Popis výsledku je v oddílu Datový model.
+
+- [x] Navrhnout schéma metadat: akt, znění, chunk s ELI a platností od/do (`law_model.py`, `metadata_store.py`, schéma 2 tabulky `law_chunks`).
+- [x] Identita chunku nezávislá na souboru a prefixu: znění a cesta uzlu. Soubory ve starém formátu indexer odmítá, takže ke kolizi `id` s chunky z docx nedojde.
+- [x] Přeskakování vázat na akt, ne jen na číslo: `--skip AKT:JEDNOTKA:ČÍSLO`.
+- [x] Manifest databáze: model, dimenze a verze schématu v `metadata.sqlite`, datum dat se odvozuje ze znění.
+- [x] Schéma připravit na jiný zdroj než e-Sbírku (EUR-Lex: CELEX, články). Připravené jsou tabulky a model, chunker pro EUR-Lex formát 2 zatím nepíše.
 
 ### 3. Embedding bez Ollamy
 
 - [ ] Sestavit sadu testovacích dotazů se známými správnými paragrafy.
-- [ ] Porovnat `nomic-embed-text` s vícejazyčnými modely (bge-m3, multilingual-e5) na stávajících předpisech.
+- [ ] Porovnat `nomic-embed-text` s vícejazyčnými modely (bge-m3, multilingual-e5, qwen3-embedding, embeddinggemma) měřením podle požadavků níže.
+- [ ] Uložit výsledky měření pro každý model a jeho verzi do repozitáře.
+- [ ] Zapsat rozhodnutí o finálním modelu s odkazem na uložené výsledky.
 - [ ] Zavést abstrakci pro embedding a implementaci běžící v procesu.
 - [ ] Změřit rychlost a odhadnout dobu prvotního indexování celé Sbírky.
+- [ ] Nastavit `--max-chars` podle kontextu zvoleného modelu a rozhodnout, co s jednotkou, která se do něj nevejde.
+
+**Požadavky na výběr modelu** (zadáno 30. 11. 2026). Finální model se vybírá měřením a výběr musí jít zpětně doložit:
+
+- **Stejné podmínky pro všechny kandidáty.** Každý model se vyhodnotí nad stejnými chunky a stejnou sadou dotazů, přesným hledáním bez ANN indexu (jeho vada je zapsaná u fáze 6).
+- **Výsledky se ukládají pro každý model a jeho verzi zvlášť**, ve strojově čitelném tvaru v repozitáři. Nové měření starší výsledky nepřepisuje, aby šly modely i jejich verze porovnat později.
+- **Záznam jednoho měření nese:**
+  - model a jeho přesnou verzi (digest v Ollamě, revizi na Hugging Face),
+  - běhové prostředí a jeho verzi (Ollama, sentence-transformers, ONNX),
+  - dimenze, délku kontextu a použité prefixy pro dotaz a dokument,
+  - limit `--max-chars` a počet chunků zkrácených na kontext modelu,
+  - soubory chunků s datem dat a verzi sady dotazů,
+  - metriky kvality a výsledek každého dotazu, aby šlo dohledat, kde se modely liší,
+  - rychlost indexování a dotazu, hardware a datum měření.
+- **Souhrn a rozhodnutí patří do tohoto dokumentu:** srovnávací tabulka modelů, zvolený model a důvod volby.
+- Metriky, tvar záznamu a umístění souborů určí plán fáze 3.
+
+Zjištěno 30. 11. 2026 při zkušebním indexování OZ:
+
+- `nomic-embed-text` má v Ollamě kontext 2 048 tokenů (požadavek na 8 192 Ollama sníží s varováním v logu) a delší text mlčky zkrátí.
+- Český právní text mu vychází na 2,4 znaku na token, do kontextu se tedy vejde zhruba 4 900 znaků. Limit 8 000 znaků ani `MAX_EMBED_CHARS` v indexeru tomu neodpovídají.
+- V OZ se to týká jen šesti částí § 3080, který se neindexuje. Nejdelší jiný chunk (§ 1820, 4 337 znaků) má 1 820 tokenů. U příloh s tabulkami (NV 361/2007, zákon o DPH) se zkrácení projeví.
 
 ### 4. Prvotní naplnění z dumpů
 
@@ -232,7 +305,8 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 
 - [ ] Porovnat dump znění s lokálním stavem a vypsat nová, změněná a zmizelá znění.
 - [ ] Dotáhnout detail změněných aktů přes SPARQL.
-- [ ] Přepočítat embedding jen u chunků se změněným otiskem obsahu, osiřelé chunky smazat. Dnes indexer u existujícího `id` ponechá starý obsah (`test_known_defect_index_keeps_stale_content_of_existing_id`).
+- [ ] Přepočítat embedding jen u chunků se změněným otiskem obsahu, osiřelé chunky smazat. Dnes indexer u existujícího `id` ponechá starý obsah (`test_known_defect_index_keeps_stale_content_of_existing_id`). Otisk (`content_hash`) je od fáze 2 uložený u každého chunku.
+- [ ] Aktualizovat platnost znění (`valid_to`) v metadatech i u chunků, když ji novela ukončí.
 - [ ] Souhrn po běhu: co přibylo, co se změnilo, co bylo odstraněno.
 - [ ] Později: timer a občasná kontrola úplnosti proti plným dumpům.
 
@@ -243,6 +317,10 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 - [ ] Nahradit skládání SQL filtrů z řetězců (`source LIKE '%{source_filter}%'`) bezpečnou variantou. Apostrof ve filtru nebo v čísle § dotaz rozbije (`test_known_defect_*_with_apostrophe_breaks_the_query`).
 - [ ] Nové nástroje: dohledání aktu, struktura aktu, co se změnilo od data.
 - [ ] Hybridní vyhledávání a ANN index pro velký objem.
+- [ ] Opravit kvalitu vyhledávání přes ANN index (viz zjištění níže).
+- [ ] Přizpůsobit výpis jednotkám z e-Sbírky: označení z `label` místo pevného `§`, všechny části rozdělené jednotky, jedno znění aktu.
+
+Zjištěno 30. 11. 2026: vyhledávání přes ANN index (IVF_PQ, 64 oddílů, 48 podvektorů) vrací slabé výsledky. Na dotaz „kupní smlouva převod vlastnického práva“ nad OZ dá § 1085, § 6 a § 981 s podobností 0,51, přesné hledání bez indexu § 2133, § 2132 a § 1388 s podobností 0,76. Uložené vektory jsou správné, parametry indexu jsou stejné jako před fází 2 a stávající `law_db` se chová stejně. Příčina není dohledaná.
 
 ### 7. Kontejner
 
@@ -253,11 +331,11 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 
 ### 8. Migrace stávajících předpisů
 
-- [ ] Přeindexovat stávající české předpisy z e-Sbírky místo z docx.
+- [ ] Přeindexovat stávající české předpisy z e-Sbírky místo z docx. Do té doby jsou v novém indexu jen akty, pro které existuje soubor chunků ve formátu 2 (v repozitáři OZ).
 - [ ] Rozhodnout o osudu `chunker.py` a souborů v `docs/legal/docx/`.
 
 ### 9. Později
 
-- [ ] Evropské právo z EUR-Lex.
+- [ ] Evropské právo z EUR-Lex. `chunker_html.py` píše starý formát, takže eIDAS do nového indexu nejde.
 - [ ] Odkazy mezi ustanoveními (sada 008) a historie novelizací (sada 007).
 - [ ] Historie znění, pokud o ní rozhodneme.

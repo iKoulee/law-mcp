@@ -1,6 +1,9 @@
 """
 Porovná dva JSON soubory s chunky téhož předpisu (např. z docx a z e-Sbírky).
 
+Čte holý seznam chunků (chunker.py, chunker_html.py) i soubor chunků s popisem
+aktu a znění (chunker_esbirka.py).
+
 Páruje chunky podle čísla paragrafu a hlásí rozdíly v sadě paragrafů,
 v textech a v nadpisech. Texty se před porovnáním normalizují (mezery,
 zalomení řádků), aby se hlásily jen obsahové rozdíly.
@@ -25,9 +28,8 @@ _WHITESPACE_RE = re.compile(r"\s+")
 
 def load(path: Path) -> dict[str, ChunkDict]:
     """Chunky podle čísla paragrafu; části rozděleného paragrafu se spojí do jednoho."""
-    chunks = json.loads(path.read_text(encoding="utf-8"))
     by_number: dict[str, ChunkDict] = {}
-    for chunk in chunks:
+    for chunk in _chunks(json.loads(path.read_text(encoding="utf-8"))):
         number = chunk["number"]
         if _is_continuation(chunk) and number in by_number:
             joined = by_number[number]
@@ -37,6 +39,12 @@ def load(path: Path) -> dict[str, ChunkDict]:
             print(f"  ! {path.name}: duplicitní § {number}")
         by_number[number] = chunk
     return by_number
+
+
+def _chunks(document: Any) -> list[ChunkDict]:
+    """Chunky ze souboru s popisem aktu a znění i ze staršího holého seznamu."""
+    chunks: list[ChunkDict] = document["chunks"] if isinstance(document, dict) else document
+    return chunks
 
 
 def _is_continuation(chunk: ChunkDict) -> bool:

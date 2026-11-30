@@ -1,0 +1,80 @@
+"""Datový model právních předpisů nezávislý na zdroji: akt, jeho znění a druhy jednotek.
+
+Identifikátory (`act_id`, `version_id`) přiděluje modul zdroje a jinde se
+s nimi zachází jako s neprůhlednými řetězci.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+_UNIT_REF_SEPARATOR = ":"
+_UNIT_REF_PARTS = 3
+
+
+class UnitKind(StrEnum):
+    """Druh jednotky znění, ze které vzniká chunk."""
+
+    PARAGRAPH = "paragraf"
+    ARTICLE = "clanek"
+    PREAMBLE = "preambule"
+    ATTACHMENT = "priloha"
+
+
+@dataclass(frozen=True)
+class Act:
+    """Právní akt, jak ho vede zdroj, ze kterého pochází."""
+
+    act_id: str  # "cz/sb/2012/89"
+    source_system: str  # "esbirka"
+    source_key: str  # klíč aktu ve zdroji: "sb/2012/89", u EUR-Lex CELEX
+    source_iri: str
+    jurisdiction: str  # "cz", "eu"
+    collection: str | None  # "sb", "sm"; zdroj bez sbírek nemá žádnou
+    year: int | None
+    number: str | None
+    citation: str  # "89/2012 Sb."
+
+
+@dataclass(frozen=True)
+class ActVersion:
+    """Jedno znění aktu a den, kdy bylo ze zdroje staženo."""
+
+    version_id: str  # "cz/sb/2012/89/2026-01-01"
+    act_id: str
+    valid_from: str  # ISO datum
+    valid_to: str | None  # None = bez omezení
+    is_promulgated: bool  # text, jak byl vyhlášen, ne konsolidované znění
+    source_iri: str
+    retrieved_on: str  # ISO datum
+
+
+@dataclass(frozen=True)
+class UnitRef:
+    """Odkaz na jednotku aktu bez ohledu na znění a na dělení jednotky na části."""
+
+    act_id: str
+    unit: UnitKind
+    number: str  # "3080", "10a"
+
+    @classmethod
+    def parse(cls, entry: str) -> UnitRef:
+        """'cz/sb/2012/89:paragraf:3080' → odkaz na § 3080 občanského zákoníku."""
+        parts = entry.split(_UNIT_REF_SEPARATOR)
+        if len(parts) != _UNIT_REF_PARTS:
+            raise ValueError(f"Jednotka {entry!r} nemá tvar AKT:JEDNOTKA:ČÍSLO.")
+        act_id, unit, number = parts
+        if unit not in UnitKind:
+            kinds = ", ".join(UnitKind)
+            raise ValueError(f"Neznámý druh jednotky {unit!r}, známé jsou: {kinds}.")
+        return cls(act_id=act_id, unit=UnitKind(unit), number=number)
+
+
+@dataclass(frozen=True)
+class Manifest:
+    """Čím a v jakém schématu databáze vznikla; s jiným modelem ji nelze doplňovat ani číst."""
+
+    schema_version: int
+    embedding_model: str
+    embedding_dimensions: int

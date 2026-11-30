@@ -21,9 +21,11 @@ Pravidla skládání:
                  + jejich Nadpis_pod (u smlouvy všechny její Nadpis)
   Skupinový nadpis = Nadpis_nad před paragrafem; platí do dalšího nadpisu
                      nebo do konce nadřazeného strukturního prvku
+  ID chunku    = znění + cesta uzlu, který jednotku identifikuje (ELI bez „/eli/“);
+                 části rozdělené jednotky mají navíc „#k“
 
 Použití:
-  uv run python src/chunker_esbirka.py sb/2012/89 --prefix oz \
+  uv run python src/chunker_esbirka.py sb/2012/89 \
       --output docs/legal/chunked/esbirka_2012_89_chunks.json
 """
 
@@ -31,7 +33,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import re
 import sys
 from collections.abc import Sequence
@@ -39,6 +40,7 @@ from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
 
+from chunk_file import ChunkFile, write_chunk_file
 from esbirka_catalog import EsbirkaCatalog, pick_version
 from esbirka_corrections import (
     Correction,
@@ -49,9 +51,10 @@ from esbirka_corrections import (
     apply_corrections,
     review_corrections,
 )
-from esbirka_model import IRI_BASE, EsbirkaChunk, Fragment, HierKey, Unit, Version
+from esbirka_model import EsbirkaChunk, Fragment, HierKey, Unit, Version, act_version, eli_id
 from esbirka_sparql import HttpSparqlClient
 from esbirka_splitting import split_into_parts
+from law_model import UnitKind
 
 # Block_Priloha_Norma je příloha s vlastní normou (text mezinárodní smlouvy ve sdělení).
 _NORM_ATTACHMENT = "Block_Priloha_Norma"
@@ -74,30 +77,34 @@ MAX_CHUNK_CHARS = 8_000
 # Opravy dat se verzují s kódem: <repozitář>/corrections/<akt>.toml.
 DEFAULT_CORRECTIONS_DIR = Path(__file__).resolve().parent.parent / "corrections"
 _PART_ID_SEPARATOR = "#"
+_ELI_PREFIX = "/eli/"
+
+
+class DuplicateChunkIdError(ValueError):
+    """Dvě jednotky jednoho znění mají stejnou cestu uzlu, a tedy stejné ID chunku."""
 
 
 @dataclass(frozen=True)
 class ArticleKind:
     """Druh článkované jednotky: paragraf nebo článek."""
 
-    unit: str  # hodnota EsbirkaChunk.unit
-    symbol: str  # označení v textu a v ID
-    id_marker: str
+    unit: UnitKind
+    symbol: str  # označení v textu
     path_marker: str  # poslední část cesty, když číslo chybí v textu
     number_pattern: re.Pattern[str]
 
 
 _ARTICLE_KINDS = {
-    "Paragraf": ArticleKind("paragraf", "§", "§", "par_", re.compile(r"§\s*(\d+[a-z]*)")),
+    "Paragraf": ArticleKind(UnitKind.PARAGRAPH, "§", "par_", re.compile(r"§\s*(\d+[a-z]*)")),
     "Clanek": ArticleKind(
-        "clanek", "Čl.", "čl", "cl_", re.compile(r"(?:Čl\.|Článek)\s*(\d+[a-z]*|[IVXLCDM]+)\b")
+        UnitKind.ARTICLE,
+        "Čl.",
+        "cl_",
+        re.compile(r"(?:Čl\.|Článek)\s*(\d+[a-z]*|[IVXLCDM]+)\b"),
     ),
 }
-_PREAMBLE_UNIT = "preambule"
 _PREAMBLE_LABEL = "Preambule"
-_ATTACHMENT_UNIT = "priloha"
 _ATTACHMENT_LABEL = "Příloha č."
-_ATTACHMENT_ID_MARKER = "příloha"
 
 
 @dataclass(frozen=True)
@@ -106,7 +113,6 @@ class ChunkContext:
 
     version: Version
     act: str
-    prefix: str
     source: str
     max_chars: int
 
@@ -156,7 +162,6 @@ def build_chunks(
     fragments: list[Fragment],
     version: Version,
     act: str,
-    prefix: str,
     source: str,
     max_chars: int = MAX_CHUNK_CHARS,
     corrections: Sequence[Correction] = (),
@@ -167,12 +172,20 @@ def build_chunks(
     Opravy se uplatní na složené jednotky, před jejich dělením.
     Jednotka, jejíž embed text by přesáhl `max_chars`, se rozdělí na části po odstavcích.
     """
-    context = ChunkContext(
-        version=version, act=act, prefix=prefix, source=source, max_chars=max_chars
-    )
+    context = ChunkContext(version=version, act=act, source=source, max_chars=max_chars)
     footnotes = _footnote_texts(fragments)
     units = apply_corrections(_units(_Tree(fragments)), corrections)
-    return [chunk for unit in units for chunk in _make_chunks(unit, footnotes, context)]
+    chunks = [chunk for unit in units for chunk in _make_chunks(unit, footnotes, context)]
+    _require_unique_ids(chunks)
+    return chunks
+
+
+def _require_unique_ids(chunks: list[EsbirkaChunk]) -> None:
+    seen: set[str] = set()
+    for chunk in chunks:
+        if chunk.id in seen:
+            raise DuplicateChunkIdError(f"Dvě jednotky znění mají stejnou cestu uzlu: {chunk.id}")
+        seen.add(chunk.id)
 
 
 def _units(tree: _Tree) -> list[Unit]:
@@ -237,7 +250,6 @@ def _article_unit(
         label=f"{kind.symbol} {number}",
         anchor=article,
         number=number,
-        id_suffix=f"{kind.id_marker}_{number}",
         heading=heading,
         group_heading=group_heading,
         breadcrumb=tree.breadcrumb(article),
@@ -259,11 +271,10 @@ def _preamble_end(tree: _Tree, start: int, first: Fragment) -> int:
 
 def _preamble_unit(tree: _Tree, members: list[Fragment]) -> Unit:
     return Unit(
-        unit=_PREAMBLE_UNIT,
+        unit=UnitKind.PREAMBLE,
         label=_PREAMBLE_LABEL,
         anchor=members[0],
-        number=_PREAMBLE_UNIT,
-        id_suffix=_PREAMBLE_UNIT,
+        number=UnitKind.PREAMBLE.value,
         heading="",
         group_heading="",
         breadcrumb=tree.breadcrumb(members[0]),
@@ -282,11 +293,10 @@ def _attachment_unit(block: Fragment, body: list[Fragment], ordinal: int) -> Uni
         header.path.rsplit(_ATTACHMENT_PATH_MARKER, 1)[-1] if header is not None else str(ordinal)
     )
     return Unit(
-        unit=_ATTACHMENT_UNIT,
+        unit=UnitKind.ATTACHMENT,
         label=f"{_ATTACHMENT_LABEL} {number}",
         anchor=anchor,
         number=number,
-        id_suffix=f"{_ATTACHMENT_ID_MARKER}_{number}",
         heading=title.text if title is not None else "",
         group_heading="",
         breadcrumb="",
@@ -365,7 +375,8 @@ def _make_chunk(
     unit: Unit, part: _Part, footnotes: dict[str, str], context: ChunkContext
 ) -> EsbirkaChunk:
     version = context.version
-    chunk_id = f"{context.prefix}_{unit.id_suffix}"
+    unit_id = eli_id(version.iri) + unit.anchor.path
+    chunk_id = unit_id
     if part.count > 1:
         chunk_id += f"{_PART_ID_SEPARATOR}{part.number}"
     chunk = EsbirkaChunk(
@@ -375,7 +386,7 @@ def _make_chunk(
         text="\n".join(f.text for f in part.content),
         breadcrumb=unit.breadcrumb,
         source=context.source,
-        eli=version.iri.removeprefix(IRI_BASE.rstrip("/")) + unit.anchor.path,
+        eli=_ELI_PREFIX + unit_id,
         act=context.act,
         citation=unit.anchor.citation,
         group_heading=unit.group_heading,
@@ -385,7 +396,7 @@ def _make_chunk(
             dict.fromkeys([unit.anchor.fragment_id, *(f.fragment_id for f in part.content)])
         ),
         footnotes=_referenced_footnotes(part.members, footnotes),
-        unit=unit.unit,
+        unit=unit.unit.value,
         label=unit.label,
         part=part.number,
         part_count=part.count,
@@ -426,16 +437,20 @@ def _not_applied_reason(outcome: Outcome) -> str:
     return f"cíl má skupinový nadpis „{outcome.found}“, oprava očekává „{expected}“"
 
 
-def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = None) -> None:
+def main(
+    argv: Sequence[str] | None = None,
+    catalog: EsbirkaCatalog | None = None,
+    today: date | None = None,
+) -> None:
+    today = today or date.today()
     ap = argparse.ArgumentParser(
         description="Stáhni znění aktu z otevřených dat e-Sbírky a rozděl ho na JSON chunky."
     )
     ap.add_argument("act", help="Akt ve tvaru sbírka/rok/číslo, např. sb/2012/89")
-    ap.add_argument("--prefix", required=True, help="Prefix ID chunků, např. oz")
     ap.add_argument(
         "--date",
         type=date.fromisoformat,
-        default=date.today(),
+        default=today,
         help="Znění účinné k datu (výchozí: dnes)",
     )
     ap.add_argument(
@@ -454,31 +469,34 @@ def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = Non
     args = ap.parse_args(argv)
     catalog = catalog or EsbirkaCatalog(HttpSparqlClient())
 
-    act = args.act.strip("/")
+    act_key = args.act.strip("/")
     try:
-        corrections = TomlCorrections(args.corrections).for_act(act)
-        citation = catalog.act_citation(act)
-        versions = catalog.versions(act)
+        corrections = TomlCorrections(args.corrections).for_act(act_key)
+        act = catalog.act(act_key)
+        versions = catalog.versions(act_key)
         version = pick_version(versions, args.date)
     except (LookupError, CorrectionError) as exc:
         print(f"Chyba: {exc}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"Akt: {citation} ({len(versions)} znění)")
+    print(f"Akt: {act.citation} ({len(versions)} znění)")
     print(f"Znění: {version.valid_from} – {version.valid_to or 'bez omezení'}")
 
     fragments = catalog.fragments(version)
     print(f"Fragmentů: {len(fragments)}")
 
-    chunks = build_chunks(
-        fragments,
-        version,
-        act=act,
-        prefix=args.prefix,
-        source=f"e-Sbírka {act}/{version.valid_from}",
-        max_chars=args.max_chars,
-        corrections=corrections,
-    )
+    try:
+        chunks = build_chunks(
+            fragments,
+            version,
+            act=act_key,
+            source=f"e-Sbírka {act_key}/{version.valid_from}",
+            max_chars=args.max_chars,
+            corrections=corrections,
+        )
+    except DuplicateChunkIdError as exc:
+        print(f"Chyba: {exc}", file=sys.stderr)
+        sys.exit(1)
     print(f"Nalezeno §: {len(chunks)}")
     _report_corrections(review_corrections(corrections, chunks))
 
@@ -492,9 +510,15 @@ def main(argv: Sequence[str] | None = None, catalog: EsbirkaCatalog | None = Non
         with_group = sum(1 for c in chunks if c.group_heading)
         print(f"Se skupinovým nadpisem: {with_group}")
 
-    out = args.output or Path(f"esbirka_{act.replace('/', '_')}_chunks.json")
-    data = [asdict(c) | {"embed_text": c.to_embed_text()} for c in chunks]
-    out.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    out = args.output or Path(f"esbirka_{act_key.replace('/', '_')}_chunks.json")
+    write_chunk_file(
+        out,
+        ChunkFile(
+            act=act,
+            version=act_version(version, today),
+            chunks=[asdict(c) | {"embed_text": c.to_embed_text()} for c in chunks],
+        ),
+    )
     print(f"Uloženo: {out}")
 
 

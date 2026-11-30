@@ -20,6 +20,7 @@ from esbirka_corrections import (
     review_corrections,
 )
 from esbirka_model import EsbirkaChunk, Unit
+from law_model import UnitKind
 
 FOUND = date(2026, 11, 29)
 
@@ -33,11 +34,10 @@ def unit(label: str, *, heading: str = "", group_heading: str = "") -> Unit:
     """Jednotka (paragraf) jen s údaji, podle kterých se opravy řídí."""
     anchor = fragment("/1/", "Paragraf", label)
     return Unit(
-        unit="paragraf",
+        unit=UnitKind.PARAGRAPH,
         label=label,
         anchor=anchor,
         number=label.removeprefix("§ "),
-        id_suffix=label.replace(" ", "_"),
         heading=heading,
         group_heading=group_heading,
         breadcrumb="",

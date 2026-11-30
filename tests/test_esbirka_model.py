@@ -6,8 +6,11 @@ from datetime import date
 
 import pytest
 
-from conftest import OZ_2026, fragment
-from esbirka_model import Version
+from conftest import OZ_2026, OZ_IRI, fragment
+from esbirka_model import Version, act_version
+from law_model import ActVersion
+
+RETRIEVED_ON = date(2026, 11, 30)
 
 # ---------------------------------------------------------------------------
 # Version a Fragment
@@ -51,3 +54,32 @@ def test_version_is_promulgated_only_for_the_zero_dated_iri() -> None:
 
     assert promulgated.is_promulgated
     assert not OZ_2026.is_promulgated
+
+
+# ---------------------------------------------------------------------------
+# Znění nezávisle na zdroji
+# ---------------------------------------------------------------------------
+
+
+def test_act_version_is_identified_by_the_version_eli() -> None:
+    assert act_version(OZ_2026, RETRIEVED_ON) == ActVersion(
+        version_id="cz/sb/2012/89/2026-01-01",
+        act_id="cz/sb/2012/89",
+        valid_from="2026-01-01",
+        valid_to="2026-12-31",
+        is_promulgated=False,
+        source_iri=f"{OZ_IRI}/2026-01-01",
+        retrieved_on="2026-11-30",
+    )
+
+
+def test_act_version_of_promulgated_text_keeps_its_effective_date() -> None:
+    promulgated = Version(iri=f"{OZ_IRI}/0000-00-00", valid_from="2012-03-22", valid_to=None)
+
+    described = act_version(promulgated, RETRIEVED_ON)
+
+    assert (described.version_id, described.valid_from, described.is_promulgated) == (
+        "cz/sb/2012/89/0000-00-00",
+        "2012-03-22",
+        True,
+    )
