@@ -6,6 +6,11 @@ viz chunk_file.py), vygeneruje embeddingy přes Ollama a uloží je do LanceDB.
 Soubory ve starém formátu (holý seznam chunků z chunker.py a chunker_html.py)
 odmítne.
 
+Vedle tabulky chunků vede v adresáři databáze soubor metadata.sqlite
+(metadata_store.py) s manifestem, akty a zněními. Manifest říká, v jakém
+schématu a jakým modelem databáze vznikla; do databáze bez manifestu nebo
+s jiným manifestem indexer nepřidává a chce --recreate.
+
 Použití:
     # Základní (nomic-embed-text přes lokální Ollama)
     python indexer.py esbirka_sb_2012_89_chunks.json --db ./law_db
@@ -29,6 +34,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -37,13 +43,19 @@ from lancedb.embeddings import OllamaEmbeddings
 from lancedb.pydantic import LanceModel, Vector
 
 from chunk_file import ChunkFile, ChunkFileError, read_chunk_file
-from law_model import UnitKind, UnitRef
+from law_model import Manifest, UnitKind, UnitRef
+from metadata_store import ManifestStore, MissingManifestError, SqliteMetadataStore, VersionRegistry
 
 # ---------------------------------------------------------------------------
 # Konfigurace
 # ---------------------------------------------------------------------------
 
 TABLE_NAME = "law_chunks"
+METADATA_FILE_NAME = "metadata.sqlite"
+
+# Verze schématu tabulky chunků a metadat. Verze 1 je tabulka bez manifestu
+# a bez sloupců aktu a znění.
+SCHEMA_VERSION = 2
 
 # Výchozí embedding model — nomic-embed-text je dobrý pro vícejazyčný text
 # a běží rychle na RTX 4070. Alternativa: mxbai-embed-large (lepší kvalita,
@@ -65,6 +77,11 @@ MAX_EMBED_CHARS = 8_000
 
 # Počet řádků v jednom zápisu do LanceDB
 STORE_BATCH_SIZE = 500
+
+
+class IncompatibleDatabaseError(RuntimeError):
+    """Databáze vznikla v jiném schématu nebo jiným modelem, než jakým se teď indexuje."""
+
 
 # ---------------------------------------------------------------------------
 # Schema
@@ -162,11 +179,20 @@ def load_chunks(paths: list[Path]) -> list[dict[str, Any]]:
 
     Každý chunk nese údaje o aktu a znění ze svého souboru a pořadí ve znění.
     """
+    return _merge_chunks(_read_chunk_files(paths))
+
+
+def _read_chunk_files(paths: list[Path]) -> dict[Path, ChunkFile]:
+    return {path: read_chunk_file(path) for path in paths}
+
+
+def _merge_chunks(chunk_files: dict[Path, ChunkFile]) -> list[dict[str, Any]]:
+    """Chunky všech souborů v daném pořadí; z chunků se stejným `id` zůstane první."""
     all_chunks: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
 
-    for path in paths:
-        chunks = _chunks_with_their_version(read_chunk_file(path))
+    for path, chunk_file in chunk_files.items():
+        chunks = _chunks_with_their_version(chunk_file)
 
         duplicates = 0
         for chunk in chunks:
@@ -251,13 +277,14 @@ def index(
         db_path: Adresář pro LanceDB databázi.
         model: Název Ollama embedding modelu.
         ollama_host: URL Ollama API.
-        recreate: Pokud True, smaže existující tabulku a vytvoří novou.
+        recreate: Pokud True, smaže existující tabulku i metadata a vytvoří nové.
         batch_size: Počet chunků v jednom Ollama volání.
         skip_units: Jednotky, které se neindexují, ve všech zněních aktu a se všemi částmi
             (např. § 3080 občanského zákoníku, seznam zrušených zákonů).
     """
     print("\n1) Načítám chunky...")
-    chunks = _without_skipped(load_chunks(chunk_paths), skip_units)
+    chunk_files = _read_chunk_files(chunk_paths)
+    chunks = _without_skipped(_merge_chunks(chunk_files), skip_units)
     print(f"   Celkem ke zpracování: {len(chunks)} chunků")
 
     print(f"\n2) Připojuji Ollama ({ollama_host}, model={model})...")
@@ -265,19 +292,29 @@ def index(
 
     print(f"\n3) Připojuji LanceDB ({db_path})...")
     db = lancedb.connect(str(db_path))
+    store = SqliteMetadataStore(db_path / METADATA_FILE_NAME)
+    manifest = Manifest(
+        schema_version=SCHEMA_VERSION, embedding_model=model, embedding_dimensions=ndims
+    )
     table_exists = TABLE_NAME in db.table_names()
     if table_exists and not recreate:
+        _require_manifest(store, manifest, db_path)
         table = db.open_table(TABLE_NAME)
-        chunks = _chunks_missing_in(table, chunks)
-        if not chunks:
-            print("   Nic nového k indexování.")
-            return
     else:
+        # Tabulka vzniká až po manifestu: existuje-li tabulka, existuje i její manifest.
         if table_exists:
             db.drop_table(TABLE_NAME)
             print("   Existující tabulka smazána.")
+        store.reset(manifest)
         table = db.create_table(TABLE_NAME, schema=make_schema(embed_func), mode="create")
         print("   Nová tabulka vytvořena.")
+
+    # Akt a znění se zapisují před chunky, aby žádný chunk nezůstal bez svého znění.
+    _register_versions(store, chunk_files.values())
+    chunks = _chunks_missing_in(table, chunks)
+    if not chunks:
+        print("   Nic nového k indexování.")
+        return
 
     print(f"\n4) Generuji embeddingy ({len(chunks)} chunků, batch={batch_size})...")
     vectors = _embed(embed_func, chunks, batch_size)
@@ -320,10 +357,39 @@ def _connect_model(model: str, ollama_host: str) -> tuple[OllamaEmbeddings, int]
     return embed_func, ndims
 
 
+def _require_manifest(store: ManifestStore, required: Manifest, db_path: Path) -> None:
+    """Ověří, že existující databáze vznikla ve stejném schématu a stejným modelem."""
+    try:
+        existing = store.manifest()
+    except MissingManifestError as error:
+        raise IncompatibleDatabaseError(
+            f"Databáze {db_path} nemá manifest, vznikla ve starším schématu. "
+            "Spusť indexer s --recreate."
+        ) from error
+    if existing != required:
+        raise IncompatibleDatabaseError(
+            f"Databáze {db_path} vznikla jinak ({_describe(existing)}), "
+            f"než jak se teď indexuje ({_describe(required)}). "
+            "Použij původní model, nebo spusť indexer s --recreate."
+        )
+
+
+def _describe(manifest: Manifest) -> str:
+    return (
+        f"schéma {manifest.schema_version}, model {manifest.embedding_model}, "
+        f"{manifest.embedding_dimensions} dimenzí"
+    )
+
+
+def _register_versions(registry: VersionRegistry, chunk_files: Iterable[ChunkFile]) -> None:
+    for chunk_file in chunk_files:
+        registry.register(chunk_file.act, chunk_file.version)
+
+
 def _chunks_missing_in(table: Any, chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Chunky, jejichž `id` v tabulce ještě není."""
     existing_count = table.count_rows()
-    print(f"   Tabulka existuje ({existing_count} záznamů). Přidám nové.")
+    print(f"   Tabulka má {existing_count} záznamů. Přidám nové.")
     rows = table.search().select(["id"]).limit(existing_count + 1).to_list()
     existing_ids = {row["id"] for row in rows}
     new_chunks = [c for c in chunks if c["id"] not in existing_ids]
@@ -463,7 +529,7 @@ def main() -> None:
             batch_size=args.batch_size,
             skip_units=set(args.skip) if args.skip else None,
         )
-    except ChunkFileError as error:
+    except (ChunkFileError, IncompatibleDatabaseError) as error:
         print(f"Chyba: {error}", file=sys.stderr)
         sys.exit(1)
 

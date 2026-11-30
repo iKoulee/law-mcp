@@ -31,8 +31,16 @@ from conftest import (
     fake_vector,
 )
 from esbirka_catalog import EsbirkaCatalog
-from indexer import MAX_EMBED_CHARS, TABLE_NAME, dry_run, index, load_chunks
-from law_model import UnitKind, UnitRef
+from indexer import (
+    MAX_EMBED_CHARS,
+    TABLE_NAME,
+    IncompatibleDatabaseError,
+    dry_run,
+    index,
+    load_chunks,
+)
+from law_model import Manifest, UnitKind, UnitRef
+from metadata_store import SqliteMetadataStore
 
 OZ_EXCERPT = CHUNK_FIXTURES / "oz_esbirka_excerpt.json"
 OLD_FORMAT_EXCERPT = CHUNK_FIXTURES / "oz_docx_excerpt.json"
@@ -50,6 +58,9 @@ OTHER_ACT_FILE = ChunkFile(
     chunks=[],
 )
 CONNECTION_PROBE = ["test"]
+MANIFEST = Manifest(
+    schema_version=2, embedding_model="nomic-embed-text", embedding_dimensions=FAKE_DIMENSIONS
+)
 STORED_COLUMNS = [
     "vector",
     "embed_text",
@@ -117,6 +128,16 @@ def open_table(db_path: Path) -> Any:
 def stored_rows(db_path: Path) -> dict[str, dict[str, Any]]:
     rows = open_table(db_path).to_arrow().to_pylist()
     return {row["id"]: row for row in rows}
+
+
+def metadata(db_path: Path) -> SqliteMetadataStore:
+    return SqliteMetadataStore(db_path / "metadata.sqlite")
+
+
+def create_table_without_manifest(db_path: Path) -> None:
+    """Databáze, jak ji vytvářel indexer před zavedením manifestu."""
+    schema = indexer.make_schema(FakeEmbeddings.create())
+    lancedb.connect(str(db_path)).create_table(TABLE_NAME, schema=schema)
 
 
 def embedded_texts(fake: FakeOllama) -> list[str]:
@@ -571,6 +592,126 @@ def test_index_with_recreate_keeps_the_table_when_an_input_is_in_the_old_format(
 
 
 # ---------------------------------------------------------------------------
+# index — manifest, akty a znění
+# ---------------------------------------------------------------------------
+
+
+def test_index_writes_the_manifest_of_a_new_database(
+    fake_ollama: FakeOllama, db_path: Path
+) -> None:
+    index([OZ_EXCERPT], db_path)
+
+    assert metadata(db_path).manifest() == MANIFEST
+
+
+def test_index_registers_the_act_and_version_of_each_file(
+    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path
+) -> None:
+    other_act = write_chunks_of_other_act(tmp_path / "other.json", [chunk("1")])
+
+    index([OZ_EXCERPT, other_act], db_path)
+
+    store = metadata(db_path)
+    assert store.acts() == [OZ_ACT, OTHER_ACT_FILE.act]
+    assert store.versions(OZ_ACT.act_id) == [replace(OZ_ACT_VERSION, retrieved_on="2026-11-29")]
+    assert store.versions(OTHER_ACT_FILE.act.act_id) == [OTHER_ACT_FILE.version]
+
+
+def test_index_registers_the_version_of_a_file_added_to_an_existing_database(
+    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path
+) -> None:
+    index([OZ_EXCERPT], db_path)
+
+    index([write_chunks_of_other_act(tmp_path / "other.json", [chunk("1")])], db_path)
+
+    assert metadata(db_path).acts() == [OZ_ACT, OTHER_ACT_FILE.act]
+
+
+def test_index_refuses_a_database_without_manifest(fake_ollama: FakeOllama, db_path: Path) -> None:
+    create_table_without_manifest(db_path)
+
+    with pytest.raises(IncompatibleDatabaseError, match=r"nemá manifest.*--recreate"):
+        index([OZ_EXCERPT], db_path)
+
+    assert open_table(db_path).count_rows() == 0
+
+
+@pytest.mark.parametrize(
+    "built_with",
+    [
+        replace(MANIFEST, schema_version=1),
+        replace(MANIFEST, embedding_model="bge-m3"),
+        replace(MANIFEST, embedding_dimensions=1024),
+    ],
+)
+def test_index_refuses_a_database_built_with_another_schema_or_model(
+    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path, built_with: Manifest
+) -> None:
+    index([OZ_EXCERPT], db_path)
+    metadata(db_path).reset(built_with)
+
+    with pytest.raises(IncompatibleDatabaseError, match="--recreate"):
+        index([write_chunks(tmp_path / "new.json", [chunk("1")])], db_path)
+
+    assert sorted(stored_rows(db_path)) == sorted(OZ_EXCERPT_IDS)
+
+
+def test_index_names_both_models_when_refusing_the_database(
+    fake_ollama: FakeOllama, db_path: Path
+) -> None:
+    index([OZ_EXCERPT], db_path)
+
+    with pytest.raises(IncompatibleDatabaseError) as error:
+        index([OZ_EXCERPT], db_path, model="bge-m3")
+
+    assert "schéma 2, model nomic-embed-text, 8 dimenzí" in str(error.value)
+    assert "schéma 2, model bge-m3, 8 dimenzí" in str(error.value)
+
+
+def test_index_with_recreate_replaces_the_manifest_and_forgets_acts(
+    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path
+) -> None:
+    index([OZ_EXCERPT], db_path)
+    other_act = write_chunks_of_other_act(tmp_path / "other.json", [chunk("1")])
+
+    index([other_act], db_path, model="bge-m3", recreate=True)
+
+    store = metadata(db_path)
+    assert store.manifest() == replace(MANIFEST, embedding_model="bge-m3")
+    assert store.acts() == [OTHER_ACT_FILE.act]
+
+
+def test_index_with_recreate_rebuilds_a_database_without_manifest(
+    fake_ollama: FakeOllama, db_path: Path
+) -> None:
+    create_table_without_manifest(db_path)
+
+    index([OZ_EXCERPT], db_path, recreate=True)
+
+    assert metadata(db_path).manifest() == MANIFEST
+    assert sorted(stored_rows(db_path)) == sorted(OZ_EXCERPT_IDS)
+
+
+def test_rerun_after_a_failed_embedding_completes_the_index(
+    fake_ollama: FakeOllama, db_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail_on_chunks(self: FakeEmbeddings, texts: Any, *args: Any, **kwargs: Any) -> Any:
+        if list(texts) != CONNECTION_PROBE:
+            raise RuntimeError("model spadl")
+        return [fake_vector(text) for text in texts]
+
+    with monkeypatch.context() as broken_model:
+        broken_model.setattr(FakeEmbeddings, "generate_embeddings", fail_on_chunks)
+        with pytest.raises(RuntimeError, match="model spadl"):
+            index([OZ_EXCERPT], db_path)
+
+    index([OZ_EXCERPT], db_path)
+
+    assert sorted(stored_rows(db_path)) == sorted(OZ_EXCERPT_IDS)
+    assert metadata(db_path).acts() == [OZ_ACT]
+
+
+# ---------------------------------------------------------------------------
 # dry_run
 # ---------------------------------------------------------------------------
 
@@ -735,3 +876,26 @@ def test_main_reports_a_file_in_the_old_format_and_exits_with_status_1(
 
     assert exit_info.value.code == 1
     assert "Chyba: oz_docx_excerpt.json je ve starém formátu" in capsys.readouterr().err
+
+
+def test_main_reports_an_incompatible_database_and_exits_with_status_1(
+    monkeypatch: pytest.MonkeyPatch,
+    fake_ollama: FakeOllama,
+    db_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    create_table_without_manifest(db_path)
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, str(OZ_EXCERPT), "--db", str(db_path))
+
+    assert exit_info.value.code == 1
+    assert f"Chyba: Databáze {db_path} nemá manifest" in capsys.readouterr().err
+
+
+def test_main_with_dry_run_creates_no_database(
+    monkeypatch: pytest.MonkeyPatch, db_path: Path
+) -> None:
+    run_cli(monkeypatch, str(OZ_EXCERPT), "--db", str(db_path), "--dry-run")
+
+    assert not db_path.exists()
