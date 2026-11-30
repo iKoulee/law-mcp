@@ -36,7 +36,7 @@ import lancedb
 from lancedb.embeddings import OllamaEmbeddings
 from lancedb.pydantic import LanceModel, Vector
 
-from chunk_file import ChunkFileError, read_chunk_file
+from chunk_file import ChunkFile, ChunkFileError, read_chunk_file
 from law_model import UnitKind, UnitRef
 
 # ---------------------------------------------------------------------------
@@ -80,13 +80,31 @@ def make_schema(embedding_func: OllamaEmbeddings) -> type[LanceModel]:
         # Text pro embedding (breadcrumb + heading + text paragrafu)
         embed_text: str = embedding_func.SourceField()
 
-        # Metadata — pro filtrování a zobrazení výsledků
-        id: str  # "oz_§_2079"
+        # Identita: akt, znění a jednotka znění. `id` je znění + cesta uzlu (+ "#k" u části).
+        id: str  # "cz/sb/2012/89/2026-01-01/dokument/norma/…/par_2079"
+        act_id: str  # "cz/sb/2012/89"
+        version_id: str  # "cz/sb/2012/89/2026-01-01"
+        act_citation: str  # "89/2012 Sb."
+        unit: str  # paragraf, clanek, preambule, priloha
         number: str  # "2079"
+        label: str  # "§ 2079", "Čl. 5", "Příloha č. 2"
+        part: int  # pořadí části rozdělené jednotky
+        part_count: int
+        ordinal: int  # pořadí chunku ve znění
+
+        # Obsah pro zobrazení výsledků
         heading: str  # "Základní ustanovení" nebo ""
-        text: str  # Čistý text paragrafu
+        group_heading: str  # skupinový nadpis nad jednotkou nebo ""
         breadcrumb: str  # "ČÁST ČTVRTÁ > HLAVA II > Koupě"
-        source: str  # Název zdrojového souboru
+        text: str  # Čistý text jednotky
+        footnotes: list[str]  # texty odkazovaných poznámek pod čarou
+
+        # Původ a platnost
+        eli: str
+        valid_from: str  # ISO datum
+        valid_to: str | None  # None = bez omezení
+        content_hash: str  # otisk embed textu — mění se jen při změně obsahu
+        source: str  # "e-Sbírka sb/2012/89/2026-01-01"
         char_count: int
 
     return LawChunk
@@ -137,13 +155,15 @@ def embed_batch(
 
 
 def load_chunks(paths: list[Path]) -> list[dict[str, Any]]:
-    """Načte a sloučí chunky z více souborů chunků; každý chunk nese ID svého aktu."""
+    """Načte a sloučí chunky z více souborů chunků.
+
+    Každý chunk nese údaje o aktu a znění ze svého souboru a pořadí ve znění.
+    """
     all_chunks: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
 
     for path in paths:
-        chunk_file = read_chunk_file(path)
-        chunks = [chunk | {"act_id": chunk_file.act.act_id} for chunk in chunk_file.chunks]
+        chunks = _chunks_with_their_version(read_chunk_file(path))
 
         duplicates = 0
         for chunk in chunks:
@@ -159,6 +179,56 @@ def load_chunks(paths: list[Path]) -> list[dict[str, Any]]:
         )
 
     return all_chunks
+
+
+def _chunks_with_their_version(chunk_file: ChunkFile) -> list[dict[str, Any]]:
+    """Platnost se bere ze znění souboru, ne z chunku: znění je jejím jediným zdrojem."""
+    act, version = chunk_file.act, chunk_file.version
+    return [
+        chunk
+        | {
+            "act_id": act.act_id,
+            "version_id": version.version_id,
+            "act_citation": act.citation,
+            "valid_from": version.valid_from,
+            "valid_to": version.valid_to,
+            "ordinal": ordinal,
+        }
+        for ordinal, chunk in enumerate(chunk_file.chunks, start=1)
+    ]
+
+
+def _row(chunk: dict[str, Any], vector: list[float]) -> dict[str, Any]:
+    """Řádek tabulky se všemi sloupci schématu.
+
+    LanceDB odvozuje sloupce dávky z jejího prvního řádku a sloupec, který
+    v něm chybí, zahodí celé dávce. Proto se nic nevynechává.
+    """
+    return {
+        "vector": vector,
+        "embed_text": chunk.get("embed_text") or chunk["text"],
+        "id": chunk["id"],
+        "act_id": chunk["act_id"],
+        "version_id": chunk["version_id"],
+        "act_citation": chunk["act_citation"],
+        "unit": chunk["unit"],
+        "number": chunk["number"],
+        "label": chunk["label"],
+        "part": chunk.get("part", 1),
+        "part_count": chunk.get("part_count", 1),
+        "ordinal": chunk["ordinal"],
+        "heading": chunk.get("heading") or "",
+        "group_heading": chunk.get("group_heading") or "",
+        "breadcrumb": chunk.get("breadcrumb") or chunk.get("context_heading") or "",
+        "text": chunk["text"],
+        "footnotes": chunk.get("footnotes") or [],
+        "eli": chunk["eli"],
+        "valid_from": chunk["valid_from"],
+        "valid_to": chunk["valid_to"],
+        "content_hash": chunk["content_hash"],
+        "source": chunk["source"],
+        "char_count": chunk["char_count"],
+    }
 
 
 def index(
@@ -266,21 +336,7 @@ def index(
 
     # 5) Ulož do LanceDB
     print("\n5) Ukládám do LanceDB...")
-    rows = []
-    for chunk, vector in zip(chunks, vectors, strict=False):
-        rows.append(
-            {
-                "vector": vector,
-                "embed_text": chunk.get("embed_text") or chunk["text"],
-                "id": chunk["id"],
-                "number": chunk["number"],
-                "heading": chunk.get("heading") or "",
-                "text": chunk["text"],
-                "breadcrumb": chunk.get("breadcrumb") or chunk.get("context_heading") or "",
-                "source": chunk["source"],
-                "char_count": chunk["char_count"],
-            }
-        )
+    rows = [_row(chunk, vector) for chunk, vector in zip(chunks, vectors, strict=False)]
 
     # Přidej po dávkách (ochrana před OOM u velkých kolekcí)
     for i in range(0, len(rows), 500):

@@ -54,10 +54,24 @@ STORED_COLUMNS = [
     "vector",
     "embed_text",
     "id",
+    "act_id",
+    "version_id",
+    "act_citation",
+    "unit",
     "number",
+    "label",
+    "part",
+    "part_count",
+    "ordinal",
     "heading",
-    "text",
+    "group_heading",
     "breadcrumb",
+    "text",
+    "footnotes",
+    "eli",
+    "valid_from",
+    "valid_to",
+    "content_hash",
     "source",
     "char_count",
 ]
@@ -78,6 +92,9 @@ def chunk(number: str, text: str = "Text paragrafu.", **fields: Any) -> dict[str
         "source": "test.docx",
         "char_count": len(text),
         "unit": "paragraf",
+        "label": f"§ {number}",
+        "eli": f"/eli/test/par_{number}",
+        "content_hash": f"otisk-{number}",
     }
     return base | fields
 
@@ -315,14 +332,87 @@ def test_index_stores_empty_breadcrumb_when_no_context_is_given(
     assert stored_rows(db_path)["test_§_1"]["breadcrumb"] == ""
 
 
-def test_index_does_not_store_esbirka_specific_fields(
+def test_index_stores_act_version_and_validity_of_each_chunk(
     fake_ollama: FakeOllama, db_path: Path
 ) -> None:
     index([OZ_EXCERPT], db_path)
 
     row = stored_rows(db_path)[OZ_EXCERPT_IDS[0]]
-    assert sorted(row) == sorted(STORED_COLUMNS)
+    assert (row["act_id"], row["version_id"], row["act_citation"]) == (
+        "cz/sb/2012/89",
+        "cz/sb/2012/89/2026-01-01",
+        "89/2012 Sb.",
+    )
+    assert (row["valid_from"], row["valid_to"]) == ("2026-01-01", "2026-12-31")
     assert row["source"] == "e-Sbírka sb/2012/89/2026-01-01"
+
+
+def test_index_stores_identification_and_content_hash_of_the_unit(
+    fake_ollama: FakeOllama, db_path: Path
+) -> None:
+    index([OZ_EXCERPT], db_path)
+
+    row = stored_rows(db_path)[OZ_EXCERPT_IDS[2]]
+    assert (row["unit"], row["label"], row["part"], row["part_count"]) == (
+        "paragraf",
+        "§ 2079",
+        1,
+        1,
+    )
+    assert row["eli"] == f"/eli/{OZ_EXCERPT_IDS[2]}"
+    assert row["content_hash"] == "be6384a18a6ff162ab27c58bd2eedd8e90edaae8691c6d1f9ee59c309b0cc83a"
+
+
+def test_index_takes_validity_from_the_version_of_the_file(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    open_ended = replace(OZ_ACT_VERSION, valid_from="2027-01-01", valid_to=None)
+    stale_validity = chunk("1", valid_from="2026-01-01", valid_to="2026-12-31")
+    write_chunk_file(chunks_file, ChunkFile(OZ_ACT, open_ended, [stale_validity]))
+
+    index([chunks_file], db_path)
+
+    row = stored_rows(db_path)["test_§_1"]
+    assert (row["valid_from"], row["valid_to"]) == ("2027-01-01", None)
+
+
+def test_index_numbers_chunks_in_the_order_of_the_file(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    write_chunks(chunks_file, [chunk("30"), chunk("4"), chunk("100")])
+
+    index([chunks_file], db_path)
+
+    rows = stored_rows(db_path)
+    assert [rows[f"test_§_{number}"]["ordinal"] for number in ("30", "4", "100")] == [1, 2, 3]
+
+
+def test_index_stores_group_heading_and_footnotes_missing_in_the_first_chunk(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    """LanceDB bere sloupce dávky z prvního řádku; co v něm chybí, zahodí i dalším."""
+    annotated = chunk("2", group_heading="Nezletilí", footnotes=["1) Poznámka."])
+    write_chunks(chunks_file, [chunk("1"), annotated])
+
+    index([chunks_file], db_path)
+
+    rows = stored_rows(db_path)
+    assert (rows["test_§_1"]["group_heading"], rows["test_§_1"]["footnotes"]) == ("", [])
+    assert (rows["test_§_2"]["group_heading"], rows["test_§_2"]["footnotes"]) == (
+        "Nezletilí",
+        ["1) Poznámka."],
+    )
+
+
+def test_index_stores_a_chunk_without_parts_as_a_single_part(
+    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+) -> None:
+    write_chunks(chunks_file, [chunk("1")])
+
+    index([chunks_file], db_path)
+
+    row = stored_rows(db_path)["test_§_1"]
+    assert (row["part"], row["part_count"]) == (1, 1)
 
 
 def test_known_defect_index_fails_on_chunk_without_char_count(
