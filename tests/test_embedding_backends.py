@@ -128,3 +128,20 @@ def test_runtime_version_of_sentence_transformers_names_the_library(
     sentence_transformers.torch_version = "2.15.0"
 
     assert runtime_version("sentence-transformers", SETTINGS) == "6.3.0 (torch 2.15.0)"
+
+
+def test_reopen_loads_the_sentence_transformers_model_in_the_revision_of_the_profile(
+    sentence_transformers: FakeSentenceTransformers,
+) -> None:
+    older_commit = "0123456789abcdef0123456789abcdef01234567"
+    built_with = EmbeddingProfile(
+        backend="sentence-transformers",
+        model="BAAI/bge-m3",
+        revision=older_commit,
+        dimensions=FAKE_DIMENSIONS,
+        context_tokens=8192,
+    )
+
+    reopen(built_with, SETTINGS)
+
+    assert sentence_transformers.loaded_revisions == [older_commit]

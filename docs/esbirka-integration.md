@@ -203,7 +203,8 @@ Zavedeno 1. 12. 2026 (fáze 3, první část). Indexer ani server už neznají O
 - **Server** staví embedder pro dotazy z manifestu, až při prvním hledání. `OLLAMA_MODEL` platí jen pro databázi bez manifestu (stávající `law_db` z docx), která funguje dál. `list_sources` a `get_paragraph` model nepotřebují.
 - **Indexer** dostává připojený model (`--backend`, `--model`, `--ollama-host`, `--device`). Nedostupná Ollama nebo neznámý model skončí chybou na příkazové řádce.
 - **`src/embedding_sentence_transformers.py`** (zavedeno 1. 12. 2026, třetí část fáze 3): model v procesu. Knihovna je volitelná závislost (`uv sync --extra sentence-transformers`, přináší torch) a importuje se až při použití backendu, takže CI ani testy ji nepotřebují.
-  - Jménem modelu je repozitář na Hugging Face (`BAAI/bge-m3`), verzí revize, kterou knihovna načetla. Pozná se podle adresáře se snímkem v cache hubu.
+  - Jménem modelu je repozitář na Hugging Face (`BAAI/bge-m3`), verzí commit. Backend ho před načtením určí přes `huggingface_hub.resolve_revision` (bez sítě z cache, i z té, kterou nastavuje `SENTENCE_TRANSFORMERS_HOME`) a knihovně předá právě ten commit, takže načtený model a revize v profilu se nemohou rozejít (od 2. 12. 2026; dřív se revize četla z adresáře se snímkem `config.json` ve výchozí cache hubu).
+  - Chyby načítání (neznámý repozitář, neznámé zařízení, CUDA chybějící v torch) se hlásí jako `EmbeddingBackendError`, takže indexer i měření skončí zprávou a stavem 1.
   - Model dostává prázdný prompt. Některé modely mají v konfiguraci výchozí prompt a knihovna by ho přidala sama; o tom, co model dostane, má rozhodovat jen profil.
   - Zkrácené texty se zjišťují tokenizací bez zkracování, protože model zkracuje mlčky.
 
@@ -213,8 +214,8 @@ Omezení:
 
 - **Prefixy nastavuje jen měření.** `connect` je umí převzít (`Prefixes`) a zapíše je do profilu, indexer je ale zatím nepředává, takže ostrá databáze vzniká bez nich. `nomic-embed-text` má podle své dokumentace dostávat `search_query: ` a `search_document: `; Ollama je sama nepřidává (šablona modelu je `{{ .Prompt }}`). Výchozí prefixy zvoleného modelu určí rozhodnutí po měření.
 - **Chyba kvůli kontextu se pozná jen podle textu zprávy** (`exceeds the context length`), Ollama pro ni nemá vlastní kód.
-- **Model v procesu nejde připnout na revizi.** `reopen` načte, co knihovna pod jménem modelu najde, a když se revize od indexování změnila, odmítne. Načtení přesně té revize, kterou nese profil, je úkol pro rozhodnutí o výchozím modelu.
-- **Model v procesu musí být zadaný jménem repozitáře.** U adresáře s modelem nejde zjistit revize a backend ho odmítne. Model zapečený do image tedy musí ležet v cache hubu.
+- **Model v procesu se načte v revizi z profilu.** `reopen` předá backendu revizi z manifestu; sentence-transformers načte právě ten commit, i když hub mezitím nabízí novější. Ollama starší verzi modelu nabídnout neumí, u ní `reopen` dál jen ověří digest. Server vybírá zařízení modelu proměnnou `LAW_DEVICE`.
+- **Model v procesu musí být zadaný jménem repozitáře.** U adresáře s modelem nejde zjistit revize a backend ho odmítne dřív, než ho načte. Model zapečený do image tedy musí ležet v cache hubu.
 - **Modely s vlastním kódem** (`trust_remote_code`, například `nomic-ai/nomic-embed-text-v1.5`) backend nenačte, protože by spouštěl kód stažený z hubu. `nomic-embed-text` se proto měří jen přes Ollamu.
 - **Server neumí nastavit zařízení** modelu v procesu, volí ho knihovna. Indexer a měření mají `--device`.
 - **Vstupní soubory se čtou až po připojení modelu.** Chybný soubor se při nedostupné Ollamě ohlásí až po ní.

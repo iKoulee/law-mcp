@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -59,12 +60,20 @@ def test_describe_refuses_a_model_that_does_not_state_its_context() -> None:
         encoder.describe()
 
 
-def test_load_describes_the_model_by_its_revision_in_the_hub_cache(
+def test_load_describes_the_model_by_the_commit_the_hub_resolved(
     sentence_transformers: FakeSentenceTransformers,
 ) -> None:
     encoder = load(BGE, device=None)
 
     assert encoder.describe() == ModelFacts(model=BGE, revision=BGE_REVISION, context_tokens=8192)
+
+
+def test_load_pins_the_model_to_the_commit_it_resolved(
+    sentence_transformers: FakeSentenceTransformers,
+) -> None:
+    load(BGE, device=None)
+
+    assert sentence_transformers.loaded_revisions == [BGE_REVISION]
 
 
 def test_load_puts_the_model_on_the_requested_device(
@@ -78,19 +87,55 @@ def test_load_puts_the_model_on_the_requested_device(
 def test_load_reports_a_model_the_hub_does_not_have_as_a_backend_error(
     sentence_transformers: FakeSentenceTransformers,
 ) -> None:
-    with pytest.raises(
-        EmbeddingBackendError, match=r"Model neznamy/model se nepodařilo načíst: Repository Not"
-    ):
+    with pytest.raises(EmbeddingBackendError, match=r"neznamy/model .*Repository Not Found"):
         load("neznamy/model", device=None)
 
 
-def test_load_refuses_a_model_whose_revision_the_hub_cache_does_not_know(
+def test_load_reports_a_device_torch_does_not_know_as_a_backend_error(
     sentence_transformers: FakeSentenceTransformers,
 ) -> None:
-    sentence_transformers.cached.discard(BGE)
+    with pytest.raises(EmbeddingBackendError, match=r"Model BAAI/bge-m3 .*Expected one of"):
+        load(BGE, device="cdua")
+
+
+def test_load_reports_cuda_missing_in_torch_as_a_backend_error(
+    sentence_transformers: FakeSentenceTransformers,
+) -> None:
+    sentence_transformers.cuda_available = False
+
+    with pytest.raises(EmbeddingBackendError, match="Torch not compiled with CUDA enabled"):
+        load(BGE, device="cuda")
+
+
+def test_load_refuses_a_model_whose_revision_neither_the_hub_nor_the_cache_knows(
+    sentence_transformers: FakeSentenceTransformers,
+) -> None:
+    sentence_transformers.online = False
+    sentence_transformers.cached.discard((None, BGE))
 
     with pytest.raises(EmbeddingBackendError, match="Revizi modelu BAAI/bge-m3 nejde zjistit"):
         load(BGE, device=None)
+
+
+def test_load_finds_the_revision_offline_in_the_cache_of_sentence_transformers(
+    sentence_transformers: FakeSentenceTransformers, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SENTENCE_TRANSFORMERS_HOME", "/st-cache")
+    sentence_transformers.online = False
+    sentence_transformers.cached = {("/st-cache", BGE)}
+
+    encoder = load(BGE, device=None)
+
+    assert encoder.describe().revision == BGE_REVISION
+
+
+def test_load_refuses_a_model_given_as_a_directory_before_loading_it(
+    sentence_transformers: FakeSentenceTransformers, tmp_path: Path
+) -> None:
+    with pytest.raises(EmbeddingBackendError, match="jménem repozitáře, ne cestou k adresáři"):
+        load(str(tmp_path), device=None)
+
+    assert sentence_transformers.loaded == []
 
 
 def test_load_says_how_to_install_the_library_when_it_is_missing(

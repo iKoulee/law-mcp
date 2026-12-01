@@ -16,6 +16,8 @@ dependencies = [
 [project.optional-dependencies]
 sentence-transformers = [
     "sentence-transformers>=6.3.0",
+    # `resolve_revision`, kterým backend určuje commit modelu
+    "huggingface-hub>=2.5.0",
 ]
 
 [dependency-groups]
