@@ -9,13 +9,16 @@ from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any, Protocol
 
-from ollama import EmbedResponse, ListResponse, ResponseError, ShowResponse
+from ollama import EmbedResponse, ListResponse, ProcessResponse, ResponseError, ShowResponse
 
 from embedding import EmbeddingBackendError, Encoding, ModelFacts, Vector
 
 BACKEND = "ollama"
 DEFAULT_TAG = "latest"
 CONTEXT_LENGTH_KEY = ".context_length"
+
+# Ollama model spustí až s prvním požadavkem; teprve potom o něm ví, s jakým kontextem běží.
+LOAD_PROBE = "test"
 
 VERSION_PATH = "/api/version"
 VERSION_TIMEOUT_SECONDS = 10
@@ -30,6 +33,8 @@ class OllamaClient(Protocol):
     def embed(self, model: str, input: Sequence[str], truncate: bool) -> EmbedResponse: ...
 
     def list(self) -> ListResponse: ...
+
+    def ps(self) -> ProcessResponse: ...
 
     def show(self, model: str) -> ShowResponse: ...
 
@@ -81,14 +86,26 @@ class OllamaEncoder:
         return Encoding(vectors=vectors, truncated=frozenset(truncated))
 
     def describe(self) -> ModelFacts:
-        """Jméno se značkou a digest z výpisu modelů, kontext z popisu modelu."""
+        """Jméno se značkou a digest z výpisu modelů, kontext, se kterým model běží."""
         listed = self._listed_model()
-        details = self._ask(lambda: self._client.show(listed.name))
         return ModelFacts(
             model=listed.name,
             revision=listed.digest,
-            context_tokens=_context_length(details.modelinfo or {}),
+            context_tokens=self._running_context(listed.name),
         )
+
+    def _running_context(self, name: str) -> int:
+        """Kontext, na který Ollama texty zkracuje.
+
+        Bývá menší, než kolik model umí: Ollama ho omezuje svým výchozím `num_ctx`.
+        Starší Ollama kontext běžícího modelu neuvádí, pak zbývá jen údaj z popisu modelu.
+        """
+        self._embed([LOAD_PROBE], truncate=True)
+        for running in self._ask(self._client.ps).models:
+            if running.name == name and running.context_length is not None:
+                return running.context_length
+        details = self._ask(lambda: self._client.show(name))
+        return _context_length(details.modelinfo or {})
 
     def _listed_model(self) -> _ListedModel:
         accepted_names = {self._model, f"{self._model}:{DEFAULT_TAG}"}

@@ -227,6 +227,9 @@ class FakeOllamaServer:
     """Náhrada Ollamy: vektor z otisku textu, jeden znak textu je jeden token.
 
     Zaznamená adresy, na které se klienti připojili, a každou vyřízenou dávku textů.
+    Model spouští s jeho vlastním kontextem, nejvýš ale s `context_limit` (výchozí
+    `num_ctx` skutečné Ollamy). Starší Ollamu, která kontext běžícího modelu
+    neuvádí, napodobí `reports_running_context = False`.
     """
 
     def __init__(self) -> None:
@@ -239,6 +242,14 @@ class FakeOllamaServer:
         self.connection_error: Exception | None = None
         self.version = "0.0.0"
         self.version_requests: list[str] = []
+        self.context_limit: int | None = None
+        self.reports_running_context = True
+        self.running: list[str] = []
+
+    def running_context(self, name: str) -> int:
+        """Kontext, se kterým Ollama model spustila."""
+        own_context = self.models[name].context_tokens
+        return own_context if self.context_limit is None else min(own_context, self.context_limit)
 
     def urlopen(self, url: str, timeout: float | None = None) -> io.BytesIO:
         """Odpověď na `GET /api/version`, jediné, na co se Ollamy neptá její klient."""
@@ -275,10 +286,12 @@ class FakeOllamaClient:
 
     def embed(self, model: str, input: Sequence[str], truncate: bool) -> ollama.EmbedResponse:
         name = self._server.model_name(model)
-        context = self._server.models[name].context_tokens
+        context = self._server.running_context(name)
         if not truncate and any(len(text) > context for text in input):
             raise ollama.ResponseError(OLLAMA_CONTEXT_ERROR, 400)
         self._server.embedded.append((name, list(input)))
+        if name not in self._server.running:
+            self._server.running.append(name)
         return ollama.EmbedResponse(embeddings=[fake_vector(text[:context]) for text in input])
 
     def list(self) -> ollama.ListResponse:
@@ -287,6 +300,23 @@ class FakeOllamaClient:
             models=[
                 ollama.ListResponse.Model(model=name, digest=model.digest)
                 for name, model in self._server.models.items()
+            ]
+        )
+
+    def ps(self) -> ollama.ProcessResponse:
+        self._server._require_connection()
+        return ollama.ProcessResponse(
+            models=[
+                ollama.ProcessResponse.Model(
+                    model=name,
+                    name=name,
+                    context_length=(
+                        self._server.running_context(name)
+                        if self._server.reports_running_context
+                        else None
+                    ),
+                )
+                for name in self._server.running
             ]
         )
 

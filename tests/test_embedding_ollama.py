@@ -66,6 +66,24 @@ def test_describe_gives_the_listed_name_the_digest_and_the_context_of_the_model(
     )
 
 
+def test_describe_gives_the_context_ollama_runs_the_model_with(
+    ollama_server: FakeOllamaServer,
+) -> None:
+    ollama_server.context_limit = 4096
+    encoder = OllamaEncoder(ollama_server.client(HOST), "bge-m3")
+
+    assert encoder.describe().context_tokens == 4096
+
+
+def test_describe_falls_back_to_the_context_of_the_model_when_ollama_does_not_say(
+    ollama_server: FakeOllamaServer,
+) -> None:
+    ollama_server.reports_running_context = False
+    encoder = OllamaEncoder(ollama_server.client(HOST), "bge-m3")
+
+    assert encoder.describe().context_tokens == 8192
+
+
 def test_describe_reports_a_model_missing_in_ollama_as_a_backend_error(
     ollama_server: FakeOllamaServer,
 ) -> None:

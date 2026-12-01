@@ -286,7 +286,7 @@ def test_search_embeds_the_query_with_the_model_and_prefix_of_the_manifest(
 
     server.search_law("koupě")
 
-    assert ollama_server.embedded == [("bge-m3:latest", ["query: koupě"])]
+    assert ollama_server.embedded[-1] == ("bge-m3:latest", ["query: koupě"])
 
 
 def test_search_refuses_a_model_that_changed_since_the_database_was_built(
