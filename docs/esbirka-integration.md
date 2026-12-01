@@ -232,8 +232,9 @@ Zavedeno 1. 12. 2026 (fáze 3, druhá část). Podrobnosti a příkazy jsou v `e
 
 Zjištěno při ověření:
 
-- **Zkrácení na kontext:** `nomic-embed-text` (2 048 tokenů) zkrátil 76 chunků, `bge-m3` 44. Jde o tabulky v přílohách, kde číslice a oddělovače dávají mnohem víc tokenů na znak než běžný text. Limit `--max-chars` tedy u příloh nestačí.
+- **Zkrácení na kontext:** `nomic-embed-text` (2 048 tokenů) zkrátil 76 chunků, `bge-m3` v Ollamě 44. Jde o tabulky v přílohách, kde číslice a oddělovače dávají mnohem víc tokenů na znak než běžný text. Tokenizérem `bge-m3` má chunk korpusu průměrně 232 tokenů, 261 chunků má přes 512, 107 přes 1 024, 44 přes 2 048 a nejdelší 4 014. Limit `--max-chars 8000` tedy stačí modelu s kontextem 8 192 tokenů a nestačí modelům s kontextem 2 048.
 - **Ollama model nespouští s jeho plným kontextem.** `bge-m3` umí 8 192 tokenů a `qwen3-embedding` 32 768, Ollama je ale spustí se svým výchozím `num_ctx`, tedy se 4 096. Profil modelu dřív uváděl kontext z popisu modelu, a tvrdil tak víc, než kolik model dostal. Od 1. 12. 2026 encoder model načte a zeptá se Ollamy, s jakým kontextem běží (`ollama ps`); když to starší Ollama neuvádí, zůstává údaj z popisu modelu. Databáze postavená dřív s `bge-m3` má v manifestu 8 192 a přidávání do ní skončí odmítnutím, je potřeba `--recreate`.
+- **Ani kontext, který Ollama hlásí, není u `bge-m3` skutečný limit.** Změřeno 1. 12. 2026 půlením délky textu: Ollama 0.33.2 u `bge-m3` odmítne text nad 2 048 tokenů, přestože hlásí 4 096. U `nomic-embed-text` (2 046 z 2 048), `qwen3-embedding:0.6b` (4 092 z 4 096) a `embeddinggemma` (2 046 z 2 048) hlášený kontext sedí. Příčina není dohledaná. Profil a záznam měření `bge-m3` z Ollamy proto uvádějí 4 096, což je horní mez; seznam zkrácených chunků je přesný, protože vzniká z odmítnutí jednotlivých textů.
 
 ### Výsledky měření
 
@@ -289,16 +290,16 @@ Co z toho plyne:
 - **`bge-m3` vede s odstupem** a je nejlepší v sedmi kategoriích z osmi. U článků a příloh je `multilingual-e5-large` o 0,01 výš, což je v mezích šumu, a `qwen3-embedding` s prefixem je na stejné hodnotě. Druhý `multilingual-e5-large` má celkové nDCG@10 o 0,15 nižší.
 - **Laické dotazy a parafráze rozhodují.** `bge-m3` na nich má nDCG@10 0,69 a 0,41, ostatní modely nejvýš 0,49 a 0,34 (`multilingual-e5-large`). Na právních termínech jsou si modely blízko.
 - **Běhové prostředí výsledek nemění.** `bge-m3` dává přes Ollamu 0,755 a přes sentence-transformers 0,756, `qwen3-embedding` 0,559 a 0,569, přestože ho Ollama má kvantovaný na Q8_0.
-- **Zkrácení tabulek výsledek nemění.** `bge-m3` v Ollamě zkrátil 44 chunků na 4 096 tokenů, přes sentence-transformers s kontextem 8 192 žádný, a metriky jsou stejné. Sada dotazů ovšem na dlouhé tabulky v přílohách téměř necílí.
+- **Zkrácení tabulek výsledek nemění.** `bge-m3` v Ollamě zkrátil 44 chunků na 2 048 tokenů, přes sentence-transformers žádný (nejdelší chunk má 4 014 tokenů), a metriky jsou stejné. Sada dotazů ovšem na dlouhé tabulky v přílohách téměř necílí.
 - **Krátký kontext stojí málo.** `multilingual-e5` zkracuje na 512 tokenů 262 chunků z 4 724, tedy 5,5 %.
 - **Prefixy pomáhají všem modelům, které je čekají:** o 0,03 (`multilingual-e5-large`) až 0,11 (`embeddinggemma`). Pořadí modelů nemění.
 - **`nomic-embed-text` anglickému dotazu na český text nerozumí** (nDCG@10 je 0,00) a je poslední i s prefixy. Je to dnešní výchozí model.
-- **Rychlost na GPU:** `bge-m3` embeduje 58 chunků za sekundu přes sentence-transformers a 89 přes Ollamu, která ale dlouhé texty zkracuje na polovinu. Milion chunků by tedy trval tři až pět hodin. Dotaz trvá 9 ms v procesu a 58 ms přes Ollamu.
+- **Rychlost na GPU:** `bge-m3` embeduje 58 chunků za sekundu přes sentence-transformers a 89 přes Ollamu, která ale dlouhé texty zkracuje na 2 048 tokenů. Milion chunků by tedy trval tři až pět hodin. Dotaz trvá 9 ms v procesu a 58 ms přes Ollamu.
 - **Měření není úplně opakovatelné.** Dva běhy `qwen3-embedding` v Ollamě bez prefixů daly nDCG@10 0,513 a 0,511. Rozdíly pod 0,01 proto nic neznamenají.
 
 Neměřeno přes sentence-transformers: `embeddinggemma` (repozitář na Hugging Face vyžaduje přihlášení a souhlas s podmínkami) a `nomic-embed-text` (vyžaduje spouštění kódu staženého z hubu). Oba mají měření z Ollamy.
 
-Druhé kolo (výběr běhového prostředí) se tím zužuje na `bge-m3`: sentence-transformers proti ONNX na CPU. Na CPU je potřeba nejdřív omezit velikost dávky podle počtu tokenů, protože dávka osmi textů po 8 000 tokenech potřebuje při výpočtu pozornosti desítky GB paměti.
+Druhé kolo (výběr běhového prostředí) se tím zužuje na `bge-m3`: sentence-transformers proti ONNX na CPU. Na CPU je potřeba nejdřív omezit velikost dávky podle délky textů, protože paměť na výpočet pozornosti roste s druhou mocninou délky: dávka osmi textů po 4 000 tokenech potřebuje jednotky GB na jednu matici pozornosti, po 8 000 tokenech desítky.
 
 Omezení:
 
