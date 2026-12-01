@@ -814,7 +814,7 @@ def test_cli_keeps_the_existing_output_when_the_version_has_no_fragments(
         run_cli(oz_client, OZ, "--date", "2026-11-27", "--output", str(output))
 
     assert exit_info.value.code == 1
-    assert "Chyba: Znění" in capsys.readouterr().err
+    assert f"Chyba: Znění {OZ_2026.iri} nemá v e-Sbírce žádný fragment." in capsys.readouterr().err
     assert output.read_text(encoding="utf-8") == "dosavadní výstup"
 
 
