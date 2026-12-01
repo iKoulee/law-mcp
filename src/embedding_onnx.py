@@ -1,0 +1,195 @@
+"""Embedding v procesu bez torch: `OnnxEncoder` nad ONNX Runtime a knihovnou tokenizers."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from types import ModuleType
+from typing import Protocol
+
+import numpy as np
+import numpy.typing as npt
+
+from embedding import EmbeddingBackendError, Encoding, ModelFacts, Vector
+from embedding_batching import DEFAULT_LIMITS, plan_batches
+from embedding_libraries import OptionalLibraries
+
+BACKEND = "onnx"
+
+INPUT_IDS = "input_ids"
+ATTENTION_MASK = "attention_mask"
+# Výstup, do kterého export modelu zahrnul i pooling; bez něj by ho encoder musel znát sám.
+SENTENCE_OUTPUT = "sentence_embedding"
+
+# Soubory repozitáře modelu na Hugging Face, ze kterých se model skládá.
+MODEL_FILE = "onnx/model.onnx"
+TOKENIZER_FILE = "onnx/tokenizer.json"
+SPECIAL_TOKENS_FILE = "onnx/special_tokens_map.json"
+CONTEXT_FILE = "sentence_bert_config.json"
+REQUIRED_FILES = (MODEL_FILE, TOKENIZER_FILE, SPECIAL_TOKENS_FILE, CONTEXT_FILE)
+# Vedle grafu leží v adresáři i jeho váhy, proto se stahuje celý.
+SNAPSHOT_FILES = ("onnx/*", CONTEXT_FILE)
+CPU_PROVIDER = "CPUExecutionProvider"
+CPU_DEVICE = "cpu"
+
+_LIBRARIES = OptionalLibraries(backend=BACKEND, install_command="uv sync --extra onnx")
+
+type TokenIds = npt.NDArray[np.int64]
+
+
+class TokenEncoding(Protocol):
+    """Co encoder potřebuje z `tokenizers.Encoding`."""
+
+    @property
+    def ids(self) -> Sequence[int]: ...
+
+    @property
+    def overflowing(self) -> Sequence[object]: ...
+
+
+class Tokenizer(Protocol):
+    """Co encoder potřebuje z `tokenizers.Tokenizer`."""
+
+    def enable_truncation(self, max_length: int) -> None: ...
+
+    def no_padding(self) -> None: ...
+
+    def token_to_id(self, token: str) -> int | None: ...
+
+    def encode_batch(self, input: Sequence[str]) -> Sequence[TokenEncoding]: ...
+
+
+class InferenceSession(Protocol):
+    """Co encoder potřebuje z `onnxruntime.InferenceSession`."""
+
+    def run(
+        self, output_names: Sequence[str], input_feed: Mapping[str, TokenIds]
+    ) -> Sequence[npt.NDArray[np.floating]]: ...
+
+
+@dataclass(frozen=True)
+class OnnxModel:
+    """Načtený model: graf, jeho tokenizér a token, kterým se dávka doplňuje na stejnou délku."""
+
+    session: InferenceSession
+    tokenizer: Tokenizer
+    pad_id: int
+
+
+class OnnxEncoder:
+    """Embeduje texty jedním modelem ve formátu ONNX."""
+
+    def __init__(self, model: OnnxModel, facts: ModelFacts) -> None:
+        self._model = model
+        self._facts = facts
+        # Tokenizér zkracuje na kontext modelu a zbytek textu ohlásí; výplň dělá encoder sám.
+        model.tokenizer.enable_truncation(max_length=facts.context_tokens)
+        model.tokenizer.no_padding()
+
+    def encode(self, texts: Sequence[str]) -> Encoding:
+        """Embeduje texty po dávkách podle délky a vrátí vektory v pořadí vstupu."""
+        encodings = self._model.tokenizer.encode_batch(list(texts))
+        token_ids = [encoding.ids for encoding in encodings]
+        vectors: dict[int, Vector] = {}
+        for batch in plan_batches([len(ids) for ids in token_ids], DEFAULT_LIMITS):
+            embedded = self._embed([token_ids[position] for position in batch])
+            vectors.update(zip(batch, embedded, strict=True))
+        return Encoding(
+            vectors=[vectors[position] for position in range(len(texts))],
+            truncated=frozenset(
+                position for position, encoding in enumerate(encodings) if encoding.overflowing
+            ),
+        )
+
+    def describe(self) -> ModelFacts:
+        return self._facts
+
+    def _embed(self, token_ids: Sequence[Sequence[int]]) -> list[Vector]:
+        input_ids, attention_mask = self._padded(token_ids)
+        (embeddings,) = self._model.session.run(
+            [SENTENCE_OUTPUT], {INPUT_IDS: input_ids, ATTENTION_MASK: attention_mask}
+        )
+        vectors: list[Vector] = embeddings.tolist()
+        return vectors
+
+    def _padded(self, token_ids: Sequence[Sequence[int]]) -> tuple[TokenIds, TokenIds]:
+        """Tokeny dávky doplněné na délku nejdelšího textu a maska, která výplň skrývá."""
+        width = max(len(ids) for ids in token_ids)
+        input_ids = np.full((len(token_ids), width), self._model.pad_id, dtype=np.int64)
+        attention_mask = np.zeros((len(token_ids), width), dtype=np.int64)
+        for row, ids in enumerate(token_ids):
+            input_ids[row, : len(ids)] = ids
+            attention_mask[row, : len(ids)] = 1
+        return input_ids, attention_mask
+
+
+def load(name: str, *, device: str | None) -> OnnxEncoder:
+    """Načte model do procesu. Co v místní cache chybí, stáhne se z Hugging Face."""
+    if device not in (None, CPU_DEVICE):
+        raise EmbeddingBackendError(f"Backend {BACKEND} běží jen na CPU, ne na {device}.")
+    # Knihovna se ověřuje dřív, než se začne stahovat model.
+    runtime = _LIBRARIES.load("onnxruntime")
+    snapshot = _snapshot(name)
+    _require_files(name, snapshot)
+    session = _session(runtime, name, snapshot / MODEL_FILE)
+    tokenizer = _LIBRARIES.load("tokenizers").Tokenizer.from_file(str(snapshot / TOKENIZER_FILE))
+    facts = ModelFacts(
+        # Revize je jméno adresáře se snímkem repozitáře v cache hubu.
+        model=name,
+        revision=snapshot.name,
+        context_tokens=int(str(_json(snapshot / CONTEXT_FILE)["max_seq_length"])),
+    )
+    model = OnnxModel(session=session, tokenizer=tokenizer, pad_id=_pad_id(snapshot, tokenizer))
+    return OnnxEncoder(model, facts)
+
+
+def library_version() -> str:
+    return str(_LIBRARIES.load("onnxruntime").__version__)
+
+
+def _snapshot(name: str) -> Path:
+    """Adresář se soubory modelu v cache hubu."""
+    hub = _LIBRARIES.load("huggingface_hub")
+    try:
+        return Path(hub.snapshot_download(name, allow_patterns=list(SNAPSHOT_FILES)))
+    except OSError as error:
+        # Chyby hubu (neznámý repozitář, nedostupná síť) jsou OSError.
+        raise EmbeddingBackendError(f"Model {name} se nepodařilo načíst: {error}") from error
+
+
+def _require_files(name: str, snapshot: Path) -> None:
+    for file in REQUIRED_FILES:
+        if not (snapshot / file).exists():
+            raise EmbeddingBackendError(
+                f"Model {name} nemá soubor {file}: v repozitáři na Hugging Face chybí, "
+                f"nebo se nestáhl. Backend {BACKEND} ho bez něj nenačte."
+            )
+
+
+def _session(runtime: ModuleType, name: str, model_path: Path) -> InferenceSession:
+    session = runtime.InferenceSession(str(model_path), providers=[CPU_PROVIDER])
+    outputs = [output.name for output in session.get_outputs()]
+    if SENTENCE_OUTPUT not in outputs:
+        raise EmbeddingBackendError(
+            f"Model {name} nemá výstup {SENTENCE_OUTPUT} (má {', '.join(outputs)}); "
+            "pooling by musel dělat encoder."
+        )
+    typed_session: InferenceSession = session
+    return typed_session
+
+
+def _pad_id(snapshot: Path, tokenizer: Tokenizer) -> int:
+    pad_token = _json(snapshot / SPECIAL_TOKENS_FILE)["pad_token"]
+    # Token bývá zapsaný jako text, nebo jako objekt s textem v poli `content`.
+    content = pad_token["content"] if isinstance(pad_token, dict) else pad_token
+    pad_id = tokenizer.token_to_id(str(content))
+    if pad_id is None:
+        raise EmbeddingBackendError(f"Tokenizér modelu nezná svůj výplňový token {content!r}.")
+    return pad_id
+
+
+def _json(path: Path) -> dict[str, object]:
+    content: dict[str, object] = json.loads(path.read_text(encoding="utf-8"))
+    return content

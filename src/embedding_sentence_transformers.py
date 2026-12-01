@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import importlib
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from types import ModuleType
 from typing import Protocol
 
 import numpy as np
@@ -13,6 +11,7 @@ import numpy.typing as npt
 
 from embedding import EmbeddingBackendError, Encoding, ModelFacts, Vector
 from embedding_batching import DEFAULT_LIMITS, plan_batches
+from embedding_libraries import OptionalLibraries
 
 BACKEND = "sentence-transformers"
 
@@ -24,7 +23,9 @@ TOKEN_IDS_KEY = "input_ids"
 # Soubor, který má v repozitáři každý model; podle jeho místa v cache se pozná revize.
 REVISION_PROBE_FILE = "config.json"
 
-INSTALL_COMMAND = "uv sync --extra sentence-transformers"
+_LIBRARIES = OptionalLibraries(
+    backend=BACKEND, install_command="uv sync --extra sentence-transformers"
+)
 
 
 class Tokenizer(Protocol):
@@ -108,7 +109,7 @@ def load(name: str, *, device: str | None) -> SentenceTransformersEncoder:
 
     `device` je zařízení podle torch (`cpu`, `cuda`); bez něj si ho knihovna zvolí sama.
     """
-    library = _library("sentence_transformers")
+    library = _LIBRARIES.load("sentence_transformers")
     try:
         model = library.SentenceTransformer(name, device=device)
     except OSError as error:
@@ -119,13 +120,13 @@ def load(name: str, *, device: str | None) -> SentenceTransformersEncoder:
 
 def library_version() -> str:
     """Verze knihovny a torch pod ní; rychlost i výsledky závisejí na obou."""
-    library, torch = _library("sentence_transformers"), _library("torch")
+    library, torch = _LIBRARIES.load("sentence_transformers"), _LIBRARIES.load("torch")
     return f"{library.__version__} (torch {torch.__version__})"
 
 
 def _cached_revision(name: str) -> str:
     """Revize, kterou knihovna načetla: jméno adresáře se snímkem modelu v cache hubu."""
-    hub = _library("huggingface_hub")
+    hub = _LIBRARIES.load("huggingface_hub")
     cached_file = hub.try_to_load_from_cache(name, REVISION_PROBE_FILE)
     # Vedle cesty vrací hub None a značku „soubor v repozitáři není“.
     if not isinstance(cached_file, str):
@@ -134,14 +135,3 @@ def _cached_revision(name: str) -> str:
             "Model musí být zadaný jménem repozitáře, ne cestou k adresáři."
         )
     return Path(cached_file).parent.name
-
-
-def _library(name: str) -> ModuleType:
-    """Knihovny backendu jsou volitelná závislost, importují se až při jeho použití."""
-    try:
-        return importlib.import_module(name)
-    except ImportError as error:
-        raise EmbeddingBackendError(
-            f"Backend {BACKEND} potřebuje knihovnu {name}, která není nainstalovaná. "
-            f"Doinstaluj ji: {INSTALL_COMMAND}"
-        ) from error

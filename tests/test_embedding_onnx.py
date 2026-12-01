@@ -1,0 +1,165 @@
+"""Testy encoderu nad ONNX Runtime. Model a tokenizér nahrazují náhrady z conftest.py."""
+
+from __future__ import annotations
+
+import sys
+
+import pytest
+
+from conftest import (
+    FAKE_PAD_ID,
+    FakeOnnxLibraries,
+    FakeOnnxSession,
+    FakeTokenizer,
+    fake_vector,
+)
+from embedding import EmbeddingBackendError, ModelFacts
+from embedding_onnx import OnnxEncoder, OnnxModel, library_version, load
+
+BGE = "BAAI/bge-m3"
+BGE_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"
+
+
+def encoder_over(session: FakeOnnxSession, context_tokens: int = 8192) -> OnnxEncoder:
+    model = OnnxModel(session=session, tokenizer=FakeTokenizer(), pad_id=FAKE_PAD_ID)
+    facts = ModelFacts(model=BGE, revision=BGE_REVISION, context_tokens=context_tokens)
+    return OnnxEncoder(model, facts)
+
+
+def test_encode_returns_the_sentence_embeddings_in_the_order_of_the_texts() -> None:
+    session = FakeOnnxSession()
+
+    encoding = encoder_over(session).encode(["první", "druhý text"])
+
+    assert encoding.vectors == [fake_vector("první"), fake_vector("druhý text")]
+    assert encoding.truncated == frozenset()
+    assert session.requested == [["sentence_embedding"]]
+
+
+def test_encode_pads_the_batch_to_its_longest_text_and_masks_the_padding() -> None:
+    session = FakeOnnxSession()
+
+    encoder_over(session).encode(["ab", "a"])
+
+    (feed,) = session.feeds
+    assert feed["input_ids"].tolist()[1][-1] == FAKE_PAD_ID
+    assert feed["attention_mask"].tolist() == [[1, 1, 1, 1], [1, 1, 1, 0]]
+
+
+def test_encode_reports_the_texts_truncated_to_the_context_of_the_model() -> None:
+    session = FakeOnnxSession()
+    long_text = "a" * 20
+
+    encoding = encoder_over(session, context_tokens=10).encode(["krátký", long_text])
+
+    assert encoding.truncated == frozenset({1})
+    assert encoding.vectors[1] == fake_vector(long_text[:8])
+
+
+def test_encode_gives_long_texts_to_the_model_in_smaller_batches() -> None:
+    session = FakeOnnxSession()
+    long_lease, long_purchase = "n" * 3000, "k" * 3000
+    texts = ["krátký", long_lease, "malý", long_purchase]
+
+    encoding = encoder_over(session).encode(texts)
+
+    assert [FakeOnnxSession.texts(feed) for feed in session.feeds] == [
+        [long_lease],
+        [long_purchase],
+        ["krátký", "malý"],
+    ]
+    assert encoding.vectors == [fake_vector(text) for text in texts]
+
+
+def test_describe_gives_the_facts_the_model_was_loaded_with() -> None:
+    encoder = encoder_over(FakeOnnxSession())
+
+    assert encoder.describe() == ModelFacts(model=BGE, revision=BGE_REVISION, context_tokens=8192)
+
+
+def test_load_describes_the_model_by_its_snapshot_in_the_hub_cache(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    encoder = load(BGE, device=None)
+
+    assert encoder.describe() == ModelFacts(model=BGE, revision=BGE_REVISION, context_tokens=8192)
+
+
+def test_load_runs_the_graph_of_the_snapshot_on_the_cpu(onnx_libraries: FakeOnnxLibraries) -> None:
+    load(BGE, device="cpu")
+
+    assert onnx_libraries.sessions == [
+        (str(onnx_libraries.snapshot / "onnx" / "model.onnx"), ["CPUExecutionProvider"])
+    ]
+    assert onnx_libraries.downloads == [(BGE, ["onnx/*", "sentence_bert_config.json"])]
+
+
+def test_loaded_model_embeds_with_its_tokenizer_and_padding_token(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    encoding = load(BGE, device=None).encode(["ab", "a"])
+
+    assert encoding.vectors == [fake_vector("ab"), fake_vector("a")]
+    assert onnx_libraries.session.feeds[0]["input_ids"].tolist()[1][-1] == FAKE_PAD_ID
+
+
+def test_load_refuses_a_device_other_than_the_cpu(onnx_libraries: FakeOnnxLibraries) -> None:
+    with pytest.raises(EmbeddingBackendError, match="Backend onnx běží jen na CPU, ne na cuda"):
+        load(BGE, device="cuda")
+
+
+def test_load_refuses_a_repository_without_an_onnx_model(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    (onnx_libraries.snapshot / "onnx" / "model.onnx").unlink()
+
+    with pytest.raises(
+        EmbeddingBackendError,
+        match=r"Model BAAI/bge-m3 nemá soubor onnx/model\.onnx",
+    ):
+        load(BGE, device=None)
+
+
+def test_load_refuses_a_graph_that_does_not_pool_the_sentence_embedding(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    onnx_libraries.session.outputs = ["last_hidden_state"]
+
+    with pytest.raises(
+        EmbeddingBackendError, match=r"nemá výstup sentence_embedding.*last_hidden_state"
+    ):
+        load(BGE, device=None)
+
+
+def test_load_reports_a_model_the_hub_does_not_have_as_a_backend_error(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    with pytest.raises(
+        EmbeddingBackendError, match=r"Model neznamy/model se nepodařilo načíst: Repository Not"
+    ):
+        load("neznamy/model", device=None)
+
+
+def test_load_says_how_to_install_the_library_when_it_is_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(sys.modules, "onnxruntime", None)
+
+    with pytest.raises(EmbeddingBackendError, match="uv sync --extra onnx"):
+        load(BGE, device=None)
+
+
+def test_library_version_names_onnx_runtime(onnx_libraries: FakeOnnxLibraries) -> None:
+    onnx_libraries.version = "1.32.0"
+
+    assert library_version() == "1.32.0"
+
+
+def test_load_names_the_file_a_snapshot_lacks(onnx_libraries: FakeOnnxLibraries) -> None:
+    (onnx_libraries.snapshot / "onnx" / "special_tokens_map.json").unlink()
+
+    with pytest.raises(
+        EmbeddingBackendError,
+        match=r"Model BAAI/bge-m3 nemá soubor onnx/special_tokens_map\.json",
+    ):
+        load(BGE, device=None)

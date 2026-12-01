@@ -9,12 +9,12 @@ import socket
 import sys
 import urllib.parse
 import urllib.request
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
-from typing import Any, cast
+from typing import Any, Protocol, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -431,15 +431,160 @@ def sentence_transformers(monkeypatch: pytest.MonkeyPatch) -> FakeSentenceTransf
     return library
 
 
+class _FakeLibraries(Protocol):
+    def modules(self) -> dict[str, SimpleNamespace]: ...
+
+
 class _LazyModule:
     """Modul, jehož atributy se berou z náhrady až ve chvíli, kdy se na ně někdo zeptá."""
 
-    def __init__(self, library: FakeSentenceTransformers, name: str) -> None:
+    def __init__(self, library: _FakeLibraries, name: str) -> None:
         self._library = library
         self._name = name
 
     def __getattr__(self, attribute: str) -> Any:
         return getattr(self._library.modules()[self._name], attribute)
+
+
+FAKE_BOS_ID, FAKE_PAD_ID, FAKE_EOS_ID = 0, 1, 2
+FAKE_PAD_TOKEN = "<pad>"
+_FIRST_CHARACTER_ID = 3
+
+
+@dataclass(frozen=True)
+class FakeTokenEncoding:
+    ids: list[int]
+    overflowing: list[object]
+
+
+class FakeTokenizer:
+    """Tokenizér v paměti: začátek, jeden token za každý znak, konec.
+
+    Zkracuje jako knihovna tokenizers: obsah ořízne tak, aby se s oběma speciálními
+    tokeny vešel do limitu, a zbytek ohlásí v `overflowing`.
+    """
+
+    def __init__(self) -> None:
+        self.max_length: int | None = None
+
+    def enable_truncation(self, max_length: int) -> None:
+        self.max_length = max_length
+
+    def no_padding(self) -> None:
+        """Výplň si encoder dělá sám."""
+
+    def token_to_id(self, token: str) -> int | None:
+        return FAKE_PAD_ID if token == FAKE_PAD_TOKEN else None
+
+    def encode_batch(self, input: Sequence[str]) -> list[FakeTokenEncoding]:
+        return [self._encode(text) for text in input]
+
+    def _encode(self, text: str) -> FakeTokenEncoding:
+        kept = text if self.max_length is None else text[: self.max_length - 2]
+        ids = [
+            FAKE_BOS_ID,
+            *(ord(character) + _FIRST_CHARACTER_ID for character in kept),
+            FAKE_EOS_ID,
+        ]
+        return FakeTokenEncoding(ids=ids, overflowing=[object()] if kept != text else [])
+
+
+class FakeOnnxSession:
+    """Model ONNX v paměti: z tokenů a masky přečte text zpět a vrátí vektor z jeho otisku.
+
+    Zaznamená každou dávku vstupů a jména výstupů, o které byl požádán.
+    """
+
+    def __init__(self, outputs: Sequence[str] = ("token_embeddings", "sentence_embedding")) -> None:
+        self.outputs = list(outputs)
+        self.feeds: list[Mapping[str, npt.NDArray[np.int64]]] = []
+        self.requested: list[list[str]] = []
+
+    def get_outputs(self) -> list[SimpleNamespace]:
+        return [SimpleNamespace(name=name) for name in self.outputs]
+
+    def run(
+        self, output_names: Sequence[str], input_feed: Mapping[str, npt.NDArray[np.int64]]
+    ) -> list[npt.NDArray[np.float64]]:
+        self.requested.append(list(output_names))
+        self.feeds.append(input_feed)
+        return [np.asarray([fake_vector(text) for text in self.texts(input_feed)])]
+
+    @staticmethod
+    def texts(input_feed: Mapping[str, npt.NDArray[np.int64]]) -> list[str]:
+        """Texty dávky, jak je model vidí: bez speciálních tokenů a bez výplně."""
+        return [
+            "".join(
+                chr(int(token) - _FIRST_CHARACTER_ID)
+                for token, attended in zip(ids, mask, strict=True)
+                if attended and token >= _FIRST_CHARACTER_ID
+            )
+            for ids, mask in zip(input_feed["input_ids"], input_feed["attention_mask"], strict=True)
+        ]
+
+
+ONNX_LIBRARIES = ("onnxruntime", "tokenizers", "huggingface_hub")
+
+
+class FakeOnnxLibraries:
+    """Náhrada knihoven onnxruntime, tokenizers a huggingface_hub.
+
+    Hub zná jeden repozitář a jeho snímek v `cache`; soubory snímku jdou před načtením
+    upravit nebo smazat. Zaznamená, co se z hubu žádalo a s čím vznikla session.
+    """
+
+    def __init__(self, cache: Path) -> None:
+        self.revision = "5617a9f61b028005a4858fdac845db406aefb181"
+        self.snapshot = cache / "models--BAAI--bge-m3" / "snapshots" / self.revision
+        self.repositories = {"BAAI/bge-m3"}
+        self.downloads: list[tuple[str, list[str]]] = []
+        self.sessions: list[tuple[str, list[str]]] = []
+        self.session = FakeOnnxSession()
+        self.version = "0.0.0"
+        self._write_snapshot()
+
+    def _write_snapshot(self) -> None:
+        (self.snapshot / "onnx").mkdir(parents=True)
+        (self.snapshot / "onnx" / "model.onnx").write_bytes(b"")
+        (self.snapshot / "onnx" / "tokenizer.json").write_text("{}", encoding="utf-8")
+        (self.snapshot / "onnx" / "special_tokens_map.json").write_text(
+            json.dumps({"pad_token": FAKE_PAD_TOKEN}), encoding="utf-8"
+        )
+        (self.snapshot / "sentence_bert_config.json").write_text(
+            json.dumps({"max_seq_length": 8192}), encoding="utf-8"
+        )
+
+    def snapshot_download(self, repo_id: str, allow_patterns: Sequence[str]) -> str:
+        if repo_id not in self.repositories:
+            raise OSError(
+                f"Repository Not Found for url: https://huggingface.co/api/models/{repo_id}."
+            )
+        self.downloads.append((repo_id, list(allow_patterns)))
+        return str(self.snapshot)
+
+    def inference_session(self, path: str, providers: Sequence[str]) -> FakeOnnxSession:
+        self.sessions.append((path, list(providers)))
+        return self.session
+
+    def modules(self) -> dict[str, SimpleNamespace]:
+        return {
+            "onnxruntime": SimpleNamespace(
+                InferenceSession=self.inference_session, __version__=self.version
+            ),
+            "tokenizers": SimpleNamespace(
+                Tokenizer=SimpleNamespace(from_file=lambda path: FakeTokenizer())
+            ),
+            "huggingface_hub": SimpleNamespace(snapshot_download=self.snapshot_download),
+        }
+
+
+@pytest.fixture
+def onnx_libraries(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeOnnxLibraries:
+    """Falešné knihovny místo onnxruntime, tokenizers a huggingface_hub."""
+    libraries = FakeOnnxLibraries(tmp_path / "hub")
+    for name in ONNX_LIBRARIES:
+        monkeypatch.setitem(sys.modules, name, cast(ModuleType, _LazyModule(libraries, name)))
+    return libraries
 
 
 FAKE_PROFILE = EmbeddingProfile(

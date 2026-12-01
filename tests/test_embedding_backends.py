@@ -6,7 +6,12 @@ from dataclasses import replace
 
 import pytest
 
-from conftest import FAKE_DIMENSIONS, FakeOllamaServer, FakeSentenceTransformers
+from conftest import (
+    FAKE_DIMENSIONS,
+    FakeOllamaServer,
+    FakeOnnxLibraries,
+    FakeSentenceTransformers,
+)
 from embedding import EmbeddingBackendError, EmbeddingProfile, Prefixes
 from embedding_backends import BackendSettings, connect, reopen, runtime_version
 
@@ -128,3 +133,21 @@ def test_runtime_version_of_sentence_transformers_names_the_library(
     sentence_transformers.torch_version = "2.15.0"
 
     assert runtime_version("sentence-transformers", SETTINGS) == "6.3.0 (torch 2.15.0)"
+
+
+def test_connect_loads_an_onnx_model_into_the_process(onnx_libraries: FakeOnnxLibraries) -> None:
+    model = connect("onnx", "BAAI/bge-m3", BackendSettings(device="cpu"))
+
+    assert model.profile == EmbeddingProfile(
+        backend="onnx",
+        model="BAAI/bge-m3",
+        revision="5617a9f61b028005a4858fdac845db406aefb181",
+        dimensions=FAKE_DIMENSIONS,
+        context_tokens=8192,
+    )
+
+
+def test_runtime_version_of_onnx_names_onnx_runtime(onnx_libraries: FakeOnnxLibraries) -> None:
+    onnx_libraries.version = "1.32.0"
+
+    assert runtime_version("onnx", SETTINGS) == "1.32.0"
