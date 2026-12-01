@@ -14,21 +14,30 @@ from dataclasses import astuple
 from pathlib import Path
 from typing import Protocol
 
-from law_model import Act, ActVersion, Manifest
+from embedding import EmbeddingProfile
+from law_model import SCHEMA_VERSION, Act, ActVersion, Manifest
+
+METADATA_FILE_NAME = "metadata.sqlite"
 
 _MANIFEST_TABLE = "manifest"
 
-# Pořadí sloupců odpovídá pořadí polí v Manifest, Act a ActVersion.
+# Pořadí sloupců odpovídá pořadí polí v Manifest (s rozepsaným EmbeddingProfile), Act
+# a ActVersion.
 _SCHEMA = """
     DROP TABLE IF EXISTS version;
     DROP TABLE IF EXISTS act;
     DROP TABLE IF EXISTS manifest;
 
     CREATE TABLE manifest (
-        id                   INTEGER PRIMARY KEY CHECK (id = 1),
-        schema_version       INTEGER NOT NULL,
-        embedding_model      TEXT    NOT NULL,
-        embedding_dimensions INTEGER NOT NULL CHECK (embedding_dimensions > 0)
+        id                       INTEGER PRIMARY KEY CHECK (id = 1),
+        schema_version           INTEGER NOT NULL,
+        embedding_backend        TEXT    NOT NULL,
+        embedding_model          TEXT    NOT NULL,
+        embedding_revision       TEXT    NOT NULL,
+        embedding_dimensions     INTEGER NOT NULL CHECK (embedding_dimensions > 0),
+        embedding_context_tokens INTEGER NOT NULL,
+        query_prefix             TEXT    NOT NULL,
+        document_prefix          TEXT    NOT NULL
     ) STRICT;
 
     CREATE TABLE act (
@@ -56,7 +65,10 @@ _SCHEMA = """
     ) STRICT, WITHOUT ROWID;
     CREATE INDEX version_act ON version (act_id, valid_from);
 """
-_MANIFEST_COLUMNS = "schema_version, embedding_model, embedding_dimensions"
+_MANIFEST_COLUMNS = (
+    "schema_version, embedding_backend, embedding_model, embedding_revision, "
+    "embedding_dimensions, embedding_context_tokens, query_prefix, document_prefix"
+)
 _ACT_COLUMNS = (
     "act_id, source_system, source_key, source_iri, jurisdiction, collection, year, number, "
     "citation"
@@ -68,6 +80,17 @@ _VERSION_COLUMNS = (
 
 class MissingManifestError(LookupError):
     """Databáze nemá manifest: ještě nevznikla, nebo vznikla před zavedením manifestu."""
+
+
+class OutdatedManifestError(LookupError):
+    """Manifest zapsalo jiné schéma databáze, než se kterým pracuje tento kód."""
+
+    def __init__(self, schema_version: int) -> None:
+        super().__init__(
+            f"Databáze vznikla ve schématu {schema_version}, "
+            f"tento kód pracuje se schématem {SCHEMA_VERSION}."
+        )
+        self.schema_version = schema_version
 
 
 class ManifestStore(Protocol):
@@ -96,8 +119,13 @@ class SqliteMetadataStore:
         with self._transaction() as connection:
             if not _has_table(connection, _MANIFEST_TABLE):
                 raise MissingManifestError(f"{self._path} neobsahuje manifest.")
+            # Jiné schéma má i jiné sloupce manifestu, proto se nejdřív čte jen jeho verze.
+            (stored_version,) = connection.execute("SELECT schema_version FROM manifest").fetchone()
+            if stored_version != SCHEMA_VERSION:
+                raise OutdatedManifestError(stored_version)
             row = connection.execute(f"SELECT {_MANIFEST_COLUMNS} FROM manifest").fetchone()
-        return Manifest(*row)
+        schema_version, *profile = row
+        return Manifest(schema_version=schema_version, embedding=EmbeddingProfile(*profile))
 
     def reset(self, manifest: Manifest) -> None:
         """Založí prázdnou databázi metadat s daným manifestem; dosavadní obsah zahodí."""
@@ -105,8 +133,8 @@ class SqliteMetadataStore:
         with self._transaction() as connection:
             connection.executescript(_SCHEMA)
             connection.execute(
-                f"INSERT INTO manifest (id, {_MANIFEST_COLUMNS}) VALUES (1, ?, ?, ?)",
-                astuple(manifest),
+                f"INSERT INTO manifest (id, {_MANIFEST_COLUMNS}) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (manifest.schema_version, *astuple(manifest.embedding)),
             )
 
     def register(self, act: Act, version: ActVersion) -> None:

@@ -1,4 +1,4 @@
-"""Sdílené fixtures: zákaz sítě, náhrada SPARQL endpointu nahranými odpověďmi a náhrada Ollamy."""
+"""Sdílené fixtures: zákaz sítě, náhrada SPARQL endpointu nahranými odpověďmi a náhrady modelu."""
 
 from __future__ import annotations
 
@@ -8,15 +8,16 @@ import json
 import socket
 import urllib.parse
 import urllib.request
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Any, ClassVar, cast
+from typing import Any, cast
 
-import lancedb.embeddings
+import ollama
 import pytest
-from lancedb.embeddings import TextEmbeddingFunction, register
 
-import indexer
+from embedding import EmbeddingModel, EmbeddingProfile, Encoding, PrefixingEmbedder
 from esbirka_catalog import EsbirkaCatalog
 from esbirka_model import Fragment, HierKey, Version, act_version
 from esbirka_sparql import Row, rows_from_results
@@ -184,48 +185,138 @@ def fake_vector(text: str) -> list[float]:
     return [byte / 255 - 0.5 for byte in digest[:FAKE_DIMENSIONS]]
 
 
-@register("fake-hash")
-class FakeEmbeddings(TextEmbeddingFunction):
-    """Embedding bez modelu a bez sítě. Zaznamená každou dávku textů, kterou dostal.
+class FakeEncoder:
+    """Encoder bez modelu: vektor z otisku textu. Zaznamená každou dávku, kterou dostal.
 
-    Je registrovaný v registru LanceDB, protože tabulka si jméno funkce ukládá
-    do metadat a při `open_table` ji podle něj obnovuje.
+    Text delší než `context_chars` ohlásí jako zkrácený na kontext modelu.
     """
 
-    embedded_batches: ClassVar[list[list[str]]] = []
+    def __init__(self, context_chars: int | None = None) -> None:
+        self.batches: list[list[str]] = []
+        self._context_chars = context_chars
 
-    def ndims(self) -> int:
-        return FAKE_DIMENSIONS
+    def encode(self, texts: Sequence[str]) -> Encoding:
+        self.batches.append(list(texts))
+        return Encoding(
+            vectors=[fake_vector(text) for text in texts],
+            truncated=frozenset(
+                index for index, text in enumerate(texts) if self._exceeds_context(text)
+            ),
+        )
 
-    def generate_embeddings(self, texts: Any, *args: Any, **kwargs: Any) -> list[list[float]]:
-        batch = list(texts)
-        FakeEmbeddings.embedded_batches.append(batch)
-        return [fake_vector(text) for text in batch]
+    def _exceeds_context(self, text: str) -> bool:
+        return self._context_chars is not None and len(text) > self._context_chars
 
 
-class FakeOllama:
-    """Náhrada třídy `OllamaEmbeddings`: zaznamená parametry `create` a vrátí `FakeEmbeddings`."""
+OLLAMA_CONTEXT_ERROR = "the input length exceeds the context length"
+
+
+@dataclass(frozen=True)
+class FakeOllamaModel:
+    digest: str
+    context_tokens: int
+    architecture: str = "bert"
+
+
+class FakeOllamaServer:
+    """Náhrada Ollamy: vektor z otisku textu, jeden znak textu je jeden token.
+
+    Zaznamená adresy, na které se klienti připojili, a každou vyřízenou dávku textů.
+    """
 
     def __init__(self) -> None:
-        self.created_with: list[dict[str, Any]] = []
+        self.models = {
+            "nomic-embed-text:latest": FakeOllamaModel("sha256:nomic", 2048, "nomic-bert"),
+            "bge-m3:latest": FakeOllamaModel("sha256:bge", 8192),
+        }
+        self.hosts: list[str | None] = []
+        self.embedded: list[tuple[str, list[str]]] = []
         self.connection_error: Exception | None = None
 
-    def create(self, **parameters: Any) -> FakeEmbeddings:
-        self.created_with.append(parameters)
-        if self.connection_error is not None:
-            raise self.connection_error
-        return cast(FakeEmbeddings, FakeEmbeddings.create())
+    def client(self, host: str | None = None, **options: Any) -> FakeOllamaClient:
+        self.hosts.append(host)
+        return FakeOllamaClient(self)
 
     @property
     def embedded_batches(self) -> list[list[str]]:
-        return FakeEmbeddings.embedded_batches
+        return [texts for _, texts in self.embedded]
+
+    def model_name(self, requested: str) -> str:
+        """Jméno, pod kterým model vede Ollama: bez značky se myslí `latest`."""
+        self._require_connection()
+        name = requested if ":" in requested else f"{requested}:latest"
+        if name not in self.models:
+            raise ollama.ResponseError(f'model "{requested}" not found, try pulling it first', 404)
+        return name
+
+    def _require_connection(self) -> None:
+        if self.connection_error is not None:
+            raise self.connection_error
+
+
+class FakeOllamaClient:
+    """Klient falešné Ollamy se stejnými metodami, jaké z `ollama.Client` používá encoder."""
+
+    def __init__(self, server: FakeOllamaServer) -> None:
+        self._server = server
+
+    def embed(self, model: str, input: Sequence[str], truncate: bool) -> ollama.EmbedResponse:
+        name = self._server.model_name(model)
+        context = self._server.models[name].context_tokens
+        if not truncate and any(len(text) > context for text in input):
+            raise ollama.ResponseError(OLLAMA_CONTEXT_ERROR, 400)
+        self._server.embedded.append((name, list(input)))
+        return ollama.EmbedResponse(embeddings=[fake_vector(text[:context]) for text in input])
+
+    def list(self) -> ollama.ListResponse:
+        self._server._require_connection()
+        return ollama.ListResponse(
+            models=[
+                ollama.ListResponse.Model(model=name, digest=model.digest)
+                for name, model in self._server.models.items()
+            ]
+        )
+
+    def show(self, model: str) -> ollama.ShowResponse:
+        described = self._server.models[self._server.model_name(model)]
+        return ollama.ShowResponse(
+            model_info={
+                "general.architecture": described.architecture,
+                f"{described.architecture}.context_length": described.context_tokens,
+            }
+        )
 
 
 @pytest.fixture
-def fake_ollama(monkeypatch: pytest.MonkeyPatch) -> FakeOllama:
-    """Ollama nahrazená deterministickým embeddingem v indexeru i v MCP serveru."""
-    monkeypatch.setattr(FakeEmbeddings, "embedded_batches", [])
-    fake = FakeOllama()
-    monkeypatch.setattr(indexer, "OllamaEmbeddings", fake)
-    monkeypatch.setattr(lancedb.embeddings, "OllamaEmbeddings", fake)
-    return fake
+def ollama_server(monkeypatch: pytest.MonkeyPatch) -> FakeOllamaServer:
+    """Falešná Ollama místo `ollama.Client`: kdo si klienta vytvoří, mluví s ní."""
+    server = FakeOllamaServer()
+    monkeypatch.setattr(ollama, "Client", server.client)
+    return server
+
+
+FAKE_PROFILE = EmbeddingProfile(
+    backend="fake",
+    model="fake-hash",
+    revision="1",
+    dimensions=FAKE_DIMENSIONS,
+    context_tokens=512,
+)
+
+
+class FailingEncoder:
+    """Encoder, jehož model spadne při prvním embeddingu."""
+
+    def encode(self, texts: Sequence[str]) -> Encoding:
+        raise RuntimeError("model spadl")
+
+
+@pytest.fixture
+def encoder() -> FakeEncoder:
+    return FakeEncoder()
+
+
+@pytest.fixture
+def model(encoder: FakeEncoder) -> EmbeddingModel:
+    """Připojený falešný model; co embedoval, je vidět na fixture `encoder`."""
+    return EmbeddingModel(profile=FAKE_PROFILE, embedder=PrefixingEmbedder(encoder))

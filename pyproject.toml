@@ -38,7 +38,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["chunker", "chunker_html", "chunker_esbirka", "esbirka_catalog", "esbirka_corrections", "esbirka_markup", "esbirka_model", "esbirka_sparql", "esbirka_splitting", "law_model", "chunk_file", "metadata_store", "compare_chunks", "indexer", "mcp_law_server", "conftest"]
+known-first-party = ["chunker", "chunker_html", "chunker_esbirka", "esbirka_catalog", "esbirka_corrections", "esbirka_markup", "esbirka_model", "esbirka_sparql", "esbirka_splitting", "law_model", "chunk_file", "metadata_store", "embedding", "embedding_backends", "embedding_ollama", "compare_chunks", "indexer", "mcp_law_server", "conftest"]
 
 [tool.mypy]
 python_version = "3.14"
@@ -52,6 +52,6 @@ module = ["lancedb", "lancedb.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-# LanceModel a TextEmbeddingFunction jsou bez typů Any, dědit z nich je ale nutné.
-module = ["indexer", "conftest"]
+# LanceModel je bez typů Any, dědit z něj je ale nutné.
+module = ["indexer"]
 disallow_subclassing_any = false

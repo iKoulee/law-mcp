@@ -9,6 +9,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
+from embedding import EmbeddingProfile
+
+# Verze schématu databáze, tedy tabulky chunků a metadat. Verze 1 je tabulka bez manifestu,
+# verze 2 má manifest jen se jménem modelu a dimenzí, verze 3 s celým profilem modelu.
+SCHEMA_VERSION = 3
+
 _UNIT_REF_SEPARATOR = ":"
 _UNIT_REF_PARTS = 3
 
@@ -76,5 +82,4 @@ class Manifest:
     """Čím a v jakém schématu databáze vznikla; s jiným modelem ji nelze doplňovat ani číst."""
 
     schema_version: int
-    embedding_model: str
-    embedding_dimensions: int
+    embedding: EmbeddingProfile

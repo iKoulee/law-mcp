@@ -2,9 +2,12 @@
 Indexer zákonných chunků do LanceDB.
 
 Načte soubory chunků z chunker_esbirka.py (formát s popisem aktu a znění,
-viz chunk_file.py), vygeneruje embeddingy přes Ollama a uloží je do LanceDB.
-Soubory ve starém formátu (holý seznam chunků z chunker.py a chunker_html.py)
-odmítne.
+viz chunk_file.py), nechá připojený model spočítat embeddingy a uloží je do
+LanceDB. Soubory ve starém formátu (holý seznam chunků z chunker.py
+a chunker_html.py) odmítne.
+
+Model se připojuje přes embedding_backends.py; indexer sám žádné běhové
+prostředí nezná a dostává hotový `EmbeddingModel`.
 
 Vedle tabulky chunků vede v adresáři databáze soubor metadata.sqlite
 (metadata_store.py) s manifestem, akty a zněními. Manifest říká, v jakém
@@ -20,7 +23,7 @@ Použití:
 
     # Jiný model nebo host
     python indexer.py esbirka_sb_2012_89_chunks.json --db ./law_db \
-        --model mxbai-embed-large --ollama-host http://localhost:11434
+        --model bge-m3 --ollama-host http://localhost:11434
 
     # Vyčisti DB a zaindexuj znovu
     python indexer.py esbirka_sb_2012_89_chunks.json --db ./law_db --recreate
@@ -39,41 +42,37 @@ from pathlib import Path
 from typing import Any
 
 import lancedb
-from lancedb.embeddings import OllamaEmbeddings
 from lancedb.pydantic import LanceModel, Vector
 
+import embedding_backends
+import embedding_ollama
 from chunk_file import ChunkFile, ChunkFileError, read_chunk_file
-from law_model import Manifest, UnitKind, UnitRef
-from metadata_store import ManifestStore, MissingManifestError, SqliteMetadataStore, VersionRegistry
+from embedding import DocumentEmbedder, EmbeddingBackendError, EmbeddingModel, Encoding
+from embedding_backends import DEFAULT_OLLAMA_HOST, BackendSettings
+from law_model import SCHEMA_VERSION, Manifest, UnitKind, UnitRef
+from metadata_store import (
+    METADATA_FILE_NAME,
+    ManifestStore,
+    MissingManifestError,
+    OutdatedManifestError,
+    SqliteMetadataStore,
+    VersionRegistry,
+)
 
 # ---------------------------------------------------------------------------
 # Konfigurace
 # ---------------------------------------------------------------------------
 
 TABLE_NAME = "law_chunks"
-METADATA_FILE_NAME = "metadata.sqlite"
 
-# Verze schématu tabulky chunků a metadat. Verze 1 je tabulka bez manifestu
-# a bez sloupců aktu a znění.
-SCHEMA_VERSION = 2
-
-# Výchozí embedding model — nomic-embed-text je dobrý pro vícejazyčný text
-# a běží rychle na RTX 4070. Alternativa: mxbai-embed-large (lepší kvalita,
-# 2× pomalejší), nebo bge-m3 (nejlepší pro češtinu, 3× pomalejší).
+DEFAULT_BACKEND = embedding_ollama.BACKEND
 DEFAULT_MODEL = "nomic-embed-text"
-DEFAULT_HOST = "http://localhost:11434"
 
 # § 3080 občanského zákoníku je seznam zrušených předpisů, ne věcný obsah.
 DEFAULT_SKIPPED_UNITS = (UnitRef("cz/sb/2012/89", UnitKind.PARAGRAPH, "3080"),)
 
-# Batch size pro volání Ollama — příliš velký batch zahltí RAM
+# Počet chunků v jedné dávce pro model — příliš velká dávka zahltí RAM
 BATCH_SIZE = 32
-
-# Maximální délka embed textu v znacích.
-# nomic-embed-text má kontext 8192 tokenů; česká právní terminologie tokenizuje
-# přibližně na 1.5–2 znaky/token → bezpečná hranice ~8 000 znaků.
-# Při překročení je text zkrácen s upozorněním (celý text paragrafu zůstává v DB).
-MAX_EMBED_CHARS = 8_000
 
 # Počet řádků v jednom zápisu do LanceDB
 STORE_BATCH_SIZE = 500
@@ -88,17 +87,19 @@ class IncompatibleDatabaseError(RuntimeError):
 # ---------------------------------------------------------------------------
 
 
-def make_schema(embedding_func: OllamaEmbeddings) -> type[LanceModel]:
-    """Vytvoří LanceModel schema s dimenzí odpovídající zvolenému modelu."""
+def make_schema(dimensions: int) -> type[LanceModel]:
+    """Vytvoří LanceModel schema s vektorem dané dimenze.
 
-    ndims = embedding_func.ndims()
+    Embedding funkci tabulka nenese: vektory počítá indexer a dotaz server,
+    oba modelem z manifestu.
+    """
 
     class LawChunk(LanceModel):
-        # Vektorové pole — automaticky indexováno
-        vector: Vector(ndims) = embedding_func.VectorField()  # type: ignore[valid-type]
+        # ignore[valid-type]: Vector(n) je volání, které vrací typ; mypy ho jako typ nepřijme.
+        vector: Vector(dimensions)  # type: ignore[valid-type]
 
         # Text pro embedding (breadcrumb + heading + text paragrafu)
-        embed_text: str = embedding_func.SourceField()
+        embed_text: str
 
         # Identita: akt, znění a jednotka znění. `id` je znění + cesta uzlu (+ "#k" u části).
         id: str  # "cz/sb/2012/89/2026-01-01/dokument/norma/…/par_2079"
@@ -131,31 +132,26 @@ def make_schema(embedding_func: OllamaEmbeddings) -> type[LanceModel]:
 
 
 # ---------------------------------------------------------------------------
-# Embedding s retry a progress
+# Embedding po dávkách s průběhem
 # ---------------------------------------------------------------------------
 
 
 def embed_batch(
-    func: OllamaEmbeddings,
+    embedder: DocumentEmbedder,
     texts: list[str],
     batch_size: int = BATCH_SIZE,
-) -> list[list[float]]:
-    """Generuje embeddingy po dávkách s progress výpisem."""
-    all_vectors: list[list[float]] = []
+) -> Encoding:
+    """Embeduje texty po dávkách s výpisem průběhu; pozice zkrácených textů jsou v celém vstupu."""
+    vectors: list[list[float]] = []
+    truncated: set[int] = set()
     total = len(texts)
 
-    for i in range(0, total, batch_size):
-        batch = texts[i : i + batch_size]
-        end = min(i + batch_size, total)
+    for start in range(0, total, batch_size):
+        batch = texts[start : start + batch_size]
+        end = min(start + batch_size, total)
 
         t0 = time.time()
-        try:
-            vectors = func.compute_source_embeddings(batch)
-        except Exception as e:
-            print(f"\n  Chyba v batch {i}–{end}: {e}", file=sys.stderr)
-            print("  Zkus: ollama pull nomic-embed-text", file=sys.stderr)
-            raise
-
+        encoding = embedder.embed_documents(batch)
         elapsed = time.time() - t0
         speed = len(batch) / elapsed if elapsed > 0 else 0
         print(
@@ -163,10 +159,11 @@ def embed_batch(
             end="\r",
         )
 
-        all_vectors.extend(vectors)
+        vectors.extend(encoding.vectors)
+        truncated.update(start + position for position in encoding.truncated)
 
     print()  # newline po \r
-    return all_vectors
+    return Encoding(vectors=vectors, truncated=frozenset(truncated))
 
 
 # ---------------------------------------------------------------------------
@@ -263,8 +260,8 @@ def _row(chunk: dict[str, Any], vector: list[float]) -> dict[str, Any]:
 def index(
     chunk_paths: list[Path],
     db_path: Path,
-    model: str = DEFAULT_MODEL,
-    ollama_host: str = DEFAULT_HOST,
+    model: EmbeddingModel,
+    *,
     recreate: bool = False,
     batch_size: int = BATCH_SIZE,
     skip_units: set[UnitRef] | None = None,
@@ -275,10 +272,9 @@ def index(
     Args:
         chunk_paths: Seznam JSON souborů z chunkeru.
         db_path: Adresář pro LanceDB databázi.
-        model: Název Ollama embedding modelu.
-        ollama_host: URL Ollama API.
+        model: Připojený embedding model; jeho profil se zapíše do manifestu.
         recreate: Pokud True, smaže existující tabulku i metadata a vytvoří nové.
-        batch_size: Počet chunků v jednom Ollama volání.
+        batch_size: Počet chunků v jedné dávce pro model.
         skip_units: Jednotky, které se neindexují, ve všech zněních aktu a se všemi částmi
             (např. § 3080 občanského zákoníku, seznam zrušených zákonů).
     """
@@ -287,15 +283,10 @@ def index(
     chunks = _without_skipped(_merge_chunks(chunk_files), skip_units)
     print(f"   Celkem ke zpracování: {len(chunks)} chunků")
 
-    print(f"\n2) Připojuji Ollama ({ollama_host}, model={model})...")
-    embed_func, ndims = _connect_model(model, ollama_host)
-
-    print(f"\n3) Připojuji LanceDB ({db_path})...")
+    print(f"\n2) Připojuji LanceDB ({db_path})...")
     db = lancedb.connect(str(db_path))
     store = SqliteMetadataStore(db_path / METADATA_FILE_NAME)
-    manifest = Manifest(
-        schema_version=SCHEMA_VERSION, embedding_model=model, embedding_dimensions=ndims
-    )
+    manifest = Manifest(schema_version=SCHEMA_VERSION, embedding=model.profile)
     table_exists = TABLE_NAME in db.table_names()
     if table_exists and not recreate:
         _require_manifest(store, manifest, db_path)
@@ -306,7 +297,8 @@ def index(
             db.drop_table(TABLE_NAME)
             print("   Existující tabulka smazána.")
         store.reset(manifest)
-        table = db.create_table(TABLE_NAME, schema=make_schema(embed_func), mode="create")
+        schema = make_schema(model.profile.dimensions)
+        table = db.create_table(TABLE_NAME, schema=schema, mode="create")
         print("   Nová tabulka vytvořena.")
 
     # Akt a znění se zapisují před chunky, aby žádný chunk nezůstal bez svého znění.
@@ -316,14 +308,14 @@ def index(
         print("   Nic nového k indexování.")
         return
 
-    print(f"\n4) Generuji embeddingy ({len(chunks)} chunků, batch={batch_size})...")
-    vectors = _embed(embed_func, chunks, batch_size)
+    print(f"\n3) Generuji embeddingy ({len(chunks)} chunků, batch={batch_size})...")
+    vectors = _embed(model, chunks, batch_size)
 
-    print("\n5) Ukládám do LanceDB...")
+    print("\n4) Ukládám do LanceDB...")
     _store(table, [_row(chunk, vector) for chunk, vector in zip(chunks, vectors, strict=False)])
 
-    print("\n6) Vytvářím ANN index (IVF_PQ)...")
-    _create_ann_index(table, ndims)
+    print("\n5) Vytvářím ANN index (IVF_PQ)...")
+    _create_ann_index(table, model.profile.dimensions)
 
     print(f"\n✓ Hotovo! DB: {db_path}, tabulka: {TABLE_NAME}, záznamy: {table.count_rows()}")
 
@@ -338,25 +330,6 @@ def _without_skipped(
     return kept
 
 
-def _connect_model(model: str, ollama_host: str) -> tuple[OllamaEmbeddings, int]:
-    """Připojí embedding model a jedním zkušebním textem zjistí dimenzi jeho vektorů."""
-    try:
-        embed_func = OllamaEmbeddings.create(name=model, host=ollama_host)
-        ndims = len(embed_func.compute_source_embeddings(["test"])[0])
-    except Exception as e:
-        print(f"   CHYBA: {e}", file=sys.stderr)
-        print(
-            f"\n   Zkontroluj:\n"
-            f"   1. Ollama běží: ollama serve\n"
-            f"   2. Model stažen: ollama pull {model}\n"
-            f"   3. Host správný: {ollama_host}",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    print(f"   OK — dimenze vektoru: {ndims}")
-    return embed_func, ndims
-
-
 def _require_manifest(store: ManifestStore, required: Manifest, db_path: Path) -> None:
     """Ověří, že existující databáze vznikla ve stejném schématu a stejným modelem."""
     try:
@@ -365,6 +338,10 @@ def _require_manifest(store: ManifestStore, required: Manifest, db_path: Path) -
         raise IncompatibleDatabaseError(
             f"Databáze {db_path} nemá manifest, vznikla ve starším schématu. "
             "Spusť indexer s --recreate."
+        ) from error
+    except OutdatedManifestError as error:
+        raise IncompatibleDatabaseError(
+            f"Databázi {db_path} nelze doplnit. {error} Spusť indexer s --recreate."
         ) from error
     if existing != required:
         raise IncompatibleDatabaseError(
@@ -375,9 +352,17 @@ def _require_manifest(store: ManifestStore, required: Manifest, db_path: Path) -
 
 
 def _describe(manifest: Manifest) -> str:
+    profile = manifest.embedding
+    description = (
+        f"schéma {manifest.schema_version}, "
+        f"model {profile.model} ({profile.backend}, verze {profile.revision}), "
+        f"{profile.dimensions} dimenzí"
+    )
+    if not profile.query_prefix and not profile.document_prefix:
+        return description
     return (
-        f"schéma {manifest.schema_version}, model {manifest.embedding_model}, "
-        f"{manifest.embedding_dimensions} dimenzí"
+        f"{description}, prefix dotazu {profile.query_prefix!r} "
+        f"a dokumentu {profile.document_prefix!r}"
     )
 
 
@@ -398,22 +383,29 @@ def _chunks_missing_in(table: Any, chunks: list[dict[str, Any]]) -> list[dict[st
 
 
 def _embed(
-    embed_func: OllamaEmbeddings, chunks: list[dict[str, Any]], batch_size: int
+    model: EmbeddingModel, chunks: list[dict[str, Any]], batch_size: int
 ) -> list[list[float]]:
-    """Vektory embed textů; text nad kontext modelu se zkrátí (v DB zůstává celý)."""
+    """Vektory embed textů. Co model zkrátil na svůj kontext, vypíše (v DB zůstává text celý)."""
     t_start = time.time()
     embed_texts = [c.get("embed_text") or c["text"] for c in chunks]
-    truncated = sum(1 for text in embed_texts if len(text) > MAX_EMBED_CHARS)
-    if truncated:
-        print(
-            f"   Upozornění: {truncated} chunk(ů) zkráceno na {MAX_EMBED_CHARS} znaků pro embedding."
-        )
 
-    vectors = embed_batch(embed_func, [text[:MAX_EMBED_CHARS] for text in embed_texts], batch_size)
+    encoding = embed_batch(model.embedder, embed_texts, batch_size)
+    _report_truncated(model, [chunks[position]["id"] for position in sorted(encoding.truncated)])
 
     t_embed = time.time() - t_start
     print(f"   Hotovo za {t_embed:.1f}s ({len(chunks) / t_embed:.1f} chunků/s)")
-    return vectors
+    return encoding.vectors
+
+
+def _report_truncated(model: EmbeddingModel, chunk_ids: list[str]) -> None:
+    if not chunk_ids:
+        return
+    print(
+        f"   Upozornění: {len(chunk_ids)} chunk(ů) model zkrátil na svůj kontext "
+        f"({model.profile.context_tokens} tokenů). Jejich konec se do vektoru nedostal:"
+    )
+    for chunk_id in chunk_ids:
+        print(f"     {chunk_id}")
 
 
 def _store(table: Any, rows: list[dict[str, Any]]) -> None:
@@ -446,7 +438,7 @@ def _unit_ref(chunk: dict[str, Any]) -> UnitRef:
 
 
 def dry_run(chunk_paths: list[Path]) -> None:
-    """Ověří chunky bez volání Ollama."""
+    """Ověří chunky bez připojení modelu."""
     chunks = load_chunks(chunk_paths)
     print(f"\nCelkem chunků: {len(chunks)}")
 
@@ -481,10 +473,18 @@ def main() -> None:
         "--db", type=Path, default=Path("./law_db"), help="Adresář pro LanceDB (výchozí: ./law_db)"
     )
     ap.add_argument(
-        "--model", default=DEFAULT_MODEL, help=f"Ollama embedding model (výchozí: {DEFAULT_MODEL})"
+        "--backend",
+        choices=sorted(embedding_backends.BACKENDS),
+        default=DEFAULT_BACKEND,
+        help=f"Běhové prostředí embedding modelu (výchozí: {DEFAULT_BACKEND})",
     )
     ap.add_argument(
-        "--ollama-host", default=DEFAULT_HOST, help=f"URL Ollama API (výchozí: {DEFAULT_HOST})"
+        "--model", default=DEFAULT_MODEL, help=f"Embedding model (výchozí: {DEFAULT_MODEL})"
+    )
+    ap.add_argument(
+        "--ollama-host",
+        default=DEFAULT_OLLAMA_HOST,
+        help=f"URL Ollama API (výchozí: {DEFAULT_OLLAMA_HOST})",
     )
     ap.add_argument(
         "--recreate", action="store_true", help="Smaž existující tabulku a vytvoř novou"
@@ -493,7 +493,7 @@ def main() -> None:
         "--batch-size",
         type=int,
         default=BATCH_SIZE,
-        help=f"Batch size pro Ollama (výchozí: {BATCH_SIZE})",
+        help=f"Počet chunků v jedné dávce pro model (výchozí: {BATCH_SIZE})",
     )
     ap.add_argument(
         "--skip",
@@ -506,7 +506,7 @@ def main() -> None:
             "(výchozí: § 3080 občanského zákoníku = seznam zrušených zákonů)"
         ),
     )
-    ap.add_argument("--dry-run", action="store_true", help="Ověř chunky bez volání Ollama")
+    ap.add_argument("--dry-run", action="store_true", help="Ověř chunky bez připojení modelu")
     args = ap.parse_args()
 
     # Ověř vstupní soubory
@@ -520,16 +520,19 @@ def main() -> None:
             dry_run(args.inputs)
             return
 
+        print(f"Připojuji model {args.model} ({args.backend})...")
+        model = embedding_backends.connect(
+            args.backend, args.model, BackendSettings(ollama_host=args.ollama_host)
+        )
         index(
             chunk_paths=args.inputs,
             db_path=args.db,
-            model=args.model,
-            ollama_host=args.ollama_host,
+            model=model,
             recreate=args.recreate,
             batch_size=args.batch_size,
             skip_units=set(args.skip) if args.skip else None,
         )
-    except (ChunkFileError, IncompatibleDatabaseError) as error:
+    except (ChunkFileError, IncompatibleDatabaseError, EmbeddingBackendError) as error:
         print(f"Chyba: {error}", file=sys.stderr)
         sys.exit(1)
 

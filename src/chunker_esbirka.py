@@ -71,8 +71,8 @@ _ATTACHMENT_PATH_MARKER = "priloha_"
 _FOOTNOTE = "PPC"
 _FOOTNOTE_PATH_MARKER = "ppc_"
 
-# Limit embed textu jedné části ve znacích; shodný s MAX_EMBED_CHARS v indexeru,
-# dokud se ve fázi 3 neurčí podle zvoleného embedding modelu.
+# Limit embed textu jedné části ve znacích. Platí, dokud se ve fázi 3 neurčí podle
+# kontextu zvoleného embedding modelu; co se do kontextu nevejde, model zkrátí.
 MAX_CHUNK_CHARS = 8_000
 # Opravy dat se verzují s kódem: <repozitář>/corrections/<akt>.toml.
 DEFAULT_CORRECTIONS_DIR = Path(__file__).resolve().parent.parent / "corrections"
