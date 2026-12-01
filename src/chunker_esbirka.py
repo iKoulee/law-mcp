@@ -41,7 +41,7 @@ from datetime import date
 from pathlib import Path
 
 from chunk_file import ChunkFile, write_chunk_file
-from esbirka_catalog import EsbirkaCatalog, pick_version
+from esbirka_catalog import CatalogError, EsbirkaCatalog, pick_version
 from esbirka_corrections import (
     Correction,
     CorrectionError,
@@ -476,7 +476,7 @@ def main(
         versions = catalog.versions(act_key)
         version = pick_version(versions, args.date)
         fragments = catalog.fragments(version)
-    except (LookupError, CorrectionError) as exc:
+    except (CatalogError, CorrectionError) as exc:
         print(f"Chyba: {exc}", file=sys.stderr)
         sys.exit(1)
 

@@ -17,7 +17,13 @@ from conftest import (
     FakeSparqlClient,
     hier_key,
 )
-from esbirka_catalog import EmptyVersionError, EsbirkaCatalog, parse_hierarchy, pick_version
+from esbirka_catalog import (
+    CatalogError,
+    EmptyVersionError,
+    EsbirkaCatalog,
+    parse_hierarchy,
+    pick_version,
+)
 from esbirka_model import Fragment, Version
 from law_model import Act
 
@@ -49,7 +55,7 @@ def test_act_asks_for_the_act_iri(oz_client: FakeSparqlClient) -> None:
 def test_act_of_unknown_act_raises(sparql_client: FakeSparqlClient) -> None:
     sparql_client.respond_with_rows(CITATION_QUERY, [])
 
-    with pytest.raises(LookupError, match="sb/1900/1"):
+    with pytest.raises(CatalogError, match="sb/1900/1"):
         EsbirkaCatalog(sparql_client).act("sb/1900/1")
 
 
@@ -87,7 +93,7 @@ def test_pick_version_returns_future_version_for_future_day(oz_catalog: EsbirkaC
 
 
 def test_pick_version_before_first_version_raises(oz_catalog: EsbirkaCatalog) -> None:
-    with pytest.raises(LookupError, match="2012-01-01"):
+    with pytest.raises(CatalogError, match="2012-01-01"):
         pick_version(oz_catalog.versions(OZ), date(2012, 1, 1))
 
 

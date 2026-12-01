@@ -818,6 +818,16 @@ def test_cli_keeps_the_existing_output_when_the_version_has_no_fragments(
     assert output.read_text(encoding="utf-8") == "dosavadní výstup"
 
 
+def test_cli_does_not_report_a_malformed_fragment_row_as_a_user_error(
+    oz_client: FakeSparqlClient, tmp_path: Path
+) -> None:
+    row_without_hierarchy = {"node": f"{OZ_2026.iri}/dokument/norma/par_1", "text": "§ 1"}
+    oz_client.respond_with_rows(FRAGMENTS_QUERY, [row_without_hierarchy])
+
+    with pytest.raises(KeyError, match="hierarchy"):
+        run_cli(oz_client, OZ, "--date", "2026-11-27", "--output", str(tmp_path / "o.json"))
+
+
 def test_cli_exits_with_error_when_no_version_is_effective(
     oz_client: FakeSparqlClient, capsys: pytest.CaptureFixture[str]
 ) -> None:

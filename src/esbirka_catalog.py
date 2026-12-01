@@ -18,7 +18,11 @@ VOCAB = "https://slovník.gov.cz/datový/sbírka/pojem/"
 JURISDICTION = "cz"
 
 
-class EmptyVersionError(LookupError):
+class CatalogError(LookupError):
+    """E-Sbírka nemá, co se po ní chce: akt, znění účinné k danému dni nebo text znění."""
+
+
+class EmptyVersionError(CatalogError):
     """Endpoint ke znění nevrátil žádný fragment: znění bez textu neexistuje, data chybí."""
 
 
@@ -36,7 +40,7 @@ class EsbirkaCatalog:
             SELECT ?citation WHERE {{ <{iri}> s:citace-právního-aktu ?citation }}
         """)
         if not rows:
-            raise LookupError(f"Akt {act!r} v e-Sbírce nenalezen.")
+            raise CatalogError(f"Akt {act!r} v e-Sbírce nenalezen.")
         collection, year, number = act.split("/")
         return Act(
             act_id=eli_id(iri),
@@ -97,7 +101,7 @@ def pick_version(versions: list[Version], day: date) -> Version:
     """
     effective = [version for version in versions if version.is_effective_on(day)]
     if not effective:
-        raise LookupError(f"K datu {day.isoformat()} není účinné žádné znění.")
+        raise CatalogError(f"K datu {day.isoformat()} není účinné žádné znění.")
     return max(effective, key=lambda version: (not version.is_promulgated, version.valid_from))
 
 
