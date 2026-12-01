@@ -3,10 +3,10 @@ Změří embedding model nad korpusem a sadou dotazů a zapíše záznam měřen
 
 Použití (moduly ze `src/` musí být na cestě):
     PYTHONPATH=src uv run python tools/evaluate_embedding.py --model bge-m3 \\
-        --license MIT --hardware "RTX 4070 12 GB, Ryzen 9 5950X"
+        --license MIT --hardware "RTX 4070 12 GB, Ryzen 9 7950X3D"
     PYTHONPATH=src uv run python tools/evaluate_embedding.py --model nomic-embed-text \\
         --query-prefix "search_query: " --document-prefix "search_document: " \\
-        --license Apache-2.0 --hardware "RTX 4070 12 GB, Ryzen 9 5950X"
+        --license Apache-2.0 --hardware "RTX 4070 12 GB, Ryzen 9 7950X3D"
 
 Záznam se zapíše do evaluation/results/<model>/ jako nový soubor.
 """
