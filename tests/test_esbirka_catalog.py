@@ -133,6 +133,15 @@ def test_fragments_of_a_version_without_any_fragment_raises(
         EsbirkaCatalog(sparql_client).fragments(OZ_2026)
 
 
+def test_error_for_a_version_without_text_admits_the_version_may_have_none(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    sparql_client.respond_with_rows(FRAGMENTS_QUERY, [])
+
+    with pytest.raises(EmptyVersionError, match="nebo znění v e-Sbírce žádný text nemá"):
+        EsbirkaCatalog(sparql_client).fragments(OZ_2026)
+
+
 def test_fragments_of_a_version_whose_fragments_all_lack_text_raises(
     sparql_client: FakeSparqlClient,
 ) -> None:

@@ -16,7 +16,10 @@ from law_model import Act
 
 VOCAB = "https://slovník.gov.cz/datový/sbírka/pojem/"
 JURISDICTION = "cz"
-RETRY_HINT = "Endpoint nejspíš dočasně nevrací texty, zkus to později."
+# Výpadek endpointu a znění, které text opravdu nemá, vypadají v odpovědi stejně.
+NO_TEXT_HINT = (
+    "Buď endpoint dočasně nevrací texty (zkus to později), nebo znění v e-Sbírce žádný text nemá."
+)
 
 
 class CatalogError(LookupError):
@@ -24,7 +27,7 @@ class CatalogError(LookupError):
 
 
 class EmptyVersionError(CatalogError):
-    """Endpoint ke znění nevrátil žádný fragment: znění bez textu neexistuje, data chybí."""
+    """Endpoint ke znění nevrátil žádný text, ať už kvůli výpadku, nebo proto, že znění text nemá."""
 
 
 class EsbirkaCatalog:
@@ -126,10 +129,12 @@ def _version_from_row(row: Row) -> Version:
 def _require_text(rows: list[Row], version: Version) -> None:
     """Odmítne odpověď bez textů: chunker by z ní přepsal dobrý výstup prázdným."""
     if not rows:
-        raise EmptyVersionError(f"Znění {version.iri} nemá v e-Sbírce žádný fragment. {RETRY_HINT}")
+        raise EmptyVersionError(
+            f"Znění {version.iri} nemá v e-Sbírce žádný fragment. {NO_TEXT_HINT}"
+        )
     if not any(row.get("text") for row in rows):
         raise EmptyVersionError(
-            f"Znění {version.iri}: žádný z {len(rows)} fragmentů nemá v e-Sbírce text. {RETRY_HINT}"
+            f"Znění {version.iri}: žádný z {len(rows)} fragmentů nemá v e-Sbírce text. {NO_TEXT_HINT}"
         )
 
 
