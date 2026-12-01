@@ -20,6 +20,7 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Kvalita | Vývoj podle TDD, kód podle SOLID a Clean Code. |
 | Úložiště | Dvě úložiště v jednom adresáři: SQLite (`metadata.sqlite`, stdlib `sqlite3`) pro manifest, akty a znění, LanceDB pro chunky s vektory a se sloupci pro filtr. Rozhodnuto 30. 11. 2026; SQLite dostalo přednost před DuckDB, protože je ve standardní knihovně. |
 | Rozsah indexu | Nový index přijímá jen chunky z e-Sbírky. Výstupy `chunker.py` a `chunker_html.py` indexer odmítne, dokud nepřijde migrace (fáze 8) a EUR-Lex (fáze 9). Rozhodnuto 30. 11. 2026. |
+| Vyhledávání | Vedle vektorového hledání bude server umět fulltextové a hybridní (fulltext + vektory). Rozhodnuto 1. 12. 2026, úkoly jsou u fáze 6. |
 
 ## Návrhy, které ještě nejsou potvrzené
 
@@ -28,7 +29,9 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 - **Účinnost řešit filtrem při dotazu:** chunk nese platnost od/do a server filtruje k dnešnímu datu. Budoucí znění jsou v datech předem, takže denní přepínání účinnosti není potřeba a měsíční synchronizace stačí.
 - **Image obsahuje kód a model, databáze žije ve volume.** Dlouho běžící kontejner s HTTP transportem místo stdio.
 - **Snímek databáze jako samostatný artefakt** s manifestem (model, dimenze, datum dat, verze schématu) pro případné sdílení.
-- **Hybridní vyhledávání** (fulltext + vektory) a filtry podle typu aktu.
+- **Přepínatelný způsob hledání:** server nabídne všechny způsoby (vektorový, fulltextový, hybridní, případně s rerankerem) a jeden se vybere při spuštění argumentem nebo konfigurací. Navrženo 1. 12. 2026.
+- **Reranker** jako druhý krok hledání: model, který čte dotaz a ustanovení pohromadě a přeřadí kandidáty z prvního kroku. Zavede se, jen když jeho přínos obhájí měření (viz fáze 6).
+- **Filtry podle typu aktu.**
 - **Úřední list** (`ul0`, `ul1`) ve výchozím stavu nevektorizovat.
 
 ## Co je ověřeno na datech
@@ -370,9 +373,22 @@ Zjištěno 30. 11. 2026 při zkušebním indexování OZ:
 - [ ] Filtr podle účinnosti k datu.
 - [ ] Nahradit skládání SQL filtrů z řetězců (`source LIKE '%{source_filter}%'`) bezpečnou variantou. Apostrof ve filtru nebo v čísle § dotaz rozbije (`test_known_defect_*_with_apostrophe_breaks_the_query`).
 - [ ] Nové nástroje: dohledání aktu, struktura aktu, co se změnilo od data.
-- [ ] Hybridní vyhledávání a ANN index pro velký objem.
+- [ ] Způsob hledání za abstrakcí: vektorový, fulltextový a hybridní jako její implementace, server o konkrétním neví. Nový způsob je nová implementace, ne větev v nástroji `search_law`.
+- [ ] Volba způsobu hledání při spuštění serveru argumentem nebo konfigurací. Výchozí způsob určí měření.
+- [ ] Fulltextový index v LanceDB. Vzniká při indexaci, takže o něm rozhoduje indexer a databáze musí nést, jestli ho má. Ověřit na češtině skloňování a hledání bez diakritiky.
+- [ ] Rozšířit vyhodnocovací nástroj o způsob hledání: dnes hledá jen přesným kosinem v paměti. Způsob hledání bude další údaj záznamu měření, aby šly varianty porovnat na stejné sadě dotazů.
+- [ ] Reranker: změřit přínos a čas na dotaz při přeřazení prvních 50 kandidátů, potom rozhodnout, jestli ho zavést jako volitelný druhý krok.
+- [ ] ANN index pro velký objem.
 - [ ] Opravit kvalitu vyhledávání přes ANN index (viz zjištění níže).
 - [ ] Přizpůsobit výpis jednotkám z e-Sbírky: označení z `label` místo pevného `§`, všechny části rozdělené jednotky, jedno znění aktu.
+
+**Způsoby hledání** (zadáno 1. 12. 2026). Hybridní a fulltextové hledání je rozhodnuté, přepínání a reranker jsou návrhy. Pořadí: nejdřív výběr embedding modelu (fáze 3), protože rozdíl mezi modely je řádově větší než to, co může přidat reranker. Východiska ze zkušebního běhu `bge-m3` na sadě v1 (neuložené měření):
+
+- **Prostor pro přeřazení:** správná jednotka je do 20. místa u 95 % dotazů, do 5. u 85 % a první u 58 %. Reranker přeřadí jen to, co první krok našel, takže strop jeho přínosu je Recall prvního kroku v hloubce, ze které bere kandidáty.
+- **Výsledky čte LLM,** které si z prvních pěti až deseti vybere samo. Rozhoduje proto spíš pozice do 5 než první místo.
+- **Parafráze** jsou nejslabší kategorie: do 20. místa se dostane 77 % cílů. Tam může pomoci jen hlubší výběr kandidátů nebo fulltext.
+- **Podobnost není míra jistoty.** První výsledek má podobnost 0,50 až 0,78, když je správný, a 0,46 až 0,75, když není. Pevný práh podobnosti proto špatné výsledky neodfiltruje.
+- **Cena rerankeru:** další model (například `bge-reranker-v2-m3`), desítky průchodů modelem na dotaz a běh v procesu, tedy až s backendy z fáze 3. Dlouhá ustanovení se do jeho okna nemusí vejít celá.
 
 Zjištěno 30. 11. 2026: vyhledávání přes ANN index (IVF_PQ, 64 oddílů, 48 podvektorů) vrací slabé výsledky. Na dotaz „kupní smlouva převod vlastnického práva“ nad OZ dá § 1085, § 6 a § 981 s podobností 0,51, přesné hledání bez indexu § 2133, § 2132 a § 1388 s podobností 0,76. Uložené vektory jsou správné, parametry indexu jsou stejné jako před fází 2 a stávající `law_db` se chová stejně. Příčina není dohledaná.
 
