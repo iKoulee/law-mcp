@@ -18,6 +18,10 @@ VOCAB = "https://slovník.gov.cz/datový/sbírka/pojem/"
 JURISDICTION = "cz"
 
 
+class EmptyVersionError(LookupError):
+    """Endpoint ke znění nevrátil žádný fragment: znění bez textu neexistuje, data chybí."""
+
+
 class EsbirkaCatalog:
     """Čte akty, znění a fragmenty z otevřených dat e-Sbírky."""
 
@@ -71,6 +75,11 @@ class EsbirkaCatalog:
               OPTIONAL {{ ?fragment s:text-fragmentu ?text }}
             }}
         """)
+        if not rows:
+            raise EmptyVersionError(
+                f"Znění {version.iri} nemá v e-Sbírce žádný fragment. "
+                "Endpoint nejspíš dočasně nevrací texty, zkus to později."
+            )
         fragments = [_fragment_from_row(row, version) for row in rows]
         return sorted(fragments, key=lambda fragment: fragment.key)
 

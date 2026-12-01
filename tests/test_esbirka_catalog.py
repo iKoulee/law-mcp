@@ -17,7 +17,7 @@ from conftest import (
     FakeSparqlClient,
     hier_key,
 )
-from esbirka_catalog import EsbirkaCatalog, parse_hierarchy, pick_version
+from esbirka_catalog import EmptyVersionError, EsbirkaCatalog, parse_hierarchy, pick_version
 from esbirka_model import Fragment, Version
 from law_model import Act
 
@@ -116,6 +116,15 @@ def test_fragments_asks_for_the_version_iri(oz_client: FakeSparqlClient) -> None
     EsbirkaCatalog(oz_client).fragments(OZ_2026)
 
     assert f"<{OZ_2026.iri}> s:má-fragment-znění" in oz_client.queries[0]
+
+
+def test_fragments_of_a_version_without_any_fragment_raises(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    sparql_client.respond_with_rows(FRAGMENTS_QUERY, [])
+
+    with pytest.raises(EmptyVersionError, match=OZ_2026.iri):
+        EsbirkaCatalog(sparql_client).fragments(OZ_2026)
 
 
 def test_fragments_returns_document_order_regardless_of_row_order(
