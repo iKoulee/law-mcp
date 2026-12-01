@@ -16,6 +16,18 @@ from law_model import Act
 
 VOCAB = "https://slovník.gov.cz/datový/sbírka/pojem/"
 JURISDICTION = "cz"
+# Výpadek endpointu a znění, které text opravdu nemá, vypadají v odpovědi stejně.
+NO_TEXT_HINT = (
+    "Buď endpoint dočasně nevrací texty (zkus to později), nebo znění v e-Sbírce žádný text nemá."
+)
+
+
+class CatalogError(LookupError):
+    """E-Sbírka nemá, co se po ní chce: akt, znění účinné k danému dni nebo text znění."""
+
+
+class EmptyVersionError(CatalogError):
+    """Endpoint ke znění nevrátil žádný text, ať už kvůli výpadku, nebo proto, že znění text nemá."""
 
 
 class EsbirkaCatalog:
@@ -32,7 +44,7 @@ class EsbirkaCatalog:
             SELECT ?citation WHERE {{ <{iri}> s:citace-právního-aktu ?citation }}
         """)
         if not rows:
-            raise LookupError(f"Akt {act!r} v e-Sbírce nenalezen.")
+            raise CatalogError(f"Akt {act!r} v e-Sbírce nenalezen.")
         collection, year, number = act.split("/")
         return Act(
             act_id=eli_id(iri),
@@ -71,6 +83,7 @@ class EsbirkaCatalog:
               OPTIONAL {{ ?fragment s:text-fragmentu ?text }}
             }}
         """)
+        _require_text(rows, version)
         fragments = [_fragment_from_row(row, version) for row in rows]
         return sorted(fragments, key=lambda fragment: fragment.key)
 
@@ -88,7 +101,7 @@ def pick_version(versions: list[Version], day: date) -> Version:
     """
     effective = [version for version in versions if version.is_effective_on(day)]
     if not effective:
-        raise LookupError(f"K datu {day.isoformat()} není účinné žádné znění.")
+        raise CatalogError(f"K datu {day.isoformat()} není účinné žádné znění.")
     return max(effective, key=lambda version: (not version.is_promulgated, version.valid_from))
 
 
@@ -111,6 +124,18 @@ def _version_from_row(row: Row) -> Version:
         valid_from=row.get("valid_from") or _last_segment(row["version"]),
         valid_to=row.get("valid_to"),
     )
+
+
+def _require_text(rows: list[Row], version: Version) -> None:
+    """Odmítne odpověď bez textů: chunker by z ní přepsal dobrý výstup prázdným."""
+    if not rows:
+        raise EmptyVersionError(
+            f"Znění {version.iri} nemá v e-Sbírce žádný fragment. {NO_TEXT_HINT}"
+        )
+    if not any(row.get("text") for row in rows):
+        raise EmptyVersionError(
+            f"Znění {version.iri}: žádný z {len(rows)} fragmentů nemá v e-Sbírce text. {NO_TEXT_HINT}"
+        )
 
 
 def _fragment_from_row(row: Row, version: Version) -> Fragment:

@@ -1,6 +1,6 @@
 # Rozšíření na celou Sbírku zákonů přes e-Sbírku
 
-Stav k 30. 11. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
+Stav k 1. 12. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
 
 ## Cíl
 
@@ -69,7 +69,8 @@ Neověřeno:
 - Skutečný tvar dat v dumpech (znám jen příklady z příručky), včetně pole s časem poslední změny znění, které ve SPARQL není vidět.
 - Stabilita identifikátorů fragmentů. Web varoval před změnami do 15. 1. 2026, stránka je naposledy aktualizovaná 2. 7. 2025.
 - Limity SPARQL endpointu (počet řádků, četnost dotazů) a jeho aktuálnost vůči dumpům.
-- Spolehlivost SPARQL endpointu. 30. 11. 2026 kolem 14:00 vracel pro fragmenty kteréhokoli znění nula řádků: uzly znění v něm byly, texty fragmentů k nim ne (dotaz na fragment 922086447 z OZ nevrátil nic). Krátce po půlnoci téhož dne vrátil celé znění OZ. Příčina není známá.
+- Spolehlivost SPARQL endpointu. 30. 11. 2026 kolem 14:00 vracel pro fragmenty kteréhokoli znění nula řádků: uzly znění v něm byly, texty fragmentů k nim ne (dotaz na fragment 922086447 z OZ nevrátil nic). Krátce po půlnoci téhož dne vrátil celé znění OZ. Příčina není známá. Chunker takové znění od 1. 12. 2026 odmítne, stejně jako znění, jehož fragmenty přijdou všechny bez textu. Odpověď, kterou endpoint potichu ořízne na limitu řádků, rozpoznat neumí.
+- Zda v e-Sbírce existují znění, která žádný text nemají (například starší předpisy bez digitalizovaného textu). Odpověď na ně vypadá stejně jako výpadek endpointu, katalog proto odmítne obojí a hláška připouští obě příčiny. Dávkové sestavení korpusu musí takový akt přeskočit a nahlásit, ne na něm skončit.
 - Licenční podmínky datových sad v NKOD.
 - Počet paragrafů v účinných zněních celé Sbírky, a tedy doba prvotního indexování.
 
@@ -249,7 +250,7 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 - [x] Ověřit chunker na předpisech z `docs/legal/chunked/`, Ústavě, smlouvě, zákoně o DPH, vyhlášce 259/2012 a NV 361/2007: viz výsledky výše. Oprava nalezená na NV 361/2007: název přílohy se bere přímo pod hlavičkou.
 - [x] Dělit velké tabulky po řádcích: fragment nad limit se dělí po řádcích, záhlaví tabulky se opakuje v každé části.
 - [x] Rozhodnout přenos vlastního nadpisu paragrafu na následující paragrafy bez nadpisu: přenáší se jako skupinový nadpis (otevřená otázka 4).
-- [ ] Odmítnout znění bez fragmentů. Když endpoint nevrátí žádný fragment, chunker dnes bez chyby zapíše soubor s nula chunky a přepíše jím dosavadní výstup (zjištěno 30. 11. 2026, viz Neověřeno).
+- [x] Odmítnout znění bez fragmentů. Když endpoint nevrátí žádný fragment nebo žádný fragment s textem, katalog vyhodí `EmptyVersionError` a chunker skončí chybou dřív, než cokoli zapíše, takže dosavadní výstup zůstane. Stejně skončí, když z fragmentů nevznikne žádný chunk (zjištěno 30. 11. 2026, viz Neověřeno).
 - [x] Opravy dat mimo kód: soubory `corrections/<akt>.toml` s pojistkou proti zastarání (`esbirka_corrections.py`), dva známé omyly přenosu nadpisu opravené.
 
 ### 2. Datový model

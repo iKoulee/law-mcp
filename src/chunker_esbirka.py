@@ -41,7 +41,7 @@ from datetime import date
 from pathlib import Path
 
 from chunk_file import ChunkFile, write_chunk_file
-from esbirka_catalog import EsbirkaCatalog, pick_version
+from esbirka_catalog import CatalogError, EsbirkaCatalog, pick_version
 from esbirka_corrections import (
     Correction,
     CorrectionError,
@@ -475,14 +475,13 @@ def main(
         act = catalog.act(act_key)
         versions = catalog.versions(act_key)
         version = pick_version(versions, args.date)
-    except (LookupError, CorrectionError) as exc:
+        fragments = catalog.fragments(version)
+    except (CatalogError, CorrectionError) as exc:
         print(f"Chyba: {exc}", file=sys.stderr)
         sys.exit(1)
 
     print(f"Akt: {act.citation} ({len(versions)} znění)")
     print(f"Znění: {version.valid_from} – {version.valid_to or 'bez omezení'}")
-
-    fragments = catalog.fragments(version)
     print(f"Fragmentů: {len(fragments)}")
 
     try:
@@ -497,18 +496,24 @@ def main(
     except DuplicateChunkIdError as exc:
         print(f"Chyba: {exc}", file=sys.stderr)
         sys.exit(1)
+    if not chunks:
+        print(
+            f"Chyba: Z {len(fragments)} fragmentů znění nevznikl žádný chunk, "
+            "výstup se nezapisuje.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     print(f"Nalezeno §: {len(chunks)}")
     _report_corrections(review_corrections(corrections, chunks))
 
-    if chunks:
-        chars = [c.char_count for c in chunks]
-        print(f"Průměr: {sum(chars) // len(chars)} znaků")
-        longest = max(chunks, key=lambda c: c.char_count)
-        print(f"Max: {longest.char_count} znaků ({longest.label})")
-        with_heading = sum(1 for c in chunks if c.heading)
-        print(f"S nadpisem: {with_heading} ({with_heading * 100 // len(chunks)} %)")
-        with_group = sum(1 for c in chunks if c.group_heading)
-        print(f"Se skupinovým nadpisem: {with_group}")
+    chars = [c.char_count for c in chunks]
+    print(f"Průměr: {sum(chars) // len(chars)} znaků")
+    longest = max(chunks, key=lambda c: c.char_count)
+    print(f"Max: {longest.char_count} znaků ({longest.label})")
+    with_heading = sum(1 for c in chunks if c.heading)
+    print(f"S nadpisem: {with_heading} ({with_heading * 100 // len(chunks)} %)")
+    with_group = sum(1 for c in chunks if c.group_heading)
+    print(f"Se skupinovým nadpisem: {with_group}")
 
     out = args.output or Path(f"esbirka_{act_key.replace('/', '_')}_chunks.json")
     write_chunk_file(

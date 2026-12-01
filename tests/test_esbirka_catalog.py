@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 
 import pytest
@@ -17,7 +18,13 @@ from conftest import (
     FakeSparqlClient,
     hier_key,
 )
-from esbirka_catalog import EsbirkaCatalog, parse_hierarchy, pick_version
+from esbirka_catalog import (
+    CatalogError,
+    EmptyVersionError,
+    EsbirkaCatalog,
+    parse_hierarchy,
+    pick_version,
+)
 from esbirka_model import Fragment, Version
 from law_model import Act
 
@@ -49,7 +56,7 @@ def test_act_asks_for_the_act_iri(oz_client: FakeSparqlClient) -> None:
 def test_act_of_unknown_act_raises(sparql_client: FakeSparqlClient) -> None:
     sparql_client.respond_with_rows(CITATION_QUERY, [])
 
-    with pytest.raises(LookupError, match="sb/1900/1"):
+    with pytest.raises(CatalogError, match="sb/1900/1"):
         EsbirkaCatalog(sparql_client).act("sb/1900/1")
 
 
@@ -87,7 +94,7 @@ def test_pick_version_returns_future_version_for_future_day(oz_catalog: EsbirkaC
 
 
 def test_pick_version_before_first_version_raises(oz_catalog: EsbirkaCatalog) -> None:
-    with pytest.raises(LookupError, match="2012-01-01"):
+    with pytest.raises(CatalogError, match="2012-01-01"):
         pick_version(oz_catalog.versions(OZ), date(2012, 1, 1))
 
 
@@ -116,6 +123,39 @@ def test_fragments_asks_for_the_version_iri(oz_client: FakeSparqlClient) -> None
     EsbirkaCatalog(oz_client).fragments(OZ_2026)
 
     assert f"<{OZ_2026.iri}> s:má-fragment-znění" in oz_client.queries[0]
+
+
+def test_fragments_of_a_version_without_any_fragment_raises(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    sparql_client.respond_with_rows(FRAGMENTS_QUERY, [])
+
+    with pytest.raises(EmptyVersionError, match=re.escape(OZ_2026.iri)):
+        EsbirkaCatalog(sparql_client).fragments(OZ_2026)
+
+
+def test_error_for_a_version_without_text_admits_the_version_may_have_none(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    sparql_client.respond_with_rows(FRAGMENTS_QUERY, [])
+
+    with pytest.raises(EmptyVersionError, match="nebo znění v e-Sbírce žádný text nemá"):
+        EsbirkaCatalog(sparql_client).fragments(OZ_2026)
+
+
+def test_fragments_of_a_version_whose_fragments_all_lack_text_raises(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    row_without_text = {
+        "node": f"{OZ_2026.iri}/dokument/norma/par_1",
+        "hierarchy": "/1/",
+        "fragment": "https://e/fragment/1",
+        "kind": "https://e/typ-fragmentu/Paragraf",
+    }
+    sparql_client.respond_with_rows(FRAGMENTS_QUERY, [row_without_text])
+
+    with pytest.raises(EmptyVersionError, match="žádný z 1 fragmentů nemá v e-Sbírce text"):
+        EsbirkaCatalog(sparql_client).fragments(OZ_2026)
 
 
 def test_fragments_returns_document_order_regardless_of_row_order(
