@@ -3,8 +3,8 @@ Charakterizační testy indexeru.
 
 Zachycují chování `indexer.py` tak, jak je, než se začne měnit (datový model,
 embedding bez Ollamy, detekce změn). Známé vady jsou v názvu testu označené
-`known_defect`. Ollamu nahrazuje `fake_ollama` z conftest.py, LanceDB je
-skutečná v `tmp_path`.
+`known_defect`. Model nahrazuje fixture `model` s `FakeEncoder` z conftest.py,
+v testech CLI falešná Ollama `ollama_server`. LanceDB je skutečná v `tmp_path`.
 """
 
 from __future__ import annotations
@@ -22,24 +22,26 @@ from chunk_file import ChunkFile, ChunkFileError, write_chunk_file
 from conftest import (
     CHUNK_FIXTURES,
     FAKE_DIMENSIONS,
+    FAKE_PROFILE,
     OZ,
     OZ_ACT,
     OZ_ACT_VERSION,
     TODAY,
-    FakeEmbeddings,
-    FakeOllama,
+    FailingEncoder,
+    FakeEncoder,
+    FakeOllamaServer,
     fake_vector,
 )
+from embedding import EmbeddingModel, EmbeddingProfile, PrefixingEmbedder
 from esbirka_catalog import EsbirkaCatalog
 from indexer import (
-    MAX_EMBED_CHARS,
     TABLE_NAME,
     IncompatibleDatabaseError,
     dry_run,
     index,
     load_chunks,
 )
-from law_model import Manifest, UnitKind, UnitRef
+from law_model import SCHEMA_VERSION, Manifest, UnitKind, UnitRef
 from metadata_store import SqliteMetadataStore
 
 OZ_EXCERPT = CHUNK_FIXTURES / "oz_esbirka_excerpt.json"
@@ -57,9 +59,20 @@ OTHER_ACT_FILE = ChunkFile(
     version=replace(OZ_ACT_VERSION, act_id="cz/sb/2099/1", version_id="cz/sb/2099/1/2099-01-01"),
     chunks=[],
 )
-CONNECTION_PROBE = ["test"]
-MANIFEST = Manifest(
-    schema_version=2, embedding_model="nomic-embed-text", embedding_dimensions=FAKE_DIMENSIONS
+MANIFEST = Manifest(schema_version=SCHEMA_VERSION, embedding=FAKE_PROFILE)
+NOMIC_PROFILE = EmbeddingProfile(
+    backend="ollama",
+    model="nomic-embed-text:latest",
+    revision="sha256:nomic",
+    dimensions=FAKE_DIMENSIONS,
+    context_tokens=2048,
+)
+BGE_PROFILE = EmbeddingProfile(
+    backend="ollama",
+    model="bge-m3:latest",
+    revision="sha256:bge",
+    dimensions=FAKE_DIMENSIONS,
+    context_tokens=8192,
 )
 STORED_COLUMNS = [
     "vector",
@@ -136,13 +149,24 @@ def metadata(db_path: Path) -> SqliteMetadataStore:
 
 def create_table_without_manifest(db_path: Path) -> None:
     """Databáze, jak ji vytvářel indexer před zavedením manifestu."""
-    schema = indexer.make_schema(FakeEmbeddings.create())
+    schema = indexer.make_schema(FAKE_DIMENSIONS)
     lancedb.connect(str(db_path)).create_table(TABLE_NAME, schema=schema)
 
 
-def embedded_texts(fake: FakeOllama) -> list[str]:
-    """Všechny embedované texty kromě zkušebního volání při připojení."""
-    return [text for batch in fake.embedded_batches[1:] for text in batch]
+def embedded_texts(encoder: FakeEncoder) -> list[str]:
+    return [text for batch in encoder.batches for text in batch]
+
+
+def model_with(**profile_changes: Any) -> EmbeddingModel:
+    """Falešný model, jehož profil se od `FAKE_PROFILE` liší v daných údajích."""
+    return EmbeddingModel(
+        profile=replace(FAKE_PROFILE, **profile_changes),
+        embedder=PrefixingEmbedder(FakeEncoder()),
+    )
+
+
+def broken_model() -> EmbeddingModel:
+    return EmbeddingModel(profile=FAKE_PROFILE, embedder=PrefixingEmbedder(FailingEncoder()))
 
 
 @pytest.fixture
@@ -201,11 +225,11 @@ def test_load_chunks_rejects_a_file_in_the_old_format() -> None:
 
 
 def test_index_accepts_the_file_written_by_the_esbirka_chunker(
-    fake_ollama: FakeOllama, oz_catalog: EsbirkaCatalog, db_path: Path, chunks_file: Path
+    model: EmbeddingModel, oz_catalog: EsbirkaCatalog, db_path: Path, chunks_file: Path
 ) -> None:
     chunker_esbirka.main([OZ, "--date", "2026-11-27", "-o", str(chunks_file)], oz_catalog, TODAY)
 
-    index([chunks_file], db_path)
+    index([chunks_file], db_path, model)
 
     assert [row["number"] for row in stored_rows(db_path).values()] == [
         "1", "2", "3", "30", "31", "32"
@@ -218,70 +242,28 @@ def test_index_accepts_the_file_written_by_the_esbirka_chunker(
 
 
 def test_index_creates_law_chunks_table_with_fixed_columns(
-    fake_ollama: FakeOllama, db_path: Path
+    model: EmbeddingModel, db_path: Path
 ) -> None:
-    index([OZ_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path, model)
 
     assert open_table(db_path).schema.names == STORED_COLUMNS
 
 
-def test_index_stores_every_chunk_of_the_input(fake_ollama: FakeOllama, db_path: Path) -> None:
-    index([OZ_EXCERPT], db_path)
+def test_index_stores_every_chunk_of_the_input(model: EmbeddingModel, db_path: Path) -> None:
+    index([OZ_EXCERPT], db_path, model)
 
     assert sorted(stored_rows(db_path)) == sorted(OZ_EXCERPT_IDS)
 
 
-def test_index_takes_vector_dimension_from_the_model(
-    fake_ollama: FakeOllama, db_path: Path
-) -> None:
-    index([OZ_EXCERPT], db_path)
+def test_index_takes_vector_dimension_from_the_model(model: EmbeddingModel, db_path: Path) -> None:
+    index([OZ_EXCERPT], db_path, model)
 
     assert open_table(db_path).schema.field("vector").type.list_size == FAKE_DIMENSIONS
 
 
-def test_index_creates_model_with_given_name_and_host(
-    fake_ollama: FakeOllama, db_path: Path
-) -> None:
-    index([OZ_EXCERPT], db_path, model="bge-m3", ollama_host="http://ollama:11434")
-
-    assert fake_ollama.created_with == [{"name": "bge-m3", "host": "http://ollama:11434"}]
-
-
-def test_index_probes_the_model_with_one_text_before_embedding_chunks(
-    fake_ollama: FakeOllama, db_path: Path
-) -> None:
-    index([OZ_EXCERPT], db_path)
-
-    assert fake_ollama.embedded_batches[0] == CONNECTION_PROBE
-
-
-def test_index_exits_with_status_1_when_model_is_unreachable(
-    fake_ollama: FakeOllama, db_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    fake_ollama.connection_error = ConnectionError("Connection refused")
-
-    with pytest.raises(SystemExit) as exit_info:
-        index([OZ_EXCERPT], db_path, model="nomic-embed-text")
-
-    assert exit_info.value.code == 1
-    assert "ollama pull nomic-embed-text" in capsys.readouterr().err
-
-
-def test_index_propagates_embedding_error_inside_a_batch(
-    fake_ollama: FakeOllama,
-    db_path: Path,
-    chunks_file: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def fail_on_chunks(self: FakeEmbeddings, texts: Any, *args: Any, **kwargs: Any) -> Any:
-        if list(texts) != CONNECTION_PROBE:
-            raise RuntimeError("model spadl")
-        return [fake_vector(text) for text in texts]
-
-    monkeypatch.setattr(FakeEmbeddings, "generate_embeddings", fail_on_chunks)
-
+def test_index_propagates_embedding_error_inside_a_batch(db_path: Path, chunks_file: Path) -> None:
     with pytest.raises(RuntimeError, match="model spadl"):
-        index([write_chunks(chunks_file, [chunk("1")])], db_path)
+        index([write_chunks(chunks_file, [chunk("1")])], db_path, broken_model())
 
 
 # ---------------------------------------------------------------------------
@@ -290,73 +272,77 @@ def test_index_propagates_embedding_error_inside_a_batch(
 
 
 def test_index_embeds_embed_text_of_the_chunk(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+    encoder: FakeEncoder, model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
     write_chunks(chunks_file, [chunk("1", "text", embed_text="nadpis\ntext")])
 
-    index([chunks_file], db_path)
+    index([chunks_file], db_path, model)
 
-    assert embedded_texts(fake_ollama) == ["nadpis\ntext"]
+    assert embedded_texts(encoder) == ["nadpis\ntext"]
 
 
 @pytest.mark.parametrize("embed_text", [None, ""])
 def test_index_embeds_text_when_embed_text_is_missing_or_empty(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path, embed_text: str | None
+    encoder: FakeEncoder,
+    model: EmbeddingModel,
+    db_path: Path,
+    chunks_file: Path,
+    embed_text: str | None,
 ) -> None:
     write_chunks(chunks_file, [chunk("1", "jen text", embed_text=embed_text)])
 
-    index([chunks_file], db_path)
+    index([chunks_file], db_path, model)
 
-    assert embedded_texts(fake_ollama) == ["jen text"]
+    assert embedded_texts(encoder) == ["jen text"]
     assert stored_rows(db_path)["test_§_1"]["embed_text"] == "jen text"
 
 
 def test_index_stores_vector_computed_from_embed_text(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
     write_chunks(chunks_file, [chunk("1", embed_text="nadpis\ntext")])
 
-    index([chunks_file], db_path)
+    index([chunks_file], db_path, model)
 
     assert stored_rows(db_path)["test_§_1"]["vector"] == pytest.approx(fake_vector("nadpis\ntext"))
 
 
 def test_index_stores_missing_heading_as_empty_string(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
     without_heading = chunk("1")
     del without_heading["heading"]
     write_chunks(chunks_file, [without_heading, chunk("2", heading=None)])
 
-    index([chunks_file], db_path)
+    index([chunks_file], db_path, model)
 
     assert [row["heading"] for row in stored_rows(db_path).values()] == ["", ""]
 
 
 def test_index_falls_back_to_context_heading_for_missing_breadcrumb(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
     write_chunks(chunks_file, [chunk("1", breadcrumb="", context_heading="HLAVA I")])
 
-    index([chunks_file], db_path)
+    index([chunks_file], db_path, model)
 
     assert stored_rows(db_path)["test_§_1"]["breadcrumb"] == "HLAVA I"
 
 
 def test_index_stores_empty_breadcrumb_when_no_context_is_given(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
     write_chunks(chunks_file, [chunk("1", breadcrumb=None)])
 
-    index([chunks_file], db_path)
+    index([chunks_file], db_path, model)
 
     assert stored_rows(db_path)["test_§_1"]["breadcrumb"] == ""
 
 
 def test_index_stores_act_version_and_validity_of_each_chunk(
-    fake_ollama: FakeOllama, db_path: Path
+    model: EmbeddingModel, db_path: Path
 ) -> None:
-    index([OZ_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path, model)
 
     row = stored_rows(db_path)[OZ_EXCERPT_IDS[0]]
     assert (row["act_id"], row["version_id"], row["act_citation"]) == (
@@ -369,9 +355,9 @@ def test_index_stores_act_version_and_validity_of_each_chunk(
 
 
 def test_index_stores_identification_and_content_hash_of_the_unit(
-    fake_ollama: FakeOllama, db_path: Path
+    model: EmbeddingModel, db_path: Path
 ) -> None:
-    index([OZ_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path, model)
 
     row = stored_rows(db_path)[OZ_EXCERPT_IDS[2]]
     assert (row["unit"], row["label"], row["part"], row["part_count"]) == (
@@ -385,37 +371,37 @@ def test_index_stores_identification_and_content_hash_of_the_unit(
 
 
 def test_index_takes_validity_from_the_version_of_the_file(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
     open_ended = replace(OZ_ACT_VERSION, valid_from="2027-01-01", valid_to=None)
     stale_validity = chunk("1", valid_from="2026-01-01", valid_to="2026-12-31")
     write_chunk_file(chunks_file, ChunkFile(OZ_ACT, open_ended, [stale_validity]))
 
-    index([chunks_file], db_path)
+    index([chunks_file], db_path, model)
 
     row = stored_rows(db_path)["test_§_1"]
     assert (row["valid_from"], row["valid_to"]) == ("2027-01-01", None)
 
 
 def test_index_numbers_chunks_in_the_order_of_the_file(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
     write_chunks(chunks_file, [chunk("30"), chunk("4"), chunk("100")])
 
-    index([chunks_file], db_path)
+    index([chunks_file], db_path, model)
 
     rows = stored_rows(db_path)
     assert [rows[f"test_§_{number}"]["ordinal"] for number in ("30", "4", "100")] == [1, 2, 3]
 
 
 def test_index_stores_group_heading_and_footnotes_missing_in_the_first_chunk(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
     """LanceDB bere sloupce dávky z prvního řádku; co v něm chybí, zahodí i dalším."""
     annotated = chunk("2", group_heading="Nezletilí", footnotes=["1) Poznámka."])
     write_chunks(chunks_file, [chunk("1"), annotated])
 
-    index([chunks_file], db_path)
+    index([chunks_file], db_path, model)
 
     rows = stored_rows(db_path)
     assert (rows["test_§_1"]["group_heading"], rows["test_§_1"]["footnotes"]) == ("", [])
@@ -426,55 +412,71 @@ def test_index_stores_group_heading_and_footnotes_missing_in_the_first_chunk(
 
 
 def test_index_stores_a_chunk_without_parts_as_a_single_part(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
     write_chunks(chunks_file, [chunk("1")])
 
-    index([chunks_file], db_path)
+    index([chunks_file], db_path, model)
 
     row = stored_rows(db_path)["test_§_1"]
     assert (row["part"], row["part_count"]) == (1, 1)
 
 
 def test_known_defect_index_fails_on_chunk_without_char_count(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
     without_char_count = chunk("1")
     del without_char_count["char_count"]
     write_chunks(chunks_file, [without_char_count])
 
     with pytest.raises(KeyError, match="char_count"):
-        index([chunks_file], db_path)
+        index([chunks_file], db_path, model)
 
 
-def test_index_truncates_long_embed_text_for_the_model_only(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+def test_index_stores_the_whole_text_of_a_chunk_the_model_truncated(
+    db_path: Path, chunks_file: Path
 ) -> None:
-    long_text = "a" * (MAX_EMBED_CHARS + 100)
+    long_text = "a" * 100
+    truncating = EmbeddingModel(FAKE_PROFILE, PrefixingEmbedder(FakeEncoder(context_chars=10)))
     write_chunks(chunks_file, [chunk("1", long_text)])
 
-    index([chunks_file], db_path)
+    index([chunks_file], db_path, truncating)
 
-    assert embedded_texts(fake_ollama) == [long_text[:MAX_EMBED_CHARS]]
     row = stored_rows(db_path)["test_§_1"]
     assert row["text"] == long_text
     assert row["embed_text"] == long_text
 
 
+def test_index_names_the_chunks_the_model_truncated(
+    db_path: Path, chunks_file: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    truncating = EmbeddingModel(FAKE_PROFILE, PrefixingEmbedder(FakeEncoder(context_chars=10)))
+    chunks = [chunk("1", "krátký"), chunk("2", "a" * 11), chunk("3", "malý"), chunk("4", "b" * 11)]
+    write_chunks(chunks_file, chunks)
+
+    index([chunks_file], db_path, truncating, batch_size=2)
+
+    printed = capsys.readouterr().out
+    assert "Upozornění: 2 chunk(ů) model zkrátil na svůj kontext (512 tokenů)" in printed
+    assert "test_§_2" in printed
+    assert "test_§_4" in printed
+    assert "test_§_1" not in printed
+
+
 def test_index_embeds_chunks_in_batches_of_given_size(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+    encoder: FakeEncoder, model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
     write_chunks(chunks_file, [chunk(str(number)) for number in range(1, 6)])
 
-    index([chunks_file], db_path, batch_size=2)
+    index([chunks_file], db_path, model, batch_size=2)
 
-    assert [len(batch) for batch in fake_ollama.embedded_batches[1:]] == [2, 2, 1]
+    assert [len(batch) for batch in encoder.batches] == [2, 2, 1]
 
 
 def test_index_reports_ann_index_failure_as_warning_and_keeps_rows(
-    fake_ollama: FakeOllama, db_path: Path, capsys: pytest.CaptureFixture[str]
+    model: EmbeddingModel, db_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    index([OZ_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path, model)
 
     assert "Varování: index se nepodařilo vytvořit" in capsys.readouterr().out
     assert open_table(db_path).count_rows() == len(OZ_EXCERPT_IDS)
@@ -486,43 +488,43 @@ def test_index_reports_ann_index_failure_as_warning_and_keeps_rows(
 
 
 def test_index_skips_the_given_unit(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
     write_chunks(chunks_file, [chunk("3079"), chunk("3080"), chunk("3081")])
 
-    index([chunks_file], db_path, skip_units={OZ_PARAGRAPH_3080})
+    index([chunks_file], db_path, model, skip_units={OZ_PARAGRAPH_3080})
 
     assert sorted(stored_rows(db_path)) == ["test_§_3079", "test_§_3081"]
 
 
 def test_index_skips_the_unit_only_in_the_given_act(
-    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
 ) -> None:
     civil_code = write_chunks(tmp_path / "oz.json", [chunk("3080")])
     other_act = write_chunks_of_other_act(tmp_path / "other.json", [chunk("3080", id="other_3080")])
 
-    index([civil_code, other_act], db_path, skip_units={OZ_PARAGRAPH_3080})
+    index([civil_code, other_act], db_path, model, skip_units={OZ_PARAGRAPH_3080})
 
     assert sorted(stored_rows(db_path)) == ["other_3080"]
 
 
 def test_index_skips_only_the_given_kind_of_unit(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
     write_chunks(chunks_file, [chunk("3080"), chunk("3080", id="article", unit="clanek")])
 
-    index([chunks_file], db_path, skip_units={OZ_PARAGRAPH_3080})
+    index([chunks_file], db_path, model, skip_units={OZ_PARAGRAPH_3080})
 
     assert sorted(stored_rows(db_path)) == ["article"]
 
 
 def test_index_skips_every_part_of_a_skipped_unit(
-    fake_ollama: FakeOllama, db_path: Path, chunks_file: Path
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
     parts = [chunk("3080", id=f"par_3080#{part}", part=part, part_count=2) for part in (1, 2)]
     write_chunks(chunks_file, [*parts, chunk("3081")])
 
-    index([chunks_file], db_path, skip_units={OZ_PARAGRAPH_3080})
+    index([chunks_file], db_path, model, skip_units={OZ_PARAGRAPH_3080})
 
     assert sorted(stored_rows(db_path)) == ["test_§_3081"]
 
@@ -533,47 +535,50 @@ def test_index_skips_every_part_of_a_skipped_unit(
 
 
 def test_index_adds_only_new_ids_to_existing_table(
-    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path
+    encoder: FakeEncoder, model: EmbeddingModel, db_path: Path, tmp_path: Path
 ) -> None:
-    index([write_chunks(tmp_path / "first.json", [chunk("1")])], db_path)
-    fake_ollama.embedded_batches.clear()
+    index([write_chunks(tmp_path / "first.json", [chunk("1")])], db_path, model)
+    encoder.batches.clear()
 
-    index([write_chunks(tmp_path / "second.json", [chunk("1"), chunk("2", "nový")])], db_path)
+    index(
+        [write_chunks(tmp_path / "second.json", [chunk("1"), chunk("2", "nový")])], db_path, model
+    )
 
-    assert embedded_texts(fake_ollama) == ["nový"]
+    assert embedded_texts(encoder) == ["nový"]
     assert sorted(stored_rows(db_path)) == ["test_§_1", "test_§_2"]
 
 
 def test_index_does_not_embed_anything_when_all_ids_exist(
-    fake_ollama: FakeOllama, db_path: Path, capsys: pytest.CaptureFixture[str]
+    encoder: FakeEncoder, model: EmbeddingModel, db_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    index([OZ_EXCERPT], db_path)
-    fake_ollama.embedded_batches.clear()
+    index([OZ_EXCERPT], db_path, model)
+    encoder.batches.clear()
 
-    index([OZ_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path, model)
 
-    assert fake_ollama.embedded_batches == [CONNECTION_PROBE]
+    assert encoder.batches == []
     assert "Nic nového k indexování." in capsys.readouterr().out
 
 
 def test_known_defect_index_keeps_stale_content_of_existing_id(
-    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
 ) -> None:
-    index([write_chunks(tmp_path / "old.json", [chunk("1", "původní znění")])], db_path)
+    index([write_chunks(tmp_path / "old.json", [chunk("1", "původní znění")])], db_path, model)
 
-    index([write_chunks(tmp_path / "new.json", [chunk("1", "novelizované znění")])], db_path)
+    index([write_chunks(tmp_path / "new.json", [chunk("1", "novelizované znění")])], db_path, model)
 
     assert stored_rows(db_path)["test_§_1"]["text"] == "původní znění"
 
 
 def test_index_with_recreate_replaces_existing_table(
-    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
 ) -> None:
-    index([write_chunks(tmp_path / "old.json", [chunk("1", "původní znění")])], db_path)
+    index([write_chunks(tmp_path / "old.json", [chunk("1", "původní znění")])], db_path, model)
 
     index(
         [write_chunks(tmp_path / "new.json", [chunk("2", "jiný předpis")])],
         db_path,
+        model,
         recreate=True,
     )
 
@@ -581,12 +586,12 @@ def test_index_with_recreate_replaces_existing_table(
 
 
 def test_index_with_recreate_keeps_the_table_when_an_input_is_in_the_old_format(
-    fake_ollama: FakeOllama, db_path: Path
+    model: EmbeddingModel, db_path: Path
 ) -> None:
-    index([OZ_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path, model)
 
     with pytest.raises(ChunkFileError):
-        index([OLD_FORMAT_EXCERPT], db_path, recreate=True)
+        index([OLD_FORMAT_EXCERPT], db_path, model, recreate=True)
 
     assert sorted(stored_rows(db_path)) == sorted(OZ_EXCERPT_IDS)
 
@@ -596,20 +601,18 @@ def test_index_with_recreate_keeps_the_table_when_an_input_is_in_the_old_format(
 # ---------------------------------------------------------------------------
 
 
-def test_index_writes_the_manifest_of_a_new_database(
-    fake_ollama: FakeOllama, db_path: Path
-) -> None:
-    index([OZ_EXCERPT], db_path)
+def test_index_writes_the_manifest_of_a_new_database(model: EmbeddingModel, db_path: Path) -> None:
+    index([OZ_EXCERPT], db_path, model)
 
     assert metadata(db_path).manifest() == MANIFEST
 
 
 def test_index_registers_the_act_and_version_of_each_file(
-    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
 ) -> None:
     other_act = write_chunks_of_other_act(tmp_path / "other.json", [chunk("1")])
 
-    index([OZ_EXCERPT, other_act], db_path)
+    index([OZ_EXCERPT, other_act], db_path, model)
 
     store = metadata(db_path)
     assert store.acts() == [OZ_ACT, OTHER_ACT_FILE.act]
@@ -618,20 +621,20 @@ def test_index_registers_the_act_and_version_of_each_file(
 
 
 def test_index_registers_the_version_of_a_file_added_to_an_existing_database(
-    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
 ) -> None:
-    index([OZ_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path, model)
 
-    index([write_chunks_of_other_act(tmp_path / "other.json", [chunk("1")])], db_path)
+    index([write_chunks_of_other_act(tmp_path / "other.json", [chunk("1")])], db_path, model)
 
     assert metadata(db_path).acts() == [OZ_ACT, OTHER_ACT_FILE.act]
 
 
-def test_index_refuses_a_database_without_manifest(fake_ollama: FakeOllama, db_path: Path) -> None:
+def test_index_refuses_a_database_without_manifest(model: EmbeddingModel, db_path: Path) -> None:
     create_table_without_manifest(db_path)
 
     with pytest.raises(IncompatibleDatabaseError, match=r"nemá manifest.*--recreate"):
-        index([OZ_EXCERPT], db_path)
+        index([OZ_EXCERPT], db_path, model)
 
     assert open_table(db_path).count_rows() == 0
 
@@ -639,73 +642,81 @@ def test_index_refuses_a_database_without_manifest(fake_ollama: FakeOllama, db_p
 @pytest.mark.parametrize(
     "built_with",
     [
-        replace(MANIFEST, schema_version=1),
-        replace(MANIFEST, embedding_model="bge-m3"),
-        replace(MANIFEST, embedding_dimensions=1024),
+        replace(MANIFEST, schema_version=2),
+        replace(MANIFEST, embedding=replace(FAKE_PROFILE, backend="ollama")),
+        replace(MANIFEST, embedding=replace(FAKE_PROFILE, model="bge-m3")),
+        replace(MANIFEST, embedding=replace(FAKE_PROFILE, revision="2")),
+        replace(MANIFEST, embedding=replace(FAKE_PROFILE, dimensions=1024)),
+        replace(MANIFEST, embedding=replace(FAKE_PROFILE, document_prefix="passage: ")),
     ],
+    ids=["schema", "backend", "model", "revision", "dimensions", "prefix"],
 )
 def test_index_refuses_a_database_built_with_another_schema_or_model(
-    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path, built_with: Manifest
+    model: EmbeddingModel, db_path: Path, tmp_path: Path, built_with: Manifest
 ) -> None:
-    index([OZ_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path, model)
     metadata(db_path).reset(built_with)
 
     with pytest.raises(IncompatibleDatabaseError, match="--recreate"):
-        index([write_chunks(tmp_path / "new.json", [chunk("1")])], db_path)
+        index([write_chunks(tmp_path / "new.json", [chunk("1")])], db_path, model)
 
     assert sorted(stored_rows(db_path)) == sorted(OZ_EXCERPT_IDS)
 
 
 def test_index_names_both_models_when_refusing_the_database(
-    fake_ollama: FakeOllama, db_path: Path
+    model: EmbeddingModel, db_path: Path
 ) -> None:
-    index([OZ_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path, model)
 
     with pytest.raises(IncompatibleDatabaseError) as error:
-        index([OZ_EXCERPT], db_path, model="bge-m3")
+        index([OZ_EXCERPT], db_path, model_with(model="bge-m3", revision="sha256:bge"))
 
-    assert "schéma 2, model nomic-embed-text, 8 dimenzí" in str(error.value)
-    assert "schéma 2, model bge-m3, 8 dimenzí" in str(error.value)
+    assert "schéma 3, model fake-hash (fake, verze 1), 8 dimenzí" in str(error.value)
+    assert "schéma 3, model bge-m3 (fake, verze sha256:bge), 8 dimenzí" in str(error.value)
+
+
+def test_index_names_the_schema_of_an_older_database_when_refusing_it(
+    model: EmbeddingModel, db_path: Path
+) -> None:
+    index([OZ_EXCERPT], db_path, model)
+    metadata(db_path).reset(replace(MANIFEST, schema_version=2))
+
+    with pytest.raises(IncompatibleDatabaseError, match=r"schématu 2.*schématem 3.*--recreate"):
+        index([OZ_EXCERPT], db_path, model)
 
 
 def test_index_with_recreate_replaces_the_manifest_and_forgets_acts(
-    fake_ollama: FakeOllama, db_path: Path, tmp_path: Path
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
 ) -> None:
-    index([OZ_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path, model)
     other_act = write_chunks_of_other_act(tmp_path / "other.json", [chunk("1")])
 
-    index([other_act], db_path, model="bge-m3", recreate=True)
+    other_model = model_with(model="bge-m3")
+    index([other_act], db_path, other_model, recreate=True)
 
     store = metadata(db_path)
-    assert store.manifest() == replace(MANIFEST, embedding_model="bge-m3")
+    assert store.manifest() == replace(MANIFEST, embedding=other_model.profile)
     assert store.acts() == [OTHER_ACT_FILE.act]
 
 
 def test_index_with_recreate_rebuilds_a_database_without_manifest(
-    fake_ollama: FakeOllama, db_path: Path
+    model: EmbeddingModel, db_path: Path
 ) -> None:
     create_table_without_manifest(db_path)
 
-    index([OZ_EXCERPT], db_path, recreate=True)
+    index([OZ_EXCERPT], db_path, model, recreate=True)
 
     assert metadata(db_path).manifest() == MANIFEST
     assert sorted(stored_rows(db_path)) == sorted(OZ_EXCERPT_IDS)
 
 
 def test_rerun_after_a_failed_embedding_completes_the_index(
-    fake_ollama: FakeOllama, db_path: Path, monkeypatch: pytest.MonkeyPatch
+    model: EmbeddingModel, db_path: Path
 ) -> None:
-    def fail_on_chunks(self: FakeEmbeddings, texts: Any, *args: Any, **kwargs: Any) -> Any:
-        if list(texts) != CONNECTION_PROBE:
-            raise RuntimeError("model spadl")
-        return [fake_vector(text) for text in texts]
+    with pytest.raises(RuntimeError, match="model spadl"):
+        index([OZ_EXCERPT], db_path, broken_model())
 
-    with monkeypatch.context() as broken_model:
-        broken_model.setattr(FakeEmbeddings, "generate_embeddings", fail_on_chunks)
-        with pytest.raises(RuntimeError, match="model spadl"):
-            index([OZ_EXCERPT], db_path)
-
-    index([OZ_EXCERPT], db_path)
+    index([OZ_EXCERPT], db_path, model)
 
     assert sorted(stored_rows(db_path)) == sorted(OZ_EXCERPT_IDS)
     assert metadata(db_path).acts() == [OZ_ACT]
@@ -740,10 +751,12 @@ def test_dry_run_shows_embed_text_sample_of_paragraph_1200(
     assert "Ukázkový embed text" in capsys.readouterr().out
 
 
-def test_dry_run_does_not_touch_the_model(fake_ollama: FakeOllama) -> None:
-    dry_run([OZ_EXCERPT])
+def test_dry_run_does_not_touch_the_model(
+    monkeypatch: pytest.MonkeyPatch, ollama_server: FakeOllamaServer
+) -> None:
+    run_cli(monkeypatch, str(OZ_EXCERPT), "--dry-run")
 
-    assert fake_ollama.created_with == []
+    assert ollama_server.hosts == []
 
 
 def test_known_defect_dry_run_fails_on_empty_input(chunks_file: Path) -> None:
@@ -759,10 +772,18 @@ def test_known_defect_dry_run_fails_on_empty_input(chunks_file: Path) -> None:
 
 
 @pytest.fixture
-def index_calls(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+def index_calls(
+    monkeypatch: pytest.MonkeyPatch, ollama_server: FakeOllamaServer
+) -> list[dict[str, Any]]:
+    """Argumenty, se kterými CLI zavolalo `index`; model připojuje k falešné Ollamě."""
     calls: list[dict[str, Any]] = []
     monkeypatch.setattr(indexer, "index", lambda **arguments: calls.append(arguments))
     return calls
+
+
+def options_of(call: dict[str, Any]) -> dict[str, Any]:
+    """Argumenty volání `index` bez připojeného modelu."""
+    return {name: value for name, value in call.items() if name != "model"}
 
 
 def run_cli(monkeypatch: pytest.MonkeyPatch, *arguments: str) -> None:
@@ -787,12 +808,10 @@ def test_main_passes_defaults_to_index(
 ) -> None:
     run_cli(monkeypatch, str(OZ_EXCERPT))
 
-    assert index_calls == [
+    assert [options_of(call) for call in index_calls] == [
         {
             "chunk_paths": [OZ_EXCERPT],
             "db_path": Path("./law_db"),
-            "model": "nomic-embed-text",
-            "ollama_host": "http://localhost:11434",
             "recreate": False,
             "batch_size": 32,
             "skip_units": {OZ_PARAGRAPH_3080},
@@ -808,19 +827,15 @@ def test_main_passes_options_to_index(
         str(OZ_EXCERPT),
         str(OLD_FORMAT_EXCERPT),
         "--db", str(tmp_path / "db"),
-        "--model", "bge-m3",
-        "--ollama-host", "http://ollama:11434",
         "--recreate",
         "--batch-size", "8",
         "--skip", "cz/sb/2012/89:paragraf:1", "cz/sb/2012/90:clanek:2",
     )  # fmt: skip
 
-    assert index_calls == [
+    assert [options_of(call) for call in index_calls] == [
         {
             "chunk_paths": [OZ_EXCERPT, OLD_FORMAT_EXCERPT],
             "db_path": tmp_path / "db",
-            "model": "bge-m3",
-            "ollama_host": "http://ollama:11434",
             "recreate": True,
             "batch_size": 8,
             "skip_units": {
@@ -829,6 +844,74 @@ def test_main_passes_options_to_index(
             },
         }
     ]
+
+
+def test_main_connects_the_default_model_of_the_local_ollama(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    ollama_server: FakeOllamaServer,
+) -> None:
+    run_cli(monkeypatch, str(OZ_EXCERPT))
+
+    assert index_calls[0]["model"].profile == NOMIC_PROFILE
+    assert ollama_server.hosts == ["http://localhost:11434"]
+
+
+def test_main_connects_the_given_model_at_the_given_host(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    ollama_server: FakeOllamaServer,
+) -> None:
+    run_cli(
+        monkeypatch,
+        str(OZ_EXCERPT),
+        "--backend", "ollama",
+        "--model", "bge-m3",
+        "--ollama-host", "http://ollama:11434",
+    )  # fmt: skip
+
+    assert index_calls[0]["model"].profile == BGE_PROFILE
+    assert ollama_server.hosts == ["http://ollama:11434"]
+
+
+def test_main_exits_with_status_1_when_the_model_is_unreachable(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    ollama_server: FakeOllamaServer,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    ollama_server.connection_error = ConnectionError("Connection refused")
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, str(OZ_EXCERPT))
+
+    assert exit_info.value.code == 1
+    assert "Chyba: Ollama neodpovídá: Connection refused" in capsys.readouterr().err
+    assert index_calls == []
+
+
+def test_main_advises_to_pull_a_model_ollama_does_not_have(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, str(OZ_EXCERPT), "--model", "mxbai-embed-large")
+
+    assert exit_info.value.code == 1
+    assert "ollama pull mxbai-embed-large" in capsys.readouterr().err
+
+
+def test_main_rejects_an_unknown_backend(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, str(OZ_EXCERPT), "--backend", "faiss")
+
+    assert exit_info.value.code == 2
+    assert index_calls == []
 
 
 def test_main_with_empty_skip_disables_skipping(
@@ -866,7 +949,7 @@ def test_main_with_dry_run_does_not_index(
 @pytest.mark.parametrize("mode", [[], ["--dry-run"]])
 def test_main_reports_a_file_in_the_old_format_and_exits_with_status_1(
     monkeypatch: pytest.MonkeyPatch,
-    fake_ollama: FakeOllama,
+    ollama_server: FakeOllamaServer,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     mode: list[str],
@@ -880,7 +963,7 @@ def test_main_reports_a_file_in_the_old_format_and_exits_with_status_1(
 
 def test_main_reports_an_incompatible_database_and_exits_with_status_1(
     monkeypatch: pytest.MonkeyPatch,
-    fake_ollama: FakeOllama,
+    ollama_server: FakeOllamaServer,
     db_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:

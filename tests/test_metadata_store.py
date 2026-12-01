@@ -2,16 +2,37 @@
 
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from conftest import OZ_ACT, OZ_ACT_VERSION
-from law_model import Act, ActVersion, Manifest
-from metadata_store import MissingManifestError, SqliteMetadataStore
+from embedding import EmbeddingProfile
+from law_model import SCHEMA_VERSION, Act, ActVersion, Manifest
+from metadata_store import MissingManifestError, OutdatedManifestError, SqliteMetadataStore
 
-MANIFEST = Manifest(schema_version=2, embedding_model="nomic-embed-text", embedding_dimensions=768)
+E5_PROFILE = EmbeddingProfile(
+    backend="sentence-transformers",
+    model="intfloat/multilingual-e5-large",
+    revision="0dc5580a448e4284468b8909bae50fa925907bc5",
+    dimensions=1024,
+    context_tokens=512,
+    query_prefix="query: ",
+    document_prefix="passage: ",
+)
+MANIFEST = Manifest(schema_version=SCHEMA_VERSION, embedding=E5_PROFILE)
+# Manifest, jak ho zapisovalo schéma 2: bez backendu, revize, kontextu a prefixů.
+SCHEMA_2_MANIFEST = """
+    CREATE TABLE manifest (
+        id                   INTEGER PRIMARY KEY CHECK (id = 1),
+        schema_version       INTEGER NOT NULL,
+        embedding_model      TEXT    NOT NULL,
+        embedding_dimensions INTEGER NOT NULL
+    ) STRICT;
+    INSERT INTO manifest VALUES (1, 2, 'nomic-embed-text', 768);
+"""
 OZ_VERSION_2027 = replace(
     OZ_ACT_VERSION,
     version_id="cz/sb/2012/89/2027-01-01",
@@ -66,7 +87,7 @@ def test_reset_stores_the_manifest(path: Path) -> None:
 
 
 def test_reset_replaces_the_manifest(store: SqliteMetadataStore) -> None:
-    other_model = replace(MANIFEST, embedding_model="bge-m3", embedding_dimensions=1024)
+    other_model = replace(MANIFEST, embedding=replace(E5_PROFILE, model="bge-m3", query_prefix=""))
 
     store.reset(other_model)
 
@@ -91,6 +112,17 @@ def test_manifest_of_a_metadata_file_without_tables_raises(path: Path) -> None:
 
     with pytest.raises(MissingManifestError):
         SqliteMetadataStore(path).manifest()
+
+
+def test_manifest_written_in_an_older_schema_raises_with_its_version(path: Path) -> None:
+    path.parent.mkdir()
+    with sqlite3.connect(path) as connection:
+        connection.executescript(SCHEMA_2_MANIFEST)
+
+    with pytest.raises(OutdatedManifestError, match="schématu 2") as error:
+        SqliteMetadataStore(path).manifest()
+
+    assert error.value.schema_version == 2
 
 
 # ---------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 """
-MCP server — vyhledávání v zákonech (LanceDB + Ollama embeddingy).
+MCP server — vyhledávání v zákonech (LanceDB + embedding model z manifestu databáze).
 
 Vystavuje Claude Code nástroje:
   - search_law(query, top_k, source_filter)  — sémantické vyhledávání
@@ -9,7 +9,8 @@ Vystavuje Claude Code nástroje:
 Konfigurace (env proměnné nebo .env soubor):
   LAW_DB_PATH     Cesta k LanceDB adresáři (výchozí: ./law_db)
   OLLAMA_HOST     URL Ollama API (výchozí: http://localhost:11434)
-  OLLAMA_MODEL    Embedding model (výchozí: nomic-embed-text)
+  OLLAMA_MODEL    Embedding model databáze bez manifestu (výchozí: nomic-embed-text).
+                  Databáze s manifestem se čte modelem, kterým vznikla.
 
 Registrace v Claude Code (~/.claude.json nebo .claude/settings.json):
   {
@@ -31,6 +32,17 @@ import os
 import sys
 from pathlib import Path
 from typing import Any
+
+import embedding_backends
+import embedding_ollama
+from embedding import QueryEmbedder
+from embedding_backends import BackendSettings
+from metadata_store import (
+    METADATA_FILE_NAME,
+    MissingManifestError,
+    OutdatedManifestError,
+    SqliteMetadataStore,
+)
 
 # ---------------------------------------------------------------------------
 # FastMCP
@@ -60,19 +72,18 @@ TABLE_NAME = "law_chunks"
 
 _db: Any = None
 _table: Any = None
-_embed_func: Any = None
+_embedder: QueryEmbedder | None = None
 
 
 def _get_table() -> Any:
     """Lazy load LanceDB tabulky — inicializuje se při prvním dotazu."""
-    global _db, _table, _embed_func
+    global _db, _table
 
     if _table is not None:
         return _table
 
     try:
         import lancedb
-        from lancedb.embeddings import OllamaEmbeddings
     except ImportError as e:
         raise RuntimeError(f"Chybí závislosti: {e}\nNainstaluj: pip install lancedb") from e
 
@@ -86,9 +97,29 @@ def _get_table() -> Any:
     if TABLE_NAME not in _db.table_names():
         raise RuntimeError(f"Tabulka '{TABLE_NAME}' neexistuje v {DB_PATH}.\nSpusť indexer.py.")
 
-    _embed_func = OllamaEmbeddings.create(name=OLLAMA_MODEL, host=OLLAMA_HOST)
     _table = _db.open_table(TABLE_NAME)
     return _table
+
+
+def _get_embedder() -> QueryEmbedder:
+    """Lazy připojení modelu pro dotazy — až při prvním hledání, jiné nástroje ho nepotřebují."""
+    global _embedder
+
+    if _embedder is None:
+        _embedder = _connect_embedder()
+    return _embedder
+
+
+def _connect_embedder() -> QueryEmbedder:
+    """Model, kterým databáze vznikla; u databáze bez manifestu model z prostředí."""
+    settings = BackendSettings(ollama_host=OLLAMA_HOST)
+    try:
+        manifest = SqliteMetadataStore(DB_PATH / METADATA_FILE_NAME).manifest()
+    except MissingManifestError:
+        return embedding_backends.open_unverified(embedding_ollama.BACKEND, OLLAMA_MODEL, settings)
+    except OutdatedManifestError as error:
+        raise RuntimeError(f"{error} Přeindexuj ji: indexer.py --recreate") from error
+    return embedding_backends.reopen(manifest.embedding, settings)
 
 
 def _format_result(row: dict[str, Any], rank: int) -> str:
@@ -155,12 +186,13 @@ def search_law(
 
     try:
         table = _get_table()
+        embedder = _get_embedder()
     except RuntimeError as e:
         return f"Chyba inicializace: {e}"
 
     try:
         # Generuj embedding pro dotaz
-        query_vec = _embed_func.compute_query_embeddings(query)[0]
+        query_vec = embedder.embed_query(query)
 
         # Vyhledej v LanceDB
         search = table.search(query_vec, vector_column_name="vector")

@@ -3,9 +3,10 @@ Charakterizační testy MCP serveru.
 
 Zachycují chování `mcp_law_server.py` tak, jak je, než se začne měnit
 (citace aktu místo názvu souboru, filtr účinnosti, bezpečné filtry). Známé vady
-jsou v názvu testu označené `known_defect`. Ollamu nahrazuje `fake_ollama`
+jsou v názvu testu označené `known_defect`. Ollamu nahrazuje `ollama_server`
 z conftest.py, databáze je skutečná LanceDB v `tmp_path` postavená přes
-sdílené schéma `indexer.make_schema`.
+sdílené schéma `indexer.make_schema`. Databáze bez manifestu je ta ze schématu 1,
+kterou server čte modelem z prostředí.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import importlib
 import inspect
 import runpy
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -26,7 +27,10 @@ from mcp.server.fastmcp import FastMCP
 
 import indexer
 import mcp_law_server
-from conftest import FakeEmbeddings, FakeOllama, fake_vector
+from conftest import FAKE_DIMENSIONS, FakeOllamaServer, fake_vector
+from embedding import EmbeddingProfile
+from law_model import SCHEMA_VERSION, Manifest
+from metadata_store import METADATA_FILE_NAME, SqliteMetadataStore
 
 SERVER_SCRIPT = Path(mcp_law_server.__file__)
 OZ_SOURCE = "Sb_2012_89_2026-01-01_IZ.docx"
@@ -78,8 +82,23 @@ def row(
     }
 
 
+BGE_PROFILE = EmbeddingProfile(
+    backend="ollama",
+    model="bge-m3:latest",
+    revision="sha256:bge",
+    dimensions=FAKE_DIMENSIONS,
+    context_tokens=8192,
+)
+
+
+def write_manifest(db_path: Path, profile: EmbeddingProfile) -> None:
+    """Udělá z databáze tu, kterou indexer postavil daným modelem."""
+    manifest = Manifest(schema_version=SCHEMA_VERSION, embedding=profile)
+    SqliteMetadataStore(db_path / METADATA_FILE_NAME).reset(manifest)
+
+
 def create_law_db(db_path: Path, rows: list[dict[str, Any]]) -> None:
-    schema = indexer.make_schema(FakeEmbeddings.create())
+    schema = indexer.make_schema(FAKE_DIMENSIONS)
     table = lancedb.connect(str(db_path)).create_table(indexer.TABLE_NAME, schema=schema)
     if rows:
         table.add(rows)
@@ -106,10 +125,12 @@ def db_path(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def server(monkeypatch: pytest.MonkeyPatch, fake_ollama: FakeOllama, db_path: Path) -> ModuleType:
+def server(
+    monkeypatch: pytest.MonkeyPatch, ollama_server: FakeOllamaServer, db_path: Path
+) -> ModuleType:
     """Server s čistou lazy inicializací nad databází v `tmp_path`."""
     monkeypatch.setattr(mcp_law_server, "DB_PATH", db_path)
-    for cached in ("_db", "_table", "_embed_func"):
+    for cached in ("_db", "_table", "_embedder"):
         monkeypatch.setattr(mcp_law_server, cached, None)
     return mcp_law_server
 
@@ -243,15 +264,61 @@ def test_successful_initialization_is_reused(
     assert output.startswith("# Zaindexované zákony")
 
 
-def test_initialization_creates_model_from_configuration(
-    server: ModuleType, law_db: Path, fake_ollama: FakeOllama, monkeypatch: pytest.MonkeyPatch
+def test_search_of_a_database_without_manifest_uses_the_configured_model(
+    server: ModuleType,
+    law_db: Path,
+    ollama_server: FakeOllamaServer,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(server, "OLLAMA_MODEL", "bge-m3")
     monkeypatch.setattr(server, "OLLAMA_HOST", "http://ollama:11434")
 
-    server.list_sources()
+    server.search_law("koupě")
 
-    assert fake_ollama.created_with == [{"name": "bge-m3", "host": "http://ollama:11434"}]
+    assert ollama_server.hosts == ["http://ollama:11434"]
+    assert ollama_server.embedded == [("bge-m3:latest", ["koupě"])]
+
+
+def test_search_embeds_the_query_with_the_model_and_prefix_of_the_manifest(
+    server: ModuleType, law_db: Path, ollama_server: FakeOllamaServer
+) -> None:
+    write_manifest(law_db, replace(BGE_PROFILE, query_prefix="query: "))
+
+    server.search_law("koupě")
+
+    assert ollama_server.embedded == [("bge-m3:latest", ["query: koupě"])]
+
+
+def test_search_refuses_a_model_that_changed_since_the_database_was_built(
+    server: ModuleType, law_db: Path
+) -> None:
+    write_manifest(law_db, replace(BGE_PROFILE, revision="sha256:starsi"))
+
+    output = server.search_law("koupě")
+
+    assert output.startswith(f"{INITIALIZATION_ERROR}Model bge-m3:latest se od vzniku databáze")
+
+
+def test_search_reports_a_database_built_in_an_older_schema(
+    server: ModuleType, law_db: Path
+) -> None:
+    manifest = Manifest(schema_version=SCHEMA_VERSION - 1, embedding=BGE_PROFILE)
+    SqliteMetadataStore(law_db / METADATA_FILE_NAME).reset(manifest)
+
+    output = server.search_law("koupě")
+
+    assert output.startswith(f"{INITIALIZATION_ERROR}Databáze vznikla ve schématu 2")
+    assert "--recreate" in output
+
+
+def test_tools_that_do_not_search_work_without_the_model(
+    server: ModuleType, law_db: Path, ollama_server: FakeOllamaServer
+) -> None:
+    write_manifest(law_db, BGE_PROFILE)
+    ollama_server.connection_error = ConnectionError("Connection refused")
+
+    assert server.list_sources().startswith("# Zaindexované zákony")
+    assert server.get_paragraph("2079").startswith("### [1] § 2079")
 
 
 # ---------------------------------------------------------------------------
@@ -334,15 +401,13 @@ def test_known_defect_search_source_filter_with_apostrophe_breaks_the_query(
 
 
 def test_search_reports_embedding_failure(
-    server: ModuleType, law_db: Path, monkeypatch: pytest.MonkeyPatch
+    server: ModuleType, law_db: Path, ollama_server: FakeOllamaServer
 ) -> None:
-    def fail(self: FakeEmbeddings, texts: Any, *args: Any, **kwargs: Any) -> Any:
-        raise RuntimeError("model spadl")
+    ollama_server.connection_error = ConnectionError("Connection refused")
 
-    server.list_sources()
-    monkeypatch.setattr(FakeEmbeddings, "generate_embeddings", fail)
+    output = server.search_law("koupě")
 
-    assert server.search_law("koupě") == "Chyba vyhledávání: model spadl"
+    assert output.startswith("Chyba vyhledávání: Ollama neodpovídá: Connection refused")
 
 
 # ---------------------------------------------------------------------------
