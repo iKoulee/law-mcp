@@ -1,0 +1,9 @@
+# Korpus pro vyhodnocení embedding modelů. Je neměnný: jiné dělení nebo jiná znění
+# jsou nový korpus (v2). Jak vznikl, popisuje evaluation/README.md.
+version = "v1"
+
+# Limit --max-chars, se kterým chunker jednotky dělil.
+max_chars = 8000
+
+# § 3080 občanského zákoníku je seznam zrušených předpisů; neindexuje se ani v ostrém indexu.
+skip = ["cz/sb/2012/89:paragraf:3080"]

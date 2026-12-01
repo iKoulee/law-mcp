@@ -18,7 +18,7 @@ Two older pipelines still produce chunk JSON, but the indexer no longer accepts 
 
 The existing `law_db` built from them keeps working with the server. Re-indexing the docx acts from e-Sbírka and EUR-Lex support are later phases.
 
-The chunker (phase 1), the data model (phase 2) and the embedding abstraction (the first part of phase 3) are done. The decisions made so far, the open questions and the task list are in `docs/esbirka-integration.md` — read it before working on anything related to e-Sbírka, embeddings, updates or packaging, and keep its task list current.
+The chunker (phase 1), the data model (phase 2), the embedding abstraction and the model evaluation tool with its corpus and query set (the first two parts of phase 3) are done. The decisions made so far, the open questions and the task list are in `docs/esbirka-integration.md` — read it before working on anything related to e-Sbírka, embeddings, updates or packaging, and keep its task list current.
 
 ## Development rules
 
@@ -36,7 +36,7 @@ Work in red → green → refactor cycles:
 - Add one behavior per cycle. Do not write several tests ahead of the code.
 - Refactor only on green, and never change behavior and structure in the same step.
 - Tests live in `tests/`, mirror the module they cover (`tests/test_chunker_esbirka.py`) and run with `uv run pytest`. `src/` and `tools/` are on the import path (see `[tool.pytest.ini_options]` in `pyproject.toml`).
-- Tests are fast, independent, repeatable, self-validating and written just before the code (F.I.R.S.T.). They must pass offline: no SPARQL endpoint, no EUR-Lex, no Ollama, no model download. An autouse fixture in `tests/conftest.py` fails any test that opens a network connection. Use small recorded responses in `tests/fixtures/` (`FakeSparqlClient` replays them in place of the SPARQL endpoint: the `oz_client` and `oz_catalog` fixtures for the civil code, `sparql_client.respond_with_recording(...)` for other recordings; the `endpoint` fixture fakes `urlopen` only for `HttpSparqlClient` tests), a fake in place of the embedding model and a real LanceDB and a real SQLite file in `tmp_path`. The model fakes: the `model` fixture is a connected `EmbeddingModel` over `FakeEncoder` (a deterministic hash-based vector; the `encoder` fixture shows what it embedded), and the `ollama_server` fixture replaces `ollama.Client` with `FakeOllamaServer` for code that connects to Ollama itself (the Ollama encoder, the indexer CLI, the server).
+- Tests are fast, independent, repeatable, self-validating and written just before the code (F.I.R.S.T.). They must pass offline: no SPARQL endpoint, no EUR-Lex, no Ollama, no model download. An autouse fixture in `tests/conftest.py` fails any test that opens a network connection. Use small recorded responses in `tests/fixtures/` (`FakeSparqlClient` replays them in place of the SPARQL endpoint: the `oz_client` and `oz_catalog` fixtures for the civil code, `sparql_client.respond_with_recording(...)` for other recordings; the `endpoint` fixture fakes `urlopen` only for `HttpSparqlClient` tests), a fake in place of the embedding model and a real LanceDB and a real SQLite file in `tmp_path`. The model fakes: the `model` fixture is a connected `EmbeddingModel` over `FakeEncoder` (a deterministic hash-based vector; the `encoder` fixture shows what it embedded), and the `ollama_server` fixture replaces `ollama.Client` and `urlopen` with `FakeOllamaServer` for code that connects to Ollama itself (the Ollama encoder, the indexer CLI, the server).
 - One concept per test, arranged as arrange → act → assert, named after the behavior (`test_group_heading_ends_at_next_structural_element`). Test code is held to the same quality standard as production code.
 
 **The docx and HTML chunkers have no tests** (`chunker.py`, `chunker_html.py`). The e-Sbírka modules (`esbirka_*.py`, `chunker_esbirka.py`) were written under TDD. `tools/compare_chunks.py`, `indexer.py` and `mcp_law_server.py` are covered by characterization tests that pin their behavior as it is; tests named `known_defect` pin behavior that is wrong and must be changed together with its fix. Treat untested code as legacy code in Feathers's sense. Before changing any of it:
@@ -78,7 +78,7 @@ Uses `uv` with Python 3.14+:
 uv sync          # install dependencies
 ```
 
-Dependencies: `lancedb`, `mcp`, `ollama`, `python-docx`, `beautifulsoup4`.
+Dependencies: `lancedb`, `mcp`, `ollama`, `numpy`, `python-docx`, `beautifulsoup4`.
 
 Requires a running Ollama instance with `nomic-embed-text` pulled:
 ```bash
@@ -138,6 +138,16 @@ uv run python tools/compare_chunks.py docs/legal/chunked/2012_89_2026-01-01_chun
   docs/legal/chunked/esbirka_2012_89_chunks.json
 ```
 
+**Measure an embedding model on the evaluation corpus** (needs Ollama; writes a new record to `evaluation/results/<model>/`):
+```bash
+PYTHONPATH=src uv run python tools/evaluate_embedding.py --model bge-m3 \
+  --license MIT --hardware "RTX 4070 12 GB"
+# A model that expects prefixes is measured with them and without them:
+PYTHONPATH=src uv run python tools/evaluate_embedding.py --model nomic-embed-text \
+  --query-prefix "search_query: " --document-prefix "search_document: " \
+  --license Apache-2.0 --hardware "RTX 4070 12 GB"
+```
+
 **Index chunks into LanceDB** (only format 2 files written by `chunker_esbirka.py`):
 ```bash
 uv run python src/indexer.py docs/legal/chunked/esbirka_2012_89_chunks.json --db ./law_db
@@ -181,7 +191,7 @@ Parses PSP-format `.docx` files into `Chunk` objects (one per `§`). Detection i
 Parses EUR-Lex HTML regulations (Czech language) into the same `Chunk` format. Uses BeautifulSoup to find `<div class="eli-subdivision" id="art_N">` for article boundaries, `<p class="oj-ti-section-1">` for KAPITOLA/ODDÍL headers (both use the same class — distinguished by text content), and flattens EUR-Lex's 4%/96% table layout for list items.
 
 ### law_model.py
-Source-independent model: `Act`, `ActVersion` (one *znění* and the day it was retrieved), `UnitKind` (`paragraf`, `clanek`, `preambule`, `priloha`), `UnitRef` (a unit of an act regardless of version and part, parsed from `ACT:UNIT:NUMBER`), `Manifest` (schema version and the `EmbeddingProfile` the database was built with) and `SCHEMA_VERSION` (3). The identifiers `act_id` (`cz/sb/2012/89`) and `version_id` (`cz/sb/2012/89/2026-01-01`) are assigned by the source module and are opaque everywhere else.
+Source-independent model: `Act`, `ActVersion` (one *znění* and the day it was retrieved), `UnitKind` (`paragraf`, `clanek`, `preambule`, `priloha`), `UnitRef` (a unit of an act regardless of version and part, parsed from `ACT:UNIT:NUMBER` and written back the same way by `str()`), `Manifest` (schema version and the `EmbeddingProfile` the database was built with) and `SCHEMA_VERSION` (3). The identifiers `act_id` (`cz/sb/2012/89`) and `version_id` (`cz/sb/2012/89/2026-01-01`) are assigned by the source module and are opaque everywhere else.
 
 ### chunk_file.py
 The chunk file of one version, format 2: `{"format_version": 2, "act": {…}, "version": {…}, "chunks": […]}`. `read_chunk_file` raises `ChunkFileError` for a bare list (the output of `chunker.py` and `chunker_html.py`) and for another format version.
@@ -204,12 +214,17 @@ Splits a unit whose embed text would exceed `--max-chars` into parts of whole su
 ### tools/compare_chunks.py
 Pairs two chunk JSON files of the same act by paragraph number (joining the parts of a split paragraph) and reports differences in text, heading and breadcrumb after whitespace normalization. Reads both the bare list and format 2. Used to validate a new pipeline against an existing one.
 
+### tools/evaluate_embedding.py, tools/evaluation*.py, evaluation/
+Model selection is done by recorded measurement (see `evaluation/README.md`). `evaluation/corpus/v1/` is a frozen corpus (eleven acts, chunk files plus `corpus.toml` with `version`, `max_chars` and skipped units), `evaluation/queries/v1.toml` a query set with known relevant units written as `ACT:UNIT:NUMBER` and one of eight categories (`QueryCategory`). Neither is edited once a measurement is stored; a change is a new version (`v2`). `tests/test_evaluation_data.py` checks that every relevant unit is in the corpus.
+
+The modules have one responsibility each: `evaluation_corpus` reads the corpus into `Document`s (`CorpusError`), `evaluation_queries` reads the query set (`QuerySetError`), `evaluation_metrics` holds the pure metrics (nDCG@10 as the headline, Recall@1/5/10/20, MRR@10; relevance is binary), `evaluation_ranking.UnitRanker` ranks units by exact cosine similarity in numpy and collapses the parts of a unit to its most similar part, `evaluation.evaluate(embedder, benchmark, clock)` embeds the corpus and the queries and scores each query (a relevant unit missing in the corpus raises `UnknownUnitError` before anything is embedded), and `evaluation_record.write_record` writes `<results>/<model>/<time>__<backend>__<revision>.json` only as a new file (`RecordExistsError`). `evaluate_embedding.main()` is the composition root; it takes the license and the hardware as arguments because nothing can measure them. In tests the model is `TopicEncoder` (a vector counting topic words, so the ranking is predictable) and the corpus comes from `write_corpus` and `corpus_chunk` in `tests/conftest.py`.
+
 ### embedding.py, embedding_ollama.py, embedding_backends.py
 Embedding is behind abstractions; neither the indexer nor the server knows a runtime. `embedding.py` holds the protocols and the shared policy: `TextEncoder.encode(texts) -> Encoding` (vectors plus the positions of the texts the model truncated to its context) is a model runtime, `PrefixingEmbedder(encoder, query_prefix=, document_prefix=)` implements `DocumentEmbedder.embed_documents` (for the indexer) and `QueryEmbedder.embed_query` (for the server), and `EmbeddingProfile` (backend, model, revision, dimensions, context tokens, both prefixes) says what made the vectors. `EmbeddingModel` pairs a profile with its embedder; runtime failures are `EmbeddingBackendError`.
 
 `embedding_ollama.py` is the only runtime so far: `OllamaEncoder(client, model)` over an injected `ollama.Client`. It embeds a batch with truncation forbidden and, when Ollama answers that the input exceeds the context, goes text by text to find exactly which ones to truncate. `describe()` returns the name Ollama lists the model under (`nomic-embed-text:latest`), its digest as the revision and the context length.
 
-`embedding_backends.py` is the only place that knows which backends exist (`BACKENDS`, name → factory). `connect(backend, model, settings)` returns an `EmbeddingModel` with the profile resolved from the runtime (the dimension by embedding a probe text); `reopen(profile, settings)` returns the embedder of a stored profile and refuses a model whose revision changed; `open_unverified` serves a database without a manifest. A new runtime is a new `TextEncoder` with `describe()` and one entry in `BACKENDS`, never a branch in the indexer or the server.
+`embedding_backends.py` is the only place that knows which backends exist (`BACKENDS`, name → factory). `connect(backend, model, settings, prefixes)` returns an `EmbeddingModel` with the profile resolved from the runtime (the dimension by embedding a probe text) and the given `Prefixes` (none by default; only the evaluation tool passes them so far); `runtime_version(backend, settings)` returns the version of the runtime behind a backend, which a measurement record needs and a profile does not carry; `reopen(profile, settings)` returns the embedder of a stored profile and refuses a model whose revision changed; `open_unverified` serves a database without a manifest. A new runtime is a new `TextEncoder` with `describe()` and one entry in `BACKENDS`, never a branch in the indexer or the server.
 
 ### indexer.py
 Reads format 2 chunk files, lets the connected model compute embeddings in batches (`BATCH_SIZE=32`), and stores the chunks in a LanceDB table named `law_chunks` (besides the text and the vector every row carries `act_id`, `version_id`, `act_citation`, `unit`, `label`, `part`/`part_count`, `ordinal`, `group_heading`, `footnotes`, `eli`, `valid_from`/`valid_to` and `content_hash`). The table carries no LanceDB embedding function; the vector dimension comes from the model's profile. The row builder emits every column, because `table.add` silently drops a column missing in the first row of a batch. The ids of chunks the model truncated to its context are printed.

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from http import HTTPStatus
@@ -15,6 +17,9 @@ BACKEND = "ollama"
 DEFAULT_TAG = "latest"
 CONTEXT_LENGTH_KEY = ".context_length"
 
+VERSION_PATH = "/api/version"
+VERSION_TIMEOUT_SECONDS = 10
+
 # Ollama nemá pro text nad kontext modelu vlastní kód chyby, pozná se jen podle zprávy.
 CONTEXT_EXCEEDED = "exceeds the context length"
 
@@ -27,6 +32,23 @@ class OllamaClient(Protocol):
     def list(self) -> ListResponse: ...
 
     def show(self, model: str) -> ShowResponse: ...
+
+
+def server_version(host: str) -> str:
+    """Verze Ollamy na dané adrese. Klient z balíčku `ollama` se na ni zeptat neumí."""
+    try:
+        with urllib.request.urlopen(
+            f"{host}{VERSION_PATH}", timeout=VERSION_TIMEOUT_SECONDS
+        ) as response:
+            return str(json.load(response)["version"])
+    except OSError as error:
+        raise _unreachable(error) from error
+
+
+def _unreachable(error: OSError) -> EmbeddingBackendError:
+    return EmbeddingBackendError(
+        f"Ollama neodpovídá: {error}. Zkontroluj, že běží (ollama serve) a že sedí adresa."
+    )
 
 
 class OllamaEncoder:
@@ -86,9 +108,7 @@ class OllamaEncoder:
         except ResponseError as error:
             raise self._translated(error) from error
         except ConnectionError as error:
-            raise EmbeddingBackendError(
-                f"Ollama neodpovídá: {error}. Zkontroluj, že běží (ollama serve) a že sedí adresa."
-            ) from error
+            raise _unreachable(error) from error
 
     def _translated(self, error: ResponseError) -> Exception:
         if error.status_code == HTTPStatus.BAD_REQUEST and CONTEXT_EXCEEDED in error.error:

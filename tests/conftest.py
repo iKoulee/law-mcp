@@ -17,6 +17,7 @@ from typing import Any, cast
 import ollama
 import pytest
 
+from chunk_file import ChunkFile, ChunkRecord, write_chunk_file
 from embedding import EmbeddingModel, EmbeddingProfile, Encoding, PrefixingEmbedder
 from esbirka_catalog import EsbirkaCatalog
 from esbirka_model import Fragment, HierKey, Version, act_version
@@ -232,6 +233,14 @@ class FakeOllamaServer:
         self.hosts: list[str | None] = []
         self.embedded: list[tuple[str, list[str]]] = []
         self.connection_error: Exception | None = None
+        self.version = "0.0.0"
+        self.version_requests: list[str] = []
+
+    def urlopen(self, url: str, timeout: float | None = None) -> io.BytesIO:
+        """Odpověď na `GET /api/version`, jediné, na co se Ollamy neptá její klient."""
+        self._require_connection()
+        self.version_requests.append(url)
+        return io.BytesIO(json.dumps({"version": self.version}).encode())
 
     def client(self, host: str | None = None, **options: Any) -> FakeOllamaClient:
         self.hosts.append(host)
@@ -289,9 +298,10 @@ class FakeOllamaClient:
 
 @pytest.fixture
 def ollama_server(monkeypatch: pytest.MonkeyPatch) -> FakeOllamaServer:
-    """Falešná Ollama místo `ollama.Client`: kdo si klienta vytvoří, mluví s ní."""
+    """Falešná Ollama místo `ollama.Client` a `urlopen`: kdo se na Ollamu obrátí, mluví s ní."""
     server = FakeOllamaServer()
     monkeypatch.setattr(ollama, "Client", server.client)
+    monkeypatch.setattr(urllib.request, "urlopen", server.urlopen)
     return server
 
 
@@ -320,3 +330,69 @@ def encoder() -> FakeEncoder:
 def model(encoder: FakeEncoder) -> EmbeddingModel:
     """Připojený falešný model; co embedoval, je vidět na fixture `encoder`."""
     return EmbeddingModel(profile=FAKE_PROFILE, embedder=PrefixingEmbedder(encoder))
+
+
+# ---------------------------------------------------------------------------
+# Korpus pro vyhodnocení modelů
+# ---------------------------------------------------------------------------
+
+CORPUS_OZ_FILE = "sb_2012_89.json"
+
+
+def corpus_chunk(number: str, text: str, **fields: Any) -> ChunkRecord:
+    """Chunk paragrafu občanského zákoníku, jak ho zapisuje chunker e-Sbírky."""
+    base = {
+        "id": f"{OZ_ACT_VERSION.version_id}/par_{number}",
+        "number": number,
+        "unit": "paragraf",
+        "label": f"§ {number}",
+        "text": text,
+        "embed_text": f"§ {number}\n{text}",
+        "part": 1,
+        "part_count": 1,
+    }
+    return base | fields
+
+
+def write_corpus(
+    directory: Path, chunks: list[ChunkRecord], description: str = "max_chars = 8000\n"
+) -> Path:
+    """Korpus verze v1 s jedním souborem chunků občanského zákoníku."""
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "corpus.toml").write_text(f'version = "v1"\n{description}', encoding="utf-8")
+    write_chunk_file(
+        directory / CORPUS_OZ_FILE,
+        ChunkFile(act=OZ_ACT, version=OZ_ACT_VERSION, chunks=chunks),
+    )
+    return directory
+
+
+TOPICS = ("nájem", "kup", "děd")
+# Bez stálé složky by text bez tématu dal nulový vektor, který nemá směr.
+TOPIC_BIAS = 0.01
+
+
+class TopicEncoder:
+    """Encoder bez modelu, u kterého jde pořadí předvídat: složky vektoru počítají témata.
+
+    Text delší než `context_chars` ohlásí jako zkrácený na kontext modelu.
+    """
+
+    def __init__(self, context_chars: int | None = None) -> None:
+        self.batches: list[list[str]] = []
+        self._context_chars = context_chars
+
+    def encode(self, texts: Sequence[str]) -> Encoding:
+        self.batches.append(list(texts))
+        return Encoding(
+            vectors=[self._vector(text) for text in texts],
+            truncated=frozenset(
+                index for index, text in enumerate(texts) if self._exceeds_context(text)
+            ),
+        )
+
+    def _vector(self, text: str) -> list[float]:
+        return [float(text.lower().count(topic)) for topic in TOPICS] + [TOPIC_BIAS]
+
+    def _exceeds_context(self, text: str) -> bool:
+        return self._context_chars is not None and len(text) > self._context_chars

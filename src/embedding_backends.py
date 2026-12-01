@@ -17,6 +17,7 @@ from embedding import (
     EmbeddingModel,
     EmbeddingProfile,
     ModelBackend,
+    Prefixes,
     PrefixingEmbedder,
 )
 from embedding_ollama import OllamaEncoder
@@ -41,10 +42,20 @@ def _ollama_backend(model: str, settings: BackendSettings) -> ModelBackend:
     return OllamaEncoder(ollama.Client(host=settings.ollama_host), model)
 
 
+def _ollama_version(settings: BackendSettings) -> str:
+    return embedding_ollama.server_version(settings.ollama_host)
+
+
 BACKENDS: Mapping[str, BackendFactory] = {embedding_ollama.BACKEND: _ollama_backend}
+RUNTIME_VERSIONS: Mapping[str, Callable[[BackendSettings], str]] = {
+    embedding_ollama.BACKEND: _ollama_version
+}
+NO_PREFIXES = Prefixes()
 
 
-def connect(backend: str, model: str, settings: BackendSettings) -> EmbeddingModel:
+def connect(
+    backend: str, model: str, settings: BackendSettings, prefixes: Prefixes = NO_PREFIXES
+) -> EmbeddingModel:
     """Připojí model a zjistí jeho profil: přesnou verzi, kontext a dimenzi vektoru."""
     encoder = _backend(backend, model, settings)
     facts = encoder.describe()
@@ -54,8 +65,19 @@ def connect(backend: str, model: str, settings: BackendSettings) -> EmbeddingMod
         revision=facts.revision,
         dimensions=len(encoder.encode([DIMENSION_PROBE]).vectors[0]),
         context_tokens=facts.context_tokens,
+        query_prefix=prefixes.query,
+        document_prefix=prefixes.document,
     )
-    return EmbeddingModel(profile=profile, embedder=PrefixingEmbedder(encoder))
+    embedder = PrefixingEmbedder(
+        encoder, query_prefix=prefixes.query, document_prefix=prefixes.document
+    )
+    return EmbeddingModel(profile=profile, embedder=embedder)
+
+
+def runtime_version(backend: str, settings: BackendSettings) -> str:
+    """Verze běhového prostředí, které za backendem stojí. Do profilu modelu nepatří."""
+    _require_known(backend)
+    return RUNTIME_VERSIONS[backend](settings)
 
 
 def reopen(profile: EmbeddingProfile, settings: BackendSettings) -> PrefixingEmbedder:
@@ -85,7 +107,11 @@ def open_unverified(backend: str, model: str, settings: BackendSettings) -> Pref
 
 
 def _backend(backend: str, model: str, settings: BackendSettings) -> ModelBackend:
+    _require_known(backend)
+    return BACKENDS[backend](model, settings)
+
+
+def _require_known(backend: str) -> None:
     if backend not in BACKENDS:
         known = ", ".join(BACKENDS)
         raise EmbeddingBackendError(f"Neznámý backend {backend!r}, známé jsou: {known}.")
-    return BACKENDS[backend](model, settings)

@@ -33,6 +33,14 @@ class EmbeddingProfile:
 
 
 @dataclass(frozen=True)
+class Prefixes:
+    """Co se přidává před text podle jeho role; které prefixy model čeká, říká jeho dokumentace."""
+
+    query: str = ""
+    document: str = ""
+
+
+@dataclass(frozen=True)
 class ModelFacts:
     """Co o modelu ví jeho backend, aniž by cokoli embedoval."""
 

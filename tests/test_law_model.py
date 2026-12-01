@@ -22,3 +22,9 @@ def test_unit_ref_rejects_entry_without_act_unit_and_number(entry: str) -> None:
 def test_unit_ref_rejects_unknown_kind_of_unit() -> None:
     with pytest.raises(ValueError, match=r"'odstavec'.*paragraf, clanek, preambule, priloha"):
         UnitRef.parse("cz/sb/2012/89:odstavec:1")
+
+
+def test_unit_ref_is_written_the_way_it_is_parsed() -> None:
+    entry = "cz/sb/2012/89:paragraf:3080"
+
+    assert str(UnitRef.parse(entry)) == entry
