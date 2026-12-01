@@ -133,6 +133,21 @@ def test_fragments_of_a_version_without_any_fragment_raises(
         EsbirkaCatalog(sparql_client).fragments(OZ_2026)
 
 
+def test_fragments_of_a_version_whose_fragments_all_lack_text_raises(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    row_without_text = {
+        "node": f"{OZ_2026.iri}/dokument/norma/par_1",
+        "hierarchy": "/1/",
+        "fragment": "https://e/fragment/1",
+        "kind": "https://e/typ-fragmentu/Paragraf",
+    }
+    sparql_client.respond_with_rows(FRAGMENTS_QUERY, [row_without_text])
+
+    with pytest.raises(EmptyVersionError, match="žádný z 1 fragmentů nemá v e-Sbírce text"):
+        EsbirkaCatalog(sparql_client).fragments(OZ_2026)
+
+
 def test_fragments_returns_document_order_regardless_of_row_order(
     oz_catalog: EsbirkaCatalog,
 ) -> None:
