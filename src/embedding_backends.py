@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import ollama
 
 import embedding_ollama
+import embedding_sentence_transformers
 from embedding import (
     EmbeddingBackendError,
     EmbeddingModel,
@@ -33,6 +34,7 @@ class BackendSettings:
     """Kde backendy běží. Model samotný k nastavení nepatří, ten určuje profil."""
 
     ollama_host: str = DEFAULT_OLLAMA_HOST
+    device: str | None = None  # zařízení modelu v procesu (`cpu`, `cuda`); bez něj volí knihovna
 
 
 type BackendFactory = Callable[[str, BackendSettings], ModelBackend]
@@ -46,9 +48,21 @@ def _ollama_version(settings: BackendSettings) -> str:
     return embedding_ollama.server_version(settings.ollama_host)
 
 
-BACKENDS: Mapping[str, BackendFactory] = {embedding_ollama.BACKEND: _ollama_backend}
+def _sentence_transformers_backend(model: str, settings: BackendSettings) -> ModelBackend:
+    return embedding_sentence_transformers.load(model, device=settings.device)
+
+
+def _sentence_transformers_version(settings: BackendSettings) -> str:
+    return embedding_sentence_transformers.library_version()
+
+
+BACKENDS: Mapping[str, BackendFactory] = {
+    embedding_ollama.BACKEND: _ollama_backend,
+    embedding_sentence_transformers.BACKEND: _sentence_transformers_backend,
+}
 RUNTIME_VERSIONS: Mapping[str, Callable[[BackendSettings], str]] = {
-    embedding_ollama.BACKEND: _ollama_version
+    embedding_ollama.BACKEND: _ollama_version,
+    embedding_sentence_transformers.BACKEND: _sentence_transformers_version,
 }
 NO_PREFIXES = Prefixes()
 

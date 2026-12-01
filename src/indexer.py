@@ -487,6 +487,10 @@ def main() -> None:
         help=f"URL Ollama API (výchozí: {DEFAULT_OLLAMA_HOST})",
     )
     ap.add_argument(
+        "--device",
+        help="Zařízení modelu v procesu, např. cpu nebo cuda (výchozí: zvolí knihovna)",
+    )
+    ap.add_argument(
         "--recreate", action="store_true", help="Smaž existující tabulku a vytvoř novou"
     )
     ap.add_argument(
@@ -521,9 +525,8 @@ def main() -> None:
             return
 
         print(f"Připojuji model {args.model} ({args.backend})...")
-        model = embedding_backends.connect(
-            args.backend, args.model, BackendSettings(ollama_host=args.ollama_host)
-        )
+        settings = BackendSettings(ollama_host=args.ollama_host, device=args.device)
+        model = embedding_backends.connect(args.backend, args.model, settings)
         index(
             chunk_paths=args.inputs,
             db_path=args.db,

@@ -30,6 +30,7 @@ from conftest import (
     FailingEncoder,
     FakeEncoder,
     FakeOllamaServer,
+    FakeSentenceTransformers,
     fake_vector,
 )
 from embedding import EmbeddingModel, EmbeddingProfile, PrefixingEmbedder
@@ -872,6 +873,23 @@ def test_main_connects_the_given_model_at_the_given_host(
 
     assert index_calls[0]["model"].profile == BGE_PROFILE
     assert ollama_server.hosts == ["http://ollama:11434"]
+
+
+def test_main_loads_a_model_in_the_process_on_the_given_device(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    sentence_transformers: FakeSentenceTransformers,
+) -> None:
+    run_cli(
+        monkeypatch,
+        str(OZ_EXCERPT),
+        "--backend", "sentence-transformers",
+        "--model", "BAAI/bge-m3",
+        "--device", "cpu",
+    )  # fmt: skip
+
+    assert index_calls[0]["model"].profile.backend == "sentence-transformers"
+    assert sentence_transformers.loaded == [("BAAI/bge-m3", "cpu")]
 
 
 def test_main_exits_with_status_1_when_the_model_is_unreachable(

@@ -6,14 +6,18 @@ import hashlib
 import io
 import json
 import socket
+import sys
 import urllib.parse
 import urllib.request
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+from types import ModuleType, SimpleNamespace
 from typing import Any, cast
 
+import numpy as np
+import numpy.typing as npt
 import ollama
 import pytest
 
@@ -303,6 +307,106 @@ def ollama_server(monkeypatch: pytest.MonkeyPatch) -> FakeOllamaServer:
     monkeypatch.setattr(ollama, "Client", server.client)
     monkeypatch.setattr(urllib.request, "urlopen", server.urlopen)
     return server
+
+
+class FakeSentenceModel:
+    """Model sentence-transformers v paměti: vektor z otisku textu, jeden znak je jeden token.
+
+    Zaznamená každou dávku a prompt, se kterým ji dostal. Text nad `max_seq_length`
+    zkrátí stejně mlčky jako skutečný model.
+    """
+
+    def __init__(self, max_seq_length: int | None = 512) -> None:
+        self.max_seq_length = max_seq_length
+        self.encoded: list[list[str]] = []
+        self.prompts: list[str] = []
+
+    def tokenizer(self, text: Sequence[str], *, truncation: bool) -> dict[str, list[list[int]]]:
+        return {"input_ids": [[0] * len(one) for one in text]}
+
+    def encode(
+        self, inputs: Sequence[str], *, prompt: str, batch_size: int, show_progress_bar: bool
+    ) -> npt.NDArray[np.float64]:
+        self.encoded.append(list(inputs))
+        self.prompts.append(prompt)
+        return np.asarray([fake_vector(text[: self.max_seq_length]) for text in inputs])
+
+
+@dataclass(frozen=True)
+class FakeHubModel:
+    revision: str
+    max_seq_length: int | None
+
+
+SENTENCE_TRANSFORMERS_LIBRARIES = ("sentence_transformers", "huggingface_hub", "torch")
+
+
+class FakeSentenceTransformers:
+    """Náhrada knihoven sentence-transformers, huggingface_hub a torch.
+
+    Zná modely z hubu a jejich revize v místní cache, zaznamená, co se načetlo a kam.
+    """
+
+    def __init__(self) -> None:
+        self.hub = {
+            "BAAI/bge-m3": FakeHubModel("5617a9f61b028005a4858fdac845db406aefb181", 8192),
+            "intfloat/multilingual-e5-small": FakeHubModel(
+                "c007d7ef6fd86656326059b28395a7a03a7c5846", 512
+            ),
+        }
+        self.cached = set(self.hub)
+        self.loaded: list[tuple[str, str | None]] = []
+        self.models: list[FakeSentenceModel] = []
+        self.version = "0.0.0"
+        self.torch_version = "0.0.0"
+
+    def load(self, name: str, device: str | None = None) -> FakeSentenceModel:
+        if name not in self.hub:
+            raise OSError(
+                f"Repository Not Found for url: https://huggingface.co/api/models/{name}."
+            )
+        self.loaded.append((name, device))
+        self.models.append(FakeSentenceModel(self.hub[name].max_seq_length))
+        return self.models[-1]
+
+    def cached_file(self, repo_id: str, filename: str) -> str | None:
+        """Cesta souboru v cache hubu; revize modelu je jméno adresáře se snímkem."""
+        if repo_id not in self.cached:
+            return None
+        folder = "models--" + repo_id.replace("/", "--")
+        return f"/cache/hub/{folder}/snapshots/{self.hub[repo_id].revision}/{filename}"
+
+    def modules(self) -> dict[str, SimpleNamespace]:
+        return {
+            "sentence_transformers": SimpleNamespace(
+                SentenceTransformer=self.load, __version__=self.version
+            ),
+            "huggingface_hub": SimpleNamespace(try_to_load_from_cache=self.cached_file),
+            "torch": SimpleNamespace(__version__=self.torch_version),
+        }
+
+
+@pytest.fixture
+def sentence_transformers(monkeypatch: pytest.MonkeyPatch) -> FakeSentenceTransformers:
+    """Falešné knihovny místo sentence-transformers, huggingface_hub a torch.
+
+    Verze knihoven se čtou až při dotazu, proto se moduly staví z atributů náhrady líně.
+    """
+    library = FakeSentenceTransformers()
+    for name in SENTENCE_TRANSFORMERS_LIBRARIES:
+        monkeypatch.setitem(sys.modules, name, cast(ModuleType, _LazyModule(library, name)))
+    return library
+
+
+class _LazyModule:
+    """Modul, jehož atributy se berou z náhrady až ve chvíli, kdy se na ně někdo zeptá."""
+
+    def __init__(self, library: FakeSentenceTransformers, name: str) -> None:
+        self._library = library
+        self._name = name
+
+    def __getattr__(self, attribute: str) -> Any:
+        return getattr(self._library.modules()[self._name], attribute)
 
 
 FAKE_PROFILE = EmbeddingProfile(

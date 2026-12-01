@@ -42,7 +42,7 @@ _MILLISECONDS = 1000
 
 def main(argv: Sequence[str] | None = None, now: datetime | None = None) -> None:
     args = _parse_arguments(argv)
-    settings = BackendSettings(ollama_host=args.ollama_host)
+    settings = BackendSettings(ollama_host=args.ollama_host, device=args.device)
     prefixes = Prefixes(query=args.query_prefix, document=args.document_prefix)
     try:
         benchmark = Benchmark(
@@ -98,6 +98,10 @@ def _parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
         "--ollama-host",
         default=embedding_backends.DEFAULT_OLLAMA_HOST,
         help=f"Adresa Ollamy (výchozí: {embedding_backends.DEFAULT_OLLAMA_HOST})",
+    )
+    parser.add_argument(
+        "--device",
+        help="Zařízení modelu v procesu, např. cpu nebo cuda (výchozí: zvolí knihovna)",
     )
     parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS, help="Adresář korpusu")
     parser.add_argument("--queries", type=Path, default=DEFAULT_QUERIES, help="Soubor dotazů")

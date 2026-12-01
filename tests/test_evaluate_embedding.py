@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 import evaluate_embedding
-from conftest import FakeOllamaServer, corpus_chunk, write_corpus
+from conftest import FakeOllamaServer, FakeSentenceTransformers, corpus_chunk, write_corpus
 
 MEASURED_AT = datetime(2026, 12, 1, 3, 40, 5, tzinfo=UTC)
 LEASE = corpus_chunk("2235", "Nájemní smlouvou se pronajímatel zavazuje přenechat byt k nájmu.")
@@ -170,3 +170,21 @@ def test_cli_refuses_to_measure_twice_into_the_same_record(
 
     assert exit_info.value.code == 1
     assert "už existuje a nepřepisuje se" in capsys.readouterr().err
+
+
+def test_cli_measures_a_model_in_the_process_on_the_given_device(
+    sentence_transformers: FakeSentenceTransformers, workspace: Path
+) -> None:
+    run_cli(
+        workspace,
+        "--backend",
+        "sentence-transformers",
+        "--model",
+        "BAAI/bge-m3",
+        "--device",
+        "cpu",
+    )
+
+    assert sentence_transformers.loaded == [("BAAI/bge-m3", "cpu")]
+    (record,) = records(workspace)
+    assert record["runtime"]["name"] == "sentence-transformers"
