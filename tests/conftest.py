@@ -9,7 +9,7 @@ import socket
 import sys
 import urllib.parse
 import urllib.request
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -214,6 +214,8 @@ class FakeEncoder:
 
 
 OLLAMA_CONTEXT_ERROR = "the input length exceeds the context length"
+# Kontext, se kterým Ollama spustí model, když požadavek `num_ctx` neuvede.
+OLLAMA_DEFAULT_NUM_CTX = 4096
 
 
 @dataclass(frozen=True)
@@ -227,9 +229,8 @@ class FakeOllamaServer:
     """Náhrada Ollamy: vektor z otisku textu, jeden znak textu je jeden token.
 
     Zaznamená adresy, na které se klienti připojili, a každou vyřízenou dávku textů.
-    Model spouští s jeho vlastním kontextem, nejvýš ale s `context_limit` (výchozí
-    `num_ctx` skutečné Ollamy). Starší Ollamu, která kontext běžícího modelu
-    neuvádí, napodobí `reports_running_context = False`.
+    Jako skutečná Ollama spouští model s kontextem z volby `num_ctx` požadavku, bez ní
+    s výchozím `default_num_ctx`, a nikdy s větším, než kolik model umí.
     """
 
     def __init__(self) -> None:
@@ -242,14 +243,12 @@ class FakeOllamaServer:
         self.connection_error: Exception | None = None
         self.version = "0.0.0"
         self.version_requests: list[str] = []
-        self.context_limit: int | None = None
-        self.reports_running_context = True
-        self.running: list[str] = []
+        self.default_num_ctx = OLLAMA_DEFAULT_NUM_CTX
 
-    def running_context(self, name: str) -> int:
-        """Kontext, se kterým Ollama model spustila."""
-        own_context = self.models[name].context_tokens
-        return own_context if self.context_limit is None else min(own_context, self.context_limit)
+    def running_context(self, name: str, options: Mapping[str, Any] | None) -> int:
+        """Kontext, se kterým Ollama model spustí pro požadavek s danými volbami."""
+        requested = int((options or {}).get("num_ctx", self.default_num_ctx))
+        return min(self.models[name].context_tokens, requested)
 
     def urlopen(self, url: str, timeout: float | None = None) -> io.BytesIO:
         """Odpověď na `GET /api/version`, jediné, na co se Ollamy neptá její klient."""
@@ -284,14 +283,18 @@ class FakeOllamaClient:
     def __init__(self, server: FakeOllamaServer) -> None:
         self._server = server
 
-    def embed(self, model: str, input: Sequence[str], truncate: bool) -> ollama.EmbedResponse:
+    def embed(
+        self,
+        model: str,
+        input: Sequence[str],
+        truncate: bool,
+        options: Mapping[str, Any] | None = None,
+    ) -> ollama.EmbedResponse:
         name = self._server.model_name(model)
-        context = self._server.running_context(name)
+        context = self._server.running_context(name, options)
         if not truncate and any(len(text) > context for text in input):
             raise ollama.ResponseError(OLLAMA_CONTEXT_ERROR, 400)
         self._server.embedded.append((name, list(input)))
-        if name not in self._server.running:
-            self._server.running.append(name)
         return ollama.EmbedResponse(embeddings=[fake_vector(text[:context]) for text in input])
 
     def list(self) -> ollama.ListResponse:
@@ -300,23 +303,6 @@ class FakeOllamaClient:
             models=[
                 ollama.ListResponse.Model(model=name, digest=model.digest)
                 for name, model in self._server.models.items()
-            ]
-        )
-
-    def ps(self) -> ollama.ProcessResponse:
-        self._server._require_connection()
-        return ollama.ProcessResponse(
-            models=[
-                ollama.ProcessResponse.Model(
-                    model=name,
-                    name=name,
-                    context_length=(
-                        self._server.running_context(name)
-                        if self._server.reports_running_context
-                        else None
-                    ),
-                )
-                for name in self._server.running
             ]
         )
 

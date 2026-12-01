@@ -94,7 +94,7 @@ def test_reopen_embeds_a_query_with_the_prefix_of_the_profile(
 
     reopen(profile, SETTINGS).embed_query("promlčení")
 
-    assert ollama_server.embedded[-1] == ("bge-m3:latest", ["query: promlčení"])
+    assert ollama_server.embedded == [("bge-m3:latest", ["query: promlčení"])]
 
 
 def test_reopen_refuses_a_model_that_changed_since_the_vectors_were_made(

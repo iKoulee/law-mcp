@@ -233,7 +233,7 @@ Zavedeno 1. 12. 2026 (fáze 3, druhá část). Podrobnosti a příkazy jsou v `e
 Zjištěno při ověření:
 
 - **Zkrácení na kontext:** `nomic-embed-text` (2 048 tokenů) zkrátil 76 chunků, `bge-m3` 44. Jde o tabulky v přílohách, kde číslice a oddělovače dávají mnohem víc tokenů na znak než běžný text. Limit `--max-chars` tedy u příloh nestačí.
-- **Ollama model nespouští s jeho plným kontextem.** `bge-m3` umí 8 192 tokenů a `qwen3-embedding` 32 768, Ollama je ale spustí se svým výchozím `num_ctx`, tedy se 4 096. Profil modelu dřív uváděl kontext z popisu modelu, a tvrdil tak víc, než kolik model dostal. Od 1. 12. 2026 encoder model načte a zeptá se Ollamy, s jakým kontextem běží (`ollama ps`); když to starší Ollama neuvádí, zůstává údaj z popisu modelu. Databáze postavená dřív s `bge-m3` má v manifestu 8 192 a přidávání do ní skončí odmítnutím, je potřeba `--recreate`.
+- **Ollama model nespouští s jeho plným kontextem.** `bge-m3` umí 8 192 tokenů a `qwen3-embedding` 32 768, Ollama je ale bez volby `num_ctx` spustí se svým výchozím kontextem, tedy se 4 096, a delší text mlčky zkrátí. Měření `bge-m3:latest` a `qwen3-embedding:0.6b` z 1. 12. 2026 proto běžela se 4 096 tokeny a záznamy to uvádějí. Od 2. 12. 2026 posílá encoder v každém požadavku `num_ctx` s kontextem z popisu modelu (`show()`), takže model běží s plným kontextem a profil je stálý údaj o modelu, nezávislý na nastavení Ollamy. Databáze postavená dřív s kontextem z popisu modelu zůstává kompatibilní.
 
 ### Výsledky měření
 
@@ -388,6 +388,7 @@ Popis výsledku je v oddílu Datový model.
 - [x] Změřit kandidáty, které má Ollama (`nomic-embed-text`, `bge-m3`, `qwen3-embedding:0.6b`, `embeddinggemma`), a uložit záznamy do `evaluation/results/` (viz Výsledky měření).
 - [x] Změřit `multilingual-e5-large` a `-small`, `bge-m3` a `Qwen3-Embedding-0.6B` přes sentence-transformers. Tím je první kolo (výběr modelu) změřené; `embeddinggemma` a `nomic-embed-text` mají jen měření z Ollamy.
 - [ ] Zapsat rozhodnutí o finálním modelu s odkazem na uložené výsledky.
+- [ ] Přeměřit `bge-m3` a `qwen3-embedding:0.6b` přes Ollamu s plným kontextem (`num_ctx`); první kolo běželo se 4 096 tokeny.
 - [x] Zavést abstrakci pro embedding: `embedding.py`, Ollama za ní, profil modelu v manifestu (viz Embedding).
 - [x] Backend v procesu nad sentence-transformers: `embedding_sentence_transformers.py` (viz Embedding).
 - [ ] Druhé kolo pro `bge-m3`: backend v procesu nad ONNX a jeho porovnání se sentence-transformers na CPU. Předtím omezit velikost dávky podle počtu tokenů (viz Výsledky měření).
