@@ -1,0 +1,801 @@
+# Sada testovacích dotazů pro vyhodnocení embedding modelů, verze v1.
+#
+# Správné jednotky se zapisují jako AKT:JEDNOTKA:ČÍSLO a musí být v korpusu
+# evaluation/corpus/v1. Sada se po prvním uloženém měření nemění: oprava dotazu
+# nebo nový dotaz je nová verze (v2), jinak by starší záznamy nešly porovnat.
+version = "v1"
+
+
+# ---------------------------------------------------------------------------
+# Laický popis situace
+# ---------------------------------------------------------------------------
+
+[[query]]
+id = "oz-vypoved-najmu"
+category = "lay"
+text = "Majitel bytu mě chce vystěhovat, i když platím včas. Z jakých důvodů mi může dát výpověď?"
+relevant = ["cz/sb/2012/89:paragraf:2288"]
+
+[[query]]
+id = "oz-kauce"
+category = "lay"
+text = "Kolik nejvýš po mně může pronajímatel chtít jako kauci, když se stěhuji do bytu?"
+relevant = ["cz/sb/2012/89:paragraf:2254"]
+
+[[query]]
+id = "oz-reklamace"
+category = "lay"
+text = "Koupil jsem pračku a po roce a půl se rozbila. Můžu ji ještě reklamovat?"
+relevant = ["cz/sb/2012/89:paragraf:2165"]
+
+[[query]]
+id = "oz-vraceni-zbozi"
+category = "lay"
+text = "Objednal jsem si boty přes internet a nesedí mi. Do kdy je můžu poslat zpátky?"
+relevant = ["cz/sb/2012/89:paragraf:1829"]
+
+[[query]]
+id = "oz-pokousani-psem"
+category = "lay"
+text = "Sousedův pes mě pokousal na ulici. Kdo mi zaplatí škodu?"
+relevant = ["cz/sb/2012/89:paragraf:2933"]
+
+[[query]]
+id = "oz-spadla-jablka"
+category = "lay"
+text = "Sousedovi padají jablka ze stromu na moji zahradu. Čí jsou?"
+relevant = ["cz/sb/2012/89:paragraf:1016"]
+
+[[query]]
+id = "oz-stary-dluh"
+category = "lay"
+text = "Kamarád mi před pěti lety půjčil peníze a teprve teď je chce zpátky. Musím mu je ještě vracet?"
+relevant = ["cz/sb/2012/89:paragraf:609", "cz/sb/2012/89:paragraf:629"]
+note = "Promlčení a jeho tříletá lhůta."
+
+[[query]]
+id = "oz-vydedeni"
+category = "lay"
+text = "Syn se o mě léta nezajímá. Můžu zařídit, aby po mně nic nezdědil?"
+relevant = ["cz/sb/2012/89:paragraf:1646"]
+
+[[query]]
+id = "zok-jednatel-vedlejsi-podnik"
+category = "lay"
+text = "Jsem jednatelem firmy a chci si vedle toho otevřít vlastní podnik ve stejném oboru. Smím to?"
+relevant = ["cz/sb/2012/90:paragraf:199"]
+
+[[query]]
+id = "op-patnactilety"
+category = "lay"
+text = "Synovi bude patnáct. Musí si nechat udělat občanku?"
+relevant = ["cz/sb/2021/269:paragraf:3"]
+
+[[query]]
+id = "op-obcanka-jako-zastava"
+category = "lay"
+text = "Na vrátnici po mně chtějí, abych jim tam nechal občanku jako zástavu. Můžou?"
+relevant = ["cz/sb/2021/269:paragraf:39"]
+
+[[query]]
+id = "slu-pozdni-vyuctovani"
+category = "lay"
+text = "Správce domu mi ani po půl roce neposlal vyúčtování záloh na teplo a vodu. Do kdy ho musí doručit?"
+relevant = ["cz/sb/2013/67:paragraf:7"]
+
+[[query]]
+id = "ds-neprectena-zprava"
+category = "lay"
+text = "Do datovky mi přišel dopis z úřadu, ale nepřihlásil jsem se do ní. Kdy se bere jako doručený?"
+relevant = ["cz/sb/2008/300:paragraf:17"]
+
+[[query]]
+id = "dph-zivnostnik-obrat"
+category = "lay"
+text = "Jako živnostník jsem loni utržil přes dva miliony korun. Musím se stát plátcem DPH?"
+relevant = ["cz/sb/2004/235:paragraf:6", "cz/sb/2004/235:paragraf:94"]
+note = "Kdo se stává plátcem a povinnost podat přihlášku k registraci."
+
+[[query]]
+id = "nv-vedro-v-dilne"
+category = "lay"
+text = "V dílně je v létě strašné vedro. Musí nám zaměstnavatel dávat něco k pití?"
+relevant = ["cz/sb/2007/361:paragraf:8"]
+
+
+# ---------------------------------------------------------------------------
+# Právní termín, který v ustanovení je
+# ---------------------------------------------------------------------------
+
+[[query]]
+id = "oz-neumerne-zkraceni"
+category = "legal_term"
+text = "neúměrné zkrácení"
+relevant = ["cz/sb/2012/89:paragraf:1793"]
+
+[[query]]
+id = "oz-nepominutelny-dedic"
+category = "legal_term"
+text = "nepominutelný dědic a jeho povinný díl"
+relevant = ["cz/sb/2012/89:paragraf:1643"]
+
+[[query]]
+id = "zok-podnikatelsky-usudek"
+category = "legal_term"
+text = "pravidlo podnikatelského úsudku"
+relevant = ["cz/sb/2012/90:paragraf:51"]
+
+[[query]]
+id = "oz-bezduvodne-obohaceni"
+category = "legal_term"
+text = "bezdůvodné obohacení"
+relevant = ["cz/sb/2012/89:paragraf:2991"]
+
+[[query]]
+id = "oz-smluvni-pokuta"
+category = "legal_term"
+text = "smluvní pokuta"
+relevant = ["cz/sb/2012/89:paragraf:2048"]
+
+[[query]]
+id = "oz-spolecne-jmeni"
+category = "legal_term"
+text = "společné jmění manželů"
+relevant = ["cz/sb/2012/89:paragraf:708"]
+
+[[query]]
+id = "oz-radne-vydrzeni"
+category = "legal_term"
+text = "řádné vydržení vlastnického práva"
+relevant = ["cz/sb/2012/89:paragraf:1089"]
+
+[[query]]
+id = "zok-nuceny-prechod"
+category = "legal_term"
+text = "nucený přechod účastnických cenných papírů"
+relevant = ["cz/sb/2012/90:paragraf:375"]
+
+[[query]]
+id = "zok-zprava-o-vztazich"
+category = "legal_term"
+text = "zpráva o vztazích mezi ovládající a ovládanou osobou"
+relevant = ["cz/sb/2012/90:paragraf:82"]
+
+[[query]]
+id = "dph-nespolehlivy-platce"
+category = "legal_term"
+text = "nespolehlivý plátce"
+relevant = ["cz/sb/2004/235:paragraf:106a"]
+
+[[query]]
+id = "dph-preneseni-stavebni-prace"
+category = "legal_term"
+text = "režim přenesení daňové povinnosti při poskytnutí stavebních nebo montážních prací"
+relevant = ["cz/sb/2004/235:paragraf:92e"]
+
+[[query]]
+id = "ds-autorizovana-konverze"
+category = "legal_term"
+text = "autorizovaná konverze dokumentů"
+relevant = ["cz/sb/2008/300:paragraf:22"]
+
+[[query]]
+id = "duv-casove-razitko"
+category = "legal_term"
+text = "kvalifikované elektronické časové razítko"
+relevant = ["cz/sb/2016/297:paragraf:11"]
+
+[[query]]
+id = "eid-narodni-bod"
+category = "legal_term"
+text = "národní bod pro identifikaci a autentizaci"
+relevant = ["cz/sb/2017/250:paragraf:20"]
+
+[[query]]
+id = "ust-zakonna-opatreni"
+category = "legal_term"
+text = "zákonná opatření Senátu"
+relevant = ["cz/sb/1993/1:clanek:33"]
+
+
+# ---------------------------------------------------------------------------
+# Parafráze beze slov shodných s ustanovením
+# ---------------------------------------------------------------------------
+
+[[query]]
+id = "oz-pozdni-platba"
+category = "paraphrase"
+text = "Co navíc může požadovat ten, komu druhá strana neposlala peníze v dohodnutém termínu?"
+relevant = ["cz/sb/2012/89:paragraf:1970"]
+note = "Úroky z prodlení."
+
+[[query]]
+id = "oz-mylna-predstava"
+category = "paraphrase"
+text = "Podepsal jsem dohodu jen proto, že mi protistrana zamlčela, jak se věci doopravdy mají."
+relevant = ["cz/sb/2012/89:paragraf:583"]
+note = "Omyl vyvolaný druhou stranou."
+
+[[query]]
+id = "oz-pozemek-bez-pristupu"
+category = "paraphrase"
+text = "Na svou parcelu se nedostanu jinak než přes cizí zahradu, protože k ní nevede žádná silnice."
+relevant = ["cz/sb/2012/89:paragraf:1029"]
+note = "Nezbytná cesta."
+
+[[query]]
+id = "oz-nevdecny-pribuzny"
+category = "paraphrase"
+text = "Chci zpět chalupu, kterou jsem přepsal na vnuka, protože se ke mně začal chovat hrubě."
+relevant = ["cz/sb/2012/89:paragraf:2072"]
+note = "Odvolání daru pro nevděk."
+
+[[query]]
+id = "oz-zneuziti-nouze"
+category = "paraphrase"
+text = "Dohoda, při které někdo využil cizí bezvýchodné situace a nechal si slíbit mnohonásobek toho, co sám dal."
+relevant = ["cz/sb/2012/89:paragraf:1796"]
+note = "Lichva."
+
+[[query]]
+id = "oz-spatna-rada-odbornika"
+category = "paraphrase"
+text = "Zaplatil jsem si poradce, jeho doporučení bylo chybné a přišel jsem kvůli tomu o úspory."
+relevant = ["cz/sb/2012/89:paragraf:2950"]
+note = "Škoda způsobená informací nebo radou."
+
+[[query]]
+id = "oz-fotka-bez-dovoleni"
+category = "paraphrase"
+text = "Někdo mě bez ptaní vyfotil a snímek vyvěsil na internet."
+relevant = ["cz/sb/2012/89:paragraf:84", "cz/sb/2012/89:paragraf:85"]
+note = "Zachycení podoby a její rozšiřování."
+
+[[query]]
+id = "zok-firmy-pod-jednim-vedenim"
+category = "paraphrase"
+text = "Několik firem, které jedno centrum dlouhodobě řídí jako jeden celek."
+relevant = ["cz/sb/2012/90:paragraf:79"]
+note = "Koncern."
+
+[[query]]
+id = "zok-osobni-prospech-clena-vedeni"
+category = "paraphrase"
+text = "Člověk ve vedení firmy má na chystaném obchodu vlastní prospěch, který jde proti prospěchu firmy."
+relevant = ["cz/sb/2012/90:paragraf:54"]
+note = "Střet zájmů."
+
+[[query]]
+id = "ust-predcasny-konec-snemovny"
+category = "paraphrase"
+text = "Za jakých okolností skončí dolní komora dřív, než jí vyprší čtyřleté období?"
+relevant = ["cz/sb/1993/1:clanek:35"]
+note = "Rozpuštění Poslanecké sněmovny."
+
+[[query]]
+id = "ust-vraceni-normy"
+category = "paraphrase"
+text = "Hlava státu nesouhlasí se schválenou normou a pošle ji zpět těm, kdo ji odhlasovali."
+relevant = ["cz/sb/1993/1:clanek:50"]
+note = "Právo prezidenta vrátit zákon."
+
+[[query]]
+id = "dph-snizeni-odvodu"
+category = "paraphrase"
+text = "Podnikatel chce od toho, co odvádí státu z prodejů, odečíst to, co sám zaplatil v cenách nákupů."
+relevant = ["cz/sb/2004/235:paragraf:72"]
+note = "Nárok na odpočet daně."
+
+[[query]]
+id = "nv-tezke-predmety"
+category = "paraphrase"
+text = "Jak těžké předměty smí pracovník zvedat a přenášet vlastníma rukama?"
+relevant = ["cz/sb/2007/361:paragraf:29"]
+note = "Hygienické limity ruční manipulace s břemenem."
+
+[[query]]
+id = "op-jak-dlouho-vydrzi"
+category = "paraphrase"
+text = "Za jak dlouho si musím nechat udělat nový doklad totožnosti?"
+relevant = ["cz/sb/2021/269:paragraf:33"]
+note = "Doba platnosti občanského průkazu."
+
+[[query]]
+id = "dig-urad-uz-to-vi"
+category = "paraphrase"
+text = "Úředníci po mně nesmějí chtít potvrzení o něčem, co si stát sám eviduje."
+relevant = ["cz/sb/2020/12:paragraf:7"]
+note = "Právo na využívání údajů."
+
+
+# ---------------------------------------------------------------------------
+# Krátké heslo
+# ---------------------------------------------------------------------------
+
+[[query]]
+id = "oz-predkupni-pravo"
+category = "keyword"
+text = "předkupní právo"
+relevant = ["cz/sb/2012/89:paragraf:2140", "cz/sb/2012/89:paragraf:1124"]
+note = "Obecná úprava a předkupní právo spoluvlastníků."
+
+[[query]]
+id = "oz-zastavni-pravo"
+category = "keyword"
+text = "zástavní právo"
+relevant = ["cz/sb/2012/89:paragraf:1309"]
+
+[[query]]
+id = "oz-sluzebnost"
+category = "keyword"
+text = "služebnost"
+relevant = ["cz/sb/2012/89:paragraf:1257"]
+
+[[query]]
+id = "oz-pravo-stavby"
+category = "keyword"
+text = "právo stavby"
+relevant = ["cz/sb/2012/89:paragraf:1240"]
+
+[[query]]
+id = "oz-rozvod"
+category = "keyword"
+text = "rozvod manželství"
+relevant = ["cz/sb/2012/89:paragraf:755"]
+
+[[query]]
+id = "oz-osvojeni"
+category = "keyword"
+text = "osvojení"
+relevant = ["cz/sb/2012/89:paragraf:794"]
+
+[[query]]
+id = "oz-zavet"
+category = "keyword"
+text = "závěť"
+relevant = ["cz/sb/2012/89:paragraf:1494"]
+
+[[query]]
+id = "oz-smlouva-o-dilo"
+category = "keyword"
+text = "smlouva o dílo"
+relevant = ["cz/sb/2012/89:paragraf:2586"]
+
+[[query]]
+id = "zok-komanditni-spolecnost"
+category = "keyword"
+text = "komanditní společnost"
+relevant = ["cz/sb/2012/90:paragraf:118"]
+
+[[query]]
+id = "zok-bytove-druzstvo"
+category = "keyword"
+text = "bytové družstvo"
+relevant = ["cz/sb/2012/90:paragraf:727"]
+
+[[query]]
+id = "dph-kontrolni-hlaseni"
+category = "keyword"
+text = "kontrolní hlášení"
+relevant = ["cz/sb/2004/235:paragraf:101c"]
+
+[[query]]
+id = "dph-sazby"
+category = "keyword"
+text = "sazby DPH"
+relevant = ["cz/sb/2004/235:paragraf:47"]
+
+[[query]]
+id = "ds-datova-schranka"
+category = "keyword"
+text = "datová schránka"
+relevant = ["cz/sb/2008/300:paragraf:2"]
+
+[[query]]
+id = "nv-azbest"
+category = "keyword"
+text = "azbest"
+relevant = ["cz/sb/2007/361:paragraf:19"]
+
+[[query]]
+id = "op-docasny-prukaz"
+category = "keyword"
+text = "dočasný občanský průkaz"
+relevant = ["cz/sb/2021/269:paragraf:43"]
+
+
+# ---------------------------------------------------------------------------
+# Česky bez diakritiky
+# ---------------------------------------------------------------------------
+
+[[query]]
+id = "oz-zvyseni-najemneho"
+category = "no_diacritics"
+text = "zvyseni najemneho v byte"
+relevant = ["cz/sb/2012/89:paragraf:2249"]
+
+[[query]]
+id = "oz-dopravni-nehoda"
+category = "no_diacritics"
+text = "nahrada skody z provozu dopravniho prostredku"
+relevant = ["cz/sb/2012/89:paragraf:2927"]
+
+[[query]]
+id = "oz-omezeni-svepravnosti"
+category = "no_diacritics"
+text = "omezeni svepravnosti cloveka soudem"
+relevant = ["cz/sb/2012/89:paragraf:55"]
+
+[[query]]
+id = "oz-rodicovska-odpovednost"
+category = "no_diacritics"
+text = "co zahrnuje rodicovska odpovednost"
+relevant = ["cz/sb/2012/89:paragraf:858"]
+
+[[query]]
+id = "oz-prvni-trida-dedicu"
+category = "no_diacritics"
+text = "kdo dedi v prvni tride dedicu"
+relevant = ["cz/sb/2012/89:paragraf:1635"]
+
+[[query]]
+id = "oz-postoupeni-pohledavky"
+category = "no_diacritics"
+text = "postoupeni pohledavky bez souhlasu dluznika"
+relevant = ["cz/sb/2012/89:paragraf:1879"]
+
+[[query]]
+id = "oz-zapocteni"
+category = "no_diacritics"
+text = "zapocteni vzajemnych pohledavek"
+relevant = ["cz/sb/2012/89:paragraf:1982"]
+
+[[query]]
+id = "oz-spolecenstvi-vlastniku"
+category = "no_diacritics"
+text = "spolecenstvi vlastniku jednotek jako pravnicka osoba"
+relevant = ["cz/sb/2012/89:paragraf:1194"]
+
+[[query]]
+id = "zok-minimalni-vklad"
+category = "no_diacritics"
+text = "minimalni vyse vkladu spolecnika"
+relevant = ["cz/sb/2012/90:paragraf:142"]
+
+[[query]]
+id = "zok-predstavenstvo"
+category = "no_diacritics"
+text = "predstavenstvo jako statutarni organ akciove spolecnosti"
+relevant = ["cz/sb/2012/90:paragraf:435"]
+
+[[query]]
+id = "ust-volitelnost-prezidenta"
+category = "no_diacritics"
+text = "kdo muze byt zvolen prezidentem republiky"
+relevant = ["cz/sb/1993/1:clanek:57"]
+
+[[query]]
+id = "dph-nalezitosti-dokladu"
+category = "no_diacritics"
+text = "nalezitosti danoveho dokladu"
+relevant = ["cz/sb/2004/235:paragraf:29"]
+
+[[query]]
+id = "ds-zruseni-schranky"
+category = "no_diacritics"
+text = "zruseni datove schranky po smrti osoby"
+relevant = ["cz/sb/2008/300:paragraf:13"]
+
+[[query]]
+id = "nv-bezpecnostni-prestavky"
+category = "no_diacritics"
+text = "bezpecnostni prestavky pri rizikove praci"
+relevant = ["cz/sb/2007/361:paragraf:39"]
+
+[[query]]
+id = "op-skonceni-platnosti"
+category = "no_diacritics"
+text = "kdy skonci platnost obcanskeho prukazu"
+relevant = ["cz/sb/2021/269:paragraf:34", "cz/sb/2021/269:paragraf:35"]
+note = "Skončení ze zákona a rozhodnutím úřadu."
+
+
+# ---------------------------------------------------------------------------
+# Anglický dotaz na český text
+# ---------------------------------------------------------------------------
+
+[[query]]
+id = "oz-lease-termination"
+category = "english"
+text = "grounds on which a landlord may terminate a residential lease"
+relevant = ["cz/sb/2012/89:paragraf:2288"]
+
+[[query]]
+id = "oz-limitation-period"
+category = "english"
+text = "general limitation period for claims"
+relevant = ["cz/sb/2012/89:paragraf:629"]
+
+[[query]]
+id = "oz-product-liability"
+category = "english"
+text = "liability for damage caused by a defective product"
+relevant = ["cz/sb/2012/89:paragraf:2939"]
+
+[[query]]
+id = "oz-distance-withdrawal"
+category = "english"
+text = "consumer's right to withdraw from a distance contract within fourteen days"
+relevant = ["cz/sb/2012/89:paragraf:1829"]
+
+[[query]]
+id = "oz-community-property"
+category = "english"
+text = "community property of spouses"
+relevant = ["cz/sb/2012/89:paragraf:708"]
+
+[[query]]
+id = "oz-adverse-possession"
+category = "english"
+text = "acquiring ownership by long uninterrupted possession"
+relevant = ["cz/sb/2012/89:paragraf:1089", "cz/sb/2012/89:paragraf:1091"]
+note = "Vydržení a vydržecí doba."
+
+[[query]]
+id = "oz-necessary-path"
+category = "english"
+text = "right of way across a neighbour's land when the property has no access to a public road"
+relevant = ["cz/sb/2012/89:paragraf:1029"]
+
+[[query]]
+id = "zok-llc-definition"
+category = "english"
+text = "what is a limited liability company"
+relevant = ["cz/sb/2012/90:paragraf:132"]
+
+[[query]]
+id = "zok-business-judgment"
+category = "english"
+text = "business judgment rule for company directors"
+relevant = ["cz/sb/2012/90:paragraf:51"]
+
+[[query]]
+id = "zok-squeeze-out"
+category = "english"
+text = "squeeze-out of minority shareholders by the majority shareholder"
+relevant = ["cz/sb/2012/90:paragraf:375"]
+
+[[query]]
+id = "ust-constitutional-judges"
+category = "english"
+text = "how many judges sit on the Constitutional Court and who appoints them"
+relevant = ["cz/sb/1993/1:clanek:84"]
+
+[[query]]
+id = "ust-no-confidence"
+category = "english"
+text = "vote of no confidence in the government"
+relevant = ["cz/sb/1993/1:clanek:72"]
+
+[[query]]
+id = "dph-input-vat-deduction"
+category = "english"
+text = "right to deduct input VAT and the conditions for claiming it"
+relevant = ["cz/sb/2004/235:paragraf:72", "cz/sb/2004/235:paragraf:73"]
+
+[[query]]
+id = "duv-qualified-signature"
+category = "english"
+text = "which electronic signature a public authority must use to sign a document"
+relevant = ["cz/sb/2016/297:paragraf:5"]
+
+[[query]]
+id = "op-duty-to-hold-id"
+category = "english"
+text = "who is obliged to hold an identity card"
+relevant = ["cz/sb/2021/269:paragraf:3"]
+
+
+# ---------------------------------------------------------------------------
+# Podobná úprava je ve více předpisech, správný je jeden
+# ---------------------------------------------------------------------------
+
+[[query]]
+id = "eid-akreditace-spravce"
+category = "cross_act"
+text = "akreditace pro správu kvalifikovaného systému elektronické identifikace"
+relevant = ["cz/sb/2017/250:paragraf:5"]
+note = "Podobnou akreditaci má zákon 12/2020 pro mobilní aplikaci."
+
+[[query]]
+id = "dig-akreditace-aplikace"
+category = "cross_act"
+text = "akreditace pro poskytování mobilní aplikace pro prokazování"
+relevant = ["cz/sb/2020/12:paragraf:9g"]
+note = "Podobnou akreditaci má zákon 250/2017 pro kvalifikovaný systém."
+
+[[query]]
+id = "eid-pojisteni-spravce"
+category = "cross_act"
+text = "pojištění odpovědnosti za škodu toho, kdo žádá o akreditaci ke správě kvalifikovaného systému"
+relevant = ["cz/sb/2017/250:paragraf:9"]
+note = "Zákon 12/2020 má obdobný § 9j."
+
+[[query]]
+id = "ds-prestupky"
+category = "cross_act"
+text = "přestupek spáchaný užitím datové schránky"
+relevant = ["cz/sb/2008/300:paragraf:26a", "cz/sb/2008/300:paragraf:26b"]
+note = "Přestupky jsou v pěti předpisech korpusu."
+
+[[query]]
+id = "op-prestupky"
+category = "cross_act"
+text = "přestupek úmyslného poškození nebo zničení občanského průkazu"
+relevant = ["cz/sb/2021/269:paragraf:65"]
+note = "Přestupky jsou v pěti předpisech korpusu."
+
+[[query]]
+id = "duv-prestupky"
+category = "cross_act"
+text = "přestupek neoprávněného použití značky důvěry EU"
+relevant = ["cz/sb/2016/297:paragraf:16", "cz/sb/2016/297:paragraf:17"]
+note = "Přestupky jsou v pěti předpisech korpusu."
+
+[[query]]
+id = "dph-najem-nemovitosti"
+category = "cross_act"
+text = "nájem nemovité věci osvobozený od daně"
+relevant = ["cz/sb/2004/235:paragraf:56a"]
+note = "Nájem upravuje i občanský zákoník."
+
+[[query]]
+id = "dph-ruceni-prijemce"
+category = "cross_act"
+text = "ručení příjemce zdanitelného plnění za nezaplacenou daň"
+relevant = ["cz/sb/2004/235:paragraf:109"]
+note = "Ručení upravuje i občanský zákoník."
+
+[[query]]
+id = "zok-konkurence-predstavenstvo"
+category = "cross_act"
+text = "zákaz konkurence člena představenstva"
+relevant = ["cz/sb/2012/90:paragraf:441"]
+note = "Obdobný zákaz má jednatel v § 199."
+
+[[query]]
+id = "zok-valna-hromada-as"
+category = "cross_act"
+text = "co patří do působnosti valné hromady akciové společnosti"
+relevant = ["cz/sb/2012/90:paragraf:421"]
+note = "Obdobný výčet má s. r. o. v § 190."
+
+[[query]]
+id = "zok-valna-hromada-sro"
+category = "cross_act"
+text = "co patří do působnosti valné hromady společnosti s ručením omezeným"
+relevant = ["cz/sb/2012/90:paragraf:190"]
+note = "Obdobný výčet má a. s. v § 421."
+
+[[query]]
+id = "oz-spolecnost-bez-osobnosti"
+category = "cross_act"
+text = "několik osob se smlouvou sdruží za společným účelem, aniž vznikne právnická osoba"
+relevant = ["cz/sb/2012/89:paragraf:2716"]
+note = "Společnost podle občanského zákoníku, ne obchodní společnost."
+
+[[query]]
+id = "eid-prokazani-totoznosti"
+category = "cross_act"
+text = "prokázání totožnosti s využitím elektronické identifikace"
+relevant = ["cz/sb/2017/250:paragraf:2"]
+note = "Prokazování totožnosti upravují i zákony 12/2020 a 269/2021."
+
+[[query]]
+id = "dig-stejnopis-prukazu"
+category = "cross_act"
+text = "prokázání totožnosti digitálním stejnopisem průkazu"
+relevant = ["cz/sb/2020/12:paragraf:9a"]
+note = "Prokazování totožnosti upravují i zákony 250/2017 a 269/2021."
+
+[[query]]
+id = "slu-pokuta-za-prodleni"
+category = "cross_act"
+text = "pokuta za prodlení s doručením vyúčtování služeb"
+relevant = ["cz/sb/2013/67:paragraf:13"]
+note = "Prodlení a smluvní pokutu upravuje i občanský zákoník."
+
+
+# ---------------------------------------------------------------------------
+# Odpověď je článek nebo příloha
+# ---------------------------------------------------------------------------
+
+[[query]]
+id = "ust-pocet-poslancu"
+category = "article_or_attachment"
+text = "Kolik poslanců má Poslanecká sněmovna a na jak dlouho se volí?"
+relevant = ["cz/sb/1993/1:clanek:16"]
+
+[[query]]
+id = "ust-imunita"
+category = "article_or_attachment"
+text = "imunita poslanců a senátorů"
+relevant = ["cz/sb/1993/1:clanek:27"]
+
+[[query]]
+id = "ust-pravomoci-us"
+category = "article_or_attachment"
+text = "o čem rozhoduje Ústavní soud"
+relevant = ["cz/sb/1993/1:clanek:87"]
+
+[[query]]
+id = "ust-zmena-ustavy"
+category = "article_or_attachment"
+text = "jak lze měnit Ústavu"
+relevant = ["cz/sb/1993/1:clanek:9"]
+
+[[query]]
+id = "ust-prenos-pravomoci"
+category = "article_or_attachment"
+text = "přenesení pravomocí na mezinárodní organizaci"
+relevant = ["cz/sb/1993/1:clanek:10a"]
+
+[[query]]
+id = "ust-cnb"
+category = "article_or_attachment"
+text = "hlavní cíl České národní banky"
+relevant = ["cz/sb/1993/1:clanek:98"]
+
+[[query]]
+id = "ust-statni-symboly"
+category = "article_or_attachment"
+text = "státní symboly České republiky"
+relevant = ["cz/sb/1993/1:clanek:14"]
+
+[[query]]
+id = "ust-preambule"
+category = "article_or_attachment"
+text = "odhodlání občanů budovat a chránit republiku v duchu lidské důstojnosti a svobody"
+relevant = ["cz/sb/1993/1:preambule:preambule"]
+
+[[query]]
+id = "dph-zbozi-snizena-sazba"
+category = "article_or_attachment"
+text = "seznam zboží podléhajícího snížené sazbě daně"
+relevant = ["cz/sb/2004/235:priloha:3"]
+
+[[query]]
+id = "dph-sluzby-snizena-sazba"
+category = "article_or_attachment"
+text = "které služby mají sníženou sazbu DPH"
+relevant = ["cz/sb/2004/235:priloha:2"]
+
+[[query]]
+id = "dph-umelecka-dila"
+category = "article_or_attachment"
+text = "co se pro účely DPH považuje za umělecká díla, sběratelské předměty a starožitnosti"
+relevant = ["cz/sb/2004/235:priloha:4"]
+
+[[query]]
+id = "nv-chemicke-latky"
+category = "article_or_attachment"
+text = "seznam chemických látek a jejich přípustné expoziční limity PEL a NPK-P"
+relevant = ["cz/sb/2007/361:priloha:2"]
+
+[[query]]
+id = "nv-biologicke-cinitele"
+category = "article_or_attachment"
+text = "seznam biologických činitelů a jejich zařazení do skupin"
+relevant = ["cz/sb/2007/361:priloha:7"]
+
+[[query]]
+id = "nv-dosahy-koncetin"
+category = "article_or_attachment"
+text = "dosahy horních končetin při práci vsedě a vstoje"
+relevant = ["cz/sb/2007/361:priloha:8"]
+
+[[query]]
+id = "nv-sily-ovladace"
+category = "article_or_attachment"
+text = "přípustné síly pro ruční a nožní ovladače"
+relevant = ["cz/sb/2007/361:priloha:9"]
