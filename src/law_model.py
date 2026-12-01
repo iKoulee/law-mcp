@@ -76,6 +76,9 @@ class UnitRef:
             raise ValueError(f"Neznámý druh jednotky {unit!r}, známé jsou: {kinds}.")
         return cls(act_id=act_id, unit=UnitKind(unit), number=number)
 
+    def __str__(self) -> str:
+        return _UNIT_REF_SEPARATOR.join((self.act_id, self.unit, self.number))
+
 
 @dataclass(frozen=True)
 class Manifest:
