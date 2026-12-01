@@ -237,49 +237,68 @@ Zjištěno při ověření:
 
 ### Výsledky měření
 
-První část prvního kola, 1. 12. 2026: kandidáti, které má Ollama (0.33.2), na RTX 4070 12 GB a Ryzenu 9 7950X3D. Korpus v1, dotazy v1, přesné vektorové hledání. Záznamy jsou v `evaluation/results/`. Model, kterému dokumentace předepisuje prefixy, je změřený s nimi i bez nich.
+První kolo (výběr modelu), 1. 12. 2026, na RTX 4070 12 GB a Ryzenu 9 7950X3D. Korpus v1, dotazy v1, přesné vektorové hledání. Záznamy jsou v `evaluation/results/`. Běh „Ollama“ je Ollama 0.33.2, „ST“ je sentence-transformers 6.3.0 s torch 2.15.0 na GPU. Model, kterému dokumentace předepisuje prefixy, je změřený s nimi i bez nich.
 
-| Model | Prefixy | Dimenze | Kontext | Zkráceno | nDCG@10 | R@1 | R@5 | R@10 | R@20 | MRR@10 | Chunků/s | Dotaz |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `bge-m3:latest` | bez | 1024 | 4096 | 44 | 0,755 | 0,575 | 0,850 | 0,904 | 0,950 | 0,713 | 89 | 58 ms |
-| `embeddinggemma:latest` | dotaz i dokument | 768 | 2048 | 63 | 0,571 | 0,379 | 0,675 | 0,738 | 0,821 | 0,519 | 98 | 50 ms |
-| `qwen3-embedding:0.6b` | dotaz | 1024 | 4096 | 28 | 0,559 | 0,404 | 0,650 | 0,704 | 0,775 | 0,522 | 44 | 41 ms |
-| `qwen3-embedding:0.6b` | bez | 1024 | 4096 | 28 | 0,511 | 0,375 | 0,546 | 0,637 | 0,725 | 0,475 | 43 | 40 ms |
-| `embeddinggemma:latest` | bez | 768 | 2048 | 63 | 0,464 | 0,338 | 0,521 | 0,608 | 0,700 | 0,427 | 83 | 51 ms |
-| `nomic-embed-text:latest` | dotaz i dokument | 768 | 2048 | 76 | 0,357 | 0,271 | 0,396 | 0,450 | 0,533 | 0,334 | 155 | 27 ms |
-| `nomic-embed-text:latest` | bez | 768 | 2048 | 76 | 0,256 | 0,158 | 0,267 | 0,375 | 0,442 | 0,225 | 153 | 25 ms |
+| Model | Běh | Prefixy | Dimenze | Kontext | Zkráceno | nDCG@10 | R@1 | R@5 | R@10 | R@20 | MRR@10 | Chunků/s | Dotaz |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `BAAI/bge-m3` | ST | bez | 1024 | 8192 | 0 | 0,756 | 0,575 | 0,858 | 0,904 | 0,950 | 0,713 | 58 | 9 ms |
+| `bge-m3:latest` | Ollama | bez | 1024 | 4096 | 44 | 0,755 | 0,575 | 0,850 | 0,904 | 0,950 | 0,713 | 89 | 58 ms |
+| `intfloat/multilingual-e5-large` | ST | dotaz i dokument | 1024 | 512 | 262 | 0,602 | 0,429 | 0,683 | 0,775 | 0,854 | 0,549 | 89 | 9 ms |
+| `embeddinggemma:latest` | Ollama | dotaz i dokument | 768 | 2048 | 63 | 0,571 | 0,379 | 0,675 | 0,738 | 0,821 | 0,519 | 98 | 50 ms |
+| `intfloat/multilingual-e5-large` | ST | bez | 1024 | 512 | 261 | 0,569 | 0,412 | 0,646 | 0,717 | 0,800 | 0,524 | 90 | 9 ms |
+| `Qwen/Qwen3-Embedding-0.6B` | ST | dotaz | 1024 | 32768 | 0 | 0,569 | 0,417 | 0,646 | 0,713 | 0,783 | 0,532 | 48 | 18 ms |
+| `qwen3-embedding:0.6b` | Ollama | dotaz | 1024 | 4096 | 28 | 0,559 | 0,404 | 0,650 | 0,704 | 0,775 | 0,522 | 44 | 41 ms |
+| `Qwen/Qwen3-Embedding-0.6B` | ST | bez | 1024 | 32768 | 0 | 0,514 | 0,375 | 0,546 | 0,650 | 0,725 | 0,476 | 48 | 19 ms |
+| `qwen3-embedding:0.6b` | Ollama | bez | 1024 | 4096 | 28 | 0,511 | 0,375 | 0,546 | 0,637 | 0,725 | 0,475 | 43 | 40 ms |
+| `intfloat/multilingual-e5-small` | ST | dotaz i dokument | 384 | 512 | 262 | 0,475 | 0,350 | 0,537 | 0,596 | 0,713 | 0,437 | 658 | 5 ms |
+| `embeddinggemma:latest` | Ollama | bez | 768 | 2048 | 63 | 0,464 | 0,338 | 0,521 | 0,608 | 0,700 | 0,427 | 83 | 51 ms |
+| `intfloat/multilingual-e5-small` | ST | bez | 384 | 512 | 261 | 0,423 | 0,283 | 0,479 | 0,571 | 0,642 | 0,379 | 661 | 5 ms |
+| `nomic-embed-text:latest` | Ollama | dotaz i dokument | 768 | 2048 | 76 | 0,357 | 0,271 | 0,396 | 0,450 | 0,533 | 0,334 | 155 | 27 ms |
+| `nomic-embed-text:latest` | Ollama | bez | 768 | 2048 | 76 | 0,256 | 0,158 | 0,267 | 0,375 | 0,442 | 0,225 | 153 | 25 ms |
 
 nDCG@10 po kategoriích dotazů:
 
-| Model | Prefixy | `lay` | `legal_term` | `paraphrase` | `keyword` | `no_diacritics` | `english` | `cross_act` | `article_or_attachment` |
-|---|---|---|---|---|---|---|---|---|---|
-| `bge-m3:latest` | bez | 0,68 | 0,74 | 0,41 | 0,69 | 0,82 | 0,75 | 1,00 | 0,95 |
-| `embeddinggemma:latest` | dotaz i dokument | 0,27 | 0,68 | 0,18 | 0,56 | 0,59 | 0,55 | 0,86 | 0,87 |
-| `qwen3-embedding:0.6b` | dotaz | 0,16 | 0,63 | 0,18 | 0,43 | 0,69 | 0,61 | 0,82 | 0,95 |
-| `qwen3-embedding:0.6b` | bez | 0,13 | 0,62 | 0,20 | 0,30 | 0,61 | 0,49 | 0,86 | 0,87 |
-| `embeddinggemma:latest` | bez | 0,23 | 0,60 | 0,11 | 0,23 | 0,40 | 0,62 | 0,63 | 0,89 |
-| `nomic-embed-text:latest` | dotaz i dokument | 0,07 | 0,57 | 0,02 | 0,46 | 0,56 | 0,00 | 0,55 | 0,63 |
-| `nomic-embed-text:latest` | bez | 0,02 | 0,46 | 0,00 | 0,28 | 0,32 | 0,00 | 0,42 | 0,55 |
+| Model | Běh | Prefixy | `lay` | `legal_term` | `paraphrase` | `keyword` | `no_diacritics` | `english` | `cross_act` | `article_or_attachment` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `BAAI/bge-m3` | ST | bez | 0,69 | 0,74 | 0,41 | 0,69 | 0,82 | 0,75 | 1,00 | 0,95 |
+| `bge-m3:latest` | Ollama | bez | 0,68 | 0,74 | 0,41 | 0,69 | 0,82 | 0,75 | 1,00 | 0,95 |
+| `intfloat/multilingual-e5-large` | ST | dotaz i dokument | 0,49 | 0,68 | 0,34 | 0,55 | 0,54 | 0,48 | 0,78 | 0,96 |
+| `embeddinggemma:latest` | Ollama | dotaz i dokument | 0,27 | 0,68 | 0,18 | 0,56 | 0,59 | 0,55 | 0,86 | 0,87 |
+| `intfloat/multilingual-e5-large` | ST | bez | 0,42 | 0,68 | 0,24 | 0,55 | 0,49 | 0,41 | 0,81 | 0,96 |
+| `Qwen/Qwen3-Embedding-0.6B` | ST | dotaz | 0,16 | 0,63 | 0,18 | 0,46 | 0,70 | 0,63 | 0,84 | 0,95 |
+| `qwen3-embedding:0.6b` | Ollama | dotaz | 0,16 | 0,63 | 0,18 | 0,43 | 0,69 | 0,61 | 0,82 | 0,95 |
+| `Qwen/Qwen3-Embedding-0.6B` | ST | bez | 0,13 | 0,59 | 0,20 | 0,31 | 0,62 | 0,51 | 0,88 | 0,87 |
+| `qwen3-embedding:0.6b` | Ollama | bez | 0,13 | 0,62 | 0,20 | 0,30 | 0,61 | 0,49 | 0,86 | 0,87 |
+| `intfloat/multilingual-e5-small` | ST | dotaz i dokument | 0,29 | 0,72 | 0,05 | 0,56 | 0,49 | 0,12 | 0,72 | 0,84 |
+| `embeddinggemma:latest` | Ollama | bez | 0,23 | 0,60 | 0,11 | 0,23 | 0,40 | 0,62 | 0,63 | 0,89 |
+| `intfloat/multilingual-e5-small` | ST | bez | 0,29 | 0,59 | 0,05 | 0,51 | 0,37 | 0,11 | 0,67 | 0,80 |
+| `nomic-embed-text:latest` | Ollama | dotaz i dokument | 0,07 | 0,57 | 0,02 | 0,46 | 0,56 | 0,00 | 0,55 | 0,63 |
+| `nomic-embed-text:latest` | Ollama | bez | 0,02 | 0,46 | 0,00 | 0,28 | 0,32 | 0,00 | 0,42 | 0,55 |
 
 Použité prefixy, podle dokumentace modelů:
 
 | Model | Dotaz | Dokument |
 |---|---|---|
 | `nomic-embed-text` | `search_query: ` | `search_document: ` |
+| `multilingual-e5` | `query: ` | `passage: ` |
 | `qwen3-embedding` | `Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:` | žádný |
 | `embeddinggemma` | `task: search result \| query: ` | `title: none \| text: ` |
 
 Co z toho plyne:
 
-- **`bge-m3` vede s odstupem** a je nejlepší ve všech kategoriích. Druhý model má nDCG@10 o 0,18 nižší.
-- **Laické dotazy a parafráze rozhodují.** Ostatní modely na nich mají nDCG@10 nejvýš 0,27, `bge-m3` 0,68 a 0,41. Na právních termínech jsou si modely blízko (0,57 až 0,74).
-- **Prefixy pomáhají všem modelům, které je čekají:** o 0,05 (`qwen3-embedding`) až 0,11 (`embeddinggemma`). Pořadí modelů nemění.
+- **`bge-m3` vede s odstupem** a je nejlepší v sedmi kategoriích z osmi. U článků a příloh je `multilingual-e5-large` o 0,01 výš, což je v mezích šumu, a `qwen3-embedding` s prefixem je na stejné hodnotě. Druhý `multilingual-e5-large` má celkové nDCG@10 o 0,15 nižší.
+- **Laické dotazy a parafráze rozhodují.** `bge-m3` na nich má nDCG@10 0,69 a 0,41, ostatní modely nejvýš 0,49 a 0,34 (`multilingual-e5-large`). Na právních termínech jsou si modely blízko.
+- **Běhové prostředí výsledek nemění.** `bge-m3` dává přes Ollamu 0,755 a přes sentence-transformers 0,756, `qwen3-embedding` 0,559 a 0,569, přestože ho Ollama má kvantovaný na Q8_0.
+- **Zkrácení tabulek výsledek nemění.** `bge-m3` v Ollamě zkrátil 44 chunků na 4 096 tokenů, přes sentence-transformers s kontextem 8 192 žádný, a metriky jsou stejné. Sada dotazů ovšem na dlouhé tabulky v přílohách téměř necílí.
+- **Krátký kontext stojí málo.** `multilingual-e5` zkracuje na 512 tokenů 262 chunků z 4 724, tedy 5,5 %.
+- **Prefixy pomáhají všem modelům, které je čekají:** o 0,03 (`multilingual-e5-large`) až 0,11 (`embeddinggemma`). Pořadí modelů nemění.
 - **`nomic-embed-text` anglickému dotazu na český text nerozumí** (nDCG@10 je 0,00) a je poslední i s prefixy. Je to dnešní výchozí model.
-- **Měření není úplně opakovatelné.** Dva běhy `qwen3-embedding` bez prefixů daly nDCG@10 0,513 a 0,511. Rozdíly pod 0,01 proto nic neznamenají.
-- **Modely v Ollamě jsou kvantované různě** (`qwen3-embedding:0.6b` Q8_0, `embeddinggemma` BF16). Digest v záznamu to určuje přesně, s měřením téhož modelu přes sentence-transformers se ale výsledky shodovat nemusí.
+- **Rychlost na GPU:** `bge-m3` embeduje 58 chunků za sekundu přes sentence-transformers a 89 přes Ollamu, která ale dlouhé texty zkracuje na polovinu. Milion chunků by tedy trval tři až pět hodin. Dotaz trvá 9 ms v procesu a 58 ms přes Ollamu.
+- **Měření není úplně opakovatelné.** Dva běhy `qwen3-embedding` v Ollamě bez prefixů daly nDCG@10 0,513 a 0,511. Rozdíly pod 0,01 proto nic neznamenají.
 
-Zbývá z prvního kola: `multilingual-e5-large` a `-small` (v Ollamě nejsou) a měření kandidátů přes sentence-transformers.
+Neměřeno přes sentence-transformers: `embeddinggemma` (repozitář na Hugging Face vyžaduje přihlášení a souhlas s podmínkami) a `nomic-embed-text` (vyžaduje spouštění kódu staženého z hubu). Oba mají měření z Ollamy.
 
+Druhé kolo (výběr běhového prostředí) se tím zužuje na `bge-m3`: sentence-transformers proti ONNX na CPU. Na CPU je potřeba nejdřív omezit velikost dávky podle počtu tokenů, protože dávka osmi textů po 8 000 tokenech potřebuje při výpočtu pozornosti desítky GB paměti.
 
 Omezení:
 
@@ -367,12 +386,12 @@ Popis výsledku je v oddílu Datový model.
 - [x] Sestavit sadu testovacích dotazů se známými správnými paragrafy: `evaluation/queries/v1.toml`, 120 dotazů (viz Vyhodnocení modelů).
 - [x] Vyhodnocovací nástroj a zmrazený korpus: `tools/evaluate_embedding.py`, `evaluation/corpus/v1/`.
 - [x] Změřit kandidáty, které má Ollama (`nomic-embed-text`, `bge-m3`, `qwen3-embedding:0.6b`, `embeddinggemma`), a uložit záznamy do `evaluation/results/` (viz Výsledky měření).
-- [ ] Změřit `multilingual-e5-large` a `-small` a ostatní kandidáty přes sentence-transformers. Modely se stahují z Hugging Face; `embeddinggemma` tam vyžaduje přihlášení a souhlas s podmínkami.
+- [x] Změřit `multilingual-e5-large` a `-small`, `bge-m3` a `Qwen3-Embedding-0.6B` přes sentence-transformers. Tím je první kolo (výběr modelu) změřené; `embeddinggemma` a `nomic-embed-text` mají jen měření z Ollamy.
 - [ ] Zapsat rozhodnutí o finálním modelu s odkazem na uložené výsledky.
 - [x] Zavést abstrakci pro embedding: `embedding.py`, Ollama za ní, profil modelu v manifestu (viz Embedding).
 - [x] Backend v procesu nad sentence-transformers: `embedding_sentence_transformers.py` (viz Embedding).
-- [ ] Backend v procesu nad ONNX pro dva nejlepší modely a jeho porovnání se sentence-transformers na CPU.
-- [ ] Změřit rychlost a odhadnout dobu prvotního indexování celé Sbírky.
+- [ ] Druhé kolo pro `bge-m3`: backend v procesu nad ONNX a jeho porovnání se sentence-transformers na CPU. Předtím omezit velikost dávky podle počtu tokenů (viz Výsledky měření).
+- [ ] Změřit rychlost a odhadnout dobu prvotního indexování celé Sbírky. Na GPU je změřeno 58 až 89 chunků za sekundu pro `bge-m3`; chybí rychlost na CPU a počet chunků v celé Sbírce (fáze 4).
 - [ ] Nastavit `--max-chars` podle kontextu zvoleného modelu a rozhodnout, co s jednotkou, která se do něj nevejde.
 
 **Požadavky na výběr modelu** (zadáno 30. 11. 2026). Finální model se vybírá měřením a výběr musí jít zpětně doložit:
@@ -398,7 +417,7 @@ Popis výsledku je v oddílu Datový model.
 - **Kandidáti:** `nomic-embed-text` bez prefixů i s nimi, `bge-m3`, `multilingual-e5-large` a `-small`, `qwen3-embedding:0.6b`, `embeddinggemma`.
 - **Dvě kola:** nejdřív výběr modelu (Ollama, kde model je, a sentence-transformers pro všechny), potom výběr běhového prostředí pro dva nejlepší (sentence-transformers proti ONNX na CPU).
 - **Ollama** zůstává volitelným backendem do migrace (fáze 8), výchozí bude embedding v procesu.
-- **Pořadí:** abstrakce embeddingu (hotovo), vyhodnocovací nástroj s korpusem a dotazy (hotovo), backend nad sentence-transformers a měření v Ollamě (hotovo), měření přes sentence-transformers, backend nad ONNX pro dva nejlepší, rozhodnutí s výchozím modelem a `--max-chars`.
+- **Pořadí:** abstrakce embeddingu (hotovo), vyhodnocovací nástroj s korpusem a dotazy (hotovo), backend nad sentence-transformers a první kolo měření (hotovo), druhé kolo s backendem nad ONNX pro `bge-m3`, rozhodnutí s výchozím modelem a `--max-chars`.
 
 Zjištěno 30. 11. 2026 při zkušebním indexování OZ:
 
