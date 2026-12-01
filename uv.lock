@@ -389,6 +389,7 @@ dependencies = [
     { name = "beautifulsoup4" },
     { name = "lancedb" },
     { name = "mcp" },
+    { name = "numpy" },
     { name = "ollama" },
     { name = "python-docx" },
 ]
@@ -405,6 +406,7 @@ requires-dist = [
     { name = "beautifulsoup4", specifier = ">=4.12.0" },
     { name = "lancedb", specifier = ">=0.33.0" },
     { name = "mcp", specifier = ">=1.27.2" },
+    { name = "numpy", specifier = ">=2.4.6" },
     { name = "ollama", specifier = ">=0.6.2" },
     { name = "python-docx", specifier = ">=1.2.0" },
 ]
