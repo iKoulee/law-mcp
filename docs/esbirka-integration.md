@@ -1,6 +1,6 @@
 # Rozšíření na celou Sbírku zákonů přes e-Sbírku
 
-Stav k 30. 11. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
+Stav k 1. 12. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
 
 ## Cíl
 
@@ -160,14 +160,14 @@ Zavedeno 30. 11. 2026 (fáze 2).
 
 **Úložiště.** V adresáři databáze je tabulka LanceDB `law_chunks` a soubor `metadata.sqlite`:
 
-- `metadata.sqlite` (`src/metadata_store.py`) má tabulky `manifest` (jeden řádek: verze schématu, embedding model, dimenze), `act` a `version`. Datum dat se neukládá, je to nejstarší `retrieved_on` mezi zněními. Sloupce `source_system` a `source_key` a nepovinné `collection`, `year` a `number` počítají s EUR-Lex (`eu/…`, klíčem je CELEX); test úložiště takový akt ukládá.
-- `law_chunks` má verzi schématu 2. K dosavadním sloupcům přibyly `act_id`, `version_id`, `act_citation`, `unit`, `label`, `part`, `part_count`, `ordinal` (pořadí v dokumentu), `group_heading`, `footnotes`, `eli`, `valid_from`, `valid_to` a `content_hash`.
+- `metadata.sqlite` (`src/metadata_store.py`) má tabulky `manifest` (jeden řádek: verze schématu a profil embedding modelu, viz Embedding), `act` a `version`. Datum dat se neukládá, je to nejstarší `retrieved_on` mezi zněními. Sloupce `source_system` a `source_key` a nepovinné `collection`, `year` a `number` počítají s EUR-Lex (`eu/…`, klíčem je CELEX); test úložiště takový akt ukládá.
+- `law_chunks` má od schématu 2 vedle dosavadních sloupců `act_id`, `version_id`, `act_citation`, `unit`, `label`, `part`, `part_count`, `ordinal` (pořadí v dokumentu), `group_heading`, `footnotes`, `eli`, `valid_from`, `valid_to` a `content_hash`. Schéma 3 sloupce nemění, tabulka jen přestala nést embedding funkci LanceDB.
 
 **Pravidla indexeru.**
 
 - Vstupy se načtou dřív, než se cokoli smaže. `--recreate` se špatným vstupem databázi nezničí.
 - Nová databáze a `--recreate`: smazat tabulku, založit metadata s manifestem, vytvořit tabulku. Existující tabulka má proto vždy manifest.
-- Přidávání do databáze bez manifestu (staré schéma) nebo s jiným modelem, dimenzí či verzí schématu indexer odmítne a poradí `--recreate`.
+- Přidávání do databáze bez manifestu (schéma 1), s manifestem jiného schématu nebo s jiným profilem modelu (backend, model, jeho verze, dimenze, prefixy) indexer odmítne a poradí `--recreate`.
 - Akt a znění se zapisují před chunky a jen když chybí. Nedokončený běh opraví opakované spuštění.
 - Přeskakování je vázané na akt: `--skip AKT:JEDNOTKA:ČÍSLO`, výchozí `cz/sb/2012/89:paragraf:3080`. Platí pro všechna znění aktu a všechny části jednotky, holé `--skip` ho vypne.
 
@@ -181,11 +181,31 @@ Zavedeno 30. 11. 2026 (fáze 2).
 
 - **Obsah indexu.** Po `--recreate` jsou v indexu jen akty z e-Sbírky. Stávající `law_db` se serverem funguje dál, indexer do něj ale bez `--recreate` nic nepřidá.
 - **Opravy dat se do indexu nepropisují jako údaj.** Chunk je v indexu opravený, pole `corrections` s ID uplatněných oprav ale zůstává jen v souboru chunků.
-- **Jméno modelu je v manifestu doslova.** `nomic-embed-text` a `nomic-embed-text:latest` jsou týž model, manifest je ale bere jako různé.
-- **Server se neměnil.** Nad novým indexem tiskne `§` i u článků, preambulí a příloh, `get_paragraph` vrací nejvýš 5 řádků (§ 3080 má 7 částí) a míchá znění téhož aktu. Patří do fáze 6.
+- **Databáze ve schématu 2** (jen zkušební, s manifestem bez profilu modelu) se od fáze 3 musí postavit znovu.
+- **Výpis serveru se neměnil.** Nad novým indexem tiskne `§` i u článků, preambulí a příloh, `get_paragraph` vrací nejvýš 5 řádků (§ 3080 má 7 částí) a míchá znění téhož aktu. Patří do fáze 6.
 - **Platnost znění se po novele neaktualizuje**, protože zápis znění existující řádek nemění. Stejně tak zůstává zastaralý obsah existujícího `id`. Patří do fáze 5.
 - **Jedinečnost cesty uzlu** je ověřená na pěti nahrávkách a na OZ, ne na celé Sbírce.
 - **`--recreate` maže před úspěchem.** Selhaný embedding nechá prázdný index, oprava je opakované spuštění.
+
+## Embedding
+
+Zavedeno 1. 12. 2026 (fáze 3, první část). Indexer ani server už neznají Ollamu, jen abstrakci.
+
+- **`src/embedding.py`:** `TextEncoder.encode(texts)` je běhové prostředí modelu. Vrací vektory a pozice textů, které model zkrátil na svůj kontext. `PrefixingEmbedder` nad ním přidává prefix dotazu a dokumentu. Indexer závisí na `DocumentEmbedder`, server na `QueryEmbedder`.
+- **`EmbeddingProfile`** popisuje, čím vektory vznikly: backend, model, jeho přesná verze, dimenze, kontext v tokenech a oba prefixy. Celý profil je v manifestu (schéma 3).
+- **`src/embedding_ollama.py`:** `OllamaEncoder`. Verzí modelu je digest z Ollamy, jménem to, pod kterým ho Ollama vede (`nomic-embed-text:latest`), takže `nomic-embed-text` a `nomic-embed-text:latest` jsou týž profil.
+- **`src/embedding_backends.py`** je jediné místo, které zná seznam backendů (`BACKENDS`). `connect` připojí model a sestaví profil, `reopen` vrátí embedder modelu z uloženého profilu a odmítne ho, když se verze modelu od indexování změnila.
+- **Zkrácení se hlásí přesně.** Ollama tokenizovat neumí, na text nad kontext ale odpoví chybou, když se jí zkracování zakáže. Encoder proto pošle dávku bez zkracování a při chybě ji projde po textech. Indexer vypíše `id` zkrácených chunků; pevný limit `MAX_EMBED_CHARS` zanikl.
+- **Server** staví embedder pro dotazy z manifestu, až při prvním hledání. `OLLAMA_MODEL` platí jen pro databázi bez manifestu (stávající `law_db` z docx), která funguje dál. `list_sources` a `get_paragraph` model nepotřebují.
+- **Indexer** dostává připojený model (`--backend`, zatím jen `ollama`, `--model`, `--ollama-host`). Nedostupná Ollama nebo neznámý model skončí chybou na příkazové řádce.
+
+Ověřeno 1. 12. 2026 s Ollamou 0.33.2 na dočasné databázi: OZ (3 105 řádků) za 12,5 s, manifest `3 / ollama / nomic-embed-text:latest / 0a109f42… / 768 / 2048`, bez zkrácení. S `--skip` (včetně § 3080) indexer vypsal šest zkrácených částí § 3080. Druhý běh s `--model nomic-embed-text:latest` nic nepřidal, běh s `bge-m3` skončil odmítnutím. Server nad novou databází použil model z manifestu bez ohledu na `OLLAMA_MODEL`, nad starou `law_db` hledá jako dřív.
+
+Omezení:
+
+- **Prefixy se zatím nenastavují.** Profil je nese a obálka je umí, `connect` ale zakládá profil bez nich. `nomic-embed-text` má podle své dokumentace dostávat `search_query: ` a `search_document: `; Ollama je sama nepřidává (šablona modelu je `{{ .Prompt }}`). Nastaví je profily modelů při měření.
+- **Chyba kvůli kontextu se pozná jen podle textu zprávy** (`exceeds the context length`), Ollama pro ni nemá vlastní kód.
+- **Vstupní soubory se čtou až po připojení modelu.** Chybný soubor se při nedostupné Ollamě ohlásí až po ní.
 
 ## Opravy dat
 
@@ -235,7 +255,7 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 - [x] Rozhodnout cílovou verzi Pythonu podle dostupnosti závislostí pro embedding: zůstává 3.14.
 - [x] Charakterizační testy pro `chunker_esbirka.py` nad malými nahranými odpověďmi SPARQL.
 - [x] Charakterizační testy pro `tools/compare_chunks.py`.
-- [x] Charakterizační testy pro `indexer.py` a `mcp_law_server.py` před jejich úpravami (`tests/test_indexer.py`, `tests/test_mcp_law_server.py`). Ollamu v nich nahrazuje deterministický `FakeEmbeddings` a LanceDB je skutečná v `tmp_path`. Vedle vad, na které odkazují úkoly níže, zachycují `known_defect` testy i drobnosti indexeru: chunk bez `char_count` skončí `KeyError` a `--dry-run` nad prázdným vstupem `ZeroDivisionError`.
+- [x] Charakterizační testy pro `indexer.py` a `mcp_law_server.py` před jejich úpravami (`tests/test_indexer.py`, `tests/test_mcp_law_server.py`). Model v nich nahrazuje deterministický `FakeEncoder` (do fáze 3 `FakeEmbeddings`) a LanceDB je skutečná v `tmp_path`. Vedle vad, na které odkazují úkoly níže, zachycují `known_defect` testy i drobnosti indexeru: chunk bez `char_count` skončí `KeyError` a `--dry-run` nad prázdným vstupem `ZeroDivisionError`.
 - [x] Vyřešit adresář `.cluade/`: smazán. Byl to překlep za `.claude/` a agent v něm patřil jinému projektu (Django), pravidla kvality jsou v `CLAUDE.md`.
 
 ### 1. Chunker e-Sbírky
@@ -268,7 +288,8 @@ Popis výsledku je v oddílu Datový model.
 - [ ] Porovnat `nomic-embed-text` s vícejazyčnými modely (bge-m3, multilingual-e5, qwen3-embedding, embeddinggemma) měřením podle požadavků níže.
 - [ ] Uložit výsledky měření pro každý model a jeho verzi do repozitáře.
 - [ ] Zapsat rozhodnutí o finálním modelu s odkazem na uložené výsledky.
-- [ ] Zavést abstrakci pro embedding a implementaci běžící v procesu.
+- [x] Zavést abstrakci pro embedding: `embedding.py`, Ollama za ní, profil modelu v manifestu (viz Embedding).
+- [ ] Implementace běžící v procesu (sentence-transformers, ONNX) jako další backend.
 - [ ] Změřit rychlost a odhadnout dobu prvotního indexování celé Sbírky.
 - [ ] Nastavit `--max-chars` podle kontextu zvoleného modelu a rozhodnout, co s jednotkou, která se do něj nevejde.
 
@@ -285,7 +306,17 @@ Popis výsledku je v oddílu Datový model.
   - metriky kvality a výsledek každého dotazu, aby šlo dohledat, kde se modely liší,
   - rychlost indexování a dotazu, hardware a datum měření.
 - **Souhrn a rozhodnutí patří do tohoto dokumentu:** srovnávací tabulka modelů, zvolený model a důvod volby.
-- Metriky, tvar záznamu a umístění souborů určí plán fáze 3.
+
+**Plán fáze 3** (schváleno 1. 12. 2026):
+
+- **Korpus** je neměnný, v `evaluation/corpus/v1/`: osm předpisů z `docs/legal/chunked/`, Ústava, zákon o DPH a NV 361/2007 při `--max-chars 8000`. Jiné dělení je nový korpus (`v2`).
+- **Dotazy** jsou v `evaluation/queries/v1.toml`, asi 120. Správné jednotky se zapisují jako `AKT:JEDNOTKA:ČÍSLO`. Kategorie: laický popis, právní termín, parafráze bez shodných slov, krátké heslo, bez diakritiky, anglicky, rozlišení mezi předpisy, články a přílohy.
+- **Metriky:** hlavní je nDCG@10, vedle ní Recall@1, @5, @10, @20 a MRR@10, celkově i po kategoriích. Hodnotí se jednotky, části téže jednotky se slučují. Hledá se přesným kosinem nad vektory v paměti.
+- **Záznam měření:** `evaluation/results/<model>/<čas>__<backend>__<revize>.json`, zapisuje se jen jako nový soubor. Vedle údajů z požadavků nese licenci modelu a u každého dotazu prvních 20 výsledků, aby šlo skóre přepočítat bez nového embeddingu.
+- **Kandidáti:** `nomic-embed-text` bez prefixů i s nimi, `bge-m3`, `multilingual-e5-large` a `-small`, `qwen3-embedding:0.6b`, `embeddinggemma`.
+- **Dvě kola:** nejdřív výběr modelu (Ollama, kde model je, a sentence-transformers pro všechny), potom výběr běhového prostředí pro dva nejlepší (sentence-transformers proti ONNX na CPU).
+- **Ollama** zůstává volitelným backendem do migrace (fáze 8), výchozí bude embedding v procesu.
+- **Pořadí:** abstrakce embeddingu (hotovo), vyhodnocovací nástroj s korpusem a dotazy, backendy v procesu a měření, rozhodnutí s výchozím modelem a `--max-chars`.
 
 Zjištěno 30. 11. 2026 při zkušebním indexování OZ:
 

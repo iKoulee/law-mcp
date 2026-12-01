@@ -18,7 +18,7 @@ Two older pipelines still produce chunk JSON, but the indexer no longer accepts 
 
 The existing `law_db` built from them keeps working with the server. Re-indexing the docx acts from e-Sbírka and EUR-Lex support are later phases.
 
-The chunker (phase 1) and the data model (phase 2) are done. The decisions made so far, the open questions and the task list are in `docs/esbirka-integration.md` — read it before working on anything related to e-Sbírka, embeddings, updates or packaging, and keep its task list current.
+The chunker (phase 1), the data model (phase 2) and the embedding abstraction (the first part of phase 3) are done. The decisions made so far, the open questions and the task list are in `docs/esbirka-integration.md` — read it before working on anything related to e-Sbírka, embeddings, updates or packaging, and keep its task list current.
 
 ## Development rules
 
@@ -36,7 +36,7 @@ Work in red → green → refactor cycles:
 - Add one behavior per cycle. Do not write several tests ahead of the code.
 - Refactor only on green, and never change behavior and structure in the same step.
 - Tests live in `tests/`, mirror the module they cover (`tests/test_chunker_esbirka.py`) and run with `uv run pytest`. `src/` and `tools/` are on the import path (see `[tool.pytest.ini_options]` in `pyproject.toml`).
-- Tests are fast, independent, repeatable, self-validating and written just before the code (F.I.R.S.T.). They must pass offline: no SPARQL endpoint, no EUR-Lex, no Ollama, no model download. An autouse fixture in `tests/conftest.py` fails any test that opens a network connection. Use small recorded responses in `tests/fixtures/` (`FakeSparqlClient` replays them in place of the SPARQL endpoint: the `oz_client` and `oz_catalog` fixtures for the civil code, `sparql_client.respond_with_recording(...)` for other recordings; the `endpoint` fixture fakes `urlopen` only for `HttpSparqlClient` tests), the `fake_ollama` fixture in place of Ollama (it injects `FakeEmbeddings`, a deterministic hash-based embedding registered in the LanceDB registry) and a real LanceDB and a real SQLite file in `tmp_path`.
+- Tests are fast, independent, repeatable, self-validating and written just before the code (F.I.R.S.T.). They must pass offline: no SPARQL endpoint, no EUR-Lex, no Ollama, no model download. An autouse fixture in `tests/conftest.py` fails any test that opens a network connection. Use small recorded responses in `tests/fixtures/` (`FakeSparqlClient` replays them in place of the SPARQL endpoint: the `oz_client` and `oz_catalog` fixtures for the civil code, `sparql_client.respond_with_recording(...)` for other recordings; the `endpoint` fixture fakes `urlopen` only for `HttpSparqlClient` tests), a fake in place of the embedding model and a real LanceDB and a real SQLite file in `tmp_path`. The model fakes: the `model` fixture is a connected `EmbeddingModel` over `FakeEncoder` (a deterministic hash-based vector; the `encoder` fixture shows what it embedded), and the `ollama_server` fixture replaces `ollama.Client` with `FakeOllamaServer` for code that connects to Ollama itself (the Ollama encoder, the indexer CLI, the server).
 - One concept per test, arranged as arrange → act → assert, named after the behavior (`test_group_heading_ends_at_next_structural_element`). Test code is held to the same quality standard as production code.
 
 **The docx and HTML chunkers have no tests** (`chunker.py`, `chunker_html.py`). The e-Sbírka modules (`esbirka_*.py`, `chunker_esbirka.py`) were written under TDD. `tools/compare_chunks.py`, `indexer.py` and `mcp_law_server.py` are covered by characterization tests that pin their behavior as it is; tests named `known_defect` pin behavior that is wrong and must be changed together with its fix. Treat untested code as legacy code in Feathers's sense. Before changing any of it:
@@ -143,11 +143,13 @@ uv run python tools/compare_chunks.py docs/legal/chunked/2012_89_2026-01-01_chun
 uv run python src/indexer.py docs/legal/chunked/esbirka_2012_89_chunks.json --db ./law_db
 # Multiple files at once:
 uv run python src/indexer.py oz_chunks.json zok_chunks.json --db ./law_db
-# Rebuild from scratch (required for a database built in the old schema or with another model):
+# Rebuild from scratch (required for a database built in an older schema or with another model):
 uv run python src/indexer.py oz_chunks.json --db ./law_db --recreate
 # Skip units of an act (ACT:UNIT:NUMBER; default cz/sb/2012/89:paragraf:3080, bare --skip skips nothing):
 uv run python src/indexer.py oz_chunks.json --skip cz/sb/2012/89:paragraf:3080
-# Verify parsing without calling Ollama:
+# Another model, backend or Ollama host (the only backend so far is ollama):
+uv run python src/indexer.py oz_chunks.json --backend ollama --model bge-m3 --ollama-host http://localhost:11434
+# Verify parsing without connecting the model:
 uv run python src/indexer.py oz_chunks.json --dry-run
 ```
 
@@ -179,13 +181,13 @@ Parses PSP-format `.docx` files into `Chunk` objects (one per `§`). Detection i
 Parses EUR-Lex HTML regulations (Czech language) into the same `Chunk` format. Uses BeautifulSoup to find `<div class="eli-subdivision" id="art_N">` for article boundaries, `<p class="oj-ti-section-1">` for KAPITOLA/ODDÍL headers (both use the same class — distinguished by text content), and flattens EUR-Lex's 4%/96% table layout for list items.
 
 ### law_model.py
-Source-independent model: `Act`, `ActVersion` (one *znění* and the day it was retrieved), `UnitKind` (`paragraf`, `clanek`, `preambule`, `priloha`), `UnitRef` (a unit of an act regardless of version and part, parsed from `ACT:UNIT:NUMBER`) and `Manifest` (schema version, embedding model, dimensions). The identifiers `act_id` (`cz/sb/2012/89`) and `version_id` (`cz/sb/2012/89/2026-01-01`) are assigned by the source module and are opaque everywhere else.
+Source-independent model: `Act`, `ActVersion` (one *znění* and the day it was retrieved), `UnitKind` (`paragraf`, `clanek`, `preambule`, `priloha`), `UnitRef` (a unit of an act regardless of version and part, parsed from `ACT:UNIT:NUMBER`), `Manifest` (schema version and the `EmbeddingProfile` the database was built with) and `SCHEMA_VERSION` (3). The identifiers `act_id` (`cz/sb/2012/89`) and `version_id` (`cz/sb/2012/89/2026-01-01`) are assigned by the source module and are opaque everywhere else.
 
 ### chunk_file.py
 The chunk file of one version, format 2: `{"format_version": 2, "act": {…}, "version": {…}, "chunks": […]}`. `read_chunk_file` raises `ChunkFileError` for a bare list (the output of `chunker.py` and `chunker_html.py`) and for another format version.
 
 ### metadata_store.py
-`SqliteMetadataStore` over `<db>/metadata.sqlite` with the tables `manifest` (a single row), `act` and `version`. Policy code depends on the protocols `ManifestStore` (`manifest()`, `reset(manifest)`) and `VersionRegistry` (`register(act, version)`, insert-if-absent); the readers `acts()`, `versions(act_id)` and `data_date()` exist only on the concrete class. The columns are ready for EUR-Lex (`source_system`, `source_key`, nullable `collection`/`year`/`number`).
+`SqliteMetadataStore` over `<db>/metadata.sqlite` with the tables `manifest` (a single row: schema version and the columns of the embedding profile), `act` and `version`. A manifest written by another schema version raises `OutdatedManifestError`, a missing one `MissingManifestError`. Policy code depends on the protocols `ManifestStore` (`manifest()`, `reset(manifest)`) and `VersionRegistry` (`register(act, version)`, insert-if-absent); the readers `acts()`, `versions(act_id)` and `data_date()` exist only on the concrete class. The columns are ready for EUR-Lex (`source_system`, `source_key`, nullable `collection`/`year`/`number`).
 
 ### esbirka_sparql.py, esbirka_catalog.py, esbirka_model.py, esbirka_markup.py
 `SparqlClient` is a one-method `Protocol` (`select(query) -> rows`); `HttpSparqlClient` posts to the public e-Sbírka endpoint (`https://opendata.eselpoint.gov.cz/sparql`, no registration). `EsbirkaCatalog(client)` returns an act as `Act` (with its citation), its versions (*znění*) and the fragment tree of one version; `pick_version` picks the consolidated version effective on a day and falls back to the promulgated text (`…/0000-00-00`, the only version treaties have). `esbirka_markup` turns fragment markup into text (tables become `cell | cell` lines) and finds footnote references. `esbirka_model` holds `Version`, `Fragment` and `EsbirkaChunk`, turns an IRI into an identifier (`eli_id`, the IRI without the common `…/eli/` start) and a `Version` into an `ActVersion` (`act_version`).
@@ -202,13 +204,20 @@ Splits a unit whose embed text would exceed `--max-chars` into parts of whole su
 ### tools/compare_chunks.py
 Pairs two chunk JSON files of the same act by paragraph number (joining the parts of a split paragraph) and reports differences in text, heading and breadcrumb after whitespace normalization. Reads both the bare list and format 2. Used to validate a new pipeline against an existing one.
 
-### indexer.py
-Reads format 2 chunk files, calls Ollama to compute embeddings in batches (`BATCH_SIZE=32`), and stores the chunks in a LanceDB table named `law_chunks` (schema version 2: besides the text and the vector every row carries `act_id`, `version_id`, `act_citation`, `unit`, `label`, `part`/`part_count`, `ordinal`, `group_heading`, `footnotes`, `eli`, `valid_from`/`valid_to` and `content_hash`). Vector dimensions are determined by querying the model at runtime. The row builder emits every column, because `table.add` silently drops a column missing in the first row of a batch.
+### embedding.py, embedding_ollama.py, embedding_backends.py
+Embedding is behind abstractions; neither the indexer nor the server knows a runtime. `embedding.py` holds the protocols and the shared policy: `TextEncoder.encode(texts) -> Encoding` (vectors plus the positions of the texts the model truncated to its context) is a model runtime, `PrefixingEmbedder(encoder, query_prefix=, document_prefix=)` implements `DocumentEmbedder.embed_documents` (for the indexer) and `QueryEmbedder.embed_query` (for the server), and `EmbeddingProfile` (backend, model, revision, dimensions, context tokens, both prefixes) says what made the vectors. `EmbeddingModel` pairs a profile with its embedder; runtime failures are `EmbeddingBackendError`.
 
-`index()` loads all files before it deletes anything. On a new database or `--recreate` it drops the table, resets `metadata.sqlite` with the manifest and creates the table, so an existing table always has a manifest. Appending to a database without a manifest, or with another model, dimension or schema version, raises `IncompatibleDatabaseError`. Acts and versions are registered before the chunk rows. Incremental indexing: skips chunks whose `id` already exists in the table. Skips § 3080 of the civil code by default (a list of repealed laws); `--skip` takes `ACT:UNIT:NUMBER` entries.
+`embedding_ollama.py` is the only runtime so far: `OllamaEncoder(client, model)` over an injected `ollama.Client`. It embeds a batch with truncation forbidden and, when Ollama answers that the input exceeds the context, goes text by text to find exactly which ones to truncate. `describe()` returns the name Ollama lists the model under (`nomic-embed-text:latest`), its digest as the revision and the context length.
+
+`embedding_backends.py` is the only place that knows which backends exist (`BACKENDS`, name → factory). `connect(backend, model, settings)` returns an `EmbeddingModel` with the profile resolved from the runtime (the dimension by embedding a probe text); `reopen(profile, settings)` returns the embedder of a stored profile and refuses a model whose revision changed; `open_unverified` serves a database without a manifest. A new runtime is a new `TextEncoder` with `describe()` and one entry in `BACKENDS`, never a branch in the indexer or the server.
+
+### indexer.py
+Reads format 2 chunk files, lets the connected model compute embeddings in batches (`BATCH_SIZE=32`), and stores the chunks in a LanceDB table named `law_chunks` (besides the text and the vector every row carries `act_id`, `version_id`, `act_citation`, `unit`, `label`, `part`/`part_count`, `ordinal`, `group_heading`, `footnotes`, `eli`, `valid_from`/`valid_to` and `content_hash`). The table carries no LanceDB embedding function; the vector dimension comes from the model's profile. The row builder emits every column, because `table.add` silently drops a column missing in the first row of a batch. The ids of chunks the model truncated to its context are printed.
+
+`index(chunk_paths, db_path, model, ...)` takes an `EmbeddingModel`; `main()` is the composition root that connects it (`--backend`, `--model`, `--ollama-host`) and reports `EmbeddingBackendError` (Ollama unreachable, unknown model) with exit status 1. `index()` loads all files before it deletes anything. On a new database or `--recreate` it drops the table, resets `metadata.sqlite` with the manifest and creates the table, so an existing table always has a manifest. Appending to a database without a manifest, with a manifest of another schema version, or with another embedding profile raises `IncompatibleDatabaseError`. Acts and versions are registered before the chunk rows. Incremental indexing: skips chunks whose `id` already exists in the table. Skips § 3080 of the civil code by default (a list of repealed laws); `--skip` takes `ACT:UNIT:NUMBER` entries.
 
 ### mcp_law_server.py
-Lazy-initializes the LanceDB connection on first tool call. `search_law` converts the query to a vector via Ollama, runs cosine similarity search, and optionally filters by `source` with a SQL `LIKE` clause. `_distance` from LanceDB is cosine distance (0=identical), converted to similarity as `1 - distance` for display.
+Lazy-initializes the LanceDB connection on first tool call and the query embedder on the first search. The embedder is built from the manifest (`embedding_backends.reopen`), so a query is always embedded by the model, revision and prefix the database was built with; a database without a manifest (the old `law_db`) falls back to Ollama with `OLLAMA_MODEL`. `search_law` runs cosine similarity search and optionally filters by `source` with a SQL `LIKE` clause. `_distance` from LanceDB is cosine distance (0=identical), converted to similarity as `1 - distance` for display.
 
 ### law_db/
 Database directory (not in git). Contains the LanceDB table `law_chunks` with vectors and chunk metadata and, in a database built since phase 2, `metadata.sqlite` with the manifest, acts and versions.
@@ -225,4 +234,4 @@ Source HTML files downloaded from EUR-Lex. Currently: `eidas_910_2014.html` (na�
 |----------|---------|-------------|
 | `LAW_DB_PATH` | `./law_db` | Path to LanceDB directory |
 | `OLLAMA_HOST` | `http://localhost:11434` | Ollama API URL |
-| `OLLAMA_MODEL` | `nomic-embed-text` | Embedding model name |
+| `OLLAMA_MODEL` | `nomic-embed-text` | Embedding model of a database without a manifest; a database with one is read by the model it was built with |
