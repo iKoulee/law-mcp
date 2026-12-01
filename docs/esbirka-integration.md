@@ -206,6 +206,12 @@ Zavedeno 1. 12. 2026 (fáze 3, první část). Indexer ani server už neznají O
   - Jménem modelu je repozitář na Hugging Face (`BAAI/bge-m3`), verzí revize, kterou knihovna načetla. Pozná se podle adresáře se snímkem v cache hubu.
   - Model dostává prázdný prompt. Některé modely mají v konfiguraci výchozí prompt a knihovna by ho přidala sama; o tom, co model dostane, má rozhodovat jen profil.
   - Zkrácené texty se zjišťují tokenizací bez zkracování, protože model zkracuje mlčky.
+- **`src/embedding_onnx.py`** (zavedeno 1. 12. 2026): model v procesu bez torch, nad ONNX Runtime a knihovnou tokenizers (`uv sync --extra onnx`). Běží jen na CPU.
+  - Z repozitáře modelu na Hugging Face bere `onnx/*` a `sentence_bert_config.json`. Kontext čte z `sentence_bert_config.json`, výplňový token z `onnx/special_tokens_map.json`, revizí je adresář snímku v cache hubu.
+  - Od grafu chce výstup `sentence_embedding`, pooling tedy zůstává v exportovaném modelu. Graf bez něj backend odmítne.
+  - Tokenizér zkracuje na kontext modelu a ohlásí, co uřízl; dávku doplňuje encoder sám.
+- **Dávkování podle délky** (`src/embedding_batching.py`): oba backendy v procesu dělí texty od nejdelších do dávek o nejvýš 32 textech a nejvýš 4 096² buňkách matice pozornosti (počet textů × délka nejdelšího na druhou). Paměť na pozornost roste s druhou mocninou délky, takže pevná dávka, která krátkým textům svědčí, u dlouhých vyčerpá paměť.
+- **Chyby modelu v procesu:** selhání torch (i nedostatek paměti) se hlásí jako chyba backendu, ne tracebackem. U ONNX Runtime se chyby běhu zatím nepřekládají.
 
 Ověřeno 1. 12. 2026 s Ollamou 0.33.2 na dočasné databázi: OZ (3 105 řádků) za 12,5 s, manifest `3 / ollama / nomic-embed-text:latest / 0a109f42… / 768 / 2048`, bez zkrácení. S `--skip` (včetně § 3080) indexer vypsal šest zkrácených částí § 3080. Druhý běh s `--model nomic-embed-text:latest` nic nepřidal, běh s `bge-m3` skončil odmítnutím. Server nad novou databází použil model z manifestu bez ohledu na `OLLAMA_MODEL`, nad starou `law_db` hledá jako dřív.
 
@@ -299,7 +305,22 @@ Co z toho plyne:
 
 Neměřeno přes sentence-transformers: `embeddinggemma` (repozitář na Hugging Face vyžaduje přihlášení a souhlas s podmínkami) a `nomic-embed-text` (vyžaduje spouštění kódu staženého z hubu). Oba mají měření z Ollamy.
 
-Druhé kolo (výběr běhového prostředí) se tím zužuje na `bge-m3`: sentence-transformers proti ONNX na CPU. Na CPU je potřeba nejdřív omezit velikost dávky podle délky textů, protože paměť na výpočet pozornosti roste s druhou mocninou délky: dávka osmi textů po 4 000 tokenech potřebuje jednotky GB na jednu matici pozornosti, po 8 000 tokenech desítky.
+Druhé kolo (výběr běhového prostředí) se tím zúžilo na `bge-m3`: sentence-transformers proti ONNX na CPU. Změřeno 1. 12. 2026 na Ryzenu 9 7950X3D (16 jader, 32 vláken) bez GPU, s pamětí procesu omezenou na 9 GB. Oba běhy načetly tutéž revizi modelu (`5617a9f6…`) a 32bitové váhy; ONNX Runtime 1.32.0 běžel s výchozím nastavením vláken a optimalizací grafu.
+
+| Běh | Zařízení | nDCG@10 | R@5 | R@10 | Zkráceno | Korpus | Chunků/s | Dotaz |
+|---|---|---|---|---|---|---|---|---|
+| sentence-transformers | GPU | 0,756 | 0,858 | 0,904 | 0 | 82 s | 58 | 9 ms |
+| sentence-transformers | CPU | 0,756 | 0,858 | 0,904 | 0 | 1 641 s | 2,9 | 125 ms |
+| ONNX Runtime | CPU | 0,756 | 0,858 | 0,904 | 0 | 1 983 s | 2,4 | 112 ms |
+
+- **Výsledek hledání je stejný.** Všech 120 dotazů má ve všech třech bězích stejných prvních 20 jednotek ve stejném pořadí a podobnosti se liší nejvýš o 0,000005. Běhové prostředí ani zařízení tedy kvalitu neurčují.
+- **ONNX Runtime není na CPU rychlejší než torch.** Korpus embeduje o pětinu déle (33 minut proti 27), dotaz zodpoví o desetinu rychleji. Každý běh proběhl jednou a na počítači, kde běžely i jiné programy, takže rozdíl v dotazech je na hraně toho, co měření rozliší.
+- **CPU je na indexování dvacetkrát pomalejší než GPU.** Milion chunků by trval čtyři až pět dní proti pěti hodinám. Index celé Sbírky tedy vzniká na GPU, nebo se šíří hotový; na CPU stačí embedovat dotazy a přírůstky.
+- **Dotaz na CPU trvá desetinu sekundy,** což pro server stačí.
+- **Paměť:** oba běhy se vešly do 9 GB. Na vzorku se třemi nejdelšími chunky (kolem 4 000 tokenů) měl proces nejvýš 4,2 GB. Bez dávkování podle délky měření na CPU neproběhlo vůbec, protože dávka dlouhých textů paměť vyčerpala.
+- **ONNX se vyplatí velikostí instalace, ne rychlostí.** ONNX Runtime s knihovnou tokenizers zabírá 85 MB. Torch, jak ho přináší extra `sentence-transformers`, zabírá 5,1 GB, z toho 1,1 GB samotný torch a zbytek knihovny pro CUDA. Váhy modelu mají v obou případech 2,3 GB.
+
+Neměřeno: kvantovaný model (8bitové váhy by na CPU zrychlily, dávají ale jiné vektory, takže potřebují vlastní měření kvality; oficiální repozitář `BAAI/bge-m3` je nenabízí), ladění počtu vláken ONNX Runtime, doba načtení modelu při startu serveru a torch ve verzi jen pro CPU, jehož velikost je pro kontejner bez GPU podstatná.
 
 Omezení:
 
@@ -391,8 +412,9 @@ Popis výsledku je v oddílu Datový model.
 - [ ] Zapsat rozhodnutí o finálním modelu s odkazem na uložené výsledky.
 - [x] Zavést abstrakci pro embedding: `embedding.py`, Ollama za ní, profil modelu v manifestu (viz Embedding).
 - [x] Backend v procesu nad sentence-transformers: `embedding_sentence_transformers.py` (viz Embedding).
-- [ ] Druhé kolo pro `bge-m3`: backend v procesu nad ONNX a jeho porovnání se sentence-transformers na CPU. Předtím omezit velikost dávky podle počtu tokenů (viz Výsledky měření).
-- [ ] Změřit rychlost a odhadnout dobu prvotního indexování celé Sbírky. Na GPU je změřeno 58 až 89 chunků za sekundu pro `bge-m3`; chybí rychlost na CPU a počet chunků v celé Sbírce (fáze 4).
+- [x] Druhé kolo pro `bge-m3`: dávkování podle délky textů (`embedding_batching.py`), backend v procesu nad ONNX (`embedding_onnx.py`) a jeho porovnání se sentence-transformers na CPU (viz Výsledky měření).
+- [ ] Odhadnout dobu prvotního indexování celé Sbírky. Rychlost `bge-m3` je změřená: 58 chunků za sekundu na GPU a 2,4 až 2,9 na CPU. Chybí počet chunků v celé Sbírce (fáze 4).
+- [ ] Rozhodnout běhové prostředí pro server a pro kontejner (torch, nebo ONNX Runtime) spolu s rozhodnutím o modelu. Podklady jsou ve Výsledcích měření; chybí velikost torch jen pro CPU a doba načtení modelu.
 - [ ] Nastavit `--max-chars` podle kontextu zvoleného modelu a rozhodnout, co s jednotkou, která se do něj nevejde.
 
 **Požadavky na výběr modelu** (zadáno 30. 11. 2026). Finální model se vybírá měřením a výběr musí jít zpětně doložit:
@@ -418,7 +440,7 @@ Popis výsledku je v oddílu Datový model.
 - **Kandidáti:** `nomic-embed-text` bez prefixů i s nimi, `bge-m3`, `multilingual-e5-large` a `-small`, `qwen3-embedding:0.6b`, `embeddinggemma`.
 - **Dvě kola:** nejdřív výběr modelu (Ollama, kde model je, a sentence-transformers pro všechny), potom výběr běhového prostředí pro dva nejlepší (sentence-transformers proti ONNX na CPU).
 - **Ollama** zůstává volitelným backendem do migrace (fáze 8), výchozí bude embedding v procesu.
-- **Pořadí:** abstrakce embeddingu (hotovo), vyhodnocovací nástroj s korpusem a dotazy (hotovo), backend nad sentence-transformers a první kolo měření (hotovo), druhé kolo s backendem nad ONNX pro `bge-m3`, rozhodnutí s výchozím modelem a `--max-chars`.
+- **Pořadí:** abstrakce embeddingu (hotovo), vyhodnocovací nástroj s korpusem a dotazy (hotovo), backend nad sentence-transformers a první kolo měření (hotovo), druhé kolo s backendem nad ONNX pro `bge-m3` (hotovo), rozhodnutí s výchozím modelem, běhovým prostředím a `--max-chars`.
 
 Zjištěno 30. 11. 2026 při zkušebním indexování OZ:
 
