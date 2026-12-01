@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 
 import pytest
@@ -129,7 +130,7 @@ def test_fragments_of_a_version_without_any_fragment_raises(
 ) -> None:
     sparql_client.respond_with_rows(FRAGMENTS_QUERY, [])
 
-    with pytest.raises(EmptyVersionError, match=OZ_2026.iri):
+    with pytest.raises(EmptyVersionError, match=re.escape(OZ_2026.iri)):
         EsbirkaCatalog(sparql_client).fragments(OZ_2026)
 
 
