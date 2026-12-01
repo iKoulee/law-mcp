@@ -350,6 +350,7 @@ class FakeSentenceModel:
         self.max_seq_length = max_seq_length
         self.encoded: list[list[str]] = []
         self.prompts: list[str] = []
+        self.failure: Exception | None = None
 
     def tokenizer(self, text: Sequence[str], *, truncation: bool) -> dict[str, list[list[int]]]:
         return {"input_ids": [[0] * len(one) for one in text]}
@@ -357,6 +358,8 @@ class FakeSentenceModel:
     def encode(
         self, inputs: Sequence[str], *, prompt: str, batch_size: int, show_progress_bar: bool
     ) -> npt.NDArray[np.float64]:
+        if self.failure is not None:
+            raise self.failure
         self.encoded.append(list(inputs))
         self.prompts.append(prompt)
         return np.asarray([fake_vector(text[: self.max_seq_length]) for text in inputs])

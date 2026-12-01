@@ -11,14 +11,14 @@ from typing import Protocol
 import numpy as np
 import numpy.typing as npt
 
-from embedding import EmbeddingBackendError, Encoding, ModelFacts
+from embedding import EmbeddingBackendError, Encoding, ModelFacts, Vector
+from embedding_batching import DEFAULT_LIMITS, plan_batches
 
 BACKEND = "sentence-transformers"
 
 # Prázdný prompt vypne výchozí prompt modelu. Prefixy přidává `PrefixingEmbedder`,
 # aby o tom, co model dostal, rozhodoval jen profil.
 NO_PROMPT = ""
-ENCODE_BATCH_SIZE = 8
 TOKEN_IDS_KEY = "input_ids"
 
 # Soubor, který má v repozitáři každý model; podle jeho místa v cache se pozná revize.
@@ -56,23 +56,45 @@ class SentenceTransformersEncoder:
         self._revision = revision
 
     def encode(self, texts: Sequence[str]) -> Encoding:
-        vectors = self._model.encode(
-            list(texts), prompt=NO_PROMPT, batch_size=ENCODE_BATCH_SIZE, show_progress_bar=False
+        """Embeduje texty po dávkách podle délky a vrátí vektory v pořadí vstupu.
+
+        Model text nad svůj kontext zkracuje mlčky; které to byly, se pozná podle počtu tokenů.
+        """
+        token_counts = self._token_counts(texts)
+        limit = self._context_tokens()
+        kept_counts = [min(count, limit) for count in token_counts]
+        vectors: dict[int, Vector] = {}
+        for batch in plan_batches(kept_counts, DEFAULT_LIMITS):
+            encoded = self._encode_batch([texts[position] for position in batch])
+            vectors.update(zip(batch, encoded, strict=True))
+        return Encoding(
+            vectors=[vectors[position] for position in range(len(texts))],
+            truncated=frozenset(
+                position for position, count in enumerate(token_counts) if count > limit
+            ),
         )
-        return Encoding(vectors=vectors.tolist(), truncated=self._truncated(texts))
+
+    def _encode_batch(self, texts: Sequence[str]) -> list[Vector]:
+        try:
+            encoded = self._model.encode(
+                texts, prompt=NO_PROMPT, batch_size=len(texts), show_progress_bar=False
+            )
+        except RuntimeError as error:
+            # Torch hlásí jako RuntimeError i nedostatek paměti a chyby zařízení.
+            raise EmbeddingBackendError(
+                f"Model {self._name} embedding nedokončil: {error}"
+            ) from error
+        vectors: list[Vector] = encoded.tolist()
+        return vectors
 
     def describe(self) -> ModelFacts:
         return ModelFacts(
             model=self._name, revision=self._revision, context_tokens=self._context_tokens()
         )
 
-    def _truncated(self, texts: Sequence[str]) -> frozenset[int]:
-        """Pozice textů, které mají víc tokenů, než model přijme; ten je zkracuje mlčky."""
-        limit = self._context_tokens()
+    def _token_counts(self, texts: Sequence[str]) -> list[int]:
         token_ids = self._model.tokenizer(list(texts), truncation=False)[TOKEN_IDS_KEY]
-        return frozenset(
-            position for position, tokens in enumerate(token_ids) if len(tokens) > limit
-        )
+        return [len(tokens) for tokens in token_ids]
 
     def _context_tokens(self) -> int:
         limit = self._model.max_seq_length
