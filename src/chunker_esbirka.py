@@ -496,18 +496,24 @@ def main(
     except DuplicateChunkIdError as exc:
         print(f"Chyba: {exc}", file=sys.stderr)
         sys.exit(1)
+    if not chunks:
+        print(
+            f"Chyba: Z {len(fragments)} fragmentů znění nevznikl žádný chunk, "
+            "výstup se nezapisuje.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     print(f"Nalezeno §: {len(chunks)}")
     _report_corrections(review_corrections(corrections, chunks))
 
-    if chunks:
-        chars = [c.char_count for c in chunks]
-        print(f"Průměr: {sum(chars) // len(chars)} znaků")
-        longest = max(chunks, key=lambda c: c.char_count)
-        print(f"Max: {longest.char_count} znaků ({longest.label})")
-        with_heading = sum(1 for c in chunks if c.heading)
-        print(f"S nadpisem: {with_heading} ({with_heading * 100 // len(chunks)} %)")
-        with_group = sum(1 for c in chunks if c.group_heading)
-        print(f"Se skupinovým nadpisem: {with_group}")
+    chars = [c.char_count for c in chunks]
+    print(f"Průměr: {sum(chars) // len(chars)} znaků")
+    longest = max(chunks, key=lambda c: c.char_count)
+    print(f"Max: {longest.char_count} znaků ({longest.label})")
+    with_heading = sum(1 for c in chunks if c.heading)
+    print(f"S nadpisem: {with_heading} ({with_heading * 100 // len(chunks)} %)")
+    with_group = sum(1 for c in chunks if c.group_heading)
+    print(f"Se skupinovým nadpisem: {with_group}")
 
     out = args.output or Path(f"esbirka_{act_key.replace('/', '_')}_chunks.json")
     write_chunk_file(

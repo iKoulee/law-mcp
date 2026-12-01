@@ -249,7 +249,7 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 - [x] Ověřit chunker na předpisech z `docs/legal/chunked/`, Ústavě, smlouvě, zákoně o DPH, vyhlášce 259/2012 a NV 361/2007: viz výsledky výše. Oprava nalezená na NV 361/2007: název přílohy se bere přímo pod hlavičkou.
 - [x] Dělit velké tabulky po řádcích: fragment nad limit se dělí po řádcích, záhlaví tabulky se opakuje v každé části.
 - [x] Rozhodnout přenos vlastního nadpisu paragrafu na následující paragrafy bez nadpisu: přenáší se jako skupinový nadpis (otevřená otázka 4).
-- [x] Odmítnout znění bez fragmentů. Když endpoint nevrátí žádný fragment nebo žádný fragment s textem, katalog vyhodí `EmptyVersionError` a chunker skončí chybou dřív, než cokoli zapíše, takže dosavadní výstup zůstane (zjištěno 30. 11. 2026, viz Neověřeno).
+- [x] Odmítnout znění bez fragmentů. Když endpoint nevrátí žádný fragment nebo žádný fragment s textem, katalog vyhodí `EmptyVersionError` a chunker skončí chybou dřív, než cokoli zapíše, takže dosavadní výstup zůstane. Stejně skončí, když z fragmentů nevznikne žádný chunk (zjištěno 30. 11. 2026, viz Neověřeno).
 - [x] Opravy dat mimo kód: soubory `corrections/<akt>.toml` s pojistkou proti zastarání (`esbirka_corrections.py`), dva známé omyly přenosu nadpisu opravené.
 
 ### 2. Datový model

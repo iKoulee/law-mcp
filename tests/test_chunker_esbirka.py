@@ -818,6 +818,28 @@ def test_cli_keeps_the_existing_output_when_the_version_has_no_fragments(
     assert output.read_text(encoding="utf-8") == "dosavadní výstup"
 
 
+def test_cli_keeps_the_existing_output_when_no_chunk_can_be_built(
+    oz_client: FakeSparqlClient, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    output = tmp_path / "oz.json"
+    output.write_text("dosavadní výstup", encoding="utf-8")
+    part_without_units = {
+        "node": f"{OZ_2026.iri}/dokument/norma/cast_1",
+        "hierarchy": "/1/",
+        "fragment": "https://e/fragment/1",
+        "kind": "https://e/typ-fragmentu/Cast",
+        "text": "ČÁST PRVNÍ",
+    }
+    oz_client.respond_with_rows(FRAGMENTS_QUERY, [part_without_units])
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(oz_client, OZ, "--date", "2026-11-27", "--output", str(output))
+
+    assert exit_info.value.code == 1
+    assert "Chyba: Z 1 fragmentů znění nevznikl žádný chunk" in capsys.readouterr().err
+    assert output.read_text(encoding="utf-8") == "dosavadní výstup"
+
+
 def test_cli_does_not_report_a_malformed_fragment_row_as_a_user_error(
     oz_client: FakeSparqlClient, tmp_path: Path
 ) -> None:
