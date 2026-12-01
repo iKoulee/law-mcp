@@ -163,3 +163,11 @@ def test_record_of_a_model_from_a_hub_is_filed_without_path_separators(tmp_path:
     path = write_record(tmp_path / "results", hub_model)
 
     assert path.parent == tmp_path / "results" / "BAAI-bge-m3"
+
+
+def test_record_names_how_the_units_were_searched(tmp_path: Path) -> None:
+    assert written(tmp_path)["search"] == {
+        "strategy": "vector",
+        "similarity": "cosine",
+        "exact": True,
+    }

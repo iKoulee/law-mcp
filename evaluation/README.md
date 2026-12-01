@@ -90,6 +90,7 @@ JSON s těmito částmi:
 | `runtime` | běhové prostředí a jeho verze |
 | `corpus` | verze, `max_chars`, počet chunků a jednotek, `id` chunků zkrácených na kontext modelu, soubory s otiskem, zněním a dnem stažení |
 | `queries` | verze sady, otisk souboru, počet dotazů |
+| `search` | způsob hledání: co se porovnává (`vector`), podobnost (`cosine`) a jestli je hledání přesné, tedy bez ANN indexu |
 | `speed` | doba a rychlost embeddingu korpusu, průměrná doba dotazu |
 | `metrics` | metriky celkově a po kategoriích |
 | `results` | každý dotaz: správné jednotky, metriky a prvních 20 nalezených jednotek s podobností |
