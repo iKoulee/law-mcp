@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import ollama
 
 import embedding_ollama
+import embedding_onnx
 import embedding_sentence_transformers
 from embedding import (
     EmbeddingBackendError,
@@ -61,12 +62,22 @@ def _sentence_transformers_version(settings: BackendSettings) -> str:
     return embedding_sentence_transformers.library_version()
 
 
+def _onnx_backend(model: str, revision: str | None, settings: BackendSettings) -> ModelBackend:
+    return embedding_onnx.load(model, revision=revision, device=settings.device)
+
+
+def _onnx_version(settings: BackendSettings) -> str:
+    return embedding_onnx.library_version()
+
+
 BACKENDS: Mapping[str, BackendFactory] = {
     embedding_ollama.BACKEND: _ollama_backend,
+    embedding_onnx.BACKEND: _onnx_backend,
     embedding_sentence_transformers.BACKEND: _sentence_transformers_backend,
 }
 RUNTIME_VERSIONS: Mapping[str, Callable[[BackendSettings], str]] = {
     embedding_ollama.BACKEND: _ollama_version,
+    embedding_onnx.BACKEND: _onnx_version,
     embedding_sentence_transformers.BACKEND: _sentence_transformers_version,
 }
 NO_PREFIXES = Prefixes()

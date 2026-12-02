@@ -47,6 +47,36 @@ def test_encode_reports_the_texts_the_model_truncates_to_its_context() -> None:
     assert encoding.vectors[1] == fake_vector(long_text[:10])
 
 
+def test_encode_gives_long_texts_to_the_model_in_smaller_batches() -> None:
+    model = FakeSentenceModel(max_seq_length=8192)
+    long_lease, long_purchase = "n" * 3000, "k" * 3000
+    texts = ["krátký", long_lease, "malý", long_purchase]
+
+    encoding = encoder_over(model).encode(texts)
+
+    assert model.encoded == [[long_lease], [long_purchase], ["krátký", "malý"]]
+    assert encoding.vectors == [fake_vector(text) for text in texts]
+
+
+def test_encode_batches_a_text_over_the_context_by_what_the_model_keeps_of_it() -> None:
+    model = FakeSentenceModel(max_seq_length=512)
+    texts = ["a" * 5000, "b" * 5000]
+
+    encoder_over(model).encode(texts)
+
+    assert model.encoded == [texts]
+
+
+def test_encode_reports_a_failure_of_the_model_as_a_backend_error() -> None:
+    model = FakeSentenceModel()
+    model.failure = RuntimeError("CUDA out of memory")
+
+    with pytest.raises(
+        EmbeddingBackendError, match="Model BAAI/bge-m3 embedding nedokončil: CUDA out of memory"
+    ):
+        encoder_over(model).encode(["text"])
+
+
 def test_describe_gives_the_name_the_revision_and_the_context_of_the_model() -> None:
     encoder = encoder_over(FakeSentenceModel(max_seq_length=8192))
 

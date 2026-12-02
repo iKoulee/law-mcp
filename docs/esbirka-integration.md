@@ -1,6 +1,6 @@
 # Rozšíření na celou Sbírku zákonů přes e-Sbírku
 
-Stav k 1. 12. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
+Stav k 2. 12. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
 
 ## Cíl
 
@@ -13,7 +13,7 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Zdroj dat | Jen otevřená data e-Sbírky. REST API nepoužíváme, protože vyžaduje registraci přes datovou schránku. |
 | Rozsah | Sbírka zákonů a mezinárodní smlouvy. Evropské právo z EUR-Lex až jako další krok. |
 | Aktualizace | Nejdřív ruční spuštění detekce změn, přibližně jednou měsíčně. Timer až později. |
-| Embeddingy | Zbavit se závislosti na externím kontejneru s Ollamou. |
+| Embeddingy | Zbavit se závislosti na externím kontejneru s Ollamou. Výchozí bude embedding v procesu serveru, Ollama zůstává volitelným backendem do migrace (fáze 8); schváleno 1. 12. 2026 s plánem fáze 3. Model a běhové prostředí (torch, nebo ONNX Runtime) rozhodnuté nejsou. |
 | Balení | Celý projekt do vlastního kontejneru. |
 | Provoz | Databáze běží v první řadě lokálně. Sdílení image v registru je možnost do budoucna. |
 | Python | Zůstává 3.14. Ověřeno 28. 11. 2026: všichni kandidáti na embedding v procesu mají pro cp314 binární wheely na linux x86_64 i aarch64 (viz níže). |
@@ -24,7 +24,6 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 
 ## Návrhy, které ještě nejsou potvrzené
 
-- **Embedding přímo v procesu serveru** (sentence-transformers nebo ONNX) místo Ollamy přibalené do kontejneru. Ollama je potřeba jen na embeddingy a ve stejném kontejneru by znamenala druhý proces a větší image.
 - **Vektorizovat jen účinná a už vyhlášená budoucí znění**, metadata držet pro všechno. Novely samotné a zrušené předpisy nevektorizovat.
 - **Účinnost řešit filtrem při dotazu:** chunk nese platnost od/do a server filtruje k dnešnímu datu. Budoucí znění jsou v datech předem, takže denní přepínání účinnosti není potřeba a měsíční synchronizace stačí.
 - **Image obsahuje kód a model, databáze žije ve volume.** Dlouho běžící kontejner s HTTP transportem místo stdio.
@@ -90,7 +89,7 @@ Ověřeno 28. 11. 2026 přes PyPI a `uv pip compile --python-version 3.14 --only
 | tokenizers, safetensors | 0.23.3, 0.8.0 | abi3 |
 | lancedb, pylance, pyarrow, numpy | 0.41.0, 14.0.3, 26.0.1, 2.5.5 | ano |
 
-Do `pyproject.toml` se kandidáti zatím nepřidávají, to je úkol fáze 3. Pro kontejner (fáze 7) je potřeba brát torch z CPU indexu `https://download.pytorch.org/whl/cpu`, jinak image naroste o knihovny CUDA.
+V `pyproject.toml` jsou od fáze 3 jako volitelné závislosti: extra `sentence-transformers` (přináší torch) a extra `onnx` (onnxruntime, tokenizers). `fastembed` přidaný není. Pro kontejner (fáze 7) je potřeba brát torch z CPU indexu `https://download.pytorch.org/whl/cpu`, jinak image naroste o knihovny CUDA (v instalaci z PyPI zabírají 4 GB, viz Výsledky měření).
 
 ## Výsledky chunkeru e-Sbírky
 
@@ -130,7 +129,7 @@ Akty mimo docx:
 | vyhláška 259/2012 | 2024-07-01 | 29 § |
 | NV 361/2007 | 2026-09-01 | 65 § + 9 příloh, 5 jednotek rozdělených |
 
-`docs/legal/chunked/esbirka_2012_89_chunks.json` je od 30. 11. 2026 ve formátu 2 (viz Datový model): 3 112 chunků, které se od souboru před změnou identity liší jen v `id`. § 3080 je rozdělený na 7 částí a 304 paragrafů má přenesený skupinový nadpis. Ostatní výstupy z tabulek výše vznikly ve starém formátu a v repozitáři nejsou.
+`docs/legal/chunked/esbirka_2012_89_chunks.json` je od 30. 11. 2026 ve formátu 2 (viz Datový model): 3 112 chunků, které se od souboru před změnou identity liší jen v `id`. § 3080 je rozdělený na 7 částí a 304 paragrafů má přenesený skupinový nadpis. Ostatní výstupy z tabulek výše vznikly ve starém formátu a v repozitáři nejsou. Od 1. 12. 2026 je ve formátu 2 ještě jedenáct předpisů v korpusu `evaluation/corpus/v1/` (viz Vyhodnocení modelů).
 
 Omezení:
 
@@ -140,7 +139,7 @@ Omezení:
   - Celý zůstane jen řádek delší než limit. V ověřených datech žádný není.
   - Nadpis nad tabulkou může zůstat v samostatné krátké části, když se k první části tabulky nevejde (příloha č. 2 NV 361/2007: „ČÁST A Seznam chemických látek…“, 193 znaků).
   - Každá část tabulky nese všechny poznámky pod čarou, na které tabulka odkazuje. Odkazy se zjišťují z markupu celého fragmentu, ne po řádcích.
-- **Poznámky pod čarou se do limitu části nepočítají.** Embed text pak může limit přesáhnout (§ 1 NV 361/2007 a příloha č. 3 zákona o DPH). Indexer zkracuje od konce, takže přijde o konec poznámek, ne o text ustanovení.
+- **Poznámky pod čarou se do limitu části nepočítají.** Embed text pak může limit přesáhnout (§ 1 NV 361/2007 a příloha č. 3 zákona o DPH). Indexer od fáze 3 nezkracuje; text nad svůj kontext zkrátí model, a to od konce, takže přijde o konec poznámek, ne o text ustanovení.
 - Úvodní text sdělení MZV ke smlouvě (datum podpisu, vstup v platnost) není v žádném chunku, protože neleží v článku ani v preambuli.
 - Vzorce v MathML se převedou na prostý text bez struktury.
 - Paragraf vnořený v článku zůstává součástí textu článku. Ve stejných stromech se nevyskytuje.
@@ -171,7 +170,7 @@ Zavedeno 30. 11. 2026 (fáze 2).
 
 - Vstupy se načtou dřív, než se cokoli smaže. `--recreate` se špatným vstupem databázi nezničí.
 - Nová databáze a `--recreate`: smazat tabulku, založit metadata s manifestem, vytvořit tabulku. Existující tabulka má proto vždy manifest.
-- Přidávání do databáze bez manifestu (schéma 1), s manifestem jiného schématu nebo s jiným profilem modelu (backend, model, jeho verze, dimenze, prefixy) indexer odmítne a poradí `--recreate`.
+- Přidávání do databáze bez manifestu (schéma 1), s manifestem jiného schématu nebo s jiným profilem modelu (backend, model, jeho verze, dimenze, kontext, prefixy) indexer odmítne a poradí `--recreate`.
 - Akt a znění se zapisují před chunky a jen když chybí. Nedokončený běh opraví opakované spuštění.
 - Přeskakování je vázané na akt: `--skip AKT:JEDNOTKA:ČÍSLO`, výchozí `cz/sb/2012/89:paragraf:3080`. Platí pro všechna znění aktu a všechny části jednotky, holé `--skip` ho vypne.
 
@@ -198,7 +197,7 @@ Zavedeno 1. 12. 2026 (fáze 3, první část). Indexer ani server už neznají O
 - **`src/embedding.py`:** `TextEncoder.encode(texts)` je běhové prostředí modelu. Vrací vektory a pozice textů, které model zkrátil na svůj kontext. `PrefixingEmbedder` nad ním přidává prefix dotazu a dokumentu. Indexer závisí na `DocumentEmbedder`, server na `QueryEmbedder`.
 - **`EmbeddingProfile`** popisuje, čím vektory vznikly: backend, model, jeho přesná verze, dimenze, kontext v tokenech a oba prefixy. Celý profil je v manifestu (schéma 3).
 - **`src/embedding_ollama.py`:** `OllamaEncoder`. Verzí modelu je digest z Ollamy, jménem to, pod kterým ho Ollama vede (`nomic-embed-text:latest`), takže `nomic-embed-text` a `nomic-embed-text:latest` jsou týž profil.
-- **`src/embedding_backends.py`** je jediné místo, které zná seznam backendů (`BACKENDS`). `connect` připojí model a sestaví profil, `reopen` vrátí embedder modelu z uloženého profilu a odmítne ho, když se verze modelu od indexování změnila.
+- **`src/embedding_backends.py`** je jediné místo, které zná seznam backendů (`BACKENDS`). `connect` připojí model a sestaví profil, `reopen` vrátí embedder modelu z uloženého profilu: backend v procesu načte verzi z profilu, Ollama nabídne jen tu, kterou má. Když se nabídnutá verze od profilu liší, `reopen` model odmítne.
 - **Zkrácení se hlásí přesně.** Ollama tokenizovat neumí, na text nad kontext ale odpoví chybou, když se jí zkracování zakáže. Encoder proto pošle dávku bez zkracování a při chybě ji projde po textech. Indexer vypíše `id` zkrácených chunků; pevný limit `MAX_EMBED_CHARS` zanikl.
 - **Server** staví embedder pro dotazy z manifestu, až při prvním hledání. `OLLAMA_MODEL` platí jen pro databázi bez manifestu (stávající `law_db` z docx), která funguje dál. `list_sources` a `get_paragraph` model nepotřebují.
 - **Indexer** dostává připojený model (`--backend`, `--model`, `--ollama-host`, `--device`). Nedostupná Ollama nebo neznámý model skončí chybou na příkazové řádce.
@@ -207,6 +206,13 @@ Zavedeno 1. 12. 2026 (fáze 3, první část). Indexer ani server už neznají O
   - Chyby načítání (neznámý repozitář, neznámé zařízení, CUDA chybějící v torch) se hlásí jako `EmbeddingBackendError`, takže indexer i měření skončí zprávou a stavem 1.
   - Model dostává prázdný prompt. Některé modely mají v konfiguraci výchozí prompt a knihovna by ho přidala sama; o tom, co model dostane, má rozhodovat jen profil.
   - Zkrácené texty se zjišťují tokenizací bez zkracování, protože model zkracuje mlčky.
+- **`src/embedding_onnx.py`** (zavedeno 1. 12. 2026): model v procesu bez torch, nad ONNX Runtime a knihovnou tokenizers (`uv sync --extra onnx`). Běží jen na CPU.
+  - Z repozitáře modelu na Hugging Face bere `onnx/*` a `sentence_bert_config.json`. Kontext čte z `sentence_bert_config.json`, výplňový token z `onnx/special_tokens_map.json`, revizí je adresář snímku v cache hubu. Stahuje se snímek revize, o kterou se žádá (`snapshot_download`), takže `reopen` načte commit z profilu stejně jako u sentence-transformers.
+  - Od grafu chce výstup `sentence_embedding`, pooling tedy zůstává v exportovaném modelu. Graf bez něj backend odmítne. Odmítne i graf, jehož vstupy nejsou právě `input_ids` a `attention_mask` (například export, který chce i `token_type_ids`): ONNX Runtime 1.32.0 nepřijme chybějící vstup ani vstup, který graf nezná.
+  - Tokenizér zkracuje na kontext modelu a ohlásí, co uřízl; dávku doplňuje encoder sám. Tokenizér nastavuje `load`; konstruktor `OnnxEncoder` předaný tokenizér nemění.
+  - Konfigurace, které chybí `max_seq_length` nebo `pad_token`, jejíž kontext není celé číslo, nebo která není JSON, se hlásí jako chyba backendu se jménem souboru a údaje.
+- **Dávkování podle délky** (`src/embedding_batching.py`): oba backendy v procesu dělí texty od nejdelších do dávek o nejvýš 32 textech a nejvýš 4 096² buňkách matice pozornosti (počet textů × délka nejdelšího na druhou). Paměť na pozornost roste s druhou mocninou délky, takže pevná dávka, která krátkým textům svědčí, u dlouhých vyčerpá paměť. Smyčku přes dávky a složení vektorů do pořadí vstupu mají oba encodery společnou (`embed_in_batches`).
+- **Chyby modelu v procesu:** selhání torch i ONNX Runtime při embeddingu (i nedostatek paměti) se hlásí jako chyba backendu, ne tracebackem. Stejně se hlásí chyby načítání backendu ONNX: neznámý repozitář, jméno, které hub nepřečte, adresář, graf, který ONNX Runtime nepřečte, a nečitelný soubor tokenizéru. Výjimky ONNX Runtime 1.32.0 dědí přímo z `Exception` a knihovna tokenizers hlásí holou `Exception`, proto backend chytá `Exception`, vždy jen kolem jednoho volání knihovny.
 
 Ověřeno 1. 12. 2026 s Ollamou 0.33.2 na dočasné databázi: OZ (3 105 řádků) za 12,5 s, manifest `3 / ollama / nomic-embed-text:latest / 0a109f42… / 768 / 2048`, bez zkrácení. S `--skip` (včetně § 3080) indexer vypsal šest zkrácených částí § 3080. Druhý běh s `--model nomic-embed-text:latest` nic nepřidal, běh s `bge-m3` skončil odmítnutím. Server nad novou databází použil model z manifestu bez ohledu na `OLLAMA_MODEL`, nad starou `law_db` hledá jako dřív.
 
@@ -214,10 +220,10 @@ Omezení:
 
 - **Prefixy nastavuje jen měření.** `connect` je umí převzít (`Prefixes`) a zapíše je do profilu, indexer je ale zatím nepředává, takže ostrá databáze vzniká bez nich. `nomic-embed-text` má podle své dokumentace dostávat `search_query: ` a `search_document: `; Ollama je sama nepřidává (šablona modelu je `{{ .Prompt }}`). Výchozí prefixy zvoleného modelu určí rozhodnutí po měření.
 - **Chyba kvůli kontextu se pozná jen podle textu zprávy** (`exceeds the context length`), Ollama pro ni nemá vlastní kód.
-- **Model v procesu se načte v revizi z profilu.** `reopen` předá backendu revizi z manifestu; sentence-transformers načte právě ten commit, i když hub mezitím nabízí novější. Ollama starší verzi modelu nabídnout neumí, u ní `reopen` dál jen ověří digest. Server vybírá zařízení modelu proměnnou `LAW_DEVICE`.
-- **Model v procesu musí být zadaný jménem repozitáře.** U adresáře s modelem nejde zjistit revize a backend ho odmítne dřív, než ho načte. Model zapečený do image tedy musí ležet v cache hubu.
+- **Model v procesu se načte v revizi z profilu.** `reopen` předá backendu revizi z manifestu; sentence-transformers i ONNX načtou právě ten commit, i když hub mezitím nabízí novější. Ollama starší verzi modelu nabídnout neumí, u ní `reopen` dál jen ověří digest.
+- **Model v procesu musí být zadaný jménem repozitáře.** U adresáře s modelem nejde zjistit revize a oba backendy v procesu ho odmítnou dřív, než ho načtou (`embedding_hub.refuse_directory`; backend ONNX od 2. 12. 2026, do té doby končil nepřeloženou chybou hubu). Model zapečený do image tedy musí ležet v cache hubu.
 - **Modely s vlastním kódem** (`trust_remote_code`, například `nomic-ai/nomic-embed-text-v1.5`) backend nenačte, protože by spouštěl kód stažený z hubu. `nomic-embed-text` se proto měří jen přes Ollamu.
-- **Server neumí nastavit zařízení** modelu v procesu, volí ho knihovna. Indexer a měření mají `--device`.
+- **Zařízení modelu v procesu** určuje u serveru proměnná `LAW_DEVICE`, u indexeru a měření `--device`. Bez nich ho volí knihovna. Backend ONNX běží jen na CPU.
 - **Vstupní soubory se čtou až po připojení modelu.** Chybný soubor se při nedostupné Ollamě ohlásí až po ní.
 
 ## Vyhodnocení modelů
@@ -233,12 +239,15 @@ Zavedeno 1. 12. 2026 (fáze 3, druhá část). Podrobnosti a příkazy jsou v `e
 
 Zjištěno při ověření:
 
-- **Zkrácení na kontext:** `nomic-embed-text` (2 048 tokenů) zkrátil 76 chunků, `bge-m3` 44. Jde o tabulky v přílohách, kde číslice a oddělovače dávají mnohem víc tokenů na znak než běžný text. Limit `--max-chars` tedy u příloh nestačí.
-- **Ollama model nespouští s jeho plným kontextem.** `bge-m3` umí 8 192 tokenů a `qwen3-embedding` 32 768, Ollama je ale bez volby `num_ctx` spustí se svým výchozím kontextem, tedy se 4 096, a delší text mlčky zkrátí. Měření `bge-m3:latest` a `qwen3-embedding:0.6b` z 1. 12. 2026 proto běžela se 4 096 tokeny a záznamy to uvádějí. Od 2. 12. 2026 posílá encoder v každém požadavku `num_ctx` s kontextem z popisu modelu (`show()`), takže model běží s plným kontextem a profil je stálý údaj o modelu, nezávislý na nastavení Ollamy. Databáze postavená dřív s kontextem z popisu modelu zůstává kompatibilní.
+- **Zkrácení na kontext:** `nomic-embed-text` (2 048 tokenů) zkrátil 76 chunků, `bge-m3` v Ollamě 44. Jde o tabulky v přílohách, kde číslice a oddělovače dávají mnohem víc tokenů na znak než běžný text. Tokenizérem `bge-m3` má chunk korpusu průměrně 232 tokenů, 261 chunků má přes 512, 107 přes 1 024, 44 přes 2 048 a nejdelší 4 014. Limit `--max-chars 8000` tedy stačí modelu s kontextem 8 192 tokenů a nestačí modelům s kontextem 2 048.
+- **Ollama model nespouští s jeho plným kontextem.** `bge-m3` umí 8 192 tokenů a `qwen3-embedding` 32 768, Ollama je ale bez volby `num_ctx` spustí se svým výchozím kontextem, tedy se 4 096, a delší text mlčky zkrátí. Měření `bge-m3:latest` a `qwen3-embedding:0.6b` z 1. 12. 2026 proto běžela se 4 096 tokeny a záznamy to uvádějí. Od 2. 12. 2026 posílá encoder v každém požadavku `num_ctx` s kontextem z popisu modelu (`show()`), takže Ollama model spustí s plným kontextem a profil je stálý údaj o modelu, nezávislý na nastavení Ollamy. U `qwen3-embedding:0.6b` to delší texty opravdu zpřístupní, u `bge-m3` ne (viz další bod). Databáze postavená dřív s kontextem z popisu modelu zůstává kompatibilní.
+- **`bge-m3` v Ollamě přijme nejvýš 2 048 tokenů, ať Ollama hlásí cokoli.** Kontext v profilu a v záznamu měření je u něj jen horní mez. Příčina není dohledaná. Seznam zkrácených chunků je přesto přesný, protože vzniká z odmítnutí jednotlivých textů.
+  - Změřeno 1. 12. 2026 půlením délky textu, bez `num_ctx`: Ollama 0.33.2 hlásila 4 096 a odmítla text nad 2 048 tokenů. U `nomic-embed-text` (2 046 z 2 048), `qwen3-embedding:0.6b` (4 092 z 4 096) a `embeddinggemma` (2 046 z 2 048) hlášený kontext seděl.
+  - Změřeno 2. 12. 2026 stejně, s `num_ctx` z encoderu: Ollama hlásí, že `bge-m3` běží s 8 192, a nejdelší přijatý text má 2 047 tokenů. Ze 60 nejdelších chunků korpusu jich encoder zkrátil 37. `qwen3-embedding:0.6b` s `num_ctx` 32 768 přijal text o 26 859 tokenech.
 
 ### Výsledky měření
 
-První kolo (výběr modelu), 1. 12. 2026, na RTX 4070 12 GB a Ryzenu 9 7950X3D. Korpus v1, dotazy v1, přesné vektorové hledání. Záznamy jsou v `evaluation/results/`. Běh „Ollama“ je Ollama 0.33.2, „ST“ je sentence-transformers 6.3.0 s torch 2.15.0 na GPU. Model, kterému dokumentace předepisuje prefixy, je změřený s nimi i bez nich.
+První kolo (výběr modelu), 1. 12. 2026, na RTX 4070 12 GB a Ryzenu 9 7950X3D. Korpus v1, dotazy v1, přesné vektorové hledání. Záznamy jsou v `evaluation/results/`. Běh „Ollama“ je Ollama 0.33.2, „ST“ je sentence-transformers 6.3.0 s torch 2.15.0 na GPU. Model, kterému dokumentace předepisuje prefixy, je změřený s nimi i bez nich. Sloupec Kontext je údaj z profilu; u `bge-m3` v Ollamě je skutečný limit 2 048 tokenů (viz Zjištěno při ověření).
 
 | Model | Běh | Prefixy | Dimenze | Kontext | Zkráceno | nDCG@10 | R@1 | R@5 | R@10 | R@20 | MRR@10 | Chunků/s | Dotaz |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -290,16 +299,31 @@ Co z toho plyne:
 - **`bge-m3` vede s odstupem** a je nejlepší v sedmi kategoriích z osmi. U článků a příloh je `multilingual-e5-large` o 0,01 výš, což je v mezích šumu, a `qwen3-embedding` s prefixem je na stejné hodnotě. Druhý `multilingual-e5-large` má celkové nDCG@10 o 0,15 nižší.
 - **Laické dotazy a parafráze rozhodují.** `bge-m3` na nich má nDCG@10 0,69 a 0,41, ostatní modely nejvýš 0,49 a 0,34 (`multilingual-e5-large`). Na právních termínech jsou si modely blízko.
 - **Běhové prostředí výsledek nemění.** `bge-m3` dává přes Ollamu 0,755 a přes sentence-transformers 0,756, `qwen3-embedding` 0,559 a 0,569, přestože ho Ollama má kvantovaný na Q8_0.
-- **Zkrácení tabulek výsledek nemění.** `bge-m3` v Ollamě zkrátil 44 chunků na 4 096 tokenů, přes sentence-transformers s kontextem 8 192 žádný, a metriky jsou stejné. Sada dotazů ovšem na dlouhé tabulky v přílohách téměř necílí.
+- **Zkrácení tabulek výsledek nemění.** `bge-m3` v Ollamě zkrátil 44 chunků na 2 048 tokenů, přes sentence-transformers žádný (nejdelší chunk má 4 014 tokenů), a metriky jsou stejné. Sada dotazů ovšem na dlouhé tabulky v přílohách téměř necílí.
 - **Krátký kontext stojí málo.** `multilingual-e5` zkracuje na 512 tokenů 262 chunků z 4 724, tedy 5,5 %.
 - **Prefixy pomáhají všem modelům, které je čekají:** o 0,03 (`multilingual-e5-large`) až 0,11 (`embeddinggemma`). Pořadí modelů nemění.
 - **`nomic-embed-text` anglickému dotazu na český text nerozumí** (nDCG@10 je 0,00) a je poslední i s prefixy. Je to dnešní výchozí model.
-- **Rychlost na GPU:** `bge-m3` embeduje 58 chunků za sekundu přes sentence-transformers a 89 přes Ollamu, která ale dlouhé texty zkracuje na polovinu. Milion chunků by tedy trval tři až pět hodin. Dotaz trvá 9 ms v procesu a 58 ms přes Ollamu.
+- **Rychlost na GPU:** `bge-m3` embeduje 58 chunků za sekundu přes sentence-transformers a 89 přes Ollamu, která ale dlouhé texty zkracuje na 2 048 tokenů. Milion chunků by tedy trval tři až pět hodin. Dotaz trvá 9 ms v procesu a 58 ms přes Ollamu.
 - **Měření není úplně opakovatelné.** Dva běhy `qwen3-embedding` v Ollamě bez prefixů daly nDCG@10 0,513 a 0,511. Rozdíly pod 0,01 proto nic neznamenají.
 
 Neměřeno přes sentence-transformers: `embeddinggemma` (repozitář na Hugging Face vyžaduje přihlášení a souhlas s podmínkami) a `nomic-embed-text` (vyžaduje spouštění kódu staženého z hubu). Oba mají měření z Ollamy.
 
-Druhé kolo (výběr běhového prostředí) se tím zužuje na `bge-m3`: sentence-transformers proti ONNX na CPU. Na CPU je potřeba nejdřív omezit velikost dávky podle počtu tokenů, protože dávka osmi textů po 8 000 tokenech potřebuje při výpočtu pozornosti desítky GB paměti.
+Druhé kolo (výběr běhového prostředí) se tím zúžilo na `bge-m3`: sentence-transformers proti ONNX na CPU. Změřeno 1. 12. 2026 na Ryzenu 9 7950X3D (16 jader, 32 vláken) bez GPU, s pamětí procesu omezenou na 9 GB. Oba běhy načetly tutéž revizi modelu (`5617a9f6…`) a 32bitové váhy; ONNX Runtime 1.32.0 běžel s výchozím nastavením vláken a optimalizací grafu.
+
+| Běh | Zařízení | nDCG@10 | R@5 | R@10 | Zkráceno | Korpus | Chunků/s | Dotaz |
+|---|---|---|---|---|---|---|---|---|
+| sentence-transformers | GPU | 0,756 | 0,858 | 0,904 | 0 | 82 s | 58 | 9 ms |
+| sentence-transformers | CPU | 0,756 | 0,858 | 0,904 | 0 | 1 641 s | 2,9 | 125 ms |
+| ONNX Runtime | CPU | 0,756 | 0,858 | 0,904 | 0 | 1 983 s | 2,4 | 112 ms |
+
+- **Výsledek hledání je stejný.** Všech 120 dotazů má ve všech třech bězích stejných prvních 20 jednotek ve stejném pořadí a podobnosti se liší nejvýš o 0,000005. Běhové prostředí ani zařízení tedy kvalitu neurčují.
+- **ONNX Runtime není na CPU rychlejší než torch.** Korpus embeduje o pětinu déle (33 minut proti 27), dotaz zodpoví o desetinu rychleji. Každý běh proběhl jednou a na počítači, kde běžely i jiné programy, takže rozdíl v dotazech je na hraně toho, co měření rozliší.
+- **CPU je na indexování dvacetkrát pomalejší než GPU.** Milion chunků by trval čtyři až pět dní proti pěti hodinám. Index celé Sbírky tedy vzniká na GPU, nebo se šíří hotový; na CPU stačí embedovat dotazy a přírůstky.
+- **Dotaz na CPU trvá desetinu sekundy,** což pro server stačí.
+- **Paměť:** oba běhy se vešly do 9 GB. Na vzorku se třemi nejdelšími chunky (kolem 4 000 tokenů) měl proces nejvýš 4,2 GB. Bez dávkování podle délky měření na CPU neproběhlo vůbec, protože dávka dlouhých textů paměť vyčerpala.
+- **ONNX se vyplatí velikostí instalace, ne rychlostí.** ONNX Runtime s knihovnou tokenizers zabírá 85 MB. Torch, jak ho přináší extra `sentence-transformers`, zabírá 5,1 GB, z toho 1,1 GB samotný torch a zbytek knihovny pro CUDA. Váhy modelu mají v obou případech 2,3 GB.
+
+Neměřeno: kvantovaný model (8bitové váhy by na CPU zrychlily, dávají ale jiné vektory, takže potřebují vlastní měření kvality; oficiální repozitář `BAAI/bge-m3` je nenabízí), ladění počtu vláken ONNX Runtime, doba načtení modelu při startu serveru a torch ve verzi jen pro CPU, jehož velikost je pro kontejner bez GPU podstatná.
 
 Omezení:
 
@@ -335,8 +359,8 @@ Omezení: ruční opravy neškálují na celou Sbírku. Hodí se na známé výj
 ## Otevřené otázky
 
 1. **Historie znění:** stačí aktuální stav, nebo mají jít dotazy typu „znění k 1. 1. 2020“?
-2. **Embedding model:** který model a v jakém běhovém prostředí. Změna modelu znamená přepočítat celý index. Rozhodne se měřením, jehož výsledky se ukládají pro každý model a verzi (viz požadavky u fáze 3).
-3. **Ollama:** úplně vypustit, nebo přibalit do kontejneru?
+2. **Embedding model:** který model a v jakém běhovém prostředí. Změna modelu znamená přepočítat celý index. Rozhodne se měřením, jehož výsledky se ukládají pro každý model a verzi (viz požadavky u fáze 3). Obě kola měření jsou hotová (viz Výsledky měření), rozhodnutí zapsané není.
+3. **Ollama:** úplně vypustit, nebo přibalit do kontejneru? Plán fáze 3 odpovídá zčásti: výchozí bude embedding v procesu a Ollama zůstává volitelným backendem do migrace (fáze 8). Otevřené je, jestli ji potom vypustit úplně.
 4. **Skupinové nadpisy:** heuristika (nadpis platí do dalšího nadpisu, do paragrafu s vlastním nadpisem nebo do konce nadřazeného prvku) sedí na Ústavě přesně: prezident Čl. 54–66, vláda Čl. 67–80, Ústavní soud Čl. 83–89, soudy Čl. 90–96. Otevřených zůstává 19 míst (13 v OZ, 6 v ZOK).
    - e-Sbírka v nich vede nadpis jako vlastní nadpis paragrafu, věcně se ale zřejmě vztahuje i na další paragrafy bez nadpisu (např. OZ „Sídlo“ nad § 136 a § 137, ZOK „Převod vlastnického práva“ nad § 25 a § 26).
    - **Rozhodnuto 29. 11. 2026: vlastní nadpis se přenáší.** Paragrafy bez nadpisu, které za ním následují, ho dostanou jako skupinový nadpis (`group_heading`), a to až do dalšího nadpisu nebo do konce nadřazeného prvku. Pole `heading` zůstává jen pro nadpis, který má paragraf v e-Sbírce.
@@ -389,11 +413,12 @@ Popis výsledku je v oddílu Datový model.
 - [x] Změřit kandidáty, které má Ollama (`nomic-embed-text`, `bge-m3`, `qwen3-embedding:0.6b`, `embeddinggemma`), a uložit záznamy do `evaluation/results/` (viz Výsledky měření).
 - [x] Změřit `multilingual-e5-large` a `-small`, `bge-m3` a `Qwen3-Embedding-0.6B` přes sentence-transformers. Tím je první kolo (výběr modelu) změřené; `embeddinggemma` a `nomic-embed-text` mají jen měření z Ollamy.
 - [ ] Zapsat rozhodnutí o finálním modelu s odkazem na uložené výsledky.
-- [ ] Přeměřit `bge-m3` a `qwen3-embedding:0.6b` přes Ollamu s plným kontextem (`num_ctx`); první kolo běželo se 4 096 tokeny.
+- [ ] Přeměřit `qwen3-embedding:0.6b` přes Ollamu s plným kontextem (`num_ctx`); první kolo běželo se 4 096 tokeny a zkrátilo 28 chunků. U `bge-m3` přeměření zkrácení nezmění, Ollama u něj přijme nejvýš 2 048 tokenů i s `num_ctx` (ověřeno 2. 12. 2026, viz Vyhodnocení modelů); nový záznam by se lišil jen kontextem v profilu.
 - [x] Zavést abstrakci pro embedding: `embedding.py`, Ollama za ní, profil modelu v manifestu (viz Embedding).
 - [x] Backend v procesu nad sentence-transformers: `embedding_sentence_transformers.py` (viz Embedding).
-- [ ] Druhé kolo pro `bge-m3`: backend v procesu nad ONNX a jeho porovnání se sentence-transformers na CPU. Předtím omezit velikost dávky podle počtu tokenů (viz Výsledky měření).
-- [ ] Změřit rychlost a odhadnout dobu prvotního indexování celé Sbírky. Na GPU je změřeno 58 až 89 chunků za sekundu pro `bge-m3`; chybí rychlost na CPU a počet chunků v celé Sbírce (fáze 4).
+- [x] Druhé kolo pro `bge-m3`: dávkování podle délky textů (`embedding_batching.py`), backend v procesu nad ONNX (`embedding_onnx.py`) a jeho porovnání se sentence-transformers na CPU (viz Výsledky měření).
+- [ ] Odhadnout dobu prvotního indexování celé Sbírky. Rychlost `bge-m3` je změřená: 58 chunků za sekundu na GPU a 2,4 až 2,9 na CPU. Chybí počet chunků v celé Sbírce (fáze 4).
+- [ ] Rozhodnout běhové prostředí pro server a pro kontejner (torch, nebo ONNX Runtime) spolu s rozhodnutím o modelu. Podklady jsou ve Výsledcích měření; chybí velikost torch jen pro CPU a doba načtení modelu.
 - [ ] Nastavit `--max-chars` podle kontextu zvoleného modelu a rozhodnout, co s jednotkou, která se do něj nevejde.
 
 **Požadavky na výběr modelu** (zadáno 30. 11. 2026). Finální model se vybírá měřením a výběr musí jít zpětně doložit:
@@ -417,9 +442,9 @@ Popis výsledku je v oddílu Datový model.
 - **Metriky:** hlavní je nDCG@10, vedle ní Recall@1, @5, @10, @20 a MRR@10, celkově i po kategoriích. Hodnotí se jednotky, části téže jednotky se slučují. Hledá se přesným kosinem nad vektory v paměti.
 - **Záznam měření:** `evaluation/results/<model>/<čas>__<backend>__<revize>.json`, zapisuje se jen jako nový soubor. Vedle údajů z požadavků nese licenci modelu a u každého dotazu prvních 20 výsledků, aby šlo skóre přepočítat bez nového embeddingu.
 - **Kandidáti:** `nomic-embed-text` bez prefixů i s nimi, `bge-m3`, `multilingual-e5-large` a `-small`, `qwen3-embedding:0.6b`, `embeddinggemma`.
-- **Dvě kola:** nejdřív výběr modelu (Ollama, kde model je, a sentence-transformers pro všechny), potom výběr běhového prostředí pro dva nejlepší (sentence-transformers proti ONNX na CPU).
+- **Dvě kola:** nejdřív výběr modelu (Ollama, kde model je, a sentence-transformers pro všechny), potom výběr běhového prostředí pro dva nejlepší (sentence-transformers proti ONNX na CPU). Druhé kolo se po prvním zúžilo na `bge-m3`, protože vede o 0,15 nDCG@10.
 - **Ollama** zůstává volitelným backendem do migrace (fáze 8), výchozí bude embedding v procesu.
-- **Pořadí:** abstrakce embeddingu (hotovo), vyhodnocovací nástroj s korpusem a dotazy (hotovo), backend nad sentence-transformers a první kolo měření (hotovo), druhé kolo s backendem nad ONNX pro `bge-m3`, rozhodnutí s výchozím modelem a `--max-chars`.
+- **Pořadí:** abstrakce embeddingu (hotovo), vyhodnocovací nástroj s korpusem a dotazy (hotovo), backend nad sentence-transformers a první kolo měření (hotovo), druhé kolo s backendem nad ONNX pro `bge-m3` (hotovo), rozhodnutí s výchozím modelem, běhovým prostředím a `--max-chars`.
 
 Zjištěno 30. 11. 2026 při zkušebním indexování OZ:
 
@@ -459,7 +484,7 @@ Zjištěno 30. 11. 2026 při zkušebním indexování OZ:
 - [ ] Opravit kvalitu vyhledávání přes ANN index (viz zjištění níže).
 - [ ] Přizpůsobit výpis jednotkám z e-Sbírky: označení z `label` místo pevného `§`, všechny části rozdělené jednotky, jedno znění aktu.
 
-**Způsoby hledání** (zadáno 1. 12. 2026). Hybridní a fulltextové hledání je rozhodnuté, přepínání a reranker jsou návrhy. Pořadí: nejdřív výběr embedding modelu (fáze 3), protože rozdíl mezi modely je řádově větší než to, co může přidat reranker. Východiska ze zkušebního běhu `bge-m3` na sadě v1 (neuložené měření):
+**Způsoby hledání** (zadáno 1. 12. 2026). Hybridní a fulltextové hledání je rozhodnuté, přepínání a reranker jsou návrhy. Pořadí: nejdřív výběr embedding modelu (fáze 3), protože rozdíl mezi modely je řádově větší než to, co může přidat reranker. Východiska z měření `bge-m3` na sadě v1 (čísla odpovídají uloženému záznamu z Ollamy, viz Výsledky měření):
 
 - **Prostor pro přeřazení:** správná jednotka je do 20. místa u 95 % dotazů, do 5. u 85 % a první u 58 %. Reranker přeřadí jen to, co první krok našel, takže strop jeho přínosu je Recall prvního kroku v hloubce, ze které bere kandidáty.
 - **Výsledky čte LLM,** které si z prvních pěti až deseti vybere samo. Rozhoduje proto spíš pozice do 5 než první místo.
@@ -478,7 +503,7 @@ Zjištěno 30. 11. 2026: vyhledávání přes ANN index (IVF_PQ, 64 oddílů, 48
 
 ### 8. Migrace stávajících předpisů
 
-- [ ] Přeindexovat stávající české předpisy z e-Sbírky místo z docx. Do té doby jsou v novém indexu jen akty, pro které existuje soubor chunků ve formátu 2 (v repozitáři OZ).
+- [ ] Přeindexovat stávající české předpisy z e-Sbírky místo z docx. Do té doby jsou v novém indexu jen akty, pro které existuje soubor chunků ve formátu 2. V repozitáři je to OZ v `docs/legal/chunked/` a jedenáct předpisů v korpusu `evaluation/corpus/v1/`.
 - [ ] Rozhodnout o osudu `chunker.py` a souborů v `docs/legal/docx/`.
 
 ### 9. Později

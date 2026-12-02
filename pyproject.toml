@@ -19,6 +19,11 @@ sentence-transformers = [
     # `resolve_revision`, kterým backend určuje commit modelu
     "huggingface-hub>=2.5.0",
 ]
+onnx = [
+    "huggingface-hub>=2.5.0",
+    "onnxruntime>=1.32.0",
+    "tokenizers>=0.23.3",
+]
 
 [dependency-groups]
 dev = [
@@ -46,7 +51,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["chunker", "chunker_html", "chunker_esbirka", "esbirka_catalog", "esbirka_corrections", "esbirka_markup", "esbirka_model", "esbirka_sparql", "esbirka_splitting", "law_model", "chunk_file", "metadata_store", "embedding", "embedding_backends", "embedding_ollama", "embedding_sentence_transformers", "compare_chunks", "evaluate_embedding", "evaluation", "evaluation_corpus", "evaluation_metrics", "evaluation_queries", "evaluation_ranking", "evaluation_record", "indexer", "mcp_law_server", "conftest"]
+known-first-party = ["chunker", "chunker_html", "chunker_esbirka", "esbirka_catalog", "esbirka_corrections", "esbirka_markup", "esbirka_model", "esbirka_sparql", "esbirka_splitting", "law_model", "chunk_file", "metadata_store", "embedding", "embedding_backends", "embedding_batching", "embedding_hub", "embedding_libraries", "embedding_ollama", "embedding_onnx", "embedding_sentence_transformers", "compare_chunks", "evaluate_embedding", "evaluation", "evaluation_corpus", "evaluation_metrics", "evaluation_queries", "evaluation_ranking", "evaluation_record", "indexer", "mcp_law_server", "conftest"]
 
 [tool.mypy]
 python_version = "3.14"

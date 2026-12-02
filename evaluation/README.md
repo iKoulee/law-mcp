@@ -65,7 +65,7 @@ Hlavní metrikou je nDCG@10, vedle ní Recall@1, @5, @10, @20 a MRR@10, celkově
 
 ## Měření
 
-Model musí být dostupný v backendu: v Ollamě (`--backend ollama`, výchozí), nebo na Hugging Face pro model v procesu (`--backend sentence-transformers`, vyžaduje `uv sync --extra sentence-transformers`). Moduly ze `src/` musí být na cestě:
+Model musí být dostupný v backendu: v Ollamě (`--backend ollama`, výchozí), nebo na Hugging Face pro model v procesu (`--backend sentence-transformers`, vyžaduje `uv sync --extra sentence-transformers`, nebo `--backend onnx`, vyžaduje `uv sync --extra onnx` a běží jen na CPU). Moduly ze `src/` musí být na cestě:
 
 ```bash
 PYTHONPATH=src uv run python tools/evaluate_embedding.py --model bge-m3 \

@@ -2,27 +2,28 @@
 
 from __future__ import annotations
 
-import importlib
 import os
 from collections.abc import Mapping, Sequence
-from pathlib import Path
-from types import ModuleType
 from typing import Protocol
 
 import numpy as np
 import numpy.typing as npt
 
-from embedding import EmbeddingBackendError, Encoding, ModelFacts
+from embedding import EmbeddingBackendError, Encoding, ModelFacts, Vector
+from embedding_batching import DEFAULT_LIMITS, embed_in_batches
+from embedding_hub import refuse_directory
+from embedding_libraries import OptionalLibraries
 
 BACKEND = "sentence-transformers"
 
 # Prázdný prompt vypne výchozí prompt modelu. Prefixy přidává `PrefixingEmbedder`,
 # aby o tom, co model dostal, rozhodoval jen profil.
 NO_PROMPT = ""
-ENCODE_BATCH_SIZE = 8
 TOKEN_IDS_KEY = "input_ids"
 
-INSTALL_COMMAND = "uv sync --extra sentence-transformers"
+_LIBRARIES = OptionalLibraries(
+    backend=BACKEND, install_command="uv sync --extra sentence-transformers"
+)
 
 # Kam sentence-transformers ukládá modely; bez proměnné do výchozí cache hubu.
 CACHE_FOLDER_VARIABLE = "SENTENCE_TRANSFORMERS_HOME"
@@ -61,23 +62,44 @@ class SentenceTransformersEncoder:
         self._revision = revision
 
     def encode(self, texts: Sequence[str]) -> Encoding:
-        vectors = self._model.encode(
-            list(texts), prompt=NO_PROMPT, batch_size=ENCODE_BATCH_SIZE, show_progress_bar=False
+        """Embeduje texty po dávkách podle délky a vrátí vektory v pořadí vstupu.
+
+        Model text nad svůj kontext zkracuje mlčky; které to byly, se pozná podle počtu tokenů.
+        """
+        token_counts = self._token_counts(texts)
+        limit = self._context_tokens()
+        return Encoding(
+            vectors=embed_in_batches(
+                [min(count, limit) for count in token_counts],
+                lambda batch: self._encode_batch([texts[position] for position in batch]),
+                DEFAULT_LIMITS,
+            ),
+            truncated=frozenset(
+                position for position, count in enumerate(token_counts) if count > limit
+            ),
         )
-        return Encoding(vectors=vectors.tolist(), truncated=self._truncated(texts))
+
+    def _encode_batch(self, texts: Sequence[str]) -> list[Vector]:
+        try:
+            encoded = self._model.encode(
+                texts, prompt=NO_PROMPT, batch_size=len(texts), show_progress_bar=False
+            )
+        except RuntimeError as error:
+            # Torch hlásí jako RuntimeError i nedostatek paměti a chyby zařízení.
+            raise EmbeddingBackendError(
+                f"Model {self._name} embedding nedokončil: {error}"
+            ) from error
+        vectors: list[Vector] = encoded.tolist()
+        return vectors
 
     def describe(self) -> ModelFacts:
         return ModelFacts(
             model=self._name, revision=self._revision, context_tokens=self._context_tokens()
         )
 
-    def _truncated(self, texts: Sequence[str]) -> frozenset[int]:
-        """Pozice textů, které mají víc tokenů, než model přijme; ten je zkracuje mlčky."""
-        limit = self._context_tokens()
+    def _token_counts(self, texts: Sequence[str]) -> list[int]:
         token_ids = self._model.tokenizer(list(texts), truncation=False)[TOKEN_IDS_KEY]
-        return frozenset(
-            position for position, tokens in enumerate(token_ids) if len(tokens) > limit
-        )
+        return [len(tokens) for tokens in token_ids]
 
     def _context_tokens(self) -> int:
         limit = self._model.max_seq_length
@@ -94,8 +116,8 @@ def load(
     `revision` je commit, větev nebo značka; bez ní se načte nejnovější commit.
     `device` je zařízení podle torch (`cpu`, `cuda`); bez něj si ho knihovna zvolí sama.
     """
-    library = _library("sentence_transformers")
-    _refuse_directory(name)
+    library = _LIBRARIES.load("sentence_transformers")
+    refuse_directory(name)
     cache_folder = os.environ.get(CACHE_FOLDER_VARIABLE)
     commit = _resolved_commit(name, revision, cache_folder)
     try:
@@ -109,34 +131,14 @@ def load(
 
 def library_version() -> str:
     """Verze knihovny a torch pod ní; rychlost i výsledky závisejí na obou."""
-    library, torch = _library("sentence_transformers"), _library("torch")
+    library, torch = _LIBRARIES.load("sentence_transformers"), _LIBRARIES.load("torch")
     return f"{library.__version__} (torch {torch.__version__})"
-
-
-def _refuse_directory(name: str) -> None:
-    """Model z adresáře nemá revizi, takže by nešlo ověřit, že databázi čte týž model."""
-    if Path(name).is_dir():
-        raise EmbeddingBackendError(
-            f"Model {name} je adresář a jeho revize nejde zjistit. "
-            "Model musí být zadaný jménem repozitáře, ne cestou k adresáři."
-        )
 
 
 def _resolved_commit(name: str, revision: str | None, cache_folder: str | None) -> str:
     """Commit, který se načte. Bez sítě ho hub najde v cache, kam model uložila knihovna."""
-    hub = _library("huggingface_hub")
+    hub = _LIBRARIES.load("huggingface_hub")
     try:
         return str(hub.resolve_revision(name, revision=revision, cache_dir=cache_folder).resolved)
     except (*LOAD_ERRORS, ValueError, hub.errors.RevisionResolutionError) as error:
         raise EmbeddingBackendError(f"Revizi modelu {name} nejde zjistit: {error}") from error
-
-
-def _library(name: str) -> ModuleType:
-    """Knihovny backendu jsou volitelná závislost, importují se až při jeho použití."""
-    try:
-        return importlib.import_module(name)
-    except ImportError as error:
-        raise EmbeddingBackendError(
-            f"Backend {BACKEND} potřebuje knihovnu {name}, která není nainstalovaná. "
-            f"Doinstaluj ji: {INSTALL_COMMAND}"
-        ) from error
