@@ -559,38 +559,45 @@ ONNX_LIBRARIES = ("onnxruntime", "tokenizers", "huggingface_hub")
 class FakeOnnxLibraries:
     """Náhrada knihoven onnxruntime, tokenizers a huggingface_hub.
 
-    Hub zná jeden repozitář a jeho snímek v `cache`; soubory snímku jdou před načtením
-    upravit nebo smazat. Zaznamená, co se z hubu žádalo a s čím vznikla session.
+    Hub zná jeden repozitář a snímek jeho nejnovější revize v `cache`; soubory snímku jdou
+    před načtením upravit nebo smazat. Snímek jiné revize vznikne, až když se o ni žádá.
+    Zaznamená, co se z hubu žádalo a s čím vznikla session.
     """
 
     def __init__(self, cache: Path) -> None:
         self.revision = "5617a9f61b028005a4858fdac845db406aefb181"
-        self.snapshot = cache / "models--BAAI--bge-m3" / "snapshots" / self.revision
+        self._snapshots = cache / "models--BAAI--bge-m3" / "snapshots"
+        self.snapshot = self._snapshots / self.revision
         self.repositories = {"BAAI/bge-m3"}
         self.downloads: list[tuple[str, list[str]]] = []
         self.sessions: list[tuple[str, list[str]]] = []
         self.session = FakeOnnxSession()
         self.version = "0.0.0"
-        self._write_snapshot()
+        self._write_snapshot(self.snapshot)
 
-    def _write_snapshot(self) -> None:
-        (self.snapshot / "onnx").mkdir(parents=True)
-        (self.snapshot / "onnx" / "model.onnx").write_bytes(b"")
-        (self.snapshot / "onnx" / "tokenizer.json").write_text("{}", encoding="utf-8")
-        (self.snapshot / "onnx" / "special_tokens_map.json").write_text(
+    def _write_snapshot(self, snapshot: Path) -> None:
+        (snapshot / "onnx").mkdir(parents=True)
+        (snapshot / "onnx" / "model.onnx").write_bytes(b"")
+        (snapshot / "onnx" / "tokenizer.json").write_text("{}", encoding="utf-8")
+        (snapshot / "onnx" / "special_tokens_map.json").write_text(
             json.dumps({"pad_token": FAKE_PAD_TOKEN}), encoding="utf-8"
         )
-        (self.snapshot / "sentence_bert_config.json").write_text(
+        (snapshot / "sentence_bert_config.json").write_text(
             json.dumps({"max_seq_length": 8192}), encoding="utf-8"
         )
 
-    def snapshot_download(self, repo_id: str, allow_patterns: Sequence[str]) -> str:
+    def snapshot_download(
+        self, repo_id: str, *, allow_patterns: Sequence[str], revision: str | None = None
+    ) -> str:
         if repo_id not in self.repositories:
             raise OSError(
                 f"Repository Not Found for url: https://huggingface.co/api/models/{repo_id}."
             )
         self.downloads.append((repo_id, list(allow_patterns)))
-        return str(self.snapshot)
+        snapshot = self._snapshots / (revision or self.revision)
+        if not snapshot.exists():
+            self._write_snapshot(snapshot)
+        return str(snapshot)
 
     def inference_session(self, path: str, providers: Sequence[str]) -> FakeOnnxSession:
         self.sessions.append((path, list(providers)))

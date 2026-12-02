@@ -168,3 +168,21 @@ def test_runtime_version_of_onnx_names_onnx_runtime(onnx_libraries: FakeOnnxLibr
     onnx_libraries.version = "1.32.0"
 
     assert runtime_version("onnx", SETTINGS) == "1.32.0"
+
+
+def test_reopen_loads_the_onnx_model_in_the_revision_of_the_profile(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    older_commit = "0123456789abcdef0123456789abcdef01234567"
+    built_with = EmbeddingProfile(
+        backend="onnx",
+        model="BAAI/bge-m3",
+        revision=older_commit,
+        dimensions=FAKE_DIMENSIONS,
+        context_tokens=8192,
+    )
+
+    reopen(built_with, SETTINGS)
+
+    older_graph = onnx_libraries.snapshot.parent / older_commit / "onnx" / "model.onnx"
+    assert [path for path, _ in onnx_libraries.sessions] == [str(older_graph)]

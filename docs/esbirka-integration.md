@@ -208,7 +208,7 @@ Zavedeno 1. 12. 2026 (fáze 3, první část). Indexer ani server už neznají O
   - Model dostává prázdný prompt. Některé modely mají v konfiguraci výchozí prompt a knihovna by ho přidala sama; o tom, co model dostane, má rozhodovat jen profil.
   - Zkrácené texty se zjišťují tokenizací bez zkracování, protože model zkracuje mlčky.
 - **`src/embedding_onnx.py`** (zavedeno 1. 12. 2026): model v procesu bez torch, nad ONNX Runtime a knihovnou tokenizers (`uv sync --extra onnx`). Běží jen na CPU.
-  - Z repozitáře modelu na Hugging Face bere `onnx/*` a `sentence_bert_config.json`. Kontext čte z `sentence_bert_config.json`, výplňový token z `onnx/special_tokens_map.json`, revizí je adresář snímku v cache hubu.
+  - Z repozitáře modelu na Hugging Face bere `onnx/*` a `sentence_bert_config.json`. Kontext čte z `sentence_bert_config.json`, výplňový token z `onnx/special_tokens_map.json`, revizí je adresář snímku v cache hubu. Stahuje se snímek revize, o kterou se žádá (`snapshot_download`), takže `reopen` načte commit z profilu stejně jako u sentence-transformers.
   - Od grafu chce výstup `sentence_embedding`, pooling tedy zůstává v exportovaném modelu. Graf bez něj backend odmítne.
   - Tokenizér zkracuje na kontext modelu a ohlásí, co uřízl; dávku doplňuje encoder sám.
 - **Dávkování podle délky** (`src/embedding_batching.py`): oba backendy v procesu dělí texty od nejdelších do dávek o nejvýš 32 textech a nejvýš 4 096² buňkách matice pozornosti (počet textů × délka nejdelšího na druhou). Paměť na pozornost roste s druhou mocninou délky, takže pevná dávka, která krátkým textům svědčí, u dlouhých vyčerpá paměť.
@@ -220,7 +220,7 @@ Omezení:
 
 - **Prefixy nastavuje jen měření.** `connect` je umí převzít (`Prefixes`) a zapíše je do profilu, indexer je ale zatím nepředává, takže ostrá databáze vzniká bez nich. `nomic-embed-text` má podle své dokumentace dostávat `search_query: ` a `search_document: `; Ollama je sama nepřidává (šablona modelu je `{{ .Prompt }}`). Výchozí prefixy zvoleného modelu určí rozhodnutí po měření.
 - **Chyba kvůli kontextu se pozná jen podle textu zprávy** (`exceeds the context length`), Ollama pro ni nemá vlastní kód.
-- **Model v procesu se načte v revizi z profilu.** `reopen` předá backendu revizi z manifestu; sentence-transformers načte právě ten commit, i když hub mezitím nabízí novější. Ollama starší verzi modelu nabídnout neumí, u ní `reopen` dál jen ověří digest. Server vybírá zařízení modelu proměnnou `LAW_DEVICE`.
+- **Model v procesu se načte v revizi z profilu.** `reopen` předá backendu revizi z manifestu; sentence-transformers i ONNX načtou právě ten commit, i když hub mezitím nabízí novější. Ollama starší verzi modelu nabídnout neumí, u ní `reopen` dál jen ověří digest. Server vybírá zařízení modelu proměnnou `LAW_DEVICE`.
 - **Model v procesu musí být zadaný jménem repozitáře.** U adresáře s modelem nejde zjistit revize a backend ho odmítne dřív, než ho načte. Model zapečený do image tedy musí ležet v cache hubu.
 - **Modely s vlastním kódem** (`trust_remote_code`, například `nomic-ai/nomic-embed-text-v1.5`) backend nenačte, protože by spouštěl kód stažený z hubu. `nomic-embed-text` se proto měří jen přes Ollamu.
 - **Server neumí nastavit zařízení** modelu v procesu, volí ho knihovna. Indexer a měření mají `--device`.

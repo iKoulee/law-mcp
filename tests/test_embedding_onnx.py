@@ -85,6 +85,14 @@ def test_load_describes_the_model_by_its_snapshot_in_the_hub_cache(
     assert encoder.describe() == ModelFacts(model=BGE, revision=BGE_REVISION, context_tokens=8192)
 
 
+def test_load_takes_the_snapshot_of_the_given_revision(onnx_libraries: FakeOnnxLibraries) -> None:
+    older_commit = "0123456789abcdef0123456789abcdef01234567"
+
+    encoder = load(BGE, device=None, revision=older_commit)
+
+    assert encoder.describe().revision == older_commit
+
+
 def test_load_runs_the_graph_of_the_snapshot_on_the_cpu(onnx_libraries: FakeOnnxLibraries) -> None:
     load(BGE, device="cpu")
 

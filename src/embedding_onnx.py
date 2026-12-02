@@ -125,13 +125,16 @@ class OnnxEncoder:
         return input_ids, attention_mask
 
 
-def load(name: str, *, device: str | None) -> OnnxEncoder:
-    """Načte model do procesu. Co v místní cache chybí, stáhne se z Hugging Face."""
+def load(name: str, *, device: str | None, revision: str | None = None) -> OnnxEncoder:
+    """Načte model do procesu. Co v místní cache chybí, stáhne se z Hugging Face.
+
+    `revision` je commit, větev nebo značka; bez ní se načte nejnovější commit.
+    """
     if device not in (None, CPU_DEVICE):
         raise EmbeddingBackendError(f"Backend {BACKEND} běží jen na CPU, ne na {device}.")
     # Knihovna se ověřuje dřív, než se začne stahovat model.
     runtime = _LIBRARIES.load("onnxruntime")
-    snapshot = _snapshot(name)
+    snapshot = _snapshot(name, revision)
     _require_files(name, snapshot)
     session = _session(runtime, name, snapshot / MODEL_FILE)
     tokenizer = _LIBRARIES.load("tokenizers").Tokenizer.from_file(str(snapshot / TOKENIZER_FILE))
@@ -149,11 +152,13 @@ def library_version() -> str:
     return str(_LIBRARIES.load("onnxruntime").__version__)
 
 
-def _snapshot(name: str) -> Path:
+def _snapshot(name: str, revision: str | None) -> Path:
     """Adresář se soubory modelu v cache hubu."""
     hub = _LIBRARIES.load("huggingface_hub")
     try:
-        return Path(hub.snapshot_download(name, allow_patterns=list(SNAPSHOT_FILES)))
+        return Path(
+            hub.snapshot_download(name, revision=revision, allow_patterns=list(SNAPSHOT_FILES))
+        )
     except OSError as error:
         # Chyby hubu (neznámý repozitář, nedostupná síť) jsou OSError.
         raise EmbeddingBackendError(f"Model {name} se nepodařilo načíst: {error}") from error

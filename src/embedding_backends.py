@@ -63,8 +63,7 @@ def _sentence_transformers_version(settings: BackendSettings) -> str:
 
 
 def _onnx_backend(model: str, revision: str | None, settings: BackendSettings) -> ModelBackend:
-    # Načte se nejnovější revize; jestli je to ta z profilu, ověří `reopen`.
-    return embedding_onnx.load(model, device=settings.device)
+    return embedding_onnx.load(model, revision=revision, device=settings.device)
 
 
 def _onnx_version(settings: BackendSettings) -> str:
