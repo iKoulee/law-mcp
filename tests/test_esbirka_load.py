@@ -18,7 +18,7 @@ from conftest import (
     FakeSparqlClient,
 )
 from esbirka_catalog import EsbirkaCatalog
-from esbirka_corrections import TomlCorrections
+from esbirka_corrections import Status, TomlCorrections
 from esbirka_fragment_dump import DumpNode, DumpText
 from esbirka_fragment_store import SqliteFragmentStore
 from esbirka_load import ChunkSettings, DumpFiles, ImportSummary, chunk_versions, import_dumps
@@ -174,3 +174,29 @@ def test_chunk_skips_a_version_whose_units_share_a_node_path(
 
     assert summary.written == []
     assert "stejnou cestu uzlu" in summary.skipped[0].reason
+
+
+def test_chunk_reviews_the_corrections_of_each_version(
+    dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
+) -> None:
+    treaty_corrections = tmp_path / "corrections" / "sm" / "2000" / "1.toml"
+    treaty_corrections.parent.mkdir(parents=True)
+    treaty_corrections.write_text(
+        """
+        [[correction]]
+        id        = "smlouva-cl-99"
+        target    = "Čl. 99"
+        operation = "clear_group_heading"
+        expect    = { group_heading = "Nadpis" }
+        reason    = "Článek, který smlouva nemá."
+        found     = 2026-12-02
+        """,
+        encoding="utf-8",
+    )
+    import_dumps(store, dumps, DAY)
+
+    summary = chunk_versions(store, tmp_path / "chunks", settings)
+
+    assert [(o.correction.id, o.status) for o in summary.corrections] == [
+        ("smlouva-cl-99", Status.MISSING)
+    ]

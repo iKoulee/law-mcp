@@ -22,7 +22,7 @@ from typing import Protocol
 
 from chunk_file import write_chunk_file
 from chunker_esbirka import DuplicateChunkIdError, build_chunks, chunk_file, version_source
-from esbirka_corrections import Correction
+from esbirka_corrections import Correction, Outcome, review_corrections
 from esbirka_dump import iter_dump_items, open_dump
 from esbirka_fragment_dump import DumpNode, DumpText, node_from_item, text_from_item
 from esbirka_fragment_store import SelectedVersion
@@ -120,6 +120,7 @@ class ChunkSummary:
 
     written: list[Path]
     skipped: list[SkippedVersion]
+    corrections: list[Outcome]  # jak dopadly opravy dat v zapsaných zněních
 
 
 class FragmentSource(Protocol):
@@ -139,39 +140,50 @@ def chunk_versions(source: FragmentSource, output: Path, settings: ChunkSettings
     output.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
     skipped: list[SkippedVersion] = []
+    outcomes: list[Outcome] = []
+    chunker = _VersionChunker(source, settings.max_chars)
     for selected in source.versions():
+        corrections = settings.corrections.for_act(selected.act)
         try:
-            chunks = _chunks(source, selected, settings)
+            chunks = chunker.chunks(selected, corrections)
         except UnusableVersionError as error:
             skipped.append(SkippedVersion(selected.version, str(error)))
             continue
+        outcomes.extend(review_corrections(corrections, chunks))
         path = output / chunk_file_name(selected.version)
         act = describe_act(selected.act, selected.citation)
         write_chunk_file(
             path, chunk_file(act, selected.version, chunks, retrieved_on=settings.retrieved_on)
         )
         written.append(path)
-    return ChunkSummary(written=written, skipped=skipped)
+    return ChunkSummary(written=written, skipped=skipped, corrections=outcomes)
 
 
-def _chunks(
-    source: FragmentSource, selected: SelectedVersion, settings: ChunkSettings
-) -> list[EsbirkaChunk]:
-    try:
-        fragments = source.fragments(selected.version)
-        chunks = build_chunks(
-            fragments,
-            selected.version,
-            act=selected.act,
-            source=version_source(selected.act, selected.version),
-            max_chars=settings.max_chars,
-            corrections=settings.corrections.for_act(selected.act),
-        )
-    except (EmptyVersionError, DuplicateChunkIdError) as error:
-        raise UnusableVersionError(str(error)) from error
-    if not chunks:
-        raise UnusableVersionError(f"Z {len(fragments)} fragmentů znění nevznikl žádný chunk.")
-    return chunks
+class _VersionChunker:
+    """Skládá chunky jednoho vybraného znění za druhým."""
+
+    def __init__(self, source: FragmentSource, max_chars: int) -> None:
+        self._source = source
+        self._max_chars = max_chars
+
+    def chunks(
+        self, selected: SelectedVersion, corrections: list[Correction]
+    ) -> list[EsbirkaChunk]:
+        try:
+            fragments = self._source.fragments(selected.version)
+            chunks = build_chunks(
+                fragments,
+                selected.version,
+                act=selected.act,
+                source=version_source(selected.act, selected.version),
+                max_chars=self._max_chars,
+                corrections=corrections,
+            )
+        except (EmptyVersionError, DuplicateChunkIdError) as error:
+            raise UnusableVersionError(str(error)) from error
+        if not chunks:
+            raise UnusableVersionError(f"Z {len(fragments)} fragmentů znění nevznikl žádný chunk.")
+        return chunks
 
 
 def chunk_file_name(version: Version) -> str:
