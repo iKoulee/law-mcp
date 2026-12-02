@@ -32,6 +32,7 @@ from law_model import Act, ActVersion
 FIXTURES = Path(__file__).parent / "fixtures"
 SPARQL_FIXTURES = FIXTURES / "sparql"
 CHUNK_FIXTURES = FIXTURES / "chunks"
+DUMP_FIXTURES = FIXTURES / "dumps"
 
 FAKE_DIMENSIONS = 8
 

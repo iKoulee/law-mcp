@@ -69,15 +69,15 @@ Zjištění ze SPARQL endpointu:
 - Cesta uzlu nemusí odpovídat stromu: obsah přílohy má cestu `…/prilohy/priloha_N/…`, kdežto blok přílohy `…/prilohy/frag_…`. Strom dává jen hierarchie.
 - Poznámky pod čarou jsou fragmenty `PPC` s cestou `…/poznamkypodcarou/ppc_N`. Text na ně odkazuje značkou `<a class="int_odkaz"><sup>N</sup>)</a>`.
 
+Tvar dumpů, licence a počty jednotek v rozsahu jsou ověřené ve fázi 4, viz [Výsledky průzkumu dumpů](#výsledky-průzkumu-dumpů).
+
 Neověřeno:
 
-- Skutečný tvar dat v dumpech (znám jen příklady z příručky), včetně pole s časem poslední změny znění, které ve SPARQL není vidět.
-- Stabilita identifikátorů fragmentů. Web varoval před změnami do 15. 1. 2026, stránka je naposledy aktualizovaná 2. 7. 2025.
+- Stabilita identifikátorů fragmentů. Záznamy datových sad v NKOD (stav 2. 12. 2026) uvádějí, že se identifikátory fragmentů a struktura dat mohou měnit do 15. 1. 2027, a produkční napojení doporučují až potom.
 - Limity SPARQL endpointu (počet řádků, četnost dotazů) a jeho aktuálnost vůči dumpům.
 - Spolehlivost SPARQL endpointu. 30. 11. 2026 kolem 14:00 vracel pro fragmenty kteréhokoli znění nula řádků: uzly znění v něm byly, texty fragmentů k nim ne (dotaz na fragment 922086447 z OZ nevrátil nic). Krátce po půlnoci téhož dne vrátil celé znění OZ. Příčina není známá. Chunker takové znění od 1. 12. 2026 odmítne, stejně jako znění, jehož fragmenty přijdou všechny bez textu. Odpověď, kterou endpoint potichu ořízne na limitu řádků, rozpoznat neumí.
 - Zda v e-Sbírce existují znění, která žádný text nemají (například starší předpisy bez digitalizovaného textu). Odpověď na ně vypadá stejně jako výpadek endpointu, katalog proto odmítne obojí a hláška připouští obě příčiny. Dávkové sestavení korpusu musí takový akt přeskočit a nahlásit, ne na něm skončit.
-- Licenční podmínky datových sad v NKOD.
-- Počet paragrafů v účinných zněních celé Sbírky, a tedy doba prvotního indexování.
+- Počet chunků v rozsahu: počet jednotek je známý z fáze 4, kolik jich rozdělení dlouhých jednotek přidá, ne.
 
 ### Závislosti pro embedding na Pythonu 3.14
 
@@ -410,6 +410,68 @@ Ověřeno 29. 11. 2026 na živých datech: u zákona o DPH (znění 2026-01-01) 
 
 Omezení: ruční opravy neškálují na celou Sbírku. Hodí se na známé výjimky, o kvalitě zbytku rozhoduje heuristika.
 
+## Výsledky průzkumu dumpů
+
+Ověřeno 2. 12. 2026 na dumpech vygenerovaných téhož dne. Dumpy 001 a 002 jsou stažené celé, z 003 a 004 prvních 2 MB komprimovaných dat (56 tisíc, resp. 27 tisíc záznamů).
+
+### Tvar
+
+- Každý dump je jeden objekt JSON s polem `položky`, záznamy jsou odsazené na víc řádků. Číselníky mají před polem `položky` ještě `@context`, `iri`, `typ` a `název`.
+- IRI jsou zkrácená předponou `esel-esb:` (= `https://opendata.eselpoint.gov.cz/esel-esb/`). Kódy z číselníků jsou buď v poli `…-položka` (`"cis-esb-sbírka-položka": "sb"`), nebo jen v IRI (`"cis-esb-druh-právního-aktu": {"iri": "…/položka/CISTNOV"}`).
+- **001 PravniAktZneni** (180 MB gz, 118 847 záznamů znění): účinnost od/do, typ znění (`KONSOL`, `VYHLZNE`), stav vyhlášení, kopie metadat aktu (podtyp, druh, datum zrušení) a **seznam IRI všech fragmentů znění** (`právní-akt-znění-fragment`). Čas poslední změny znění je v poli `znění-datum-čas-poslední-změny`, ve SPARQL vidět není. Pole `znění-vazba-akt` nese vazby na jiná znění (typy `REDAKOPR`, `ODKAZ`…).
+- **002 PravniAkt** (5,5 MB gz, 46 120 aktů): citace, název, kód sbírky a seznam znění s časem poslední změny a stavem vyhlášení.
+- **003 PravniAktZneniFragment** (1,2 GB gz): uzel stromu znění s IRI (cesta), předkem, citací (`§ 1`), označením uzlu (`§ 1.`), hierarchií (`/1/2/`) a odkazem na text (`právní-akt-fragment.fragment-id`). Záznamy jednoho znění jdou za sebou, znění ale nejsou seřazená podle ID.
+- **004 PravniAktFragment** (534 MB gz): text fragmentu (`fragment-text`, stejný markup jako ve SPARQL) a jeho typ (`cis-esb-typ-fragmentu-položka`). Záznamy nejsou seřazené podle `fragment-id`.
+- Strom fragmentů pro chunker (`Fragment`) jde tedy složit z 003 a 004 spojením přes `fragment-id`. Kvůli velikosti 004 (desítky GB rozbalené) to potřebuje úložiště z fáze 2, ne slovník v paměti.
+
+Zjištění důležitá pro výběr rozsahu:
+
+- **Druh aktu** (`cis-esb-druh-právního-aktu`, číselník bez vlastní datové sady): `NOPRAKT` nový právní akt, `CISTNOV` čistá novela, `SMISNOV` smíšená novela. Čisté novely mají často i konsolidovaná znění (přechodná ustanovení, účinnost).
+- **Stav vyhlášení:** kromě `PUBLIKOV` jsou v dumpu záznamy `DEPUBLIK`, `DALSINOV` a `STORNO`. Stejné IRI znění se může opakovat v různých stavech (136/2015 Sb., znění 2026-10-31, třikrát). Mezi záznamy `PUBLIKOV` duplicitní IRI nejsou.
+- **Metadata aktu se opakují u každého znění zvlášť a nemusí se shodovat.** Datum zrušení má často jen konsolidované znění, vyhlášené ne (78/1996 Sb.). Naopak u 66/2022 Sb. nesou zrušení jen starší znění. Platí údaje z nejnovějšího znění.
+- **Vyhlášené znění nemá konec účinnosti**, takže u zrušeného aktu by formálně „platilo“ dál. Vyhlášené znění se proto bere jen u aktů, které žádné konsolidované znění nemají (smlouvy, několik starých předpisů).
+- Pole `znění-nikdy-nebyl-účinný` (171 znění) a `znění-je-zrušen` (382) výběr nepotřebuje: první se týká jen zrušených aktů, druhé označuje znění aktů zrušených k budoucímu datu.
+- Uzel paragrafu, resp. článku má v IRI poslední segment `par_…`, resp. `cl_…`, hlavička přílohy `priloha_…`. Počty jednotek jde proto spočítat jen z dumpu 001, bez textů. Na kontrolních aktech sedí s chunkerem: OZ 3 106 § (budoucí znění 2027: 3 108), Ústava 114 čl., zákon o DPH 353 § + 6 příloh, ZOK 791 §, zákon 12/2020 47 §, smlouva 1/2000 8 čl.
+
+### Licence
+
+Záznamy datových sad 001–004 v NKOD (např. <https://data.gov.cz/zdroj/datové-sady/00007064/1296131372>) mají podmínky užití: neobsahuje autorská díla, není autorskoprávně chráněnou databází, není chráněna zvláštním právem pořizovatele databáze, neobsahuje osobní údaje. NKOD je mapuje na CC0. Data tedy smíme volně zpracovávat i šířit, včetně snímku databáze (fáze 7).
+
+### Rozsah a počty
+
+`src/esbirka_scope.py` vybírá znění k vektorizaci jen ze záznamů dumpu 001:
+
+- sbírky `sb` a `sm`,
+- podtypy aktů typu právní předpis (`ZAKONUST`, `ZAKON`, `OPATRSEN`, `NARIZENI`, `VYHLASKA`, `DEKRETUST`, `DEKRET`) a mezinárodní akt (`MSSMLOUVA`, `MSOZNAMENI`, `MSOPRAVA`),
+- bez čistých novel, smíšené novely zůstávají (mají vlastní ustanovení),
+- bez aktů zrušených k danému dni (podle nejnovějšího znění),
+- jen znění ve stavu `PUBLIKOV`,
+- z každého aktu znění účinné k danému dni a všechna konsolidovaná znění s účinností později.
+
+Mimo rozsah tak zůstávají i sdělení, oznámení, nálezy Ústavního soudu, usnesení a **úplná znění** (`ZNENIUPL`, 386 aktů s 37 tisíci jednotek), která jen opakují konsolidovaný text jiného aktu.
+
+Rozsah k 2. 12. 2026 (`uv run python src/esbirka_scope.py 001PravniAktZneni.json.gz --date 2026-12-02`, 45 s, 190 MB paměti):
+
+| Skupina | Akty | Účinná znění | § | Čl. | Přílohy | Budoucí znění | Jednotky v budoucích |
+|---|---|---|---|---|---|---|---|
+| sb ZAKON | 971 | 971 | 43 833 | 343 | 670 | 198 | 29 844 |
+| sm MSSMLOUVA | 1 858 | 1 858 | 57 | 31 913 | 1 648 | 0 | 0 |
+| sb MSSMLOUVA | 1 568 | 1 568 | 562 | 28 763 | 1 198 | 0 | 0 |
+| sb VYHLASKA | 1 934 | 1 934 | 21 034 | 859 | 4 307 | 53 | 2 019 |
+| sb NARIZENI | 776 | 775 | 5 870 | 206 | 2 090 | 15 | 152 |
+| ostatní (dekrety, ústavní zákony, sdělení ke smlouvám…) | 1 112 | 1 112 | 685 | 747 | 18 | 0 | 0 |
+| **Celkem** | **8 219** | **8 218** | **72 041** | **62 831** | **9 931** | **266** | **32 015** |
+
+- Účinná znění mají **144 803 jednotek** (paragrafy, články, přílohy), k tomu se přidají preambule a části rozdělených jednotek. Budoucí znění mají dalších 32 tisíc jednotek. Nezměněný text má napříč zněními stejné ID fragmentu, takže se při změnové vektorizaci (fáze 5) většina nejspíš nepřepočítá. Kolik textu se mezi účinným a budoucím zněním skutečně mění, změřené není.
+- Téměř polovinu jednotek tvoří články mezinárodních smluv (60 tisíc).
+- Vybraná znění mají přibližně 1,9 milionu fragmentů (změřeno průzkumným skriptem s mírně odlišným výběrem, `esbirka_scope.py` fragmenty nepočítá).
+- 1 525 aktů nemá v účinném znění ani jednu jednotku (paragraf, článek, přílohu): hlavně sdělení ke smlouvám (`MSOZNAMENI`, 983) a nestrukturované smlouvy (`MSSMLOUVA`, 482), dále 50 vyhlášek, zákonů a nařízení. Jejich text je v obecných fragmentech a chunker by z nich dnes nesložil nic.
+
+Omezení:
+
+- Akt, který ještě není účinný a nemá konsolidované znění, se nevybere. K 2. 12. 2026 takový v rozsahu není.
+- Rozsah je natvrdo v konstantách `esbirka_scope.py`. Číselník podtypů (017) se nenačítá.
+
 ## Otevřené otázky
 
 1. **Historie znění:** stačí aktuální stav, nebo mají jít dotazy typu „znění k 1. 1. 2020“?
@@ -422,6 +484,8 @@ Omezení: ruční opravy neškálují na celou Sbírku. Hodí se na známé výj
    - Známé omyly: § 57 zákona o DPH (výchova a vzdělávání) dostane „Nájem nemovité věci“ z § 56a a § 9r zákona 12/2020 (přestupky) dostane „Prokazující“ z § 9q. Oba řeší opravy dat v `corrections/` (viz Opravy dat).
 5. **Dlouhé paragrafy a přílohy:** rozhodnuto dělit po odstavcích, odstavec nad limit podle písmen a bodů. Limit je 8 000 znaků (`--max-chars`) a počítá se do něj záhlaví a text jednotky, ne poznámky pod čarou. Pro zvolený `bge-m3` se měřily i nižší limity a rozdíl v kvalitě se nenašel, limit proto zůstává (rozhodnuto 2. 12. 2026, viz Limit `--max-chars`). Fragment nad limit (velká tabulka) se dělí po řádcích se zopakovaným záhlavím.
 6. **Co se stávajícím `chunker.py`:** opravit, nebo po přechodu na e-Sbírku odstranit?
+7. **Upřesnění rozsahu:** smíšené novely jsou v rozsahu, akty mimo typy právní předpis a mezinárodní akt (sdělení, nálezy ÚS, úplná znění) ne. Potvrdit. Nálezy Ústavního soudu nemají paragrafy ani články, pro ně by byla potřeba jiná jednotka chunku.
+8. **Akty bez jednotek:** 1 525 aktů v rozsahu (hlavně sdělení ke smlouvám a nestrukturované smlouvy) nemá paragraf, článek ani přílohu. Vynechat, nebo pro ně zavést jednotku „celý text“?
 
 ## Úkoly
 
@@ -471,7 +535,7 @@ Popis výsledku je v oddílu Datový model.
 - [x] Zavést abstrakci pro embedding: `embedding.py`, Ollama za ní, profil modelu v manifestu (viz Embedding).
 - [x] Backend v procesu nad sentence-transformers: `embedding_sentence_transformers.py` (viz Embedding).
 - [x] Druhé kolo pro `bge-m3`: dávkování podle délky textů (`embedding_batching.py`), backend v procesu nad ONNX (`embedding_onnx.py`) a jeho porovnání se sentence-transformers na CPU (viz Výsledky měření).
-- [ ] Odhadnout dobu prvotního indexování celé Sbírky. Rychlost `bge-m3` je změřená: 58 chunků za sekundu na GPU a 2,4 až 2,9 na CPU. Chybí počet chunků v celé Sbírce (fáze 4).
+- [ ] Odhadnout dobu prvotního indexování celé Sbírky. Rychlost `bge-m3` je změřená: 58 chunků za sekundu na GPU a 2,4 až 2,9 na CPU. Rozsah k 2. 12. 2026 má 176 818 jednotek (144 803 v účinných a 32 015 v budoucích zněních, fáze 4), takže indexování potrvá nejméně 51 minut na GPU a 17 až 20 hodin na CPU. Chybí počet chunků po rozdělení dlouhých jednotek.
 - [x] Rozhodnout běhové prostředí pro server a pro kontejner spolu s rozhodnutím o modelu: torch přes sentence-transformers pro indexování i server (viz Rozhodnutí o modelu).
 - [ ] Rozhodnout, jestli se knihovny výchozího backendu stanou povinnou závislostí. Zatím jsou extra `sentence-transformers`, aby CI a testy nemusely instalovat torch; výchozí model bez nich skončí zprávou s příkazem k instalaci. Rozhodne se s kontejnerem (fáze 7), kde se torch bere z indexu jen pro CPU.
 - [x] Nastavit `--max-chars` podle kontextu zvoleného modelu a rozhodnout, co s jednotkou, která se do něj nevejde: limit zůstává 8 000 znaků (viz Limit `--max-chars`). Embed text, který se do kontextu modelu nevejde, model zkrátí od konce a indexer vypíše `id` chunku, jako dosud; v korpusu takový chunk není.
@@ -510,11 +574,13 @@ Zjištěno 30. 11. 2026 při zkušebním indexování OZ:
 
 ### 4. Prvotní naplnění z dumpů
 
-- [ ] Ověřit skutečný tvar dumpů 001–004 na vzorku.
-- [ ] Proudové zpracování dumpů bez načtení celého souboru do paměti.
-- [ ] Výběr rozsahu: účinná a budoucí znění ze sbírek `sb` a `sm`, bez novel a zrušených předpisů.
-- [ ] Spočítat paragrafy v rozsahu.
-- [ ] Zkontrolovat licenční podmínky v NKOD.
+- [x] Ověřit skutečný tvar dumpů 001–004 na vzorku: viz výsledky průzkumu dumpů. Výřez dumpu 001 je v `tests/fixtures/dumps/`.
+- [x] Proudové zpracování dumpů bez načtení celého souboru do paměti (`esbirka_dump.py`).
+- [x] Výběr rozsahu: účinná a budoucí znění ze sbírek `sb` a `sm`, bez novel a zrušených předpisů (`esbirka_scope.py`). Upřesnění viz otevřená otázka 7.
+- [x] Spočítat paragrafy v rozsahu: 72 tisíc paragrafů, 63 tisíc článků a 10 tisíc příloh v účinných zněních 8 219 aktů.
+- [x] Zkontrolovat licenční podmínky v NKOD: bez autorských děl, databázových práv a osobních údajů (CC0).
+- [ ] Složit stromy fragmentů vybraných znění z dumpů 003 a 004 (spojení přes `fragment-id`) a předat je chunkeru místo SPARQL. Potřebuje úložiště z fáze 2.
+- [ ] Po 15. 1. 2027 ověřit, že se identifikátory fragmentů ustálily (viz NKOD).
 
 ### 5. Detekce změn (ruční příkaz)
 

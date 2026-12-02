@@ -1,0 +1,4112 @@
+{
+
+"položky":[
+{
+  "typ": "právní-akt-znění",
+  "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28",
+  "akt-citace": "621/1919 Sb.",
+  "akt-název-vyhlášený": "Zákon, kterým se mění zákon ze dne 2. listopadu 1918, čís. 8 Sb. z. a n., jímž se zrušuje zabavení jmění pro činy velezrádné.",
+  "akt-iri": "esel-esb:eli/cz/sb/1919/621",
+  "znění-id": 30054,
+  "znění-kód": "SB-1919-00621_1919-11-28",
+  "znění-dokument-id": 60107,
+  "znění-balíček-publikace-id": [],
+  "znění-datum-čas-poslední-změny": "2024-05-22T10:17:00.696",
+  "znění-base-id": 41,
+  "znění-datum-účinnosti-od": "1919-11-28",
+  "znění-datum-účinnosti-do": null,
+  "znění-eli": "/eli/cz/sb/1919/621/1919-11-28",
+  "znění-je-zrušen": false,
+  "znění-nikdy-nebyl-účinný": false,
+  "znění-ročník": 1919,
+  "cis-esb-sbírka": {
+    "iri": "esel-esb:cis-esb-sbírka/položka/sb"
+  },
+  "cis-esb-sbírka-položka": "sb",
+  "znění-částka": {
+    "typ": "znění-částka",
+    "částka-číslo": "131",
+    "částka-rok": 1919,
+    "částka-citace": "čá. 131/1919 Sb.",
+    "částka-datum-čas-vyhlášení": "1919-11-28T00:00:00",
+    "částka-strana-od": null,
+    "částka-strana-do": null,
+    "částka-vydavatel": null,
+    "částka-isbn": null,
+    "částka-issn": null,
+    "částka-název": "Sbírka zákonů",
+    "cis-esb-typ-uspořádání-sbírky": {
+      "iri": "esel-esb:cis-esb-typ-uspořádání-sbírky/položka/CASTKA"
+    },
+    "cis-esb-typ-uspořádání-sbírky-položka": "CASTKA",
+    "částka-repliky": [
+      {
+        "iri": "esel-esb:právní-akt-digitální-replika/31944",
+        "replika-id": 31944
+      }
+    ]
+  },
+  "znění-digitální-replika": null,
+  "právní-akt-metadata": {
+    "iri": "esel-esb:právní-akt-metadata/21",
+    "metadata-id": 21
+  },
+  "cis-esb-typ-znění": {
+    "iri": "esel-esb:cis-esb-typ-znění/položka/KONSOL"
+  },
+  "cis-esb-typ-znění-položka": "KONSOL",
+  "cis-esb-stav-vyhlášení-aktu": {
+    "iri": "esel-esb:cis-esb-stav-vyhlášení-aktu/položka/PUBLIKOV"
+  },
+  "cis-esb-stav-vyhlášení-aktu-položka": "PUBLIKOV",
+  "právní-akt-znění-fragment": [
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/prefix",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/prefix/frag_1485",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/prefix/frag_1487",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/prefix/frag_1489",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/novela",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/novela/cl_1",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/novela/cl_1/frag_1493",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/novela/cl_1/par_1",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/novela/cl_1/par_1/frag_12724623",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/novela/cl_1/par_1/frag_1499",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/novela/cl_1/par_2",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/novela/cl_1/par_2/frag_1503",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/novela/cl_1/par_3",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/novela/cl_1/par_3/frag_1523",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/novela/cl_2",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/novela/cl_2/frag_12594529",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/novela/cl_2/frag_1509",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/novela/cl_2/frag_1511",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/postfix",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/postfix/frag_1515",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/postfix/frag_1517",
+      "znění-dokument-id": 60107
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1919/621/1919-11-28/dokument/postfix/frag_1521",
+      "znění-dokument-id": 60107
+    }
+  ],
+  "právní-akt-související-dokument": [],
+  "znění-vazba-akt": [],
+  "znění-účinnost-textem": null,
+  "metadata-název-citace": "kterým se mění zákon ze dne 2. listopadu 1918, čís. 8 Sb. z. a n., jímž se zrušuje zabavení jmění pro činy velezrádné",
+  "metadata-datum-účinnosti-od": "1919-11-28",
+  "metadata-datum-zrušení": null,
+  "cis-esb-územní-platnost": {
+    "iri": "esel-esb:cis-esb-územní-platnost/položka/CR"
+  },
+  "cis-esb-podtyp-právní-akt": {
+    "iri": "esel-esb:cis-esb-podtyp-právní-akt/položka/ZAKON"
+  },
+  "cis-esb-druh-právního-aktu": {
+    "iri": "esel-esb:cis-esb-druh-právního-aktu/položka/CISTNOV"
+  },
+  "cis-esb-šablona-obsahu": {
+    "iri": "esel-esb:cis-esb-šablona-obsahu/položka/SABL_CISTA_NOVELA_ZAKON"
+  },
+  "cis-esb-schvalovatel": [
+    {
+      "iri": "esel-esb:cis-esb-schvalovatel/položka/367"
+    }
+  ]
+},
+{
+  "typ": "právní-akt-znění",
+  "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00",
+  "akt-citace": "14/1921 Sb.",
+  "akt-název-vyhlášený": "Vyhláška ministerstva financí o zřízení odhadních komisí pro daň z příjmu (dôchodkovou), majetkovou a z válečných zisků se sídlem v Munkačevě, Hustoji a Rahově.",
+  "akt-iri": "esel-esb:eli/cz/sb/1921/14",
+  "znění-id": 83,
+  "znění-kód": "SB-1921-00014_0000-00-00",
+  "znění-dokument-id": 165,
+  "znění-balíček-publikace-id": [],
+  "znění-datum-čas-poslední-změny": "2024-05-22T09:54:00.878",
+  "znění-base-id": 165,
+  "znění-datum-účinnosti-od": "1921-01-19",
+  "znění-datum-účinnosti-do": null,
+  "znění-eli": "/eli/cz/sb/1921/14/0000-00-00",
+  "znění-je-zrušen": false,
+  "znění-nikdy-nebyl-účinný": false,
+  "znění-ročník": 1921,
+  "cis-esb-sbírka": {
+    "iri": "esel-esb:cis-esb-sbírka/položka/sb"
+  },
+  "cis-esb-sbírka-položka": "sb",
+  "znění-částka": {
+    "typ": "znění-částka",
+    "částka-číslo": "5",
+    "částka-rok": 1921,
+    "částka-citace": "čá. 5/1921 Sb.",
+    "částka-datum-čas-vyhlášení": "1921-01-19T00:00:00",
+    "částka-strana-od": null,
+    "částka-strana-do": null,
+    "částka-vydavatel": null,
+    "částka-isbn": null,
+    "částka-issn": null,
+    "částka-název": "Sbírka zákonů",
+    "cis-esb-typ-uspořádání-sbírky": {
+      "iri": "esel-esb:cis-esb-typ-uspořádání-sbírky/položka/CASTKA"
+    },
+    "cis-esb-typ-uspořádání-sbírky-položka": "CASTKA",
+    "částka-repliky": [
+      {
+        "iri": "esel-esb:právní-akt-digitální-replika/26157",
+        "replika-id": 26157
+      }
+    ]
+  },
+  "znění-digitální-replika": null,
+  "právní-akt-metadata": {
+    "iri": "esel-esb:právní-akt-metadata/83",
+    "metadata-id": 83
+  },
+  "cis-esb-typ-znění": {
+    "iri": "esel-esb:cis-esb-typ-znění/položka/VYHLZNE"
+  },
+  "cis-esb-typ-znění-položka": "VYHLZNE",
+  "cis-esb-stav-vyhlášení-aktu": {
+    "iri": "esel-esb:cis-esb-stav-vyhlášení-aktu/položka/PUBLIKOV"
+  },
+  "cis-esb-stav-vyhlášení-aktu-položka": "PUBLIKOV",
+  "právní-akt-znění-fragment": [
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00/dokument",
+      "znění-dokument-id": 165
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00/dokument/prefix",
+      "znění-dokument-id": 165
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00/dokument/prefix/frag_10871",
+      "znění-dokument-id": 165
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00/dokument/prefix/frag_10895",
+      "znění-dokument-id": 165
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00/dokument/prefix/frag_10873",
+      "znění-dokument-id": 165
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00/dokument/prefix/frag_10875",
+      "znění-dokument-id": 165
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00/dokument/prefix/frag_10877",
+      "znění-dokument-id": 165
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00/dokument/norma",
+      "znění-dokument-id": 165
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00/dokument/norma/bod_1",
+      "znění-dokument-id": 165
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00/dokument/norma/bod_2",
+      "znění-dokument-id": 165
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00/dokument/norma/bod_3",
+      "znění-dokument-id": 165
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00/dokument/postfix",
+      "znění-dokument-id": 165
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00/dokument/postfix/frag_10889",
+      "znění-dokument-id": 165
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/0000-00-00/dokument/postfix/frag_10891",
+      "znění-dokument-id": 165
+    }
+  ],
+  "právní-akt-související-dokument": [],
+  "znění-vazba-akt": [],
+  "znění-účinnost-textem": null,
+  "metadata-název-citace": "o zřízení odhadních komisí pro daň z příjmu (dôchodkovou), majetkovou a z válečných zisků se sídlem v Munkačevě, Hustoji a Rahově",
+  "metadata-datum-účinnosti-od": "1921-02-18",
+  "metadata-datum-zrušení": "1953-01-01",
+  "cis-esb-územní-platnost": {
+    "iri": "esel-esb:cis-esb-územní-platnost/položka/CR"
+  },
+  "cis-esb-podtyp-právní-akt": {
+    "iri": "esel-esb:cis-esb-podtyp-právní-akt/položka/VYHLASKA"
+  },
+  "cis-esb-druh-právního-aktu": {
+    "iri": "esel-esb:cis-esb-druh-právního-aktu/položka/NOPRAKT"
+  },
+  "cis-esb-šablona-obsahu": {
+    "iri": "esel-esb:cis-esb-šablona-obsahu/položka/SABL_NOVY_PA_VYHLASKA"
+  },
+  "cis-esb-schvalovatel": [
+    {
+      "iri": "esel-esb:cis-esb-schvalovatel/položka/126"
+    }
+  ]
+},
+{
+  "typ": "právní-akt-znění",
+  "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19",
+  "akt-citace": "14/1921 Sb.",
+  "akt-název-vyhlášený": "Vyhláška ministerstva financí o zřízení odhadních komisí pro daň z příjmu (dôchodkovou), majetkovou a z válečných zisků se sídlem v Munkačevě, Hustoji a Rahově.",
+  "akt-iri": "esel-esb:eli/cz/sb/1921/14",
+  "znění-id": 30121,
+  "znění-kód": "SB-1921-00014_1921-01-19",
+  "znění-dokument-id": 60241,
+  "znění-balíček-publikace-id": [],
+  "znění-datum-čas-poslední-změny": "2024-05-22T10:17:55.527",
+  "znění-base-id": 165,
+  "znění-datum-účinnosti-od": "1921-01-19",
+  "znění-datum-účinnosti-do": "1921-02-17",
+  "znění-eli": "/eli/cz/sb/1921/14/1921-01-19",
+  "znění-je-zrušen": false,
+  "znění-nikdy-nebyl-účinný": false,
+  "znění-ročník": 1921,
+  "cis-esb-sbírka": {
+    "iri": "esel-esb:cis-esb-sbírka/položka/sb"
+  },
+  "cis-esb-sbírka-položka": "sb",
+  "znění-částka": {
+    "typ": "znění-částka",
+    "částka-číslo": "5",
+    "částka-rok": 1921,
+    "částka-citace": "čá. 5/1921 Sb.",
+    "částka-datum-čas-vyhlášení": "1921-01-19T00:00:00",
+    "částka-strana-od": null,
+    "částka-strana-do": null,
+    "částka-vydavatel": null,
+    "částka-isbn": null,
+    "částka-issn": null,
+    "částka-název": "Sbírka zákonů",
+    "cis-esb-typ-uspořádání-sbírky": {
+      "iri": "esel-esb:cis-esb-typ-uspořádání-sbírky/položka/CASTKA"
+    },
+    "cis-esb-typ-uspořádání-sbírky-položka": "CASTKA",
+    "částka-repliky": [
+      {
+        "iri": "esel-esb:právní-akt-digitální-replika/26157",
+        "replika-id": 26157
+      }
+    ]
+  },
+  "znění-digitální-replika": null,
+  "právní-akt-metadata": {
+    "iri": "esel-esb:právní-akt-metadata/83",
+    "metadata-id": 83
+  },
+  "cis-esb-typ-znění": {
+    "iri": "esel-esb:cis-esb-typ-znění/položka/KONSOL"
+  },
+  "cis-esb-typ-znění-položka": "KONSOL",
+  "cis-esb-stav-vyhlášení-aktu": {
+    "iri": "esel-esb:cis-esb-stav-vyhlášení-aktu/položka/PUBLIKOV"
+  },
+  "cis-esb-stav-vyhlášení-aktu-položka": "PUBLIKOV",
+  "právní-akt-znění-fragment": [
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19/dokument",
+      "znění-dokument-id": 60241
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19/dokument/prefix",
+      "znění-dokument-id": 60241
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19/dokument/prefix/frag_10871",
+      "znění-dokument-id": 60241
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19/dokument/prefix/frag_10895",
+      "znění-dokument-id": 60241
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19/dokument/prefix/frag_10873",
+      "znění-dokument-id": 60241
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19/dokument/prefix/frag_10875",
+      "znění-dokument-id": 60241
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19/dokument/prefix/frag_10877",
+      "znění-dokument-id": 60241
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19/dokument/norma",
+      "znění-dokument-id": 60241
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19/dokument/norma/bod_1",
+      "znění-dokument-id": 60241
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19/dokument/norma/bod_2",
+      "znění-dokument-id": 60241
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19/dokument/norma/bod_3",
+      "znění-dokument-id": 60241
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19/dokument/postfix",
+      "znění-dokument-id": 60241
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19/dokument/postfix/frag_10889",
+      "znění-dokument-id": 60241
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-01-19/dokument/postfix/frag_10891",
+      "znění-dokument-id": 60241
+    }
+  ],
+  "právní-akt-související-dokument": [],
+  "znění-vazba-akt": [],
+  "znění-účinnost-textem": null,
+  "metadata-název-citace": "o zřízení odhadních komisí pro daň z příjmu (dôchodkovou), majetkovou a z válečných zisků se sídlem v Munkačevě, Hustoji a Rahově",
+  "metadata-datum-účinnosti-od": "1921-02-18",
+  "metadata-datum-zrušení": "1953-01-01",
+  "cis-esb-územní-platnost": {
+    "iri": "esel-esb:cis-esb-územní-platnost/položka/CR"
+  },
+  "cis-esb-podtyp-právní-akt": {
+    "iri": "esel-esb:cis-esb-podtyp-právní-akt/položka/VYHLASKA"
+  },
+  "cis-esb-druh-právního-aktu": {
+    "iri": "esel-esb:cis-esb-druh-právního-aktu/položka/NOPRAKT"
+  },
+  "cis-esb-šablona-obsahu": {
+    "iri": "esel-esb:cis-esb-šablona-obsahu/položka/SABL_NOVY_PA_VYHLASKA"
+  },
+  "cis-esb-schvalovatel": [
+    {
+      "iri": "esel-esb:cis-esb-schvalovatel/položka/126"
+    }
+  ]
+},
+{
+  "typ": "právní-akt-znění",
+  "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18",
+  "akt-citace": "14/1921 Sb.",
+  "akt-název-vyhlášený": "Vyhláška ministerstva financí o zřízení odhadních komisí pro daň z příjmu (dôchodkovou), majetkovou a z válečných zisků se sídlem v Munkačevě, Hustoji a Rahově.",
+  "akt-iri": "esel-esb:eli/cz/sb/1921/14",
+  "znění-id": 30122,
+  "znění-kód": "SB-1921-00014_1921-02-18",
+  "znění-dokument-id": 60243,
+  "znění-balíček-publikace-id": [],
+  "znění-datum-čas-poslední-změny": "2024-05-22T10:17:55.823",
+  "znění-base-id": 165,
+  "znění-datum-účinnosti-od": "1921-02-18",
+  "znění-datum-účinnosti-do": "1952-12-31",
+  "znění-eli": "/eli/cz/sb/1921/14/1921-02-18",
+  "znění-je-zrušen": false,
+  "znění-nikdy-nebyl-účinný": false,
+  "znění-ročník": 1921,
+  "cis-esb-sbírka": {
+    "iri": "esel-esb:cis-esb-sbírka/položka/sb"
+  },
+  "cis-esb-sbírka-položka": "sb",
+  "znění-částka": {
+    "typ": "znění-částka",
+    "částka-číslo": "5",
+    "částka-rok": 1921,
+    "částka-citace": "čá. 5/1921 Sb.",
+    "částka-datum-čas-vyhlášení": "1921-01-19T00:00:00",
+    "částka-strana-od": null,
+    "částka-strana-do": null,
+    "částka-vydavatel": null,
+    "částka-isbn": null,
+    "částka-issn": null,
+    "částka-název": "Sbírka zákonů",
+    "cis-esb-typ-uspořádání-sbírky": {
+      "iri": "esel-esb:cis-esb-typ-uspořádání-sbírky/položka/CASTKA"
+    },
+    "cis-esb-typ-uspořádání-sbírky-položka": "CASTKA",
+    "částka-repliky": [
+      {
+        "iri": "esel-esb:právní-akt-digitální-replika/26157",
+        "replika-id": 26157
+      }
+    ]
+  },
+  "znění-digitální-replika": null,
+  "právní-akt-metadata": {
+    "iri": "esel-esb:právní-akt-metadata/83",
+    "metadata-id": 83
+  },
+  "cis-esb-typ-znění": {
+    "iri": "esel-esb:cis-esb-typ-znění/položka/KONSOL"
+  },
+  "cis-esb-typ-znění-položka": "KONSOL",
+  "cis-esb-stav-vyhlášení-aktu": {
+    "iri": "esel-esb:cis-esb-stav-vyhlášení-aktu/položka/PUBLIKOV"
+  },
+  "cis-esb-stav-vyhlášení-aktu-položka": "PUBLIKOV",
+  "právní-akt-znění-fragment": [
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18/dokument",
+      "znění-dokument-id": 60243
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18/dokument/prefix",
+      "znění-dokument-id": 60243
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18/dokument/prefix/frag_10871",
+      "znění-dokument-id": 60243
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18/dokument/prefix/frag_10895",
+      "znění-dokument-id": 60243
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18/dokument/prefix/frag_10873",
+      "znění-dokument-id": 60243
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18/dokument/prefix/frag_10875",
+      "znění-dokument-id": 60243
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18/dokument/prefix/frag_10877",
+      "znění-dokument-id": 60243
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18/dokument/norma",
+      "znění-dokument-id": 60243
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18/dokument/norma/bod_1",
+      "znění-dokument-id": 60243
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18/dokument/norma/bod_2",
+      "znění-dokument-id": 60243
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18/dokument/norma/bod_3",
+      "znění-dokument-id": 60243
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18/dokument/postfix",
+      "znění-dokument-id": 60243
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18/dokument/postfix/frag_10889",
+      "znění-dokument-id": 60243
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/1921/14/1921-02-18/dokument/postfix/frag_10891",
+      "znění-dokument-id": 60243
+    }
+  ],
+  "právní-akt-související-dokument": [],
+  "znění-vazba-akt": [],
+  "znění-účinnost-textem": null,
+  "metadata-název-citace": "o zřízení odhadních komisí pro daň z příjmu (dôchodkovou), majetkovou a z válečných zisků se sídlem v Munkačevě, Hustoji a Rahově",
+  "metadata-datum-účinnosti-od": "1921-02-18",
+  "metadata-datum-zrušení": "1953-01-01",
+  "cis-esb-územní-platnost": {
+    "iri": "esel-esb:cis-esb-územní-platnost/položka/CR"
+  },
+  "cis-esb-podtyp-právní-akt": {
+    "iri": "esel-esb:cis-esb-podtyp-právní-akt/položka/VYHLASKA"
+  },
+  "cis-esb-druh-právního-aktu": {
+    "iri": "esel-esb:cis-esb-druh-právního-aktu/položka/NOPRAKT"
+  },
+  "cis-esb-šablona-obsahu": {
+    "iri": "esel-esb:cis-esb-šablona-obsahu/položka/SABL_NOVY_PA_VYHLASKA"
+  },
+  "cis-esb-schvalovatel": [
+    {
+      "iri": "esel-esb:cis-esb-schvalovatel/položka/126"
+    }
+  ]
+},
+{
+  "typ": "právní-akt-znění",
+  "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00",
+  "akt-citace": "1/2000 Sb. m. s.",
+  "akt-název-vyhlášený": "Sdělení Ministerstva zahraničních věcí o sjednání Dohody mezi vládou České republiky a vládou Tuniské republiky o zrušení vízové povinnosti pro držitele diplomatických a služebních pasů České republiky a pro držitele diplomatických a zvláštních pasů Tuniské republiky",
+  "akt-iri": "esel-esb:eli/cz/sm/2000/1",
+  "znění-id": 109770,
+  "znění-kód": "SM-2000-00001_0000-00-00",
+  "znění-dokument-id": 219539,
+  "znění-balíček-publikace-id": [],
+  "znění-datum-čas-poslední-změny": "2024-05-28T15:34:31.156",
+  "znění-base-id": 219539,
+  "znění-datum-účinnosti-od": "2000-01-05",
+  "znění-datum-účinnosti-do": null,
+  "znění-eli": "/eli/cz/sm/2000/1/0000-00-00",
+  "znění-je-zrušen": false,
+  "znění-nikdy-nebyl-účinný": false,
+  "znění-ročník": 2000,
+  "cis-esb-sbírka": {
+    "iri": "esel-esb:cis-esb-sbírka/položka/sm"
+  },
+  "cis-esb-sbírka-položka": "sm",
+  "znění-částka": {
+    "typ": "znění-částka",
+    "částka-číslo": "1",
+    "částka-rok": 2000,
+    "částka-citace": "čá. 1/2000 Sb. m. s.",
+    "částka-datum-čas-vyhlášení": "2000-01-05T00:00:00",
+    "částka-strana-od": null,
+    "částka-strana-do": null,
+    "částka-vydavatel": null,
+    "částka-isbn": null,
+    "částka-issn": null,
+    "částka-název": "Sbírka mezinárodních zákonů",
+    "cis-esb-typ-uspořádání-sbírky": {
+      "iri": "esel-esb:cis-esb-typ-uspořádání-sbírky/položka/CASTKA"
+    },
+    "cis-esb-typ-uspořádání-sbírky-položka": "CASTKA",
+    "částka-repliky": [
+      {
+        "iri": "esel-esb:právní-akt-digitální-replika/27654",
+        "replika-id": 27654
+      }
+    ]
+  },
+  "znění-digitální-replika": null,
+  "právní-akt-metadata": {
+    "iri": "esel-esb:právní-akt-metadata/42645",
+    "metadata-id": 42645
+  },
+  "cis-esb-typ-znění": {
+    "iri": "esel-esb:cis-esb-typ-znění/položka/VYHLZNE"
+  },
+  "cis-esb-typ-znění-položka": "VYHLZNE",
+  "cis-esb-stav-vyhlášení-aktu": {
+    "iri": "esel-esb:cis-esb-stav-vyhlášení-aktu/položka/PUBLIKOV"
+  },
+  "cis-esb-stav-vyhlášení-aktu-položka": "PUBLIKOV",
+  "právní-akt-znění-fragment": [
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prefix",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prefix/frag_11068293",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prefix/frag_11068295",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prefix/frag_11068297",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/norma",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/norma/frag_11068299",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/norma/frag_11068301",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/norma/frag_11068303",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068305",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_3",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_3/frag_11068329",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_4",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_4/frag_11068333",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_5",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_5/frag_11068337",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_5/frag_11068339",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6/frag_11068343",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6/frag_11068345",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7/frag_11068349",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7/frag_11068351",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7/frag_11068353",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_8",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_8/frag_11068357",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068359",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068361",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068363",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068369",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068307",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068371",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068365",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068373",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068375",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068381",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068383",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068309",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068377",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068379",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1/frag_11068315",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1/frag_11068317",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068321",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068323",
+      "znění-dokument-id": 219539
+    },
+    {
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068325",
+      "znění-dokument-id": 219539
+    }
+  ],
+  "právní-akt-související-dokument": [],
+  "znění-vazba-akt": [],
+  "znění-účinnost-textem": null,
+  "metadata-název-citace": "o sjednání Dohody mezi vládou České republiky a vládou Tuniské republiky o zrušení vízové povinnosti pro držitele diplomatických a služebních pasů České republiky a pro držitele diplomatických a zvláštních pasů Tuniské republiky",
+  "metadata-datum-účinnosti-od": "2000-01-01",
+  "metadata-datum-zrušení": null,
+  "cis-esb-územní-platnost": {
+    "iri": "esel-esb:cis-esb-územní-platnost/položka/CR"
+  },
+  "cis-esb-podtyp-právní-akt": {
+    "iri": "esel-esb:cis-esb-podtyp-právní-akt/položka/MSSMLOUVA"
+  },
+  "cis-esb-druh-právního-aktu": {
+    "iri": "esel-esb:cis-esb-druh-právního-aktu/položka/NOPRAKT"
+  },
+  "cis-esb-šablona-obsahu": {
+    "iri": "esel-esb:cis-esb-šablona-obsahu/položka/SABL_MSSMLOUVA"
+  },
+  "cis-esb-schvalovatel": [
+    {
+      "iri": "esel-esb:cis-esb-schvalovatel/položka/264"
+    }
+  ]
+},
+{
+  "typ": "právní-akt-znění",
+  "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01",
+  "akt-citace": "89/2012 Sb.",
+  "akt-název-vyhlášený": "Zákon občanský zákoník",
+  "akt-iri": "esel-esb:eli/cz/sb/2012/89",
+  "znění-id": 800518,
+  "znění-kód": "SB-2012-00089_2027-01-01",
+  "znění-dokument-id": 2077997,
+  "znění-balíček-publikace-id": [
+    2233
+  ],
+  "znění-datum-čas-poslední-změny": "2026-09-18T14:16:00.382",
+  "znění-base-id": 48945,
+  "znění-datum-účinnosti-od": "2027-01-01",
+  "znění-datum-účinnosti-do": null,
+  "znění-eli": "/eli/cz/sb/2012/89/2027-01-01",
+  "znění-je-zrušen": false,
+  "znění-nikdy-nebyl-účinný": false,
+  "znění-ročník": 2012,
+  "cis-esb-sbírka": {
+    "iri": "esel-esb:cis-esb-sbírka/položka/sb"
+  },
+  "cis-esb-sbírka-položka": "sb",
+  "znění-částka": {
+    "typ": "znění-částka",
+    "částka-číslo": "33",
+    "částka-rok": 2012,
+    "částka-citace": "čá. 33/2012 Sb.",
+    "částka-datum-čas-vyhlášení": "2012-03-22T00:00:00",
+    "částka-strana-od": null,
+    "částka-strana-do": null,
+    "částka-vydavatel": null,
+    "částka-isbn": null,
+    "částka-issn": null,
+    "částka-název": "Sbírka zákonů",
+    "cis-esb-typ-uspořádání-sbírky": {
+      "iri": "esel-esb:cis-esb-typ-uspořádání-sbírky/položka/CASTKA"
+    },
+    "cis-esb-typ-uspořádání-sbírky-položka": "CASTKA",
+    "částka-repliky": [
+      {
+        "iri": "esel-esb:právní-akt-digitální-replika/30511",
+        "replika-id": 30511
+      }
+    ]
+  },
+  "znění-digitální-replika": null,
+  "právní-akt-metadata": {
+    "iri": "esel-esb:právní-akt-metadata/24473",
+    "metadata-id": 24473
+  },
+  "cis-esb-typ-znění": {
+    "iri": "esel-esb:cis-esb-typ-znění/položka/KONSOL"
+  },
+  "cis-esb-typ-znění-položka": "KONSOL",
+  "cis-esb-stav-vyhlášení-aktu": {
+    "iri": "esel-esb:cis-esb-stav-vyhlášení-aktu/položka/PUBLIKOV"
+  },
+  "cis-esb-stav-vyhlášení-aktu-položka": "PUBLIKOV",
+  "právní-akt-znění-fragment": [
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/prefix",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/prefix/frag_7976705",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/prefix/frag_7976707",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/prefix/frag_7976709",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/prefix/frag_7976711",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/prefix/frag_7976713",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/frag_7976719",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/frag_7976723",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/frag_7976727",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_1",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_1/odst_1",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_1/odst_2",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_2",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_2/odst_1",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_2/odst_2",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_2/odst_3",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_1",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_a",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_b",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_c",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_d",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_e",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_f",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_3",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_4",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_4/odst_1",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_4/odst_2",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_5",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_5/odst_1",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_5/odst_2",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_6",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_6/odst_1",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_6/odst_2",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_7",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_7/frag_7976783",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_8",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_8/frag_7976787",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_2",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_2/frag_7976791",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_9",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_9/odst_1",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_9/odst_2",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_10",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_10/odst_1",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_10/odst_2",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_11",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_11/frag_7976807",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_3",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_3/frag_7976811",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_3/par_12",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_3/par_12/frag_7976815",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_3/par_13",
+      "znění-dokument-id": 2077997
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2027-01-01/dokument/norma/cast_1/hlava_1/dil_3/par_13/frag_7976819",
+      "znění-dokument-id": 2077997
+    }
+  ],
+  "právní-akt-související-dokument": [],
+  "znění-vazba-akt": [
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720870,
+      "vazba-akt-base-id": 3720870,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1993/13/oj",
+        "znění-dokument-id": 1901135
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720976,
+      "vazba-akt-base-id": 3720976,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2008/122/oj",
+        "znění-dokument-id": 1901839
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3721045,
+      "vazba-akt-base-id": 3721045,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2007/1371/oj",
+        "znění-dokument-id": 1901977
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3721065,
+      "vazba-akt-base-id": 3721065,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1999/34/oj",
+        "znění-dokument-id": 1903417
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3721416,
+      "vazba-akt-base-id": 3721416,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2005/29/oj",
+        "znění-dokument-id": 1925415
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3721803,
+      "vazba-akt-base-id": 3721803,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1985/577/oj",
+        "znění-dokument-id": 1941673
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3721875,
+      "vazba-akt-base-id": 3721875,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1990/314/oj",
+        "znění-dokument-id": 1942663
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3721907,
+      "vazba-akt-base-id": 3721907,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2015/2120/oj",
+        "znění-dokument-id": 1944279
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3722234,
+      "vazba-akt-base-id": 3722234,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1998/6/oj",
+        "znění-dokument-id": 1947453
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3723030,
+      "vazba-akt-base-id": 3723030,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2019/771/oj",
+        "znění-dokument-id": 1965873
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3723123,
+      "vazba-akt-base-id": 3723123,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2009/22/oj",
+        "znění-dokument-id": 1966143
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3723140,
+      "vazba-akt-base-id": 3723140,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2001/29/oj",
+        "znění-dokument-id": 1966191
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3723258,
+      "vazba-akt-base-id": 3723258,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1985/374/oj",
+        "znění-dokument-id": 1967725
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3723367,
+      "vazba-akt-base-id": 3723367,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1986/653/oj",
+        "znění-dokument-id": 1967853
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3723525,
+      "vazba-akt-base-id": 3723525,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2015/2302/oj",
+        "znění-dokument-id": 1968167
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3723727,
+      "vazba-akt-base-id": 3723727,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2011/83/oj",
+        "znění-dokument-id": 1968813
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3724094,
+      "vazba-akt-base-id": 3724094,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2016/2341/oj",
+        "znění-dokument-id": 1969873
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3724442,
+      "vazba-akt-base-id": 3724442,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2015/2366/oj",
+        "znění-dokument-id": 1970267
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3724971,
+      "vazba-akt-base-id": 3724971,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/1991/295/oj",
+        "znění-dokument-id": 1987089
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3725022,
+      "vazba-akt-base-id": 3725022,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2019/790/oj",
+        "znění-dokument-id": 1987689
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3725039,
+      "vazba-akt-base-id": 3725039,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1996/9/oj",
+        "znění-dokument-id": 1987735
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3725219,
+      "vazba-akt-base-id": 3725219,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2006/114/oj",
+        "znění-dokument-id": 1988343
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3725272,
+      "vazba-akt-base-id": 3725272,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2011/7/oj",
+        "znění-dokument-id": 1990001
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3725768,
+      "vazba-akt-base-id": 3725768,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2009/138/oj",
+        "znění-dokument-id": 1991853
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3726085,
+      "vazba-akt-base-id": 3726085,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1998/27/oj",
+        "znění-dokument-id": 2007909
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3726292,
+      "vazba-akt-base-id": 3726292,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2019/2161/oj",
+        "znění-dokument-id": 2010235
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3726679,
+      "vazba-akt-base-id": 3726679,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1984/450/oj",
+        "znění-dokument-id": 2029059
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3726922,
+      "vazba-akt-base-id": 3726922,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2004/2006/oj",
+        "znění-dokument-id": 2032045
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3727360,
+      "vazba-akt-base-id": 3727360,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1997/7/oj",
+        "znění-dokument-id": 2049699
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3727555,
+      "vazba-akt-base-id": 3727555,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2017/2394/oj",
+        "znění-dokument-id": 2050865
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3727626,
+      "vazba-akt-base-id": 3727626,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2000/31/oj",
+        "znění-dokument-id": 2051039
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3727698,
+      "vazba-akt-base-id": 3727698,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2019/770/oj",
+        "znění-dokument-id": 2051045
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3727761,
+      "vazba-akt-base-id": 3727761,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1999/44/oj",
+        "znění-dokument-id": 2051533
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3727809,
+      "vazba-akt-base-id": 3727809,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2002/65/oj",
+        "znění-dokument-id": 2051547
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3727854,
+      "vazba-akt-base-id": 3727854,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2009/392/oj",
+        "znění-dokument-id": 2053895
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3727919,
+      "vazba-akt-base-id": 3727919,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2010/1177/oj",
+        "znění-dokument-id": 2053923
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3728036,
+      "vazba-akt-base-id": 3728036,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2011/181/oj",
+        "znění-dokument-id": 2053985
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3728176,
+      "vazba-akt-base-id": 3728176,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2006/1107/oj",
+        "znění-dokument-id": 2054137
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    }
+  ],
+  "znění-účinnost-textem": null,
+  "metadata-název-citace": "občanský zákoník",
+  "metadata-datum-účinnosti-od": "2014-01-01",
+  "metadata-datum-zrušení": null,
+  "cis-esb-územní-platnost": {
+    "iri": "esel-esb:cis-esb-územní-platnost/položka/CR"
+  },
+  "cis-esb-podtyp-právní-akt": {
+    "iri": "esel-esb:cis-esb-podtyp-právní-akt/položka/ZAKON"
+  },
+  "cis-esb-druh-právního-aktu": {
+    "iri": "esel-esb:cis-esb-druh-právního-aktu/položka/NOPRAKT"
+  },
+  "cis-esb-šablona-obsahu": {
+    "iri": "esel-esb:cis-esb-šablona-obsahu/položka/SABL_NOVY_PA_ZAKON"
+  },
+  "cis-esb-schvalovatel": [
+    {
+      "iri": "esel-esb:cis-esb-schvalovatel/položka/379"
+    }
+  ]
+},
+{
+  "typ": "právní-akt-znění",
+  "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01",
+  "akt-citace": "89/2012 Sb.",
+  "akt-název-vyhlášený": "Zákon občanský zákoník",
+  "akt-iri": "esel-esb:eli/cz/sb/2012/89",
+  "znění-id": 800519,
+  "znění-kód": "SB-2012-00089_2026-01-01",
+  "znění-dokument-id": 2077999,
+  "znění-balíček-publikace-id": [
+    2233
+  ],
+  "znění-datum-čas-poslední-změny": "2026-09-18T14:16:00.464",
+  "znění-base-id": 48945,
+  "znění-datum-účinnosti-od": "2026-01-01",
+  "znění-datum-účinnosti-do": "2026-12-31",
+  "znění-eli": "/eli/cz/sb/2012/89/2026-01-01",
+  "znění-je-zrušen": false,
+  "znění-nikdy-nebyl-účinný": false,
+  "znění-ročník": 2012,
+  "cis-esb-sbírka": {
+    "iri": "esel-esb:cis-esb-sbírka/položka/sb"
+  },
+  "cis-esb-sbírka-položka": "sb",
+  "znění-částka": {
+    "typ": "znění-částka",
+    "částka-číslo": "33",
+    "částka-rok": 2012,
+    "částka-citace": "čá. 33/2012 Sb.",
+    "částka-datum-čas-vyhlášení": "2012-03-22T00:00:00",
+    "částka-strana-od": null,
+    "částka-strana-do": null,
+    "částka-vydavatel": null,
+    "částka-isbn": null,
+    "částka-issn": null,
+    "částka-název": "Sbírka zákonů",
+    "cis-esb-typ-uspořádání-sbírky": {
+      "iri": "esel-esb:cis-esb-typ-uspořádání-sbírky/položka/CASTKA"
+    },
+    "cis-esb-typ-uspořádání-sbírky-položka": "CASTKA",
+    "částka-repliky": [
+      {
+        "iri": "esel-esb:právní-akt-digitální-replika/30511",
+        "replika-id": 30511
+      }
+    ]
+  },
+  "znění-digitální-replika": null,
+  "právní-akt-metadata": {
+    "iri": "esel-esb:právní-akt-metadata/24473",
+    "metadata-id": 24473
+  },
+  "cis-esb-typ-znění": {
+    "iri": "esel-esb:cis-esb-typ-znění/položka/KONSOL"
+  },
+  "cis-esb-typ-znění-položka": "KONSOL",
+  "cis-esb-stav-vyhlášení-aktu": {
+    "iri": "esel-esb:cis-esb-stav-vyhlášení-aktu/položka/PUBLIKOV"
+  },
+  "cis-esb-stav-vyhlášení-aktu-položka": "PUBLIKOV",
+  "právní-akt-znění-fragment": [
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/prefix",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/prefix/frag_7976705",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/prefix/frag_7976707",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/prefix/frag_7976709",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/prefix/frag_7976711",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/prefix/frag_7976713",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/frag_7976719",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/frag_7976723",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/frag_7976727",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_1",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_1/odst_1",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_1/odst_2",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_2",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_2/odst_1",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_2/odst_2",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_2/odst_3",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_1",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_a",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_b",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_c",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_d",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_e",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_2/pism_f",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_3/odst_3",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_4",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_4/odst_1",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_4/odst_2",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_5",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_5/odst_1",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_5/odst_2",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_6",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_6/odst_1",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_6/odst_2",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_7",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_7/frag_7976783",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_8",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_1/par_8/frag_7976787",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_2",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_2/frag_7976791",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_9",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_9/odst_1",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_9/odst_2",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_10",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_10/odst_1",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_10/odst_2",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_11",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_2/par_11/frag_7976807",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_3",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_3/frag_7976811",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_3/par_12",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_3/par_12/frag_7976815",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_3/par_13",
+      "znění-dokument-id": 2077999
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_1/hlava_1/dil_3/par_13/frag_7976819",
+      "znění-dokument-id": 2077999
+    }
+  ],
+  "právní-akt-související-dokument": [],
+  "znění-vazba-akt": [
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720016,
+      "vazba-akt-base-id": 3519460,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1998/27/oj",
+        "znění-dokument-id": 2007909
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720017,
+      "vazba-akt-base-id": 3686688,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2006/1107/oj",
+        "znění-dokument-id": 2054137
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720018,
+      "vazba-akt-base-id": 3709574,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2002/65/oj",
+        "znění-dokument-id": 2051547
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720019,
+      "vazba-akt-base-id": 3705184,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2015/2366/oj",
+        "znění-dokument-id": 1970267
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720021,
+      "vazba-akt-base-id": 3684575,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2005/29/oj",
+        "znění-dokument-id": 1925415
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720023,
+      "vazba-akt-base-id": 3553748,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2011/181/oj",
+        "znění-dokument-id": 2053985
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720024,
+      "vazba-akt-base-id": 3553747,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2010/1177/oj",
+        "znění-dokument-id": 2053923
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720025,
+      "vazba-akt-base-id": 3553746,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2009/392/oj",
+        "znění-dokument-id": 2053895
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720026,
+      "vazba-akt-base-id": 3553744,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1999/44/oj",
+        "znění-dokument-id": 2051533
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720027,
+      "vazba-akt-base-id": 3553743,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2019/770/oj",
+        "znění-dokument-id": 2051045
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720028,
+      "vazba-akt-base-id": 3553742,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2000/31/oj",
+        "znění-dokument-id": 2051039
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720029,
+      "vazba-akt-base-id": 3553741,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2017/2394/oj",
+        "znění-dokument-id": 2050865
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720030,
+      "vazba-akt-base-id": 3553740,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1997/7/oj",
+        "znění-dokument-id": 2049699
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720031,
+      "vazba-akt-base-id": 3553739,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2004/2006/oj",
+        "znění-dokument-id": 2032045
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720033,
+      "vazba-akt-base-id": 3553737,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2019/2161/oj",
+        "znění-dokument-id": 2010235
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720035,
+      "vazba-akt-base-id": 3553733,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2006/114/oj",
+        "znění-dokument-id": 1988343
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720036,
+      "vazba-akt-base-id": 3553732,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1996/9/oj",
+        "znění-dokument-id": 1987735
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720037,
+      "vazba-akt-base-id": 3553731,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2019/790/oj",
+        "znění-dokument-id": 1987689
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720038,
+      "vazba-akt-base-id": 3553730,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/1991/295/oj",
+        "znění-dokument-id": 1987089
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720039,
+      "vazba-akt-base-id": 3553728,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2016/2341/oj",
+        "znění-dokument-id": 1969873
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720040,
+      "vazba-akt-base-id": 3553727,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2011/83/oj",
+        "znění-dokument-id": 1968813
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720041,
+      "vazba-akt-base-id": 3553726,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2015/2302/oj",
+        "znění-dokument-id": 1968167
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720042,
+      "vazba-akt-base-id": 3553725,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1986/653/oj",
+        "znění-dokument-id": 1967853
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720043,
+      "vazba-akt-base-id": 3553724,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1985/374/oj",
+        "znění-dokument-id": 1967725
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720044,
+      "vazba-akt-base-id": 3553723,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2001/29/oj",
+        "znění-dokument-id": 1966191
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720045,
+      "vazba-akt-base-id": 3553722,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2009/22/oj",
+        "znění-dokument-id": 1966143
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720046,
+      "vazba-akt-base-id": 3553721,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2019/771/oj",
+        "znění-dokument-id": 1965873
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720047,
+      "vazba-akt-base-id": 3553720,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1998/6/oj",
+        "znění-dokument-id": 1947453
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720048,
+      "vazba-akt-base-id": 3553719,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2015/2120/oj",
+        "znění-dokument-id": 1944279
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720049,
+      "vazba-akt-base-id": 3553718,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1990/314/oj",
+        "znění-dokument-id": 1942663
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720050,
+      "vazba-akt-base-id": 3553717,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1985/577/oj",
+        "znění-dokument-id": 1941673
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720054,
+      "vazba-akt-base-id": 3553711,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1999/34/oj",
+        "znění-dokument-id": 1903417
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720055,
+      "vazba-akt-base-id": 3553710,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2007/1371/oj",
+        "znění-dokument-id": 1901977
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720056,
+      "vazba-akt-base-id": 3553709,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2008/122/oj",
+        "znění-dokument-id": 1901839
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720057,
+      "vazba-akt-base-id": 3553708,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1993/13/oj",
+        "znění-dokument-id": 1901135
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720058,
+      "vazba-akt-base-id": 3688026,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2009/138/oj",
+        "znění-dokument-id": 1991853
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3720059,
+      "vazba-akt-base-id": 3686276,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2011/7/oj",
+        "znění-dokument-id": 1990001
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3726680,
+      "vazba-akt-base-id": 3726680,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/1984/450/oj",
+        "znění-dokument-id": 2029059
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3729795,
+      "vazba-akt-base-id": 3729795,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/reg/2004/261/oj",
+        "znění-dokument-id": 2053997
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3890388,
+      "vazba-akt-base-id": 3890388,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2011/89/oj",
+        "znění-dokument-id": 1938437
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3890473,
+      "vazba-akt-base-id": 3890473,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2007/64/oj",
+        "znění-dokument-id": 1928893
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3890802,
+      "vazba-akt-base-id": 3890802,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2012/23/oj",
+        "znění-dokument-id": 1931031
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3891339,
+      "vazba-akt-base-id": 3891339,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2013/58/oj",
+        "znění-dokument-id": 1998589
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3892872,
+      "vazba-akt-base-id": 3892872,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2014/51/oj",
+        "znění-dokument-id": 1938633
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 3896833,
+      "vazba-akt-base-id": 3896833,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/http://data.europa.eu/eli/dir/2018/843/oj",
+        "znění-dokument-id": 2011685
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ_EU"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ_EU"
+    }
+  ],
+  "znění-účinnost-textem": null,
+  "metadata-název-citace": "občanský zákoník",
+  "metadata-datum-účinnosti-od": "2014-01-01",
+  "metadata-datum-zrušení": null,
+  "cis-esb-územní-platnost": {
+    "iri": "esel-esb:cis-esb-územní-platnost/položka/CR"
+  },
+  "cis-esb-podtyp-právní-akt": {
+    "iri": "esel-esb:cis-esb-podtyp-právní-akt/položka/ZAKON"
+  },
+  "cis-esb-druh-právního-aktu": {
+    "iri": "esel-esb:cis-esb-druh-právního-aktu/položka/NOPRAKT"
+  },
+  "cis-esb-šablona-obsahu": {
+    "iri": "esel-esb:cis-esb-šablona-obsahu/položka/SABL_NOVY_PA_ZAKON"
+  },
+  "cis-esb-schvalovatel": [
+    {
+      "iri": "esel-esb:cis-esb-schvalovatel/položka/379"
+    }
+  ]
+},
+{
+  "typ": "právní-akt-znění",
+  "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31",
+  "akt-citace": "136/2015 Sb.",
+  "akt-název-vyhlášený": "Nařízení vlády o rovnocennosti některých zkoušek a odborných kvalifikací zvláštní části úřednické zkoušky",
+  "akt-iri": "esel-esb:eli/cz/sb/2015/136",
+  "znění-id": 801157,
+  "znění-kód": "SB-2015-00136_2026-10-31",
+  "znění-dokument-id": 2079125,
+  "znění-balíček-publikace-id": [
+    2338
+  ],
+  "znění-datum-čas-poslední-změny": "2026-10-29T18:04:45.771",
+  "znění-base-id": 51753,
+  "znění-datum-účinnosti-od": "2026-10-31",
+  "znění-datum-účinnosti-do": null,
+  "znění-eli": "/eli/cz/sb/2015/136/2026-10-31",
+  "znění-je-zrušen": false,
+  "znění-nikdy-nebyl-účinný": false,
+  "znění-ročník": 2015,
+  "cis-esb-sbírka": {
+    "iri": "esel-esb:cis-esb-sbírka/položka/sb"
+  },
+  "cis-esb-sbírka-položka": "sb",
+  "znění-částka": {
+    "typ": "znění-částka",
+    "částka-číslo": "58",
+    "částka-rok": 2015,
+    "částka-citace": "čá. 58/2015 Sb.",
+    "částka-datum-čas-vyhlášení": "2015-06-16T00:00:00",
+    "částka-strana-od": null,
+    "částka-strana-do": null,
+    "částka-vydavatel": null,
+    "částka-isbn": null,
+    "částka-issn": null,
+    "částka-název": "Sbírka zákonů",
+    "cis-esb-typ-uspořádání-sbírky": {
+      "iri": "esel-esb:cis-esb-typ-uspořádání-sbírky/položka/CASTKA"
+    },
+    "cis-esb-typ-uspořádání-sbírky-položka": "CASTKA",
+    "částka-repliky": [
+      {
+        "iri": "esel-esb:právní-akt-digitální-replika/36460",
+        "replika-id": 36460
+      }
+    ]
+  },
+  "znění-digitální-replika": {
+    "iri": "esel-esb:právní-akt-digitální-replika/40859",
+    "replika-id": 40859
+  },
+  "právní-akt-metadata": {
+    "iri": "esel-esb:právní-akt-metadata/25877",
+    "metadata-id": 25877
+  },
+  "cis-esb-typ-znění": {
+    "iri": "esel-esb:cis-esb-typ-znění/položka/KONSOL"
+  },
+  "cis-esb-typ-znění-položka": "KONSOL",
+  "cis-esb-stav-vyhlášení-aktu": {
+    "iri": "esel-esb:cis-esb-stav-vyhlášení-aktu/položka/PUBLIKOV"
+  },
+  "cis-esb-stav-vyhlášení-aktu-položka": "PUBLIKOV",
+  "právní-akt-znění-fragment": [
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618221",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618223",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618225",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618227",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618229",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1/frag_457499989",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1/frag_457499991",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/frag_8618241",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/odst_1",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/odst_2",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_8618251",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_457500171",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_8618253",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618257",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618259",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618261",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618263",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/frag_8618269",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1/frag_457499997",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1/frag_457499999",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/frag_8618277",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_457500009",
+      "znění-dokument-id": 2079125
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+      "znění-dokument-id": 2079125
+    }
+  ],
+  "právní-akt-související-dokument": [
+    {
+      "iri": "esel-esb:právní-akt-související-dokument/145098",
+      "související-dokument-id": 145098
+    },
+    {
+      "iri": "esel-esb:právní-akt-související-dokument/145099",
+      "související-dokument-id": 145099
+    },
+    {
+      "iri": "esel-esb:právní-akt-související-dokument/145100",
+      "související-dokument-id": 145100
+    }
+  ],
+  "znění-vazba-akt": [],
+  "znění-účinnost-textem": null,
+  "metadata-název-citace": "o rovnocennosti některých zkoušek a odborných kvalifikací zvláštní části úřednické zkoušky",
+  "metadata-datum-účinnosti-od": "2015-07-01",
+  "metadata-datum-zrušení": null,
+  "cis-esb-územní-platnost": {
+    "iri": "esel-esb:cis-esb-územní-platnost/položka/CR"
+  },
+  "cis-esb-podtyp-právní-akt": {
+    "iri": "esel-esb:cis-esb-podtyp-právní-akt/položka/NARIZENI"
+  },
+  "cis-esb-druh-právního-aktu": {
+    "iri": "esel-esb:cis-esb-druh-právního-aktu/položka/NOPRAKT"
+  },
+  "cis-esb-šablona-obsahu": {
+    "iri": "esel-esb:cis-esb-šablona-obsahu/položka/SABL_NOVY_PA_NAR_VLADY"
+  },
+  "cis-esb-schvalovatel": [
+    {
+      "iri": "esel-esb:cis-esb-schvalovatel/položka/562"
+    }
+  ]
+},
+{
+  "typ": "právní-akt-znění",
+  "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31",
+  "akt-citace": "136/2015 Sb.",
+  "akt-název-vyhlášený": "Nařízení vlády o rovnocennosti některých zkoušek a odborných kvalifikací zvláštní části úřednické zkoušky",
+  "akt-iri": "esel-esb:eli/cz/sb/2015/136",
+  "znění-id": 801151,
+  "znění-kód": "SB-2015-00136_2026-10-31",
+  "znění-dokument-id": 2079113,
+  "znění-balíček-publikace-id": [
+    2332,
+    2338
+  ],
+  "znění-datum-čas-poslední-změny": "2026-10-29T14:46:36.513",
+  "znění-base-id": 51753,
+  "znění-datum-účinnosti-od": "2026-10-31",
+  "znění-datum-účinnosti-do": null,
+  "znění-eli": "/eli/cz/sb/2015/136/2026-10-31",
+  "znění-je-zrušen": false,
+  "znění-nikdy-nebyl-účinný": false,
+  "znění-ročník": 2015,
+  "cis-esb-sbírka": {
+    "iri": "esel-esb:cis-esb-sbírka/položka/sb"
+  },
+  "cis-esb-sbírka-položka": "sb",
+  "znění-částka": {
+    "typ": "znění-částka",
+    "částka-číslo": "58",
+    "částka-rok": 2015,
+    "částka-citace": "čá. 58/2015 Sb.",
+    "částka-datum-čas-vyhlášení": "2015-06-16T00:00:00",
+    "částka-strana-od": null,
+    "částka-strana-do": null,
+    "částka-vydavatel": null,
+    "částka-isbn": null,
+    "částka-issn": null,
+    "částka-název": "Sbírka zákonů",
+    "cis-esb-typ-uspořádání-sbírky": {
+      "iri": "esel-esb:cis-esb-typ-uspořádání-sbírky/položka/CASTKA"
+    },
+    "cis-esb-typ-uspořádání-sbírky-položka": "CASTKA",
+    "částka-repliky": [
+      {
+        "iri": "esel-esb:právní-akt-digitální-replika/36460",
+        "replika-id": 36460
+      }
+    ]
+  },
+  "znění-digitální-replika": {
+    "iri": "esel-esb:právní-akt-digitální-replika/40859",
+    "replika-id": 40859
+  },
+  "právní-akt-metadata": {
+    "iri": "esel-esb:právní-akt-metadata/25877",
+    "metadata-id": 25877
+  },
+  "cis-esb-typ-znění": {
+    "iri": "esel-esb:cis-esb-typ-znění/položka/KONSOL"
+  },
+  "cis-esb-typ-znění-položka": "KONSOL",
+  "cis-esb-stav-vyhlášení-aktu": {
+    "iri": "esel-esb:cis-esb-stav-vyhlášení-aktu/položka/DEPUBLIK"
+  },
+  "cis-esb-stav-vyhlášení-aktu-položka": "DEPUBLIK",
+  "právní-akt-znění-fragment": [
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618221",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618223",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618225",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618227",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618229",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1/frag_457499989",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1/frag_457499991",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/frag_8618241",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/odst_1",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/odst_2",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_8618251",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_457500171",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_8618253",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618257",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618259",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618261",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618263",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/frag_8618269",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1/frag_457499997",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1/frag_457499999",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/frag_8618277",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_457500009",
+      "znění-dokument-id": 2079113
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+      "znění-dokument-id": 2079113
+    }
+  ],
+  "právní-akt-související-dokument": [
+    {
+      "iri": "esel-esb:právní-akt-související-dokument/145098",
+      "související-dokument-id": 145098
+    },
+    {
+      "iri": "esel-esb:právní-akt-související-dokument/145099",
+      "související-dokument-id": 145099
+    },
+    {
+      "iri": "esel-esb:právní-akt-související-dokument/145100",
+      "související-dokument-id": 145100
+    }
+  ],
+  "znění-vazba-akt": [],
+  "znění-účinnost-textem": null,
+  "metadata-název-citace": "o rovnocennosti některých zkoušek a odborných kvalifikací zvláštní části úřednické zkoušky",
+  "metadata-datum-účinnosti-od": "2015-07-01",
+  "metadata-datum-zrušení": null,
+  "cis-esb-územní-platnost": {
+    "iri": "esel-esb:cis-esb-územní-platnost/položka/CR"
+  },
+  "cis-esb-podtyp-právní-akt": {
+    "iri": "esel-esb:cis-esb-podtyp-právní-akt/položka/NARIZENI"
+  },
+  "cis-esb-druh-právního-aktu": {
+    "iri": "esel-esb:cis-esb-druh-právního-aktu/položka/NOPRAKT"
+  },
+  "cis-esb-šablona-obsahu": {
+    "iri": "esel-esb:cis-esb-šablona-obsahu/položka/SABL_NOVY_PA_NAR_VLADY"
+  },
+  "cis-esb-schvalovatel": [
+    {
+      "iri": "esel-esb:cis-esb-schvalovatel/položka/562"
+    }
+  ]
+},
+{
+  "typ": "právní-akt-znění",
+  "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31",
+  "akt-citace": "136/2015 Sb.",
+  "akt-název-vyhlášený": "Nařízení vlády o rovnocennosti některých zkoušek a odborných kvalifikací zvláštní části úřednické zkoušky",
+  "akt-iri": "esel-esb:eli/cz/sb/2015/136",
+  "znění-id": 801147,
+  "znění-kód": "SB-2015-00136_2026-10-31",
+  "znění-dokument-id": 2079105,
+  "znění-balíček-publikace-id": [],
+  "znění-datum-čas-poslední-změny": "2026-10-29T09:15:48.886",
+  "znění-base-id": 51753,
+  "znění-datum-účinnosti-od": "2026-10-31",
+  "znění-datum-účinnosti-do": null,
+  "znění-eli": "/eli/cz/sb/2015/136/2026-10-31",
+  "znění-je-zrušen": false,
+  "znění-nikdy-nebyl-účinný": false,
+  "znění-ročník": 2015,
+  "cis-esb-sbírka": {
+    "iri": "esel-esb:cis-esb-sbírka/položka/sb"
+  },
+  "cis-esb-sbírka-položka": "sb",
+  "znění-částka": {
+    "typ": "znění-částka",
+    "částka-číslo": "58",
+    "částka-rok": 2015,
+    "částka-citace": "čá. 58/2015 Sb.",
+    "částka-datum-čas-vyhlášení": "2015-06-16T00:00:00",
+    "částka-strana-od": null,
+    "částka-strana-do": null,
+    "částka-vydavatel": null,
+    "částka-isbn": null,
+    "částka-issn": null,
+    "částka-název": "Sbírka zákonů",
+    "cis-esb-typ-uspořádání-sbírky": {
+      "iri": "esel-esb:cis-esb-typ-uspořádání-sbírky/položka/CASTKA"
+    },
+    "cis-esb-typ-uspořádání-sbírky-položka": "CASTKA",
+    "částka-repliky": [
+      {
+        "iri": "esel-esb:právní-akt-digitální-replika/36460",
+        "replika-id": 36460
+      }
+    ]
+  },
+  "znění-digitální-replika": {
+    "iri": "esel-esb:právní-akt-digitální-replika/40859",
+    "replika-id": 40859
+  },
+  "právní-akt-metadata": {
+    "iri": "esel-esb:právní-akt-metadata/25877",
+    "metadata-id": 25877
+  },
+  "cis-esb-typ-znění": {
+    "iri": "esel-esb:cis-esb-typ-znění/položka/KONSOL"
+  },
+  "cis-esb-typ-znění-položka": "KONSOL",
+  "cis-esb-stav-vyhlášení-aktu": {
+    "iri": "esel-esb:cis-esb-stav-vyhlášení-aktu/položka/STORNO"
+  },
+  "cis-esb-stav-vyhlášení-aktu-položka": "STORNO",
+  "právní-akt-znění-fragment": [
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618221",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618223",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618225",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618227",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618229",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1/frag_457499989",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1/frag_457499991",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/frag_8618241",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/odst_1",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/odst_2",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_8618251",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_457500171",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_8618253",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618257",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618259",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618261",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618263",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/frag_8618269",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1/frag_457499997",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1/frag_2071202",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/frag_8618277",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_457500009",
+      "znění-dokument-id": 2079105
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+      "znění-dokument-id": 2079105
+    }
+  ],
+  "právní-akt-související-dokument": [
+    {
+      "iri": "esel-esb:právní-akt-související-dokument/145098",
+      "související-dokument-id": 145098
+    },
+    {
+      "iri": "esel-esb:právní-akt-související-dokument/145099",
+      "související-dokument-id": 145099
+    },
+    {
+      "iri": "esel-esb:právní-akt-související-dokument/145100",
+      "související-dokument-id": 145100
+    }
+  ],
+  "znění-vazba-akt": [],
+  "znění-účinnost-textem": null,
+  "metadata-název-citace": "o rovnocennosti některých zkoušek a odborných kvalifikací zvláštní části úřednické zkoušky",
+  "metadata-datum-účinnosti-od": "2015-07-01",
+  "metadata-datum-zrušení": null,
+  "cis-esb-územní-platnost": {
+    "iri": "esel-esb:cis-esb-územní-platnost/položka/CR"
+  },
+  "cis-esb-podtyp-právní-akt": {
+    "iri": "esel-esb:cis-esb-podtyp-právní-akt/položka/NARIZENI"
+  },
+  "cis-esb-druh-právního-aktu": {
+    "iri": "esel-esb:cis-esb-druh-právního-aktu/položka/NOPRAKT"
+  },
+  "cis-esb-šablona-obsahu": {
+    "iri": "esel-esb:cis-esb-šablona-obsahu/položka/SABL_NOVY_PA_NAR_VLADY"
+  },
+  "cis-esb-schvalovatel": [
+    {
+      "iri": "esel-esb:cis-esb-schvalovatel/položka/562"
+    }
+  ]
+},
+{
+  "typ": "právní-akt-znění",
+  "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00",
+  "akt-citace": "10/2024 Sb.",
+  "akt-název-vyhlášený": "Nařízení vlády, kterým se mění nařízení vlády č. 481/2012 Sb., o omezení používání některých nebezpečných látek v elektrických a elektronických zařízeních, ve znění pozdějších předpisů",
+  "akt-iri": "esel-esb:eli/cz/sb/2024/10",
+  "znění-id": 29936,
+  "znění-kód": "SB-2024-00010_0000-00-00",
+  "znění-dokument-id": 59871,
+  "znění-balíček-publikace-id": [],
+  "znění-datum-čas-poslední-změny": "2024-05-22T10:14:33.755",
+  "znění-base-id": 59871,
+  "znění-datum-účinnosti-od": "2024-01-24",
+  "znění-datum-účinnosti-do": null,
+  "znění-eli": "/eli/cz/sb/2024/10/0000-00-00",
+  "znění-je-zrušen": false,
+  "znění-nikdy-nebyl-účinný": false,
+  "znění-ročník": 2024,
+  "cis-esb-sbírka": {
+    "iri": "esel-esb:cis-esb-sbírka/položka/sb"
+  },
+  "cis-esb-sbírka-položka": "sb",
+  "znění-částka": {
+    "typ": "znění-částka",
+    "částka-číslo": "10",
+    "částka-rok": 2024,
+    "částka-citace": "čá. 10/2024 Sb.",
+    "částka-datum-čas-vyhlášení": "2024-01-24T15:42:53",
+    "částka-strana-od": null,
+    "částka-strana-do": null,
+    "částka-vydavatel": null,
+    "částka-isbn": null,
+    "částka-issn": null,
+    "částka-název": "Sbírka zákonů a mezinárodních smluv",
+    "cis-esb-typ-uspořádání-sbírky": {
+      "iri": "esel-esb:cis-esb-typ-uspořádání-sbírky/položka/CASTKA"
+    },
+    "cis-esb-typ-uspořádání-sbírky-položka": "CASTKA",
+    "částka-repliky": [
+      {
+        "iri": "esel-esb:právní-akt-digitální-replika/39238",
+        "replika-id": 39238
+      }
+    ]
+  },
+  "znění-digitální-replika": null,
+  "právní-akt-metadata": {
+    "iri": "esel-esb:právní-akt-metadata/29936",
+    "metadata-id": 29936
+  },
+  "cis-esb-typ-znění": {
+    "iri": "esel-esb:cis-esb-typ-znění/položka/VYHLZNE"
+  },
+  "cis-esb-typ-znění-položka": "VYHLZNE",
+  "cis-esb-stav-vyhlášení-aktu": {
+    "iri": "esel-esb:cis-esb-stav-vyhlášení-aktu/položka/PUBLIKOV"
+  },
+  "cis-esb-stav-vyhlášení-aktu-položka": "PUBLIKOV",
+  "právní-akt-znění-fragment": [
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/prefix",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/prefix/frag_9888429",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/prefix/frag_9888431",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/prefix/frag_9888433",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/prefix/frag_9888435",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/prefix/frag_9888437",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_1",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_1/frag_9888443",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_1/bod_1",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_1/bod_1/frag_9888479",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_1/bod_1/frag_9888447",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_1/bod_2",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_1/bod_2/frag_9888451",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_1/bod_2/frag_9888453",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_1/bod_3",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_1/bod_3/frag_9888457",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_1/bod_3/frag_9888459",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_2",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_2/frag_9888463",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_2/frag_12631875",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/novela/cl_2/frag_9888465",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/postfix",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/postfix/frag_9888469",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/postfix/frag_9888471",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/postfix/frag_9888473",
+      "znění-dokument-id": 59871
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/0000-00-00/dokument/postfix/frag_9888475",
+      "znění-dokument-id": 59871
+    }
+  ],
+  "právní-akt-související-dokument": [],
+  "znění-vazba-akt": [
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 20212,
+      "vazba-akt-base-id": 20212,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/2012/481/2024-02-01",
+        "znění-dokument-id": 139447
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/NOVELA_ZNENI"
+      },
+      "cis-esb-typ-vazby-položka": "NOVELA_ZNENI"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 76487,
+      "vazba-akt-base-id": 76487,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/2012/481/0000-00-00",
+        "znění-dokument-id": 49733
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/DER_MENI"
+      },
+      "cis-esb-typ-vazby-položka": "DER_MENI"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 78993,
+      "vazba-akt-base-id": 78993,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/1997/22/0000-00-00",
+        "znění-dokument-id": 33311
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/PROVADEC"
+      },
+      "cis-esb-typ-vazby-položka": "PROVADEC"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 420941,
+      "vazba-akt-base-id": 420941,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/1997/22/0000-00-00",
+        "znění-dokument-id": 33311
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 420943,
+      "vazba-akt-base-id": 420943,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/2016/391/0000-00-00",
+        "znění-dokument-id": 53091
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 420944,
+      "vazba-akt-base-id": 420944,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/2018/101/0000-00-00",
+        "znění-dokument-id": 54409
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 420945,
+      "vazba-akt-base-id": 420945,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/2019/146/0000-00-00",
+        "znění-dokument-id": 55173
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 420946,
+      "vazba-akt-base-id": 420946,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/2020/121/0000-00-00",
+        "znění-dokument-id": 55881
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 420947,
+      "vazba-akt-base-id": 420947,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/2020/344/0000-00-00",
+        "znění-dokument-id": 56327
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 420948,
+      "vazba-akt-base-id": 420948,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/2020/526/0000-00-00",
+        "znění-dokument-id": 56865
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 420949,
+      "vazba-akt-base-id": 420949,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/2021/334/0000-00-00",
+        "znění-dokument-id": 57543
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 420950,
+      "vazba-akt-base-id": 420950,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/2022/120/0000-00-00",
+        "znění-dokument-id": 58183
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 420951,
+      "vazba-akt-base-id": 420951,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/2023/45/0000-00-00",
+        "znění-dokument-id": 58985
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 420952,
+      "vazba-akt-base-id": 420952,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/2023/241/0000-00-00",
+        "znění-dokument-id": 59387
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 956333,
+      "vazba-akt-base-id": 956333,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/2012/481/2024-02-01",
+        "znění-dokument-id": 390751
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/NOVELA_ZNENI"
+      },
+      "cis-esb-typ-vazby-položka": "NOVELA_ZNENI"
+    },
+    {
+      "typ": "vazba-akt",
+      "vazba-akt-id": 956349,
+      "vazba-akt-base-id": 956349,
+      "právní-akt-znění": {
+        "iri": "esel-esb:eli/cz/sb/2012/481/0000-00-00",
+        "znění-dokument-id": 49733
+      },
+      "cis-esb-typ-vazby": {
+        "iri": "esel-esb:cis-esb-typ-vazby/položka/ODKAZ"
+      },
+      "cis-esb-typ-vazby-položka": "ODKAZ"
+    }
+  ],
+  "znění-účinnost-textem": null,
+  "metadata-název-citace": "kterým se mění nařízení vlády č. 481/2012 Sb., o omezení používání některých nebezpečných látek v elektrických a elektronických zařízeních, ve znění pozdějších předpisů",
+  "metadata-datum-účinnosti-od": "2024-02-01",
+  "metadata-datum-zrušení": null,
+  "cis-esb-územní-platnost": {
+    "iri": "esel-esb:cis-esb-územní-platnost/položka/CR"
+  },
+  "cis-esb-podtyp-právní-akt": {
+    "iri": "esel-esb:cis-esb-podtyp-právní-akt/položka/NARIZENI"
+  },
+  "cis-esb-druh-právního-aktu": {
+    "iri": "esel-esb:cis-esb-druh-právního-aktu/položka/CISTNOV"
+  },
+  "cis-esb-šablona-obsahu": {
+    "iri": "esel-esb:cis-esb-šablona-obsahu/položka/SABL_CISTA_NOVELA_NAR_VLADY"
+  },
+  "cis-esb-schvalovatel": [
+    {
+      "iri": "esel-esb:cis-esb-schvalovatel/položka/562"
+    }
+  ]
+},
+{
+  "typ": "právní-akt-znění",
+  "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24",
+  "akt-citace": "10/2024 Sb.",
+  "akt-název-vyhlášený": "Nařízení vlády, kterým se mění nařízení vlády č. 481/2012 Sb., o omezení používání některých nebezpečných látek v elektrických a elektronických zařízeních, ve znění pozdějších předpisů",
+  "akt-iri": "esel-esb:eli/cz/sb/2024/10",
+  "znění-id": 79007,
+  "znění-kód": "SB-2024-00010_2024-01-24",
+  "znění-dokument-id": 158013,
+  "znění-balíček-publikace-id": [],
+  "znění-datum-čas-poslední-změny": "2024-05-23T08:27:34.237",
+  "znění-base-id": 59871,
+  "znění-datum-účinnosti-od": "2024-01-24",
+  "znění-datum-účinnosti-do": "2024-01-31",
+  "znění-eli": "/eli/cz/sb/2024/10/2024-01-24",
+  "znění-je-zrušen": false,
+  "znění-nikdy-nebyl-účinný": false,
+  "znění-ročník": 2024,
+  "cis-esb-sbírka": {
+    "iri": "esel-esb:cis-esb-sbírka/položka/sb"
+  },
+  "cis-esb-sbírka-položka": "sb",
+  "znění-částka": {
+    "typ": "znění-částka",
+    "částka-číslo": "10",
+    "částka-rok": 2024,
+    "částka-citace": "čá. 10/2024 Sb.",
+    "částka-datum-čas-vyhlášení": "2024-01-24T15:42:53",
+    "částka-strana-od": null,
+    "částka-strana-do": null,
+    "částka-vydavatel": null,
+    "částka-isbn": null,
+    "částka-issn": null,
+    "částka-název": "Sbírka zákonů a mezinárodních smluv",
+    "cis-esb-typ-uspořádání-sbírky": {
+      "iri": "esel-esb:cis-esb-typ-uspořádání-sbírky/položka/CASTKA"
+    },
+    "cis-esb-typ-uspořádání-sbírky-položka": "CASTKA",
+    "částka-repliky": [
+      {
+        "iri": "esel-esb:právní-akt-digitální-replika/39238",
+        "replika-id": 39238
+      }
+    ]
+  },
+  "znění-digitální-replika": null,
+  "právní-akt-metadata": {
+    "iri": "esel-esb:právní-akt-metadata/29936",
+    "metadata-id": 29936
+  },
+  "cis-esb-typ-znění": {
+    "iri": "esel-esb:cis-esb-typ-znění/položka/KONSOL"
+  },
+  "cis-esb-typ-znění-položka": "KONSOL",
+  "cis-esb-stav-vyhlášení-aktu": {
+    "iri": "esel-esb:cis-esb-stav-vyhlášení-aktu/položka/PUBLIKOV"
+  },
+  "cis-esb-stav-vyhlášení-aktu-položka": "PUBLIKOV",
+  "právní-akt-znění-fragment": [
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/prefix",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/prefix/frag_9888429",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/prefix/frag_9888431",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/prefix/frag_9888433",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/prefix/frag_9888435",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/prefix/frag_9888437",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_1",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_1/frag_9888443",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_1/bod_1",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_1/bod_1/frag_9888479",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_1/bod_1/frag_9888447",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_1/bod_2",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_1/bod_2/frag_9888451",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_1/bod_2/frag_9888453",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_1/bod_3",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_1/bod_3/frag_9888457",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_1/bod_3/frag_9888459",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_2",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_2/frag_9888463",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_2/frag_12724381",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/novela/cl_2/frag_9888465",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/postfix",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/postfix/frag_9888469",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/postfix/frag_9888471",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/postfix/frag_9888473",
+      "znění-dokument-id": 158013
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-01-24/dokument/postfix/frag_9888475",
+      "znění-dokument-id": 158013
+    }
+  ],
+  "právní-akt-související-dokument": [],
+  "znění-vazba-akt": [],
+  "znění-účinnost-textem": null,
+  "metadata-název-citace": "kterým se mění nařízení vlády č. 481/2012 Sb., o omezení používání některých nebezpečných látek v elektrických a elektronických zařízeních, ve znění pozdějších předpisů",
+  "metadata-datum-účinnosti-od": "2024-02-01",
+  "metadata-datum-zrušení": null,
+  "cis-esb-územní-platnost": {
+    "iri": "esel-esb:cis-esb-územní-platnost/položka/CR"
+  },
+  "cis-esb-podtyp-právní-akt": {
+    "iri": "esel-esb:cis-esb-podtyp-právní-akt/položka/NARIZENI"
+  },
+  "cis-esb-druh-právního-aktu": {
+    "iri": "esel-esb:cis-esb-druh-právního-aktu/položka/CISTNOV"
+  },
+  "cis-esb-šablona-obsahu": {
+    "iri": "esel-esb:cis-esb-šablona-obsahu/položka/SABL_CISTA_NOVELA_NAR_VLADY"
+  },
+  "cis-esb-schvalovatel": [
+    {
+      "iri": "esel-esb:cis-esb-schvalovatel/položka/562"
+    }
+  ]
+},
+{
+  "typ": "právní-akt-znění",
+  "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01",
+  "akt-citace": "10/2024 Sb.",
+  "akt-název-vyhlášený": "Nařízení vlády, kterým se mění nařízení vlády č. 481/2012 Sb., o omezení používání některých nebezpečných látek v elektrických a elektronických zařízeních, ve znění pozdějších předpisů",
+  "akt-iri": "esel-esb:eli/cz/sb/2024/10",
+  "znění-id": 79008,
+  "znění-kód": "SB-2024-00010_2024-02-01",
+  "znění-dokument-id": 158015,
+  "znění-balíček-publikace-id": [],
+  "znění-datum-čas-poslední-změny": "2024-05-23T08:27:34.550",
+  "znění-base-id": 59871,
+  "znění-datum-účinnosti-od": "2024-02-01",
+  "znění-datum-účinnosti-do": null,
+  "znění-eli": "/eli/cz/sb/2024/10/2024-02-01",
+  "znění-je-zrušen": false,
+  "znění-nikdy-nebyl-účinný": false,
+  "znění-ročník": 2024,
+  "cis-esb-sbírka": {
+    "iri": "esel-esb:cis-esb-sbírka/položka/sb"
+  },
+  "cis-esb-sbírka-položka": "sb",
+  "znění-částka": {
+    "typ": "znění-částka",
+    "částka-číslo": "10",
+    "částka-rok": 2024,
+    "částka-citace": "čá. 10/2024 Sb.",
+    "částka-datum-čas-vyhlášení": "2024-01-24T15:42:53",
+    "částka-strana-od": null,
+    "částka-strana-do": null,
+    "částka-vydavatel": null,
+    "částka-isbn": null,
+    "částka-issn": null,
+    "částka-název": "Sbírka zákonů a mezinárodních smluv",
+    "cis-esb-typ-uspořádání-sbírky": {
+      "iri": "esel-esb:cis-esb-typ-uspořádání-sbírky/položka/CASTKA"
+    },
+    "cis-esb-typ-uspořádání-sbírky-položka": "CASTKA",
+    "částka-repliky": [
+      {
+        "iri": "esel-esb:právní-akt-digitální-replika/39238",
+        "replika-id": 39238
+      }
+    ]
+  },
+  "znění-digitální-replika": null,
+  "právní-akt-metadata": {
+    "iri": "esel-esb:právní-akt-metadata/29936",
+    "metadata-id": 29936
+  },
+  "cis-esb-typ-znění": {
+    "iri": "esel-esb:cis-esb-typ-znění/položka/KONSOL"
+  },
+  "cis-esb-typ-znění-položka": "KONSOL",
+  "cis-esb-stav-vyhlášení-aktu": {
+    "iri": "esel-esb:cis-esb-stav-vyhlášení-aktu/položka/PUBLIKOV"
+  },
+  "cis-esb-stav-vyhlášení-aktu-položka": "PUBLIKOV",
+  "právní-akt-znění-fragment": [
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/prefix",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/prefix/frag_9888429",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/prefix/frag_9888431",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/prefix/frag_9888433",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/prefix/frag_9888435",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/prefix/frag_9888437",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_1",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_1/frag_9888443",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_1/bod_1",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_1/bod_1/frag_9888479",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_1/bod_1/frag_9888447",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_1/bod_2",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_1/bod_2/frag_9888451",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_1/bod_2/frag_9888453",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_1/bod_3",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_1/bod_3/frag_9888457",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_1/bod_3/frag_9888459",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_2",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_2/frag_9888463",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_2/frag_12724383",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/novela/cl_2/frag_9888465",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/postfix",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/postfix/frag_9888469",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/postfix/frag_9888471",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/postfix/frag_9888473",
+      "znění-dokument-id": 158015
+    },
+    {
+      "iri": "esel-esb:eli/cz/sb/2024/10/2024-02-01/dokument/postfix/frag_9888475",
+      "znění-dokument-id": 158015
+    }
+  ],
+  "právní-akt-související-dokument": [],
+  "znění-vazba-akt": [],
+  "znění-účinnost-textem": null,
+  "metadata-název-citace": "kterým se mění nařízení vlády č. 481/2012 Sb., o omezení používání některých nebezpečných látek v elektrických a elektronických zařízeních, ve znění pozdějších předpisů",
+  "metadata-datum-účinnosti-od": "2024-02-01",
+  "metadata-datum-zrušení": null,
+  "cis-esb-územní-platnost": {
+    "iri": "esel-esb:cis-esb-územní-platnost/položka/CR"
+  },
+  "cis-esb-podtyp-právní-akt": {
+    "iri": "esel-esb:cis-esb-podtyp-právní-akt/položka/NARIZENI"
+  },
+  "cis-esb-druh-právního-aktu": {
+    "iri": "esel-esb:cis-esb-druh-právního-aktu/položka/CISTNOV"
+  },
+  "cis-esb-šablona-obsahu": {
+    "iri": "esel-esb:cis-esb-šablona-obsahu/položka/SABL_CISTA_NOVELA_NAR_VLADY"
+  },
+  "cis-esb-schvalovatel": [
+    {
+      "iri": "esel-esb:cis-esb-schvalovatel/položka/562"
+    }
+  ]
+}
+]
+}
