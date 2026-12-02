@@ -43,6 +43,15 @@ type BackendFactory = Callable[[str, str | None, BackendSettings], ModelBackend]
 NEWEST = None
 
 
+@dataclass(frozen=True)
+class ModelChoice:
+    """Který model se má připojit: běhové prostředí, jméno, pod kterým ho zná, a revize."""
+
+    backend: str
+    model: str
+    revision: str | None = NEWEST
+
+
 def _ollama_backend(model: str, revision: str | None, settings: BackendSettings) -> ModelBackend:
     # Ollama nabízí jen model, který má stažený; jestli je to ta revize, ověří `reopen`.
     return OllamaEncoder(ollama.Client(host=settings.ollama_host), model)
@@ -84,13 +93,13 @@ NO_PREFIXES = Prefixes()
 
 
 def connect(
-    backend: str, model: str, settings: BackendSettings, prefixes: Prefixes = NO_PREFIXES
+    choice: ModelChoice, settings: BackendSettings, prefixes: Prefixes = NO_PREFIXES
 ) -> EmbeddingModel:
     """Připojí model a zjistí jeho profil: přesnou verzi, kontext a dimenzi vektoru."""
-    encoder = _backend(backend, model, NEWEST, settings)
+    encoder = _backend(choice.backend, choice.model, choice.revision, settings)
     facts = encoder.describe()
     profile = EmbeddingProfile(
-        backend=backend,
+        backend=choice.backend,
         model=facts.model,
         revision=facts.revision,
         dimensions=len(encoder.encode([DIMENSION_PROBE]).vectors[0]),

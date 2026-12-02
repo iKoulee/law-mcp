@@ -15,15 +15,18 @@ schématu a jakým modelem databáze vznikla; do databáze bez manifestu nebo
 s jiným manifestem indexer nepřidává a chce --recreate.
 
 Použití:
-    # Základní (nomic-embed-text přes lokální Ollama)
+    # Základní (BAAI/bge-m3 v procesu přes sentence-transformers, ve změřené revizi)
     python indexer.py esbirka_sb_2012_89_chunks.json --db ./law_db
 
     # Víc souborů najednou
     python indexer.py esbirka_sb_2012_89_chunks.json esbirka_sb_2012_90_chunks.json --db ./law_db
 
-    # Jiný model nebo host
+    # Na GPU
+    python indexer.py esbirka_sb_2012_89_chunks.json --db ./law_db --device cuda
+
+    # Jiný backend, model nebo host
     python indexer.py esbirka_sb_2012_89_chunks.json --db ./law_db \
-        --model bge-m3 --ollama-host http://localhost:11434
+        --backend ollama --model bge-m3 --ollama-host http://localhost:11434
 
     # Vyčisti DB a zaindexuj znovu
     python indexer.py esbirka_sb_2012_89_chunks.json --db ./law_db --recreate
@@ -37,7 +40,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -45,10 +48,10 @@ import lancedb
 from lancedb.pydantic import LanceModel, Vector
 
 import embedding_backends
-import embedding_ollama
+import embedding_sentence_transformers
 from chunk_file import ChunkFile, ChunkFileError, read_chunk_file
 from embedding import DocumentEmbedder, EmbeddingBackendError, EmbeddingModel, Encoding
-from embedding_backends import DEFAULT_OLLAMA_HOST, BackendSettings
+from embedding_backends import DEFAULT_OLLAMA_HOST, BackendSettings, ModelChoice
 from law_model import SCHEMA_VERSION, Manifest, UnitKind, UnitRef
 from metadata_store import (
     METADATA_FILE_NAME,
@@ -65,8 +68,11 @@ from metadata_store import (
 
 TABLE_NAME = "law_chunks"
 
-DEFAULT_BACKEND = embedding_ollama.BACKEND
-DEFAULT_MODEL = "nomic-embed-text"
+# Výchozí model a běhové prostředí vybralo měření (docs/esbirka-integration.md, Výsledky měření).
+DEFAULT_BACKEND = embedding_sentence_transformers.BACKEND
+DEFAULT_MODEL = "BAAI/bge-m3"
+# Revize, ve které byl model změřen. Bez --revision se načte v ní, aby index odpovídal měření.
+MEASURED_REVISIONS: Mapping[str, str] = {DEFAULT_MODEL: "5617a9f61b028005a4858fdac845db406aefb181"}
 
 # § 3080 občanského zákoníku je seznam zrušených předpisů, ne věcný obsah.
 DEFAULT_SKIPPED_UNITS = (UnitRef("cz/sb/2012/89", UnitKind.PARAGRAPH, "3080"),)
@@ -482,6 +488,13 @@ def main() -> None:
         "--model", default=DEFAULT_MODEL, help=f"Embedding model (výchozí: {DEFAULT_MODEL})"
     )
     ap.add_argument(
+        "--revision",
+        help=(
+            "Revize modelu v procesu: commit, větev nebo značka "
+            "(výchozí: revize, ve které byl model změřen, jinak nejnovější)"
+        ),
+    )
+    ap.add_argument(
         "--ollama-host",
         default=DEFAULT_OLLAMA_HOST,
         help=f"URL Ollama API (výchozí: {DEFAULT_OLLAMA_HOST})",
@@ -526,7 +539,12 @@ def main() -> None:
 
         print(f"Připojuji model {args.model} ({args.backend})...")
         settings = BackendSettings(ollama_host=args.ollama_host, device=args.device)
-        model = embedding_backends.connect(args.backend, args.model, settings)
+        choice = ModelChoice(
+            backend=args.backend,
+            model=args.model,
+            revision=args.revision or MEASURED_REVISIONS.get(args.model),
+        )
+        model = embedding_backends.connect(choice, settings)
         index(
             chunk_paths=args.inputs,
             db_path=args.db,

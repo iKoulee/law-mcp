@@ -22,7 +22,7 @@ from pathlib import Path
 import embedding_backends
 from chunk_file import ChunkFileError
 from embedding import EmbeddingBackendError, EmbeddingModel, Prefixes
-from embedding_backends import BackendSettings
+from embedding_backends import BackendSettings, ModelChoice
 from evaluation import Benchmark, Evaluation, QueryResult, UnknownUnitError, evaluate, mean_of
 from evaluation_corpus import CorpusError, read_corpus
 from evaluation_metrics import Metrics
@@ -49,7 +49,8 @@ def main(argv: Sequence[str] | None = None, now: datetime | None = None) -> None
             corpus=read_corpus(args.corpus), query_set=read_query_set(args.queries)
         )
         _report_benchmark(benchmark)
-        model = embedding_backends.connect(args.backend, args.model, settings, prefixes)
+        choice = ModelChoice(backend=args.backend, model=args.model)
+        model = embedding_backends.connect(choice, settings, prefixes)
         runtime_version = embedding_backends.runtime_version(args.backend, settings)
         _report_model(model, runtime_version)
         measurement = Measurement(

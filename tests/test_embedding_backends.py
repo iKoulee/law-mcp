@@ -13,7 +13,13 @@ from conftest import (
     FakeSentenceTransformers,
 )
 from embedding import EmbeddingBackendError, EmbeddingProfile, Prefixes
-from embedding_backends import BackendSettings, connect, reopen, runtime_version
+from embedding_backends import (
+    BackendSettings,
+    ModelChoice,
+    connect,
+    reopen,
+    runtime_version,
+)
 
 SETTINGS = BackendSettings(ollama_host="http://ollama:11434")
 BGE_PROFILE = EmbeddingProfile(
@@ -26,13 +32,13 @@ BGE_PROFILE = EmbeddingProfile(
 
 
 def test_connect_describes_the_model_by_its_profile(ollama_server: FakeOllamaServer) -> None:
-    model = connect("ollama", "bge-m3", SETTINGS)
+    model = connect(ModelChoice("ollama", "bge-m3"), SETTINGS)
 
     assert model.profile == BGE_PROFILE
 
 
 def test_connect_reaches_ollama_at_the_configured_host(ollama_server: FakeOllamaServer) -> None:
-    connect("ollama", "bge-m3", SETTINGS)
+    connect(ModelChoice("ollama", "bge-m3"), SETTINGS)
 
     assert ollama_server.hosts == ["http://ollama:11434"]
 
@@ -40,7 +46,7 @@ def test_connect_reaches_ollama_at_the_configured_host(ollama_server: FakeOllama
 def test_connected_model_embeds_documents_with_the_named_model(
     ollama_server: FakeOllamaServer,
 ) -> None:
-    model = connect("ollama", "bge-m3", SETTINGS)
+    model = connect(ModelChoice("ollama", "bge-m3"), SETTINGS)
 
     model.embedder.embed_documents(["Kupní smlouva"])
 
@@ -48,7 +54,9 @@ def test_connected_model_embeds_documents_with_the_named_model(
 
 
 def test_connect_records_the_prefixes_in_the_profile(ollama_server: FakeOllamaServer) -> None:
-    model = connect("ollama", "bge-m3", SETTINGS, Prefixes(query="query: ", document="passage: "))
+    model = connect(
+        ModelChoice("ollama", "bge-m3"), SETTINGS, Prefixes(query="query: ", document="passage: ")
+    )
 
     assert model.profile == replace(
         BGE_PROFILE, query_prefix="query: ", document_prefix="passage: "
@@ -56,7 +64,9 @@ def test_connect_records_the_prefixes_in_the_profile(ollama_server: FakeOllamaSe
 
 
 def test_connected_model_embeds_with_its_prefixes(ollama_server: FakeOllamaServer) -> None:
-    model = connect("ollama", "bge-m3", SETTINGS, Prefixes(query="query: ", document="passage: "))
+    model = connect(
+        ModelChoice("ollama", "bge-m3"), SETTINGS, Prefixes(query="query: ", document="passage: ")
+    )
 
     model.embedder.embed_documents(["Kupní smlouva"])
     model.embedder.embed_query("koupě")
@@ -89,7 +99,7 @@ def test_runtime_version_reports_an_unreachable_runtime(
 
 def test_connect_names_the_known_backends_when_the_backend_is_unknown() -> None:
     with pytest.raises(EmbeddingBackendError, match=r"Neznámý backend 'faiss'.*ollama"):
-        connect("faiss", "bge-m3", SETTINGS)
+        connect(ModelChoice("faiss", "bge-m3"), SETTINGS)
 
 
 def test_reopen_embeds_a_query_with_the_prefix_of_the_profile(
@@ -114,7 +124,9 @@ def test_reopen_refuses_a_model_that_changed_since_the_vectors_were_made(
 def test_connect_loads_a_sentence_transformers_model_into_the_process(
     sentence_transformers: FakeSentenceTransformers,
 ) -> None:
-    model = connect("sentence-transformers", "BAAI/bge-m3", BackendSettings(device="cpu"))
+    model = connect(
+        ModelChoice("sentence-transformers", "BAAI/bge-m3"), BackendSettings(device="cpu")
+    )
 
     assert model.profile == EmbeddingProfile(
         backend="sentence-transformers",
@@ -153,7 +165,7 @@ def test_reopen_loads_the_sentence_transformers_model_in_the_revision_of_the_pro
 
 
 def test_connect_loads_an_onnx_model_into_the_process(onnx_libraries: FakeOnnxLibraries) -> None:
-    model = connect("onnx", "BAAI/bge-m3", BackendSettings(device="cpu"))
+    model = connect(ModelChoice("onnx", "BAAI/bge-m3"), BackendSettings(device="cpu"))
 
     assert model.profile == EmbeddingProfile(
         backend="onnx",
@@ -186,3 +198,15 @@ def test_reopen_loads_the_onnx_model_in_the_revision_of_the_profile(
 
     older_graph = onnx_libraries.snapshot.parent / older_commit / "onnx" / "model.onnx"
     assert [path for path, _ in onnx_libraries.sessions] == [str(older_graph)]
+
+
+def test_connect_loads_the_model_in_the_chosen_revision(
+    sentence_transformers: FakeSentenceTransformers,
+) -> None:
+    older_commit = "0123456789abcdef0123456789abcdef01234567"
+    choice = ModelChoice("sentence-transformers", "BAAI/bge-m3", revision=older_commit)
+
+    model = connect(choice, BackendSettings(device="cpu"))
+
+    assert model.profile.revision == older_commit
+    assert sentence_transformers.loaded_revisions == [older_commit]
