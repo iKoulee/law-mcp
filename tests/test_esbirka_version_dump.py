@@ -115,3 +115,17 @@ def test_unit_counts_add_up_by_kind() -> None:
 
 def test_unit_count_total_sums_all_kinds() -> None:
     assert UnitCount(paragraphs=3, articles=2, attachments=1).total == 6
+
+
+def test_record_carries_the_document_that_holds_the_version_tree() -> None:
+    record = version_record_from_item(
+        recorded_item("esel-esb:eli/cz/sb/2015/136/2026-10-31", state="DEPUBLIK")
+    )
+
+    assert record.document_id == 2079113
+
+
+def test_record_carries_the_citation_of_the_act() -> None:
+    record = version_record_from_item(recorded_item("esel-esb:eli/cz/sm/2000/1/0000-00-00"))
+
+    assert record.citation == "1/2000 Sb. m. s."
