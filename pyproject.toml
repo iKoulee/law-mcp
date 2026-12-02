@@ -13,6 +13,13 @@ dependencies = [
     "numpy>=2.4.6",
 ]
 
+[project.optional-dependencies]
+sentence-transformers = [
+    "sentence-transformers>=6.3.0",
+    # `resolve_revision`, kterým backend určuje commit modelu
+    "huggingface-hub>=2.5.0",
+]
+
 [dependency-groups]
 dev = [
     "mypy>=2.4.1",
@@ -39,7 +46,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["chunker", "chunker_html", "chunker_esbirka", "esbirka_catalog", "esbirka_corrections", "esbirka_markup", "esbirka_model", "esbirka_sparql", "esbirka_splitting", "law_model", "chunk_file", "metadata_store", "embedding", "embedding_backends", "embedding_ollama", "compare_chunks", "evaluate_embedding", "evaluation", "evaluation_corpus", "evaluation_metrics", "evaluation_queries", "evaluation_ranking", "evaluation_record", "indexer", "mcp_law_server", "conftest"]
+known-first-party = ["chunker", "chunker_html", "chunker_esbirka", "esbirka_catalog", "esbirka_corrections", "esbirka_markup", "esbirka_model", "esbirka_sparql", "esbirka_splitting", "law_model", "chunk_file", "metadata_store", "embedding", "embedding_backends", "embedding_ollama", "embedding_sentence_transformers", "compare_chunks", "evaluate_embedding", "evaluation", "evaluation_corpus", "evaluation_metrics", "evaluation_queries", "evaluation_ranking", "evaluation_record", "indexer", "mcp_law_server", "conftest"]
 
 [tool.mypy]
 python_version = "3.14"

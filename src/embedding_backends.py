@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import ollama
 
 import embedding_ollama
+import embedding_sentence_transformers
 from embedding import (
     EmbeddingBackendError,
     EmbeddingModel,
@@ -33,12 +34,16 @@ class BackendSettings:
     """Kde backendy běží. Model samotný k nastavení nepatří, ten určuje profil."""
 
     ollama_host: str = DEFAULT_OLLAMA_HOST
+    device: str | None = None  # zařízení modelu v procesu (`cpu`, `cuda`); bez něj volí knihovna
 
 
-type BackendFactory = Callable[[str, BackendSettings], ModelBackend]
+# Revize `None` je nejnovější, kterou backend má.
+type BackendFactory = Callable[[str, str | None, BackendSettings], ModelBackend]
+NEWEST = None
 
 
-def _ollama_backend(model: str, settings: BackendSettings) -> ModelBackend:
+def _ollama_backend(model: str, revision: str | None, settings: BackendSettings) -> ModelBackend:
+    # Ollama nabízí jen model, který má stažený; jestli je to ta revize, ověří `reopen`.
     return OllamaEncoder(ollama.Client(host=settings.ollama_host), model)
 
 
@@ -46,9 +51,23 @@ def _ollama_version(settings: BackendSettings) -> str:
     return embedding_ollama.server_version(settings.ollama_host)
 
 
-BACKENDS: Mapping[str, BackendFactory] = {embedding_ollama.BACKEND: _ollama_backend}
+def _sentence_transformers_backend(
+    model: str, revision: str | None, settings: BackendSettings
+) -> ModelBackend:
+    return embedding_sentence_transformers.load(model, revision=revision, device=settings.device)
+
+
+def _sentence_transformers_version(settings: BackendSettings) -> str:
+    return embedding_sentence_transformers.library_version()
+
+
+BACKENDS: Mapping[str, BackendFactory] = {
+    embedding_ollama.BACKEND: _ollama_backend,
+    embedding_sentence_transformers.BACKEND: _sentence_transformers_backend,
+}
 RUNTIME_VERSIONS: Mapping[str, Callable[[BackendSettings], str]] = {
-    embedding_ollama.BACKEND: _ollama_version
+    embedding_ollama.BACKEND: _ollama_version,
+    embedding_sentence_transformers.BACKEND: _sentence_transformers_version,
 }
 NO_PREFIXES = Prefixes()
 
@@ -57,7 +76,7 @@ def connect(
     backend: str, model: str, settings: BackendSettings, prefixes: Prefixes = NO_PREFIXES
 ) -> EmbeddingModel:
     """Připojí model a zjistí jeho profil: přesnou verzi, kontext a dimenzi vektoru."""
-    encoder = _backend(backend, model, settings)
+    encoder = _backend(backend, model, NEWEST, settings)
     facts = encoder.describe()
     profile = EmbeddingProfile(
         backend=backend,
@@ -85,7 +104,7 @@ def reopen(profile: EmbeddingProfile, settings: BackendSettings) -> PrefixingEmb
 
     Vektory jiné verze modelu se s uloženými nedají porovnávat, proto se verze ověřuje.
     """
-    encoder = _backend(profile.backend, profile.model, settings)
+    encoder = _backend(profile.backend, profile.model, profile.revision, settings)
     current = encoder.describe().revision
     if current != profile.revision:
         raise EmbeddingBackendError(
@@ -103,12 +122,14 @@ def open_unverified(backend: str, model: str, settings: BackendSettings) -> Pref
 
     Nejde ověřit, že jde o model, kterým databáze vznikla; je to odpovědnost toho, kdo ho volí.
     """
-    return PrefixingEmbedder(_backend(backend, model, settings))
+    return PrefixingEmbedder(_backend(backend, model, NEWEST, settings))
 
 
-def _backend(backend: str, model: str, settings: BackendSettings) -> ModelBackend:
+def _backend(
+    backend: str, model: str, revision: str | None, settings: BackendSettings
+) -> ModelBackend:
     _require_known(backend)
-    return BACKENDS[backend](model, settings)
+    return BACKENDS[backend](model, revision, settings)
 
 
 def _require_known(backend: str) -> None:

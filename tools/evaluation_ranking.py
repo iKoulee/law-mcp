@@ -19,6 +19,18 @@ from law_model import UnitRef
 
 
 @dataclass(frozen=True)
+class SearchMethod:
+    """Jak se k dotazu hledají jednotky. Měření pořízená různými způsoby se nesmí zaměnit."""
+
+    strategy: str  # co se porovnává: "vector"
+    similarity: str
+    exact: bool  # bez ANN indexu, dotaz se porovná se všemi chunky
+
+
+EXACT_COSINE = SearchMethod(strategy="vector", similarity="cosine", exact=True)
+
+
+@dataclass(frozen=True)
 class RankedUnit:
     """Jednotka ve výsledku hledání: kosinová podobnost a chunk, který ji zastupuje."""
 
@@ -29,6 +41,8 @@ class RankedUnit:
 
 class UnitRanker:
     """Řadí jednotky korpusu podle kosinové podobnosti jejich chunků s dotazem."""
+
+    method = EXACT_COSINE
 
     def __init__(self, documents: Sequence[Document], vectors: Sequence[Vector]) -> None:
         if len(documents) != len(vectors):

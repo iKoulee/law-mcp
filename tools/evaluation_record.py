@@ -82,6 +82,7 @@ def _record(measurement: Measurement) -> Record:
         "hardware": circumstances.hardware,
         "corpus": _corpus(measurement),
         "queries": _queries(measurement.benchmark),
+        "search": asdict(evaluation.search),
         "speed": _speed(measurement),
         "metrics": {
             "overall": asdict(evaluation.overall()),

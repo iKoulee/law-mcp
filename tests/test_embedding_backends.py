@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import pytest
 
-from conftest import FAKE_DIMENSIONS, FakeOllamaServer
+from conftest import FAKE_DIMENSIONS, FakeOllamaServer, FakeSentenceTransformers
 from embedding import EmbeddingBackendError, EmbeddingProfile, Prefixes
 from embedding_backends import BackendSettings, connect, reopen, runtime_version
 
@@ -104,3 +104,44 @@ def test_reopen_refuses_a_model_that_changed_since_the_vectors_were_made(
 
     with pytest.raises(EmbeddingBackendError, match=r"sha256:starsi.*sha256:bge"):
         reopen(built_with, SETTINGS)
+
+
+def test_connect_loads_a_sentence_transformers_model_into_the_process(
+    sentence_transformers: FakeSentenceTransformers,
+) -> None:
+    model = connect("sentence-transformers", "BAAI/bge-m3", BackendSettings(device="cpu"))
+
+    assert model.profile == EmbeddingProfile(
+        backend="sentence-transformers",
+        model="BAAI/bge-m3",
+        revision="5617a9f61b028005a4858fdac845db406aefb181",
+        dimensions=FAKE_DIMENSIONS,
+        context_tokens=8192,
+    )
+    assert sentence_transformers.loaded == [("BAAI/bge-m3", "cpu")]
+
+
+def test_runtime_version_of_sentence_transformers_names_the_library(
+    sentence_transformers: FakeSentenceTransformers,
+) -> None:
+    sentence_transformers.version = "6.3.0"
+    sentence_transformers.torch_version = "2.15.0"
+
+    assert runtime_version("sentence-transformers", SETTINGS) == "6.3.0 (torch 2.15.0)"
+
+
+def test_reopen_loads_the_sentence_transformers_model_in_the_revision_of_the_profile(
+    sentence_transformers: FakeSentenceTransformers,
+) -> None:
+    older_commit = "0123456789abcdef0123456789abcdef01234567"
+    built_with = EmbeddingProfile(
+        backend="sentence-transformers",
+        model="BAAI/bge-m3",
+        revision=older_commit,
+        dimensions=FAKE_DIMENSIONS,
+        context_tokens=8192,
+    )
+
+    reopen(built_with, SETTINGS)
+
+    assert sentence_transformers.loaded_revisions == [older_commit]

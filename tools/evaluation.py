@@ -16,7 +16,7 @@ from embedding import DocumentEmbedder, QueryEmbedder
 from evaluation_corpus import Corpus
 from evaluation_metrics import RANKING_DEPTH, Metrics, mean_metrics, score_ranking
 from evaluation_queries import Query, QueryCategory, QuerySet
-from evaluation_ranking import RankedUnit, UnitRanker
+from evaluation_ranking import RankedUnit, SearchMethod, UnitRanker
 from indexer import embed_batch
 
 type Clock = Callable[[], float]
@@ -50,6 +50,7 @@ class QueryResult:
 
 @dataclass(frozen=True)
 class Evaluation:
+    search: SearchMethod
     truncated_chunk_ids: tuple[str, ...]
     index_seconds: float
     results: tuple[QueryResult, ...]
@@ -81,6 +82,7 @@ def evaluate(
 
     ranker = UnitRanker(corpus.documents, encoding.vectors)
     return Evaluation(
+        search=ranker.method,
         truncated_chunk_ids=tuple(
             corpus.documents[position].chunk_id for position in sorted(encoding.truncated)
         ),

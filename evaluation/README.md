@@ -51,7 +51,7 @@ Korpus se nemění. Jiné dělení, jiná znění nebo další předpisy jsou no
 | `cross_act` | podobnou úpravu ve více předpisech, ze kterých je správný jeden |
 | `article_or_attachment` | odpověď v článku nebo v příloze |
 
-Sada se po prvním uloženém měření nemění. Oprava dotazu nebo nový dotaz je nová verze (`v2.toml`), jinak by starší záznamy nešly porovnat.
+Sada se po prvním uloženém měření nemění. Oprava dotazu nebo nový dotaz je nová verze (`v2.toml`), jinak by starší záznamy nešly porovnat. První měření jsou uložená od 1. 12. 2026, sada v1 i korpus v1 jsou tedy uzavřené. Hlídají to testy v `tests/test_evaluation_data.py`: selžou, když se otisk sady nebo souborů korpusu liší od otisku v některém uloženém záznamu.
 
 Omezení sady:
 
@@ -65,7 +65,7 @@ Hlavní metrikou je nDCG@10, vedle ní Recall@1, @5, @10, @20 a MRR@10, celkově
 
 ## Měření
 
-Model musí být dostupný v backendu (zatím jen Ollama). Moduly ze `src/` musí být na cestě:
+Model musí být dostupný v backendu: v Ollamě (`--backend ollama`, výchozí), nebo na Hugging Face pro model v procesu (`--backend sentence-transformers`, vyžaduje `uv sync --extra sentence-transformers`). Moduly ze `src/` musí být na cestě:
 
 ```bash
 PYTHONPATH=src uv run python tools/evaluate_embedding.py --model bge-m3 \
@@ -75,7 +75,15 @@ PYTHONPATH=src uv run python tools/evaluate_embedding.py --model bge-m3 \
 PYTHONPATH=src uv run python tools/evaluate_embedding.py --model nomic-embed-text \
   --query-prefix "search_query: " --document-prefix "search_document: " \
   --license Apache-2.0 --hardware "RTX 4070 12 GB, 32 jader, 61 GB RAM"
+
+# Model v procesu; --device určí, jestli běží na GPU (cuda), nebo na CPU (cpu):
+PYTHONPATH=src uv run python tools/evaluate_embedding.py --backend sentence-transformers \
+  --model intfloat/multilingual-e5-small --device cuda \
+  --query-prefix "query: " --document-prefix "passage: " \
+  --license MIT --hardware "RTX 4070 12 GB, 32 jader, 61 GB RAM"
 ```
+
+Prefixy se berou z dokumentace modelu a zapisují se do záznamu. Backend v procesu vypíná výchozí prompt, který má model případně v konfiguraci, takže model dostane jen to, co je na příkazové řádce.
 
 Nástroj vypíše metriky a zapíše záznam. Záznam se zapisuje jen jako nový soubor; existující nepřepíše a skončí chybou.
 
@@ -90,6 +98,7 @@ JSON s těmito částmi:
 | `runtime` | běhové prostředí a jeho verze |
 | `corpus` | verze, `max_chars`, počet chunků a jednotek, `id` chunků zkrácených na kontext modelu, soubory s otiskem, zněním a dnem stažení |
 | `queries` | verze sady, otisk souboru, počet dotazů |
+| `search` | způsob hledání: co se porovnává (`vector`), podobnost (`cosine`) a jestli je hledání přesné, tedy bez ANN indexu |
 | `speed` | doba a rychlost embeddingu korpusu, průměrná doba dotazu |
 | `metrics` | metriky celkově a po kategoriích |
 | `results` | každý dotaz: správné jednotky, metriky a prvních 20 nalezených jednotek s podobností |

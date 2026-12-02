@@ -5,15 +5,20 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import re
 import socket
+import sys
 import urllib.parse
 import urllib.request
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+from types import ModuleType, SimpleNamespace
 from typing import Any, cast
 
+import numpy as np
+import numpy.typing as npt
 import ollama
 import pytest
 
@@ -210,6 +215,8 @@ class FakeEncoder:
 
 
 OLLAMA_CONTEXT_ERROR = "the input length exceeds the context length"
+# Kontext, se kterým Ollama spustí model, když požadavek `num_ctx` neuvede.
+OLLAMA_DEFAULT_NUM_CTX = 4096
 
 
 @dataclass(frozen=True)
@@ -223,6 +230,8 @@ class FakeOllamaServer:
     """Náhrada Ollamy: vektor z otisku textu, jeden znak textu je jeden token.
 
     Zaznamená adresy, na které se klienti připojili, a každou vyřízenou dávku textů.
+    Jako skutečná Ollama spouští model s kontextem z volby `num_ctx` požadavku, bez ní
+    s výchozím `default_num_ctx`, a nikdy s větším, než kolik model umí.
     """
 
     def __init__(self) -> None:
@@ -235,6 +244,12 @@ class FakeOllamaServer:
         self.connection_error: Exception | None = None
         self.version = "0.0.0"
         self.version_requests: list[str] = []
+        self.default_num_ctx = OLLAMA_DEFAULT_NUM_CTX
+
+    def running_context(self, name: str, options: Mapping[str, Any] | None) -> int:
+        """Kontext, se kterým Ollama model spustí pro požadavek s danými volbami."""
+        requested = int((options or {}).get("num_ctx", self.default_num_ctx))
+        return min(self.models[name].context_tokens, requested)
 
     def urlopen(self, url: str, timeout: float | None = None) -> io.BytesIO:
         """Odpověď na `GET /api/version`, jediné, na co se Ollamy neptá její klient."""
@@ -269,9 +284,15 @@ class FakeOllamaClient:
     def __init__(self, server: FakeOllamaServer) -> None:
         self._server = server
 
-    def embed(self, model: str, input: Sequence[str], truncate: bool) -> ollama.EmbedResponse:
+    def embed(
+        self,
+        model: str,
+        input: Sequence[str],
+        truncate: bool,
+        options: Mapping[str, Any] | None = None,
+    ) -> ollama.EmbedResponse:
         name = self._server.model_name(model)
-        context = self._server.models[name].context_tokens
+        context = self._server.running_context(name, options)
         if not truncate and any(len(text) > context for text in input):
             raise ollama.ResponseError(OLLAMA_CONTEXT_ERROR, 400)
         self._server.embedded.append((name, list(input)))
@@ -303,6 +324,149 @@ def ollama_server(monkeypatch: pytest.MonkeyPatch) -> FakeOllamaServer:
     monkeypatch.setattr(ollama, "Client", server.client)
     monkeypatch.setattr(urllib.request, "urlopen", server.urlopen)
     return server
+
+
+class FakeSentenceModel:
+    """Model sentence-transformers v paměti: vektor z otisku textu, jeden znak je jeden token.
+
+    Zaznamená každou dávku a prompt, se kterým ji dostal. Text nad `max_seq_length`
+    zkrátí stejně mlčky jako skutečný model.
+    """
+
+    def __init__(self, max_seq_length: int | None = 512) -> None:
+        self.max_seq_length = max_seq_length
+        self.encoded: list[list[str]] = []
+        self.prompts: list[str] = []
+
+    def tokenizer(self, text: Sequence[str], *, truncation: bool) -> dict[str, list[list[int]]]:
+        return {"input_ids": [[0] * len(one) for one in text]}
+
+    def encode(
+        self, inputs: Sequence[str], *, prompt: str, batch_size: int, show_progress_bar: bool
+    ) -> npt.NDArray[np.float64]:
+        self.encoded.append(list(inputs))
+        self.prompts.append(prompt)
+        return np.asarray([fake_vector(text[: self.max_seq_length]) for text in inputs])
+
+
+@dataclass(frozen=True)
+class FakeHubModel:
+    revision: str
+    max_seq_length: int | None
+
+
+TORCH_DEVICE_TYPES = ("cpu", "cuda")
+COMMIT_HASH = re.compile(r"[0-9a-f]{40}")
+
+
+@dataclass(frozen=True)
+class FakeResolvedRevision:
+    resolved: str
+
+
+class FakeRevisionResolutionError(Exception):
+    """Jako `huggingface_hub.errors.RevisionResolutionError`: hub nedostupný a v cache nic."""
+
+
+SENTENCE_TRANSFORMERS_LIBRARIES = ("sentence_transformers", "huggingface_hub", "torch")
+
+
+class FakeSentenceTransformers:
+    """Náhrada knihoven sentence-transformers, huggingface_hub a torch.
+
+    Zná modely z hubu a ví, které z nich jsou v které místní cache (`None` je výchozí
+    cache hubu). Bez sítě (`online = False`) zná hub jen revize z cache. Zaznamená, co se
+    načetlo, v jaké revizi a kam.
+    """
+
+    def __init__(self) -> None:
+        self.hub = {
+            "BAAI/bge-m3": FakeHubModel("5617a9f61b028005a4858fdac845db406aefb181", 8192),
+            "intfloat/multilingual-e5-small": FakeHubModel(
+                "c007d7ef6fd86656326059b28395a7a03a7c5846", 512
+            ),
+        }
+        self.online = True
+        self.cached: set[tuple[str | None, str]] = {(None, repo_id) for repo_id in self.hub}
+        self.loaded: list[tuple[str, str | None]] = []
+        self.loaded_revisions: list[str | None] = []
+        self.models: list[FakeSentenceModel] = []
+        self.version = "0.0.0"
+        self.torch_version = "0.0.0"
+        self.cuda_available = True
+
+    def load(
+        self,
+        name: str,
+        device: str | None = None,
+        revision: str | None = None,
+        cache_folder: str | None = None,
+    ) -> FakeSentenceModel:
+        self._require_repository(name)
+        self._require_device(device)
+        self.loaded.append((name, device))
+        self.loaded_revisions.append(revision)
+        self.models.append(FakeSentenceModel(self.hub[name].max_seq_length))
+        return self.models[-1]
+
+    def _require_device(self, device: str | None) -> None:
+        """Torch odmítne neznámé zařízení jinou chybou než CUDA, se kterou nebyl sestaven."""
+        if device is not None and device.split(":")[0] not in TORCH_DEVICE_TYPES:
+            raise RuntimeError(f"Expected one of cpu, cuda device type at start of: {device}")
+        if device == "cuda" and not self.cuda_available:
+            raise AssertionError("Torch not compiled with CUDA enabled")
+
+    def resolve_revision(
+        self, repo_id: str, *, revision: str | None = None, cache_dir: str | None = None
+    ) -> FakeResolvedRevision:
+        """Commit, na který ukazuje revize; bez revize poslední commit v hubu."""
+        if revision is not None and COMMIT_HASH.fullmatch(revision):
+            return FakeResolvedRevision(resolved=revision)
+        if not self.online and (cache_dir, repo_id) not in self.cached:
+            raise FakeRevisionResolutionError(f"Cannot resolve {repo_id}: offline, not cached.")
+        self._require_repository(repo_id)
+        return FakeResolvedRevision(resolved=self.hub[repo_id].revision)
+
+    def _require_repository(self, repo_id: str) -> None:
+        if self.online and repo_id not in self.hub:
+            raise OSError(
+                f"Repository Not Found for url: https://huggingface.co/api/models/{repo_id}."
+            )
+
+    def modules(self) -> dict[str, SimpleNamespace]:
+        return {
+            "sentence_transformers": SimpleNamespace(
+                SentenceTransformer=self.load, __version__=self.version
+            ),
+            "huggingface_hub": SimpleNamespace(
+                resolve_revision=self.resolve_revision,
+                errors=SimpleNamespace(RevisionResolutionError=FakeRevisionResolutionError),
+            ),
+            "torch": SimpleNamespace(__version__=self.torch_version),
+        }
+
+
+@pytest.fixture
+def sentence_transformers(monkeypatch: pytest.MonkeyPatch) -> FakeSentenceTransformers:
+    """Falešné knihovny místo sentence-transformers, huggingface_hub a torch.
+
+    Verze knihoven se čtou až při dotazu, proto se moduly staví z atributů náhrady líně.
+    """
+    library = FakeSentenceTransformers()
+    for name in SENTENCE_TRANSFORMERS_LIBRARIES:
+        monkeypatch.setitem(sys.modules, name, cast(ModuleType, _LazyModule(library, name)))
+    return library
+
+
+class _LazyModule:
+    """Modul, jehož atributy se berou z náhrady až ve chvíli, kdy se na ně někdo zeptá."""
+
+    def __init__(self, library: FakeSentenceTransformers, name: str) -> None:
+        self._library = library
+        self._name = name
+
+    def __getattr__(self, attribute: str) -> Any:
+        return getattr(self._library.modules()[self._name], attribute)
 
 
 FAKE_PROFILE = EmbeddingProfile(

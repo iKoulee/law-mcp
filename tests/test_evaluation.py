@@ -13,6 +13,7 @@ from evaluation import Benchmark, UnknownUnitError, evaluate
 from evaluation_corpus import read_corpus
 from evaluation_metrics import RANKING_DEPTH
 from evaluation_queries import Query, QueryCategory, QuerySet
+from evaluation_ranking import SearchMethod
 from law_model import UnitKind, UnitRef
 
 LEASE = corpus_chunk("2235", "Nájemní smlouvou se pronajímatel zavazuje přenechat byt k nájmu.")
@@ -148,3 +149,11 @@ def test_query_whose_relevant_unit_is_missing_in_the_corpus_stops_the_evaluation
         evaluate(embedder, benchmark(tmp_path, LEASE_QUERY, stray))
 
     assert encoder.batches == []
+
+
+def test_evaluation_names_how_the_units_were_searched(
+    embedder: PrefixingEmbedder, tmp_path: Path
+) -> None:
+    evaluation = evaluate(embedder, benchmark(tmp_path, LEASE_QUERY))
+
+    assert evaluation.search == SearchMethod(strategy="vector", similarity="cosine", exact=True)
