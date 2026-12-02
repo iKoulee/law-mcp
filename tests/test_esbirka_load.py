@@ -21,7 +21,14 @@ from esbirka_catalog import EsbirkaCatalog
 from esbirka_corrections import Status, TomlCorrections
 from esbirka_fragment_dump import DumpNode, DumpText
 from esbirka_fragment_store import SqliteFragmentStore
-from esbirka_load import ChunkSettings, DumpFiles, ImportSummary, chunk_versions, import_dumps
+from esbirka_load import (
+    ChunkSettings,
+    DumpFiles,
+    ImportSummary,
+    chunk_versions,
+    import_dumps,
+    main,
+)
 from esbirka_model import IRI_BASE, Version
 from esbirka_version_dump import UnitCount, VersionRecord
 
@@ -200,3 +207,44 @@ def test_chunk_reviews_the_corrections_of_each_version(
     assert [(o.correction.id, o.status) for o in summary.corrections] == [
         ("smlouva-cl-99", Status.MISSING)
     ]
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+
+def test_cli_import_reports_what_the_store_took(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store_path = tmp_path / "fragments.sqlite"
+
+    main(["import", str(dumps.versions.parent), "--store", str(store_path), "--date", "2026-12-02"])
+
+    assert "Vybraná znění: 4, uzly: 82, texty: 82" in capsys.readouterr().out
+
+
+def imported_store(dumps: DumpFiles, tmp_path: Path) -> Path:
+    store_path = tmp_path / "fragments.sqlite"
+    import_dumps(SqliteFragmentStore(store_path), dumps, DAY)
+    return store_path
+
+
+def run_chunk(store_path: Path, output: Path, *extra: str) -> None:
+    corrections = store_path.parent / "corrections"
+    paths = ["--store", str(store_path), "--output", str(output), "--corrections", str(corrections)]
+    main(["chunk", *paths, *extra], today=DAY)
+
+
+def test_cli_chunk_writes_chunk_files_and_reports_them(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    output = tmp_path / "chunks"
+
+    run_chunk(imported_store(dumps, tmp_path), output)
+
+    assert sorted(path.name for path in output.iterdir()) == [
+        "sb_2015_136_2026-10-31.json",
+        "sm_2000_1_0000-00-00.json",
+    ]
+    assert "Zapsané soubory chunků: 2" in capsys.readouterr().out

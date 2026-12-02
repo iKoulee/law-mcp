@@ -14,18 +14,26 @@ Použití:
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import argparse
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Protocol
 
 from chunk_file import write_chunk_file
-from chunker_esbirka import DuplicateChunkIdError, build_chunks, chunk_file, version_source
-from esbirka_corrections import Correction, Outcome, review_corrections
+from chunker_esbirka import (
+    DEFAULT_CORRECTIONS_DIR,
+    MAX_CHUNK_CHARS,
+    DuplicateChunkIdError,
+    build_chunks,
+    chunk_file,
+    version_source,
+)
+from esbirka_corrections import Correction, Outcome, TomlCorrections, review_corrections
 from esbirka_dump import iter_dump_items, open_dump
 from esbirka_fragment_dump import DumpNode, DumpText, node_from_item, text_from_item
-from esbirka_fragment_store import SelectedVersion
+from esbirka_fragment_store import SelectedVersion, SqliteFragmentStore
 from esbirka_fragments import EmptyVersionError
 from esbirka_model import JURISDICTION, EsbirkaChunk, Fragment, Version, describe_act, eli_id
 from esbirka_scope import select_versions
@@ -194,3 +202,90 @@ def chunk_file_name(version: Version) -> str:
     """
     version_id = eli_id(version.iri).removeprefix(f"{JURISDICTION}/")
     return f"{version_id.replace('/', '_')}.json"
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+DEFAULT_STORE = Path("esbirka/fragments.sqlite")
+DEFAULT_OUTPUT = Path("esbirka/chunks")
+
+
+def main(argv: Sequence[str] | None = None, today: date | None = None) -> None:
+    today = today or date.today()
+    args = _parser(today).parse_args(argv)
+    store = SqliteFragmentStore(args.store)
+    if args.command == "import":
+        _run_import(store, args)
+    else:
+        _run_chunk(store, args, today)
+
+
+def _parser(today: date) -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(description="Prvotní naplnění z hromadných dumpů e-Sbírky.")
+    commands = ap.add_subparsers(dest="command", required=True)
+    importing = commands.add_parser(
+        "import", help="Načti znění v rozsahu, jejich uzly a texty z dumpů 001, 003 a 004."
+    )
+    importing.add_argument(
+        "dumps", type=Path, help=f"Adresář se staženými {VERSIONS_DUMP}, {NODES_DUMP}, {TEXTS_DUMP}"
+    )
+    importing.add_argument(
+        "--date",
+        type=date.fromisoformat,
+        default=today,
+        help="Den, ke kterému se určuje rozsah (výchozí: dnes)",
+    )
+    _add_store_argument(importing, help_suffix="; jeho obsah se nahradí")
+    chunking = commands.add_parser(
+        "chunk", help="Zapiš soubor chunků (formát 2) každého znění v úložišti."
+    )
+    _add_store_argument(chunking)
+    chunking.add_argument(
+        "--output",
+        type=Path,
+        default=DEFAULT_OUTPUT,
+        help=f"Adresář souborů chunků (výchozí: {DEFAULT_OUTPUT})",
+    )
+    chunking.add_argument(
+        "--max-chars",
+        type=int,
+        default=MAX_CHUNK_CHARS,
+        help=f"Delší jednotky rozděl na části po odstavcích (výchozí: {MAX_CHUNK_CHARS} znaků)",
+    )
+    chunking.add_argument(
+        "--corrections",
+        type=Path,
+        default=DEFAULT_CORRECTIONS_DIR,
+        help="Adresář se soubory oprav dat <akt>.toml (výchozí: corrections/ v repozitáři)",
+    )
+    return ap
+
+
+def _add_store_argument(parser: argparse.ArgumentParser, help_suffix: str = "") -> None:
+    parser.add_argument(
+        "--store",
+        type=Path,
+        default=DEFAULT_STORE,
+        help=f"Úložiště fragmentů{help_suffix} (výchozí: {DEFAULT_STORE})",
+    )
+
+
+def _run_import(store: SqliteFragmentStore, args: argparse.Namespace) -> None:
+    summary = import_dumps(store, DumpFiles.in_directory(args.dumps), args.date)
+    print(f"Vybraná znění: {summary.versions}, uzly: {summary.nodes}, texty: {summary.texts}")
+
+
+def _run_chunk(store: SqliteFragmentStore, args: argparse.Namespace, today: date) -> None:
+    settings = ChunkSettings(
+        max_chars=args.max_chars,
+        corrections=TomlCorrections(args.corrections),
+        retrieved_on=today,
+    )
+    summary = chunk_versions(store, args.output, settings)
+    print(f"Zapsané soubory chunků: {len(summary.written)} ({args.output})")
+
+
+if __name__ == "__main__":
+    main()
