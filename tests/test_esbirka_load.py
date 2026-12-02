@@ -1,0 +1,176 @@
+"""Testy prvotního naplnění z hromadných dumpů e-Sbírky."""
+
+from __future__ import annotations
+
+import gzip
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+import chunker_esbirka
+from chunk_file import read_chunk_file
+from conftest import (
+    CITATION_QUERY,
+    DUMP_FIXTURES,
+    FRAGMENTS_QUERY,
+    VERSIONS_QUERY,
+    FakeSparqlClient,
+)
+from esbirka_catalog import EsbirkaCatalog
+from esbirka_corrections import TomlCorrections
+from esbirka_fragment_dump import DumpNode, DumpText
+from esbirka_fragment_store import SqliteFragmentStore
+from esbirka_load import ChunkSettings, DumpFiles, ImportSummary, chunk_versions, import_dumps
+from esbirka_model import IRI_BASE, Version
+from esbirka_version_dump import UnitCount, VersionRecord
+
+DAY = date(2026, 12, 2)
+
+
+@pytest.fixture
+def dumps(tmp_path: Path) -> DumpFiles:
+    """Výřezy dumpů 001, 003 a 004 zkomprimované jako originály."""
+    directory = tmp_path / "dumps"
+    directory.mkdir()
+    files = DumpFiles.in_directory(directory)
+    for fixture, dump in (
+        ("versions_excerpt.json", files.versions),
+        ("nodes_excerpt.json", files.nodes),
+        ("texts_excerpt.json", files.texts),
+    ):
+        dump.write_bytes(gzip.compress((DUMP_FIXTURES / fixture).read_bytes()))
+    return files
+
+
+@pytest.fixture
+def store(tmp_path: Path) -> SqliteFragmentStore:
+    return SqliteFragmentStore(tmp_path / "fragments.sqlite")
+
+
+@pytest.fixture
+def settings(tmp_path: Path) -> ChunkSettings:
+    return ChunkSettings(
+        max_chars=8000, corrections=TomlCorrections(tmp_path / "corrections"), retrieved_on=DAY
+    )
+
+
+def test_import_keeps_the_nodes_and_texts_of_the_versions_in_scope(
+    dumps: DumpFiles, store: SqliteFragmentStore
+) -> None:
+    summary = import_dumps(store, dumps, DAY)
+
+    assert summary == ImportSummary(versions=4, nodes=82, texts=82)
+
+
+def test_chunk_writes_a_chunk_file_for_each_version_with_text(
+    dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
+) -> None:
+    import_dumps(store, dumps, DAY)
+
+    summary = chunk_versions(store, tmp_path / "chunks", settings)
+
+    assert [path.name for path in summary.written] == [
+        "sb_2015_136_2026-10-31.json",
+        "sm_2000_1_0000-00-00.json",
+    ]
+
+
+def test_chunk_file_from_dumps_equals_the_one_from_the_endpoint(
+    dumps: DumpFiles,
+    store: SqliteFragmentStore,
+    settings: ChunkSettings,
+    tmp_path: Path,
+    sparql_client: FakeSparqlClient,
+) -> None:
+    sparql_client.respond_with_rows(CITATION_QUERY, [{"citation": "1/2000 Sb. m. s."}])
+    sparql_client.respond_with_recording(VERSIONS_QUERY, "sm_2000_1_versions.json")
+    sparql_client.respond_with_recording(FRAGMENTS_QUERY, "sm_2000_1_fragments.json")
+    from_endpoint = tmp_path / "endpoint.json"
+    chunker_esbirka.main(
+        ["sm/2000/1", "--corrections", str(tmp_path / "corrections"), "-o", str(from_endpoint)],
+        catalog=EsbirkaCatalog(sparql_client),
+        today=DAY,
+    )
+    import_dumps(store, dumps, DAY)
+
+    chunk_versions(store, tmp_path / "chunks", settings)
+
+    from_dumps = tmp_path / "chunks" / "sm_2000_1_0000-00-00.json"
+    assert read_chunk_file(from_dumps) == read_chunk_file(from_endpoint)
+
+
+def test_chunk_skips_a_version_without_text_and_says_why(
+    dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
+) -> None:
+    import_dumps(store, dumps, DAY)
+
+    summary = chunk_versions(store, tmp_path / "chunks", settings)
+
+    assert [skipped.version.valid_from for skipped in summary.skipped] == [
+        "2026-01-01",
+        "2027-01-01",
+    ]
+    assert "nemá v e-Sbírce žádný fragment" in summary.skipped[0].reason
+
+
+NOTICE = Version(
+    iri=f"{IRI_BASE}eli/cz/sm/2001/7/0000-00-00", valid_from="2001-02-01", valid_to=None
+)
+
+
+def notice_store(store: SqliteFragmentStore, nodes: list[tuple[str, str, str]]) -> None:
+    """Úložiště se sdělením ke smlouvě, jehož uzly jsou (cesta, hierarchie, typ fragmentu)."""
+    store.reset()
+    store.add_versions(
+        [
+            VersionRecord(
+                version=NOTICE,
+                document_id=1,
+                act="sm/2001/7",
+                citation="7/2001 Sb. m. s.",
+                collection="sm",
+                subtype="MSOZNAMENI",
+                act_kind="NOPRAKT",
+                publication_state="PUBLIKOV",
+                repealed_on=None,
+                units=UnitCount(),
+            )
+        ]
+    )
+    store.add_nodes(
+        DumpNode(1, NOTICE.iri + path, hierarchy, None, fragment_id)
+        for fragment_id, (path, hierarchy, _) in enumerate(nodes)
+    )
+    store.add_texts(
+        DumpText(fragment_id, kind, f"text {fragment_id}")
+        for fragment_id, (_, _, kind) in enumerate(nodes)
+    )
+
+
+def test_chunk_skips_a_version_without_units_instead_of_writing_an_empty_file(
+    store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
+) -> None:
+    notice_store(store, [("/dokument/norma/frag_1", "/1/", "Obecny_text")])
+
+    summary = chunk_versions(store, tmp_path / "chunks", settings)
+
+    assert summary.written == []
+    assert "nevznikl žádný chunk" in summary.skipped[0].reason
+
+
+def test_chunk_skips_a_version_whose_units_share_a_node_path(
+    store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
+) -> None:
+    notice_store(
+        store,
+        [
+            ("/dokument/norma/par_1", "/1/", "Paragraf"),
+            ("/dokument/norma/par_1", "/2/", "Paragraf"),
+        ],
+    )
+
+    summary = chunk_versions(store, tmp_path / "chunks", settings)
+
+    assert summary.written == []
+    assert "stejnou cestu uzlu" in summary.skipped[0].reason
