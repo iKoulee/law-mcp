@@ -13,6 +13,7 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 from esbirka_fragment_dump import DumpNode, DumpText
@@ -53,6 +54,19 @@ _SCHEMA = """
         markup      TEXT
     ) STRICT;
 """
+
+
+class MissingStoreError(LookupError):
+    """Úložiště ještě nevzniklo: dumpy do něj nikdo nenačetl."""
+
+
+@dataclass(frozen=True)
+class SelectedVersion:
+    """Znění vybrané do rozsahu a akt, ke kterému patří."""
+
+    act: str  # "sb/2012/89"
+    citation: str  # "89/2012 Sb."
+    version: Version
 
 
 class SqliteFragmentStore:
@@ -115,6 +129,23 @@ class SqliteFragmentStore:
             )
         return cursor.rowcount
 
+    def versions(self) -> list[SelectedVersion]:
+        """Vybraná znění po aktech, u každého aktu od nejstaršího."""
+        self._require_existing()
+        with self._transaction() as connection:
+            rows = connection.execute(
+                "SELECT act, citation, iri, valid_from, valid_to FROM version "
+                "ORDER BY act, valid_from"
+            ).fetchall()
+        return [
+            SelectedVersion(
+                act=act,
+                citation=citation,
+                version=Version(iri=iri, valid_from=valid_from, valid_to=valid_to),
+            )
+            for act, citation, iri, valid_from, valid_to in rows
+        ]
+
     def fragments(self, version: Version) -> list[Fragment]:
         """Celý strom fragmentů znění, seřazený v pořadí dokumentu."""
         with self._transaction() as connection:
@@ -126,6 +157,11 @@ class SqliteFragmentStore:
                 (version.iri,),
             ).fetchall()
         return fragment_tree(version, [RawFragment(*row) for row in rows], NO_TEXT_HINT)
+
+    def _require_existing(self) -> None:
+        # SQLite by chybějící soubor potichu založil prázdný.
+        if not self._path.exists():
+            raise MissingStoreError(f"Úložiště fragmentů {self._path} neexistuje.")
 
     @contextmanager
     def _transaction(self) -> Iterator[sqlite3.Connection]:

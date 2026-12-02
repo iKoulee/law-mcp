@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,7 @@ from conftest import DUMP_FIXTURES, FRAGMENTS_QUERY, FakeSparqlClient, hier_key
 from esbirka_catalog import EsbirkaCatalog
 from esbirka_dump import iter_dump_items
 from esbirka_fragment_dump import DumpNode, DumpText, node_from_item, text_from_item
-from esbirka_fragment_store import SqliteFragmentStore
+from esbirka_fragment_store import MissingStoreError, SelectedVersion, SqliteFragmentStore
 from esbirka_fragments import EmptyVersionError
 from esbirka_model import IRI_BASE, Fragment, Version
 from esbirka_version_dump import UnitCount, VersionRecord
@@ -142,3 +143,14 @@ def test_nodes_of_another_document_of_the_same_version_iri_do_not_mix_in(
     store = recorded_store(tmp_path, [published])
 
     assert len(store.fragments(VERSION_136_2015)) == 33
+
+
+def test_versions_lists_the_selected_versions_with_their_acts(store: SqliteFragmentStore) -> None:
+    assert store.versions() == [
+        SelectedVersion(act="sm/2000/1", citation="1/2000 Sb. m. s.", version=TREATY)
+    ]
+
+
+def test_store_that_was_never_filled_raises(tmp_path: Path) -> None:
+    with pytest.raises(MissingStoreError, match=re.escape("fragments.sqlite")):
+        SqliteFragmentStore(tmp_path / "fragments.sqlite").versions()
