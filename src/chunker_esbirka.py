@@ -55,7 +55,7 @@ from esbirka_fragments import CatalogError
 from esbirka_model import EsbirkaChunk, Fragment, HierKey, Unit, Version, act_version, eli_id
 from esbirka_sparql import HttpSparqlClient
 from esbirka_splitting import split_into_parts
-from law_model import UnitKind
+from law_model import Act, UnitKind
 
 # Block_Priloha_Norma je příloha s vlastní normou (text mezinárodní smlouvy ve sdělení).
 _NORM_ATTACHMENT = "Block_Priloha_Norma"
@@ -180,6 +180,17 @@ def build_chunks(
     chunks = [chunk for unit in units for chunk in _make_chunks(unit, footnotes, context)]
     _require_unique_ids(chunks)
     return chunks
+
+
+def chunk_file(
+    act: Act, version: Version, chunks: list[EsbirkaChunk], retrieved_on: date
+) -> ChunkFile:
+    """Soubor chunků jednoho znění; každý chunk nese i svůj embed text."""
+    return ChunkFile(
+        act=act,
+        version=act_version(version, retrieved_on),
+        chunks=[asdict(chunk) | {"embed_text": chunk.to_embed_text()} for chunk in chunks],
+    )
 
 
 def _require_unique_ids(chunks: list[EsbirkaChunk]) -> None:
@@ -518,14 +529,7 @@ def main(
     print(f"Se skupinovým nadpisem: {with_group}")
 
     out = args.output or Path(f"esbirka_{act_key.replace('/', '_')}_chunks.json")
-    write_chunk_file(
-        out,
-        ChunkFile(
-            act=act,
-            version=act_version(version, today),
-            chunks=[asdict(c) | {"embed_text": c.to_embed_text()} for c in chunks],
-        ),
-    )
+    write_chunk_file(out, chunk_file(act, version, chunks, retrieved_on=today))
     print(f"Uloženo: {out}")
 
 
