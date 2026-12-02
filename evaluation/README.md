@@ -4,7 +4,7 @@ Podklady pro výběr embedding modelu měřením (fáze 3 v `docs/esbirka-integr
 
 | Co | Kde |
 |---|---|
-| Korpus (neměnný) | `corpus/v1/` |
+| Korpus (neměnný) | `corpus/v1/`; pro volbu limitu `--max-chars` ještě `corpus/v2/` až `v4/` |
 | Sada dotazů | `queries/v1.toml` |
 | Záznamy měření | `results/<model>/<čas>__<backend>__<revize>.json` |
 | Nástroj | `tools/evaluate_embedding.py` |
@@ -34,7 +34,28 @@ uv run python src/chunker_esbirka.py sb/2012/89 --date 2026-12-01 --max-chars 80
   --output evaluation/corpus/v1/sb_2012_89.json
 ```
 
-Korpus se nemění. Jiné dělení, jiná znění nebo další předpisy jsou nový korpus (`v2`) s vlastním `corpus.toml`; záznamy měření nesou verzi korpusu a otisky jeho souborů.
+Korpus se nemění. Jiné dělení, jiná znění nebo další předpisy jsou nový korpus s vlastním `corpus.toml`; záznamy měření nesou verzi korpusu a otisky jeho souborů.
+
+## Korpusy v2 až v4
+
+Tytéž předpisy v týchž zněních jako ve v1, jen dělené s nižším limitem. Vznikly 2. 12. 2026 stejným příkazem s jiným `--max-chars`, aby šlo změřit, jestli limit mění kvalitu hledání (viz `docs/esbirka-integration.md`, Limit `--max-chars`). Jednotky jsou stejné jako ve v1, takže na ně platí sada dotazů v1. Modely se dál porovnávají nad v1.
+
+| Korpus | `--max-chars` | Vyhodnocuje se chunků |
+|---|---|---|
+| `v1` | 8 000 | 4 724 |
+| `v2` | 4 000 | 4 823 |
+| `v3` | 2 000 | 5 159 |
+| `v4` | 1 000 | 6 422 |
+
+Do limitu se počítá záhlaví a text jednotky. Poznámky pod čarou se k embed textu připojují navíc, takže chunk s dlouhými poznámkami limit přesáhne.
+
+Nad jiným korpusem než v1 se měří s volbou `--corpus`:
+
+```bash
+PYTHONPATH=src uv run python tools/evaluate_embedding.py --backend sentence-transformers \
+  --model BAAI/bge-m3 --device cuda --corpus evaluation/corpus/v2 \
+  --license MIT --hardware "RTX 4070 12 GB, Ryzen 9 7950X3D"
+```
 
 ## Sada dotazů v1
 
@@ -51,7 +72,7 @@ Korpus se nemění. Jiné dělení, jiná znění nebo další předpisy jsou no
 | `cross_act` | podobnou úpravu ve více předpisech, ze kterých je správný jeden |
 | `article_or_attachment` | odpověď v článku nebo v příloze |
 
-Sada se po prvním uloženém měření nemění. Oprava dotazu nebo nový dotaz je nová verze (`v2.toml`), jinak by starší záznamy nešly porovnat. První měření jsou uložená od 1. 12. 2026, sada v1 i korpus v1 jsou tedy uzavřené. Hlídají to testy v `tests/test_evaluation_data.py`: selžou, když se otisk sady nebo souborů korpusu liší od otisku v některém uloženém záznamu.
+Sada se po prvním uloženém měření nemění. Oprava dotazu nebo nový dotaz je nová verze (`v2.toml`), jinak by starší záznamy nešly porovnat. První měření jsou uložená od 1. 12. 2026, sada v1 i korpus v1 jsou tedy uzavřené, a od 2. 12. 2026 i korpusy v2 až v4. Hlídají to testy v `tests/test_evaluation_data.py`: selžou, když se otisk sady nebo souborů některého korpusu liší od otisku v uloženém záznamu, nebo když záznam uvádí korpus, který v repozitáři není.
 
 Omezení sady:
 
