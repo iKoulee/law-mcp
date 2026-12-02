@@ -224,3 +224,65 @@ def test_load_reports_a_tokenizer_file_it_cannot_read_as_a_backend_error(
         match=r"Model BAAI/bge-m3 se nepodařilo načíst: expected value at line 1",
     ):
         load(BGE, device=None)
+
+
+def test_load_names_the_setting_the_context_file_lacks(onnx_libraries: FakeOnnxLibraries) -> None:
+    (onnx_libraries.snapshot / "sentence_bert_config.json").write_text("{}", encoding="utf-8")
+
+    with pytest.raises(
+        EmbeddingBackendError,
+        match=r"Model BAAI/bge-m3 nemá v souboru sentence_bert_config\.json údaj max_seq_length",
+    ):
+        load(BGE, device=None)
+
+
+def test_load_names_the_padding_token_the_special_tokens_file_lacks(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    (onnx_libraries.snapshot / "onnx" / "special_tokens_map.json").write_text(
+        "{}", encoding="utf-8"
+    )
+
+    with pytest.raises(
+        EmbeddingBackendError,
+        match=r"nemá v souboru onnx/special_tokens_map\.json údaj pad_token",
+    ):
+        load(BGE, device=None)
+
+
+def test_load_names_the_settings_file_that_is_not_json(onnx_libraries: FakeOnnxLibraries) -> None:
+    (onnx_libraries.snapshot / "sentence_bert_config.json").write_text("{", encoding="utf-8")
+
+    with pytest.raises(
+        EmbeddingBackendError,
+        match=r"Soubor sentence_bert_config\.json modelu BAAI/bge-m3 nejde přečíst",
+    ):
+        load(BGE, device=None)
+
+
+def test_load_refuses_a_context_that_is_not_a_number_of_tokens(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    (onnx_libraries.snapshot / "sentence_bert_config.json").write_text(
+        '{"max_seq_length": "dlouhý"}', encoding="utf-8"
+    )
+
+    with pytest.raises(
+        EmbeddingBackendError,
+        match=r"sentence_bert_config\.json údaj max_seq_length 'dlouhý', který není celé číslo",
+    ):
+        load(BGE, device=None)
+
+
+def test_load_refuses_a_padding_token_written_without_its_text(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    (onnx_libraries.snapshot / "onnx" / "special_tokens_map.json").write_text(
+        '{"pad_token": {"lstrip": false}}', encoding="utf-8"
+    )
+
+    with pytest.raises(
+        EmbeddingBackendError,
+        match=r"onnx/special_tokens_map\.json údaj pad_token .*, ve kterém není text tokenu",
+    ):
+        load(BGE, device=None)

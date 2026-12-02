@@ -28,7 +28,9 @@ SENTENCE_OUTPUT = "sentence_embedding"
 MODEL_FILE = "onnx/model.onnx"
 TOKENIZER_FILE = "onnx/tokenizer.json"
 SPECIAL_TOKENS_FILE = "onnx/special_tokens_map.json"
+PAD_TOKEN_SETTING = "pad_token"
 CONTEXT_FILE = "sentence_bert_config.json"
+CONTEXT_SETTING = "max_seq_length"
 REQUIRED_FILES = (MODEL_FILE, TOKENIZER_FILE, SPECIAL_TOKENS_FILE, CONTEXT_FILE)
 # Vedle grafu leží v adresáři i jeho váhy, proto se stahuje celý.
 SNAPSHOT_FILES = ("onnx/*", CONTEXT_FILE)
@@ -151,9 +153,11 @@ def load(name: str, *, device: str | None, revision: str | None = None) -> OnnxE
         # Revize je jméno adresáře se snímkem repozitáře v cache hubu.
         model=name,
         revision=snapshot.name,
-        context_tokens=int(str(_json(snapshot / CONTEXT_FILE)["max_seq_length"])),
+        context_tokens=_context_tokens(name, snapshot),
     )
-    model = OnnxModel(session=session, tokenizer=tokenizer, pad_id=_pad_id(snapshot, tokenizer))
+    model = OnnxModel(
+        session=session, tokenizer=tokenizer, pad_id=_pad_id(name, snapshot, tokenizer)
+    )
     return OnnxEncoder(model, facts)
 
 
@@ -208,16 +212,47 @@ def _tokenizer(name: str, tokenizer_path: Path) -> Tokenizer:
     return tokenizer
 
 
-def _pad_id(snapshot: Path, tokenizer: Tokenizer) -> int:
-    pad_token = _json(snapshot / SPECIAL_TOKENS_FILE)["pad_token"]
+def _pad_id(name: str, snapshot: Path, tokenizer: Tokenizer) -> int:
+    pad_token = _setting(name, snapshot, SPECIAL_TOKENS_FILE, PAD_TOKEN_SETTING)
     # Token bývá zapsaný jako text, nebo jako objekt s textem v poli `content`.
-    content = pad_token["content"] if isinstance(pad_token, dict) else pad_token
-    pad_id = tokenizer.token_to_id(str(content))
+    content = pad_token.get("content") if isinstance(pad_token, dict) else pad_token
+    if not isinstance(content, str):
+        raise EmbeddingBackendError(
+            f"Model {name} má v souboru {SPECIAL_TOKENS_FILE} údaj {PAD_TOKEN_SETTING} "
+            f"{pad_token!r}, ve kterém není text tokenu."
+        )
+    pad_id = tokenizer.token_to_id(content)
     if pad_id is None:
         raise EmbeddingBackendError(f"Tokenizér modelu nezná svůj výplňový token {content!r}.")
     return pad_id
 
 
-def _json(path: Path) -> dict[str, object]:
-    content: dict[str, object] = json.loads(path.read_text(encoding="utf-8"))
+def _context_tokens(name: str, snapshot: Path) -> int:
+    context_tokens = _setting(name, snapshot, CONTEXT_FILE, CONTEXT_SETTING)
+    if not isinstance(context_tokens, int):
+        raise EmbeddingBackendError(
+            f"Model {name} má v souboru {CONTEXT_FILE} údaj {CONTEXT_SETTING} "
+            f"{context_tokens!r}, který není celé číslo."
+        )
+    return context_tokens
+
+
+def _setting(name: str, snapshot: Path, file: str, key: str) -> object:
+    """Údaj ze souboru JSON ve snímku modelu."""
+    settings = _json(name, snapshot, file)
+    if key not in settings:
+        raise EmbeddingBackendError(
+            f"Model {name} nemá v souboru {file} údaj {key}. Backend {BACKEND} ho bez něj nenačte."
+        )
+    return settings[key]
+
+
+def _json(name: str, snapshot: Path, file: str) -> dict[str, object]:
+    try:
+        content: dict[str, object] = json.loads((snapshot / file).read_text(encoding="utf-8"))
+    except ValueError as error:
+        # ValueError je chyba zápisu JSON i chyba kódování souboru.
+        raise EmbeddingBackendError(
+            f"Soubor {file} modelu {name} nejde přečíst: {error}"
+        ) from error
     return content
