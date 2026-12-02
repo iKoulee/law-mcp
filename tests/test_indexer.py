@@ -4,7 +4,8 @@ Charakterizační testy indexeru.
 Zachycují chování `indexer.py` tak, jak je, než se začne měnit (datový model,
 embedding bez Ollamy, detekce změn). Známé vady jsou v názvu testu označené
 `known_defect`. Model nahrazuje fixture `model` s `FakeEncoder` z conftest.py,
-v testech CLI falešná Ollama `ollama_server`. LanceDB je skutečná v `tmp_path`.
+v testech CLI falešné knihovny `sentence_transformers` a falešná Ollama `ollama_server`.
+LanceDB je skutečná v `tmp_path`.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from conftest import (
     TODAY,
     FailingEncoder,
     FakeEncoder,
+    FakeHubModel,
     FakeOllamaServer,
     FakeSentenceTransformers,
     fake_vector,
@@ -61,12 +63,14 @@ OTHER_ACT_FILE = ChunkFile(
     chunks=[],
 )
 MANIFEST = Manifest(schema_version=SCHEMA_VERSION, embedding=FAKE_PROFILE)
-NOMIC_PROFILE = EmbeddingProfile(
-    backend="ollama",
-    model="nomic-embed-text:latest",
-    revision="sha256:nomic",
+MEASURED_BGE_COMMIT = "5617a9f61b028005a4858fdac845db406aefb181"
+NEWER_BGE_COMMIT = "fedcba9876543210fedcba9876543210fedcba98"
+DEFAULT_PROFILE = EmbeddingProfile(
+    backend="sentence-transformers",
+    model="BAAI/bge-m3",
+    revision=MEASURED_BGE_COMMIT,
     dimensions=FAKE_DIMENSIONS,
-    context_tokens=2048,
+    context_tokens=8192,
 )
 BGE_PROFILE = EmbeddingProfile(
     backend="ollama",
@@ -774,9 +778,11 @@ def test_known_defect_dry_run_fails_on_empty_input(chunks_file: Path) -> None:
 
 @pytest.fixture
 def index_calls(
-    monkeypatch: pytest.MonkeyPatch, ollama_server: FakeOllamaServer
+    monkeypatch: pytest.MonkeyPatch,
+    sentence_transformers: FakeSentenceTransformers,
+    ollama_server: FakeOllamaServer,
 ) -> list[dict[str, Any]]:
-    """Argumenty, se kterými CLI zavolalo `index`; model připojuje k falešné Ollamě."""
+    """Argumenty, se kterými CLI zavolalo `index`; model připojuje k falešným backendům."""
     calls: list[dict[str, Any]] = []
     monkeypatch.setattr(indexer, "index", lambda **arguments: calls.append(arguments))
     return calls
@@ -847,15 +853,38 @@ def test_main_passes_options_to_index(
     ]
 
 
-def test_main_connects_the_default_model_of_the_local_ollama(
+def test_main_loads_the_default_model_into_the_process_in_its_measured_revision(
     monkeypatch: pytest.MonkeyPatch,
     index_calls: list[dict[str, Any]],
-    ollama_server: FakeOllamaServer,
+    sentence_transformers: FakeSentenceTransformers,
 ) -> None:
+    sentence_transformers.hub["BAAI/bge-m3"] = FakeHubModel(NEWER_BGE_COMMIT, 8192)
+
     run_cli(monkeypatch, str(OZ_EXCERPT))
 
-    assert index_calls[0]["model"].profile == NOMIC_PROFILE
-    assert ollama_server.hosts == ["http://localhost:11434"]
+    assert index_calls[0]["model"].profile == DEFAULT_PROFILE
+    assert sentence_transformers.loaded_revisions == [MEASURED_BGE_COMMIT]
+
+
+def test_main_loads_the_model_in_the_revision_given_on_the_command_line(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    sentence_transformers: FakeSentenceTransformers,
+) -> None:
+    run_cli(monkeypatch, str(OZ_EXCERPT), "--revision", NEWER_BGE_COMMIT)
+
+    assert index_calls[0]["model"].profile.revision == NEWER_BGE_COMMIT
+
+
+def test_main_loads_a_model_that_was_not_measured_in_its_newest_revision(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    sentence_transformers: FakeSentenceTransformers,
+) -> None:
+    run_cli(monkeypatch, str(OZ_EXCERPT), "--model", "intfloat/multilingual-e5-small")
+
+    newest = sentence_transformers.hub["intfloat/multilingual-e5-small"].revision
+    assert index_calls[0]["model"].profile.revision == newest
 
 
 def test_main_connects_the_given_model_at_the_given_host(
@@ -901,7 +930,7 @@ def test_main_exits_with_status_1_when_the_model_is_unreachable(
     ollama_server.connection_error = ConnectionError("Connection refused")
 
     with pytest.raises(SystemExit) as exit_info:
-        run_cli(monkeypatch, str(OZ_EXCERPT))
+        run_cli(monkeypatch, str(OZ_EXCERPT), "--backend", "ollama", "--model", "bge-m3")
 
     assert exit_info.value.code == 1
     assert "Chyba: Ollama neodpovídá: Connection refused" in capsys.readouterr().err
@@ -914,7 +943,7 @@ def test_main_advises_to_pull_a_model_ollama_does_not_have(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     with pytest.raises(SystemExit) as exit_info:
-        run_cli(monkeypatch, str(OZ_EXCERPT), "--model", "mxbai-embed-large")
+        run_cli(monkeypatch, str(OZ_EXCERPT), "--backend", "ollama", "--model", "mxbai-embed-large")
 
     assert exit_info.value.code == 1
     assert "ollama pull mxbai-embed-large" in capsys.readouterr().err
@@ -967,7 +996,7 @@ def test_main_with_dry_run_does_not_index(
 @pytest.mark.parametrize("mode", [[], ["--dry-run"]])
 def test_main_reports_a_file_in_the_old_format_and_exits_with_status_1(
     monkeypatch: pytest.MonkeyPatch,
-    ollama_server: FakeOllamaServer,
+    sentence_transformers: FakeSentenceTransformers,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     mode: list[str],
@@ -981,7 +1010,7 @@ def test_main_reports_a_file_in_the_old_format_and_exits_with_status_1(
 
 def test_main_reports_an_incompatible_database_and_exits_with_status_1(
     monkeypatch: pytest.MonkeyPatch,
-    ollama_server: FakeOllamaServer,
+    sentence_transformers: FakeSentenceTransformers,
     db_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:

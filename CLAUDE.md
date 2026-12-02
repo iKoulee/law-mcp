@@ -18,7 +18,7 @@ Two older pipelines still produce chunk JSON, but the indexer no longer accepts 
 
 The existing `law_db` built from them keeps working with the server. Re-indexing the docx acts from e-Sbírka and EUR-Lex support are later phases.
 
-The chunker (phase 1), the data model (phase 2), the embedding abstraction, the model evaluation tool with its corpus and query set, and the in-process backends over sentence-transformers and over ONNX Runtime (phase 3 up to the decision on the default model) are done. The decisions made so far, the open questions and the task list are in `docs/esbirka-integration.md` — read it before working on anything related to e-Sbírka, embeddings, updates or packaging, and keep its task list current.
+The chunker (phase 1), the data model (phase 2), the embedding abstraction, the model evaluation tool with its corpus and query set, and the in-process backends over sentence-transformers and over ONNX Runtime are done, and the default model is decided: `BAAI/bge-m3` in the process over sentence-transformers (torch), for the indexer and the server alike, and `--max-chars` stays at 8000 (phase 3). The decisions made so far, the open questions and the task list are in `docs/esbirka-integration.md` — read it before working on anything related to e-Sbírka, embeddings, updates or packaging, and keep its task list current.
 
 ## Development rules
 
@@ -80,16 +80,16 @@ uv sync          # install dependencies
 
 Dependencies: `lancedb`, `mcp`, `ollama`, `numpy`, `python-docx`, `beautifulsoup4`.
 
-Requires a running Ollama instance with `nomic-embed-text` pulled:
+The default embedding model, `BAAI/bge-m3`, runs in the process over sentence-transformers. Its libraries are an optional dependency, so that CI and the tests do not have to install torch; indexing and serving a database built with the default model need the extra:
+```bash
+uv sync --extra sentence-transformers   # brings torch; the default backend
+uv sync --extra onnx                    # ONNX Runtime and tokenizers, no torch
+```
+
+Ollama is needed only for `--backend ollama` and for the old `law_db` without a manifest, which the server reads with `nomic-embed-text`:
 ```bash
 ollama serve
 ollama pull nomic-embed-text
-```
-
-The in-process backends are optional dependencies; CI and the tests do not need them:
-```bash
-uv sync --extra sentence-transformers   # brings torch
-uv sync --extra onnx                    # ONNX Runtime and tokenizers, no torch
 ```
 
 ## Common commands
@@ -133,7 +133,8 @@ uv run python src/chunker_html.py docs/legal/html/eidas_910_2014.html \
 uv run python src/chunker_esbirka.py sb/2012/89 \
   --output docs/legal/chunked/esbirka_2012_89_chunks.json
 # Treaties (collection sm), the Constitution and acts with attachments work the same way;
-# --max-chars sets the embed-text limit above which a unit is split (default 8000)
+# --max-chars sets the limit above which a unit is split (default 8000); it covers
+# the heading lines and the text of the unit, not the footnotes appended to the embed text
 uv run python src/chunker_esbirka.py sm/2000/1 --max-chars 4000
 # Data corrections of the act are read from corrections/<act>.toml; --corrections DIR overrides the directory
 ```
@@ -159,9 +160,11 @@ PYTHONPATH=src uv run python tools/evaluate_embedding.py --backend sentence-tran
   --license MIT --hardware "RTX 4070 12 GB"
 ```
 
-**Index chunks into LanceDB** (only format 2 files written by `chunker_esbirka.py`):
+**Index chunks into LanceDB** (only format 2 files written by `chunker_esbirka.py`; the default model is `BAAI/bge-m3` over sentence-transformers in the revision it was measured in):
 ```bash
 uv run python src/indexer.py docs/legal/chunked/esbirka_2012_89_chunks.json --db ./law_db
+# On the GPU (about twenty times faster than the CPU):
+uv run python src/indexer.py oz_chunks.json --db ./law_db --device cuda
 # Multiple files at once:
 uv run python src/indexer.py oz_chunks.json zok_chunks.json --db ./law_db
 # Rebuild from scratch (required for a database built in an older schema or with another model):
@@ -170,8 +173,9 @@ uv run python src/indexer.py oz_chunks.json --db ./law_db --recreate
 uv run python src/indexer.py oz_chunks.json --skip cz/sb/2012/89:paragraf:3080
 # Another model, backend or Ollama host:
 uv run python src/indexer.py oz_chunks.json --backend ollama --model bge-m3 --ollama-host http://localhost:11434
-# A model in the process (extra sentence-transformers); --device is cpu or cuda, the library picks one by default:
-uv run python src/indexer.py oz_chunks.json --backend sentence-transformers --model BAAI/bge-m3 --device cpu
+# Another model in the process, or another revision (a commit, a branch or a tag) of the default one:
+uv run python src/indexer.py oz_chunks.json --model intfloat/multilingual-e5-small
+uv run python src/indexer.py oz_chunks.json --revision main
 # The same model without torch (extra onnx, CPU only; the repository must hold onnx/model.onnx):
 uv run python src/indexer.py oz_chunks.json --backend onnx --model BAAI/bge-m3
 # Verify parsing without connecting the model:
@@ -224,13 +228,13 @@ Composes chunks from one version's fragment tree, ordered by hierarchy path (fra
 Exceptions to the chunker's rules are data, not code: `corrections/<act>.toml` (e.g. `corrections/sb/2004/235.toml`) lists `[[correction]]` tables with `id`, `target` (a unit label such as `§ 57`, unique in the act), `operation`, `expect`, `reason` and `found`. `TomlCorrections(root).for_act(act)` parses and validates them (`CorrectionError` names the file and the correction). `apply_corrections(units, corrections)` applies a correction only to a single target whose state matches `expect`, so a correction goes stale instead of damaging data when the source changes; `review_corrections(corrections, chunks)` reports each one as applied, stale, missing or ambiguous. Operations are a closed set registered in `_OPERATIONS` (so far only `clear_group_heading`); a new kind of correction is a new operation with tests, never an `if` for one act in the chunker. `EsbirkaChunk.corrections` lists the ids applied to a chunk.
 
 ### esbirka_splitting.py
-Splits a unit whose embed text would exceed `--max-chars` into parts of whole subsections; a subsection over the limit is split by its letters and points, and a single fragment over the limit (a table in an attachment) is split by its lines, repeating the table header (`Fragment.header_lines`) in every part. Parts get the id `<id>#<k>`.
+Splits a unit whose heading lines and text would exceed `--max-chars` into parts of whole subsections; a subsection over the limit is split by its letters and points, and a single fragment over the limit (a table in an attachment) is split by its lines, repeating the table header (`Fragment.header_lines`) in every part. Parts get the id `<id>#<k>`. The footnotes a part refers to are appended to its embed text and are not counted, so an embed text can be longer than the limit.
 
 ### tools/compare_chunks.py
 Pairs two chunk JSON files of the same act by paragraph number (joining the parts of a split paragraph) and reports differences in text, heading and breadcrumb after whitespace normalization. Reads both the bare list and format 2. Used to validate a new pipeline against an existing one.
 
 ### tools/evaluate_embedding.py, tools/evaluation*.py, evaluation/
-Model selection is done by recorded measurement (see `evaluation/README.md`). `evaluation/corpus/v1/` is a frozen corpus (eleven acts, chunk files plus `corpus.toml` with `version`, `max_chars` and skipped units), `evaluation/queries/v1.toml` a query set with known relevant units written as `ACT:UNIT:NUMBER` and one of eight categories (`QueryCategory`). Neither is edited once a measurement is stored; a change is a new version (`v2`). Measurements are stored in `evaluation/results/` since 1 December 2026, so v1 of both is closed. `tests/test_evaluation_data.py` checks that every relevant unit is in the corpus and fails when the hash of the query set or of a corpus file differs from the one in a stored record.
+Model selection is done by recorded measurement (see `evaluation/README.md`). `evaluation/corpus/v1/` is a frozen corpus (eleven acts, chunk files plus `corpus.toml` with `version`, `max_chars` and skipped units), `evaluation/queries/v1.toml` a query set with known relevant units written as `ACT:UNIT:NUMBER` and one of eight categories (`QueryCategory`). Neither is edited once a measurement is stored; a change is a new version. Measurements are stored in `evaluation/results/` since 1 December 2026, so v1 of both is closed. `evaluation/corpus/v2/` to `v4/` hold the same acts, versions and units as v1 split with `--max-chars` 4000, 2000 and 1000; they were measured to decide the limit (it stays 8000) and are closed as well, and models are still compared over v1. `tests/test_evaluation_data.py` checks for every corpus that it holds every relevant unit, fails when the hash of the query set or of a corpus file differs from the one in a stored record, and fails when a record names a corpus the repository does not hold.
 
 The modules have one responsibility each: `evaluation_corpus` reads the corpus into `Document`s (`CorpusError`), `evaluation_queries` reads the query set (`QuerySetError`), `evaluation_metrics` holds the pure metrics (nDCG@10 as the headline, Recall@1/5/10/20, MRR@10; relevance is binary), `evaluation_ranking.UnitRanker` ranks units by exact cosine similarity in numpy and collapses the parts of a unit to its most similar part, `evaluation.evaluate(embedder, benchmark, clock)` embeds the corpus and the queries and scores each query; the `Evaluation` names its `SearchMethod` (so far always `EXACT_COSINE` of `UnitRanker`), which the record carries as `search`, so that later full-text and hybrid measurements cannot be mistaken for vector ones (a relevant unit missing in the corpus raises `UnknownUnitError` before anything is embedded), and `evaluation_record.write_record` writes `<results>/<model>/<time>__<backend>__<revision>.json` only as a new file (`RecordExistsError`). `evaluate_embedding.main()` is the composition root; it takes the license and the hardware as arguments because nothing can measure them. In tests the model is `TopicEncoder` (a vector counting topic words, so the ranking is predictable) and the corpus comes from `write_corpus` and `corpus_chunk` in `tests/conftest.py`.
 
@@ -245,12 +249,12 @@ Embedding is behind abstractions; neither the indexer nor the server knows a run
 
 Both in-process encoders embed through `embedding_batching.embed_in_batches(token_counts, embed_batch, limits)`, which returns the vectors in the order of the input. It splits the texts with `plan_batches(token_counts, limits)`: longest first, at most `max_texts` in a batch and at most `attention_budget` cells of the attention matrix (texts × longest²), because attention memory grows with the square of the length. `embedding_libraries.OptionalLibraries(backend, install_command).load(name)` imports an optional library only when a backend is used and says how to install it when it is missing. `embedding_hub.refuse_directory(name)` is the check both share for a model given as a directory, which has no revision.
 
-`embedding_backends.py` is the only place that knows which backends exist (`BACKENDS`, name → factory); `BackendSettings` carries where they run (`ollama_host`, `device`). `connect(backend, model, settings, prefixes)` returns an `EmbeddingModel` with the profile resolved from the runtime (the dimension by embedding a probe text) and the given `Prefixes` (none by default; only the evaluation tool passes them so far); `runtime_version(backend, settings)` returns the version of the runtime behind a backend, which a measurement record needs and a profile does not carry; `reopen(profile, settings)` returns the embedder of a stored profile: it asks the backend for the profile's revision (the in-process backends load that commit; Ollama can only offer what it has) and refuses a model whose revision differs; `open_unverified` serves a database without a manifest. A new runtime is a new `TextEncoder` with `describe()` and one entry in `BACKENDS`, never a branch in the indexer or the server.
+`embedding_backends.py` is the only place that knows which backends exist (`BACKENDS`, name → factory); `BackendSettings` carries where they run (`ollama_host`, `device`). `connect(ModelChoice(backend, model, revision), settings, prefixes)` returns an `EmbeddingModel` with the profile resolved from the runtime (the dimension by embedding a probe text) and the given `Prefixes` (none by default; only the evaluation tool passes them so far); `runtime_version(backend, settings)` returns the version of the runtime behind a backend, which a measurement record needs and a profile does not carry; `reopen(profile, settings)` returns the embedder of a stored profile: it asks the backend for the profile's revision (the in-process backends load that commit; Ollama can only offer what it has) and refuses a model whose revision differs; `open_unverified` serves a database without a manifest. A new runtime is a new `TextEncoder` with `describe()` and one entry in `BACKENDS`, never a branch in the indexer or the server.
 
 ### indexer.py
 Reads format 2 chunk files, lets the connected model compute embeddings in batches (`BATCH_SIZE=32`), and stores the chunks in a LanceDB table named `law_chunks` (besides the text and the vector every row carries `act_id`, `version_id`, `act_citation`, `unit`, `label`, `part`/`part_count`, `ordinal`, `group_heading`, `footnotes`, `eli`, `valid_from`/`valid_to` and `content_hash`). The table carries no LanceDB embedding function; the vector dimension comes from the model's profile. The row builder emits every column, because `table.add` silently drops a column missing in the first row of a batch. The ids of chunks the model truncated to its context are printed.
 
-`index(chunk_paths, db_path, model, ...)` takes an `EmbeddingModel`; `main()` is the composition root that connects it (`--backend`, `--model`, `--ollama-host`, `--device`) and reports `EmbeddingBackendError` (Ollama unreachable, unknown model) with exit status 1. `index()` loads all files before it deletes anything. On a new database or `--recreate` it drops the table, resets `metadata.sqlite` with the manifest and creates the table, so an existing table always has a manifest. Appending to a database without a manifest, with a manifest of another schema version, or with another embedding profile raises `IncompatibleDatabaseError`. Acts and versions are registered before the chunk rows. Incremental indexing: skips chunks whose `id` already exists in the table. Skips § 3080 of the civil code by default (a list of repealed laws); `--skip` takes `ACT:UNIT:NUMBER` entries.
+`index(chunk_paths, db_path, model, ...)` takes an `EmbeddingModel`; `main()` is the composition root that connects it (`--backend`, `--model`, `--revision`, `--ollama-host`, `--device`; by default `BAAI/bge-m3` over sentence-transformers, and a model listed in `MEASURED_REVISIONS` in the revision it was measured in unless `--revision` says otherwise) and reports `EmbeddingBackendError` (Ollama unreachable, unknown model) with exit status 1. `index()` loads all files before it deletes anything. On a new database or `--recreate` it drops the table, resets `metadata.sqlite` with the manifest and creates the table, so an existing table always has a manifest. Appending to a database without a manifest, with a manifest of another schema version, or with another embedding profile raises `IncompatibleDatabaseError`. Acts and versions are registered before the chunk rows. Incremental indexing: skips chunks whose `id` already exists in the table. Skips § 3080 of the civil code by default (a list of repealed laws); `--skip` takes `ACT:UNIT:NUMBER` entries.
 
 ### mcp_law_server.py
 Lazy-initializes the LanceDB connection on first tool call and the query embedder on the first search. The embedder is built from the manifest (`embedding_backends.reopen`), so a query is always embedded by the model, revision and prefix the database was built with; a database without a manifest (the old `law_db`) falls back to Ollama with `OLLAMA_MODEL`. An in-process model runs on the device from `LAW_DEVICE`. `search_law` runs cosine similarity search and optionally filters by `source` with a SQL `LIKE` clause. `_distance` from LanceDB is cosine distance (0=identical), converted to similarity as `1 - distance` for display.
