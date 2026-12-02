@@ -139,7 +139,7 @@ def load(name: str, *, device: str | None, revision: str | None = None) -> OnnxE
     snapshot = _snapshot(name, revision)
     _require_files(name, snapshot)
     session = _session(runtime, name, snapshot / MODEL_FILE)
-    tokenizer = _LIBRARIES.load("tokenizers").Tokenizer.from_file(str(snapshot / TOKENIZER_FILE))
+    tokenizer = _tokenizer(name, snapshot / TOKENIZER_FILE)
     facts = ModelFacts(
         # Revize je jméno adresáře se snímkem repozitáře v cache hubu.
         model=name,
@@ -176,7 +176,11 @@ def _require_files(name: str, snapshot: Path) -> None:
 
 
 def _session(runtime: ModuleType, name: str, model_path: Path) -> InferenceSession:
-    session = runtime.InferenceSession(str(model_path), providers=[CPU_PROVIDER])
+    try:
+        session = runtime.InferenceSession(str(model_path), providers=[CPU_PROVIDER])
+    except Exception as error:
+        # Výjimky ONNX Runtime nemají jiného společného předka než Exception.
+        raise EmbeddingBackendError(f"Model {name} se nepodařilo načíst: {error}") from error
     outputs = [output.name for output in session.get_outputs()]
     if SENTENCE_OUTPUT not in outputs:
         raise EmbeddingBackendError(
@@ -185,6 +189,16 @@ def _session(runtime: ModuleType, name: str, model_path: Path) -> InferenceSessi
         )
     typed_session: InferenceSession = session
     return typed_session
+
+
+def _tokenizer(name: str, tokenizer_path: Path) -> Tokenizer:
+    library = _LIBRARIES.load("tokenizers")
+    try:
+        tokenizer: Tokenizer = library.Tokenizer.from_file(str(tokenizer_path))
+    except Exception as error:
+        # Knihovna tokenizers hlásí nečitelný soubor holou Exception.
+        raise EmbeddingBackendError(f"Model {name} se nepodařilo načíst: {error}") from error
+    return tokenizer
 
 
 def _pad_id(snapshot: Path, tokenizer: Tokenizer) -> int:

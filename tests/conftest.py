@@ -556,12 +556,17 @@ class FakeOnnxSession:
 ONNX_LIBRARIES = ("onnxruntime", "tokenizers", "huggingface_hub")
 
 
+class FakeOnnxRuntimeError(Exception):
+    """Jako výjimky ONNX Runtime: jejich jediným společným předkem je `Exception`."""
+
+
 class FakeOnnxLibraries:
     """Náhrada knihoven onnxruntime, tokenizers a huggingface_hub.
 
     Hub zná jeden repozitář a snímek jeho nejnovější revize v `cache`; soubory snímku jdou
     před načtením upravit nebo smazat. Snímek jiné revize vznikne, až když se o ni žádá.
-    Zaznamená, co se z hubu žádalo a s čím vznikla session.
+    Zaznamená, co se z hubu žádalo a s čím vznikla session. Vznik session selže chybou
+    `session_failure` a načtení tokenizéru chybou `tokenizer_failure`, když jsou nastavené.
     """
 
     def __init__(self, cache: Path) -> None:
@@ -572,6 +577,8 @@ class FakeOnnxLibraries:
         self.downloads: list[tuple[str, list[str]]] = []
         self.sessions: list[tuple[str, list[str]]] = []
         self.session = FakeOnnxSession()
+        self.session_failure: Exception | None = None
+        self.tokenizer_failure: Exception | None = None
         self.version = "0.0.0"
         self._write_snapshot(self.snapshot)
 
@@ -605,8 +612,15 @@ class FakeOnnxLibraries:
         return str(snapshot)
 
     def inference_session(self, path: str, providers: Sequence[str]) -> FakeOnnxSession:
+        if self.session_failure is not None:
+            raise self.session_failure
         self.sessions.append((path, list(providers)))
         return self.session
+
+    def tokenizer_from_file(self, path: str) -> FakeTokenizer:
+        if self.tokenizer_failure is not None:
+            raise self.tokenizer_failure
+        return FakeTokenizer()
 
     def modules(self) -> dict[str, SimpleNamespace]:
         return {
@@ -614,7 +628,7 @@ class FakeOnnxLibraries:
                 InferenceSession=self.inference_session, __version__=self.version
             ),
             "tokenizers": SimpleNamespace(
-                Tokenizer=SimpleNamespace(from_file=lambda path: FakeTokenizer())
+                Tokenizer=SimpleNamespace(from_file=self.tokenizer_from_file)
             ),
             "huggingface_hub": SimpleNamespace(snapshot_download=self.snapshot_download),
         }

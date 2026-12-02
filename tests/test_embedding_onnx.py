@@ -10,6 +10,7 @@ import pytest
 from conftest import (
     FAKE_PAD_ID,
     FakeOnnxLibraries,
+    FakeOnnxRuntimeError,
     FakeOnnxSession,
     FakeTokenizer,
     fake_vector,
@@ -188,3 +189,27 @@ def test_load_reports_a_name_the_hub_cannot_read_as_a_backend_error(
 ) -> None:
     with pytest.raises(EmbeddingBackendError, match=r"BAAI/bge m3 se nepodařilo načíst"):
         load("BAAI/bge m3", device=None)
+
+
+def test_load_reports_a_graph_onnx_runtime_cannot_read_as_a_backend_error(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    onnx_libraries.session_failure = FakeOnnxRuntimeError("INVALID_PROTOBUF : Load model failed")
+
+    with pytest.raises(
+        EmbeddingBackendError, match=r"Model BAAI/bge-m3 se nepodařilo načíst: INVALID_PROTOBUF"
+    ):
+        load(BGE, device=None)
+
+
+def test_load_reports_a_tokenizer_file_it_cannot_read_as_a_backend_error(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    # Knihovna tokenizers hlásí nečitelný soubor holou `Exception`.
+    onnx_libraries.tokenizer_failure = Exception("expected value at line 1 column 1")
+
+    with pytest.raises(
+        EmbeddingBackendError,
+        match=r"Model BAAI/bge-m3 se nepodařilo načíst: expected value at line 1",
+    ):
+        load(BGE, device=None)
