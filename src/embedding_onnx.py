@@ -14,6 +14,7 @@ import numpy.typing as npt
 
 from embedding import EmbeddingBackendError, Encoding, ModelFacts, Vector
 from embedding_batching import DEFAULT_LIMITS, plan_batches
+from embedding_hub import refuse_directory
 from embedding_libraries import OptionalLibraries
 
 BACKEND = "onnx"
@@ -132,6 +133,7 @@ def load(name: str, *, device: str | None, revision: str | None = None) -> OnnxE
     """
     if device not in (None, CPU_DEVICE):
         raise EmbeddingBackendError(f"Backend {BACKEND} běží jen na CPU, ne na {device}.")
+    refuse_directory(name)
     # Knihovna se ověřuje dřív, než se začne stahovat model.
     runtime = _LIBRARIES.load("onnxruntime")
     snapshot = _snapshot(name, revision)

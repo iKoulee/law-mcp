@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping, Sequence
-from pathlib import Path
 from typing import Protocol
 
 import numpy as np
@@ -12,6 +11,7 @@ import numpy.typing as npt
 
 from embedding import EmbeddingBackendError, Encoding, ModelFacts, Vector
 from embedding_batching import DEFAULT_LIMITS, plan_batches
+from embedding_hub import refuse_directory
 from embedding_libraries import OptionalLibraries
 
 BACKEND = "sentence-transformers"
@@ -118,7 +118,7 @@ def load(
     `device` je zařízení podle torch (`cpu`, `cuda`); bez něj si ho knihovna zvolí sama.
     """
     library = _LIBRARIES.load("sentence_transformers")
-    _refuse_directory(name)
+    refuse_directory(name)
     cache_folder = os.environ.get(CACHE_FOLDER_VARIABLE)
     commit = _resolved_commit(name, revision, cache_folder)
     try:
@@ -134,15 +134,6 @@ def library_version() -> str:
     """Verze knihovny a torch pod ní; rychlost i výsledky závisejí na obou."""
     library, torch = _LIBRARIES.load("sentence_transformers"), _LIBRARIES.load("torch")
     return f"{library.__version__} (torch {torch.__version__})"
-
-
-def _refuse_directory(name: str) -> None:
-    """Model z adresáře nemá revizi, takže by nešlo ověřit, že databázi čte týž model."""
-    if Path(name).is_dir():
-        raise EmbeddingBackendError(
-            f"Model {name} je adresář a jeho revize nejde zjistit. "
-            "Model musí být zadaný jménem repozitáře, ne cestou k adresáři."
-        )
 
 
 def _resolved_commit(name: str, revision: str | None, cache_folder: str | None) -> str:

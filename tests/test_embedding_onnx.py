@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -171,3 +172,12 @@ def test_load_names_the_file_a_snapshot_lacks(onnx_libraries: FakeOnnxLibraries)
         match=r"Model BAAI/bge-m3 nemá soubor onnx/special_tokens_map\.json",
     ):
         load(BGE, device=None)
+
+
+def test_load_refuses_a_model_given_as_a_directory_before_asking_the_hub(
+    onnx_libraries: FakeOnnxLibraries, tmp_path: Path
+) -> None:
+    with pytest.raises(EmbeddingBackendError, match="jménem repozitáře, ne cestou k adresáři"):
+        load(str(tmp_path), device=None)
+
+    assert onnx_libraries.downloads == []
