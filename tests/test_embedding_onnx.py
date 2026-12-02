@@ -23,9 +23,23 @@ BGE_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"
 
 
 def encoder_over(session: FakeOnnxSession, context_tokens: int = 8192) -> OnnxEncoder:
-    model = OnnxModel(session=session, tokenizer=FakeTokenizer(), pad_id=FAKE_PAD_ID)
+    """Encoder nad tokenizérem nastaveným tak, jak ho nastavuje `load`."""
+    tokenizer = FakeTokenizer()
+    tokenizer.enable_truncation(max_length=context_tokens)
+    tokenizer.no_padding()
+    model = OnnxModel(session=session, tokenizer=tokenizer, pad_id=FAKE_PAD_ID)
     facts = ModelFacts(model=BGE, revision=BGE_REVISION, context_tokens=context_tokens)
     return OnnxEncoder(model, facts)
+
+
+def test_encoder_leaves_the_tokenizer_it_is_given_as_it_was() -> None:
+    tokenizer = FakeTokenizer()
+    model = OnnxModel(session=FakeOnnxSession(), tokenizer=tokenizer, pad_id=FAKE_PAD_ID)
+
+    OnnxEncoder(model, ModelFacts(model=BGE, revision=BGE_REVISION, context_tokens=10))
+
+    assert tokenizer.max_length is None
+    assert tokenizer.pads
 
 
 def test_encode_returns_the_sentence_embeddings_in_the_order_of_the_texts() -> None:
@@ -311,3 +325,23 @@ def test_load_refuses_a_graph_without_an_input_the_encoder_sends(
         match=r"čeká vstupy input_ids; encoder posílá input_ids a attention_mask",
     ):
         load(BGE, device=None)
+
+
+def test_loaded_model_reports_the_texts_truncated_to_the_context_in_its_configuration(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    (onnx_libraries.snapshot / "sentence_bert_config.json").write_text(
+        '{"max_seq_length": 10}', encoding="utf-8"
+    )
+
+    encoding = load(BGE, device=None).encode(["krátký", "a" * 20])
+
+    assert encoding.truncated == frozenset({1})
+
+
+def test_load_switches_off_the_padding_of_the_tokenizer(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    load(BGE, device=None)
+
+    assert not onnx_libraries.tokenizer.pads

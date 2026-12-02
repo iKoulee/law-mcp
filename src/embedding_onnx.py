@@ -56,13 +56,17 @@ class TokenEncoding(Protocol):
 class Tokenizer(Protocol):
     """Co encoder potřebuje z `tokenizers.Tokenizer`."""
 
+    def encode_batch(self, input: Sequence[str]) -> Sequence[TokenEncoding]: ...
+
+
+class LoadedTokenizer(Tokenizer, Protocol):
+    """Co z `tokenizers.Tokenizer` potřebuje navíc `load`, aby ho pro encoder nastavil."""
+
     def enable_truncation(self, max_length: int) -> None: ...
 
     def no_padding(self) -> None: ...
 
     def token_to_id(self, token: str) -> int | None: ...
-
-    def encode_batch(self, input: Sequence[str]) -> Sequence[TokenEncoding]: ...
 
 
 class InferenceSession(Protocol):
@@ -75,7 +79,10 @@ class InferenceSession(Protocol):
 
 @dataclass(frozen=True)
 class OnnxModel:
-    """Načtený model: graf, jeho tokenizér a token, kterým se dávka doplňuje na stejnou délku."""
+    """Načtený model: graf, jeho tokenizér a token, kterým se dávka doplňuje na stejnou délku.
+
+    Tokenizér zkracuje na kontext modelu, zbytek textu hlásí v `overflowing` a nedoplňuje výplň.
+    """
 
     session: InferenceSession
     tokenizer: Tokenizer
@@ -88,9 +95,6 @@ class OnnxEncoder:
     def __init__(self, model: OnnxModel, facts: ModelFacts) -> None:
         self._model = model
         self._facts = facts
-        # Tokenizér zkracuje na kontext modelu a zbytek textu ohlásí; výplň dělá encoder sám.
-        model.tokenizer.enable_truncation(max_length=facts.context_tokens)
-        model.tokenizer.no_padding()
 
     def encode(self, texts: Sequence[str]) -> Encoding:
         """Embeduje texty po dávkách podle délky a vrátí vektory v pořadí vstupu."""
@@ -149,13 +153,10 @@ def load(name: str, *, device: str | None, revision: str | None = None) -> OnnxE
     snapshot = _snapshot(name, revision)
     _require_files(name, snapshot)
     session = _session(runtime, name, snapshot / MODEL_FILE)
-    tokenizer = _tokenizer(name, snapshot / TOKENIZER_FILE)
-    facts = ModelFacts(
-        # Revize je jméno adresáře se snímkem repozitáře v cache hubu.
-        model=name,
-        revision=snapshot.name,
-        context_tokens=_context_tokens(name, snapshot),
-    )
+    context_tokens = _context_tokens(name, snapshot)
+    tokenizer = _tokenizer(name, snapshot / TOKENIZER_FILE, context_tokens)
+    # Revize je jméno adresáře se snímkem repozitáře v cache hubu.
+    facts = ModelFacts(model=name, revision=snapshot.name, context_tokens=context_tokens)
     model = OnnxModel(
         session=session, tokenizer=tokenizer, pad_id=_pad_id(name, snapshot, tokenizer)
     )
@@ -216,17 +217,23 @@ def _require_sentence_output(name: str, outputs: Sequence[str]) -> None:
         )
 
 
-def _tokenizer(name: str, tokenizer_path: Path) -> Tokenizer:
+def _tokenizer(name: str, tokenizer_path: Path, context_tokens: int) -> LoadedTokenizer:
+    """Tokenizér modelu nastavený tak, jak ho encoder čeká.
+
+    Zkracuje na kontext modelu a zbytek textu ohlásí; výplň dělá encoder sám.
+    """
     library = _LIBRARIES.load("tokenizers")
     try:
-        tokenizer: Tokenizer = library.Tokenizer.from_file(str(tokenizer_path))
+        tokenizer: LoadedTokenizer = library.Tokenizer.from_file(str(tokenizer_path))
     except Exception as error:
         # Knihovna tokenizers hlásí nečitelný soubor holou Exception.
         raise EmbeddingBackendError(f"Model {name} se nepodařilo načíst: {error}") from error
+    tokenizer.enable_truncation(max_length=context_tokens)
+    tokenizer.no_padding()
     return tokenizer
 
 
-def _pad_id(name: str, snapshot: Path, tokenizer: Tokenizer) -> int:
+def _pad_id(name: str, snapshot: Path, tokenizer: LoadedTokenizer) -> int:
     pad_token = _setting(name, snapshot, SPECIAL_TOKENS_FILE, PAD_TOKEN_SETTING)
     # Token bývá zapsaný jako text, nebo jako objekt s textem v poli `content`.
     content = pad_token.get("content") if isinstance(pad_token, dict) else pad_token

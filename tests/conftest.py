@@ -496,12 +496,14 @@ class FakeTokenizer:
 
     def __init__(self) -> None:
         self.max_length: int | None = None
+        # Soubor tokenizéru může výplň zapínat; encoder si ji dělá sám.
+        self.pads = True
 
     def enable_truncation(self, max_length: int) -> None:
         self.max_length = max_length
 
     def no_padding(self) -> None:
-        """Výplň si encoder dělá sám."""
+        self.pads = False
 
     def token_to_id(self, token: str) -> int | None:
         return FAKE_PAD_ID if token == FAKE_PAD_TOKEN else None
@@ -585,6 +587,7 @@ class FakeOnnxLibraries:
         self.downloads: list[tuple[str, list[str]]] = []
         self.sessions: list[tuple[str, list[str]]] = []
         self.session = FakeOnnxSession()
+        self.tokenizer = FakeTokenizer()
         self.session_failure: Exception | None = None
         self.tokenizer_failure: Exception | None = None
         self.version = "0.0.0"
@@ -628,7 +631,7 @@ class FakeOnnxLibraries:
     def tokenizer_from_file(self, path: str) -> FakeTokenizer:
         if self.tokenizer_failure is not None:
             raise self.tokenizer_failure
-        return FakeTokenizer()
+        return self.tokenizer
 
     def modules(self) -> dict[str, SimpleNamespace]:
         return {
