@@ -15,11 +15,12 @@ Použití:
 from __future__ import annotations
 
 import argparse
+import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Protocol
+from typing import NoReturn, Protocol
 
 from chunk_file import write_chunk_file
 from chunker_esbirka import (
@@ -28,12 +29,19 @@ from chunker_esbirka import (
     DuplicateChunkIdError,
     build_chunks,
     chunk_file,
+    report_corrections,
     version_source,
 )
-from esbirka_corrections import Correction, Outcome, TomlCorrections, review_corrections
+from esbirka_corrections import (
+    Correction,
+    CorrectionError,
+    Outcome,
+    TomlCorrections,
+    review_corrections,
+)
 from esbirka_dump import iter_dump_items, open_dump
 from esbirka_fragment_dump import DumpNode, DumpText, node_from_item, text_from_item
-from esbirka_fragment_store import SelectedVersion, SqliteFragmentStore
+from esbirka_fragment_store import MissingStoreError, SelectedVersion, SqliteFragmentStore
 from esbirka_fragments import EmptyVersionError
 from esbirka_model import JURISDICTION, EsbirkaChunk, Fragment, Version, describe_act, eli_id
 from esbirka_scope import select_versions
@@ -42,6 +50,10 @@ from esbirka_version_dump import VersionRecord, version_record_from_item
 VERSIONS_DUMP = "001PravniAktZneni.json.gz"
 NODES_DUMP = "003PravniAktZneniFragment.json.gz"
 TEXTS_DUMP = "004PravniAktFragment.json.gz"
+
+
+class MissingDumpError(FileNotFoundError):
+    """Některý z dumpů chybí."""
 
 
 @dataclass(frozen=True)
@@ -60,6 +72,12 @@ class DumpFiles:
             nodes=directory / NODES_DUMP,
             texts=directory / TEXTS_DUMP,
         )
+
+    def require_present(self) -> None:
+        """Ověří, že jsou všechny dumpy na místě, dřív než se cokoli smaže."""
+        missing = [path for path in (self.versions, self.nodes, self.texts) if not path.exists()]
+        if missing:
+            raise MissingDumpError(f"Chybí dump: {', '.join(str(path) for path in missing)}")
 
 
 @dataclass(frozen=True)
@@ -85,6 +103,7 @@ class FragmentImport(Protocol):
 
 def import_dumps(store: FragmentImport, dumps: DumpFiles, day: date) -> ImportSummary:
     """Naplní úložiště znovu: znění v rozsahu k danému dni, jejich uzly a texty."""
+    dumps.require_present()
     with open_dump(dumps.versions) as stream:
         records = [version_record_from_item(item) for item in iter_dump_items(stream)]
     selected = select_versions(records, day)
@@ -127,6 +146,7 @@ class ChunkSummary:
     """Zapsané soubory chunků a přeskočená znění."""
 
     written: list[Path]
+    chunks: int
     skipped: list[SkippedVersion]
     corrections: list[Outcome]  # jak dopadly opravy dat v zapsaných zněních
 
@@ -147,6 +167,7 @@ def chunk_versions(source: FragmentSource, output: Path, settings: ChunkSettings
     """
     output.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
+    chunk_count = 0
     skipped: list[SkippedVersion] = []
     outcomes: list[Outcome] = []
     chunker = _VersionChunker(source, settings.max_chars)
@@ -164,7 +185,8 @@ def chunk_versions(source: FragmentSource, output: Path, settings: ChunkSettings
             path, chunk_file(act, selected.version, chunks, retrieved_on=settings.retrieved_on)
         )
         written.append(path)
-    return ChunkSummary(written=written, skipped=skipped, corrections=outcomes)
+        chunk_count += len(chunks)
+    return ChunkSummary(written=written, chunks=chunk_count, skipped=skipped, corrections=outcomes)
 
 
 class _VersionChunker:
@@ -273,7 +295,10 @@ def _add_store_argument(parser: argparse.ArgumentParser, help_suffix: str = "") 
 
 
 def _run_import(store: SqliteFragmentStore, args: argparse.Namespace) -> None:
-    summary = import_dumps(store, DumpFiles.in_directory(args.dumps), args.date)
+    try:
+        summary = import_dumps(store, DumpFiles.in_directory(args.dumps), args.date)
+    except MissingDumpError as error:
+        _fail(str(error))
     print(f"Vybraná znění: {summary.versions}, uzly: {summary.nodes}, texty: {summary.texts}")
 
 
@@ -283,8 +308,23 @@ def _run_chunk(store: SqliteFragmentStore, args: argparse.Namespace, today: date
         corrections=TomlCorrections(args.corrections),
         retrieved_on=today,
     )
-    summary = chunk_versions(store, args.output, settings)
+    try:
+        summary = chunk_versions(store, args.output, settings)
+    except MissingStoreError as error:
+        _fail(f"{error} Spusť nejdřív krok import.")
+    except CorrectionError as error:
+        _fail(str(error))
     print(f"Zapsané soubory chunků: {len(summary.written)} ({args.output})")
+    print(f"Chunky: {summary.chunks}")
+    report_corrections(summary.corrections)
+    print(f"Přeskočená znění: {len(summary.skipped)}")
+    for skipped in summary.skipped:
+        print(f"Přeskočeno {eli_id(skipped.version.iri)}: {skipped.reason}", file=sys.stderr)
+
+
+def _fail(message: str) -> NoReturn:
+    print(f"Chyba: {message}", file=sys.stderr)
+    sys.exit(1)
 
 
 if __name__ == "__main__":

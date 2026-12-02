@@ -55,6 +55,24 @@ def store(tmp_path: Path) -> SqliteFragmentStore:
     return SqliteFragmentStore(tmp_path / "fragments.sqlite")
 
 
+def write_correction_of_a_missing_article(corrections: Path) -> None:
+    """Oprava smlouvy 1/2000, jejíž cíl ve smlouvě není."""
+    treaty_corrections = corrections / "sm" / "2000" / "1.toml"
+    treaty_corrections.parent.mkdir(parents=True)
+    treaty_corrections.write_text(
+        """
+        [[correction]]
+        id        = "smlouva-cl-99"
+        target    = "Čl. 99"
+        operation = "clear_group_heading"
+        expect    = { group_heading = "Nadpis" }
+        reason    = "Článek, který smlouva nemá."
+        found     = 2026-12-02
+        """,
+        encoding="utf-8",
+    )
+
+
 @pytest.fixture
 def settings(tmp_path: Path) -> ChunkSettings:
     return ChunkSettings(
@@ -186,20 +204,7 @@ def test_chunk_skips_a_version_whose_units_share_a_node_path(
 def test_chunk_reviews_the_corrections_of_each_version(
     dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
 ) -> None:
-    treaty_corrections = tmp_path / "corrections" / "sm" / "2000" / "1.toml"
-    treaty_corrections.parent.mkdir(parents=True)
-    treaty_corrections.write_text(
-        """
-        [[correction]]
-        id        = "smlouva-cl-99"
-        target    = "Čl. 99"
-        operation = "clear_group_heading"
-        expect    = { group_heading = "Nadpis" }
-        reason    = "Článek, který smlouva nemá."
-        found     = 2026-12-02
-        """,
-        encoding="utf-8",
-    )
+    write_correction_of_a_missing_article(tmp_path / "corrections")
     import_dumps(store, dumps, DAY)
 
     summary = chunk_versions(store, tmp_path / "chunks", settings)
@@ -248,3 +253,70 @@ def test_cli_chunk_writes_chunk_files_and_reports_them(
         "sm_2000_1_0000-00-00.json",
     ]
     assert "Zapsané soubory chunků: 2" in capsys.readouterr().out
+
+
+def test_cli_chunk_names_each_skipped_version_with_its_reason(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run_chunk(imported_store(dumps, tmp_path), tmp_path / "chunks")
+
+    captured = capsys.readouterr()
+    assert "Přeskočená znění: 2" in captured.out
+    assert "Přeskočeno cz/sb/2012/89/2026-01-01: Znění" in captured.err
+
+
+def test_cli_chunk_exits_with_error_before_import(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        run_chunk(tmp_path / "fragments.sqlite", tmp_path / "chunks")
+
+    assert exit_info.value.code == 1
+    assert "Spusť nejdřív krok import." in capsys.readouterr().err
+
+
+def test_cli_chunk_exits_with_error_on_a_broken_corrections_file(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    broken = tmp_path / "corrections" / "sm" / "2000" / "1.toml"
+    broken.parent.mkdir(parents=True)
+    broken.write_text("[[correction]]\nid = ", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_chunk(imported_store(dumps, tmp_path), tmp_path / "chunks")
+
+    assert exit_info.value.code == 1
+    assert "1.toml" in capsys.readouterr().err
+
+
+def test_cli_import_exits_with_error_when_a_dump_is_missing(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dumps.texts.unlink()
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["import", str(dumps.versions.parent), "--store", str(tmp_path / "f.sqlite")])
+
+    assert exit_info.value.code == 1
+    assert "004PravniAktFragment.json.gz" in capsys.readouterr().err
+
+
+def test_cli_chunk_reports_the_number_of_chunks(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    output = tmp_path / "chunks"
+
+    run_chunk(imported_store(dumps, tmp_path), output)
+
+    written = sum(len(read_chunk_file(path).chunks) for path in output.iterdir())
+    assert f"Chunky: {written}" in capsys.readouterr().out
+
+
+def test_cli_chunk_warns_about_corrections_that_did_not_apply(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_correction_of_a_missing_article(tmp_path / "corrections")
+
+    run_chunk(imported_store(dumps, tmp_path), tmp_path / "chunks")
+
+    assert "Varování: oprava smlouva-cl-99 (Čl. 99) se neuplatnila" in capsys.readouterr().err
