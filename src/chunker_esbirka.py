@@ -41,7 +41,7 @@ from datetime import date
 from pathlib import Path
 
 from chunk_file import ChunkFile, write_chunk_file
-from esbirka_catalog import CatalogError, EsbirkaCatalog, pick_version
+from esbirka_catalog import EsbirkaCatalog, pick_version
 from esbirka_corrections import (
     Correction,
     CorrectionError,
@@ -51,6 +51,7 @@ from esbirka_corrections import (
     apply_corrections,
     review_corrections,
 )
+from esbirka_fragments import CatalogError
 from esbirka_model import EsbirkaChunk, Fragment, HierKey, Unit, Version, act_version, eli_id
 from esbirka_sparql import HttpSparqlClient
 from esbirka_splitting import split_into_parts

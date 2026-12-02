@@ -18,13 +18,8 @@ from conftest import (
     FakeSparqlClient,
     hier_key,
 )
-from esbirka_catalog import (
-    CatalogError,
-    EmptyVersionError,
-    EsbirkaCatalog,
-    parse_hierarchy,
-    pick_version,
-)
+from esbirka_catalog import EsbirkaCatalog, pick_version
+from esbirka_fragments import CatalogError, EmptyVersionError
 from esbirka_model import Fragment, Version
 from law_model import Act
 
@@ -205,10 +200,6 @@ def test_fragments_carry_footnote_references_from_markup(sparql_client: FakeSpar
 
     assert by_path["/dokument/norma/cast_5/hlava_1/par_3015/frag_7998449"].footnote_refs == ("1",)
     assert by_path["/dokument/poznamkypodcarou/ppc_1"].footnote_refs == ()
-
-
-def test_parse_hierarchy_supports_dotted_levels() -> None:
-    assert parse_hierarchy("/2/1.5/3/") == ((2,), (1, 5), (3,))
 
 
 def test_fragments_carry_table_header_line_count(sparql_client: FakeSparqlClient) -> None:
