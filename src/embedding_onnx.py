@@ -21,6 +21,7 @@ BACKEND = "onnx"
 
 INPUT_IDS = "input_ids"
 ATTENTION_MASK = "attention_mask"
+GRAPH_INPUTS = (INPUT_IDS, ATTENTION_MASK)
 # Výstup, do kterého export modelu zahrnul i pooling; bez něj by ho encoder musel znát sám.
 SENTENCE_OUTPUT = "sentence_embedding"
 
@@ -192,14 +193,27 @@ def _session(runtime: ModuleType, name: str, model_path: Path) -> InferenceSessi
     except Exception as error:
         # Výjimky ONNX Runtime nemají jiného společného předka než Exception.
         raise EmbeddingBackendError(f"Model {name} se nepodařilo načíst: {error}") from error
-    outputs = [output.name for output in session.get_outputs()]
+    _require_inputs(name, [graph_input.name for graph_input in session.get_inputs()])
+    _require_sentence_output(name, [output.name for output in session.get_outputs()])
+    typed_session: InferenceSession = session
+    return typed_session
+
+
+def _require_inputs(name: str, inputs: Sequence[str]) -> None:
+    """ONNX Runtime odmítne chybějící vstup i vstup, který graf nezná; proto musí sedět přesně."""
+    if set(inputs) != set(GRAPH_INPUTS):
+        raise EmbeddingBackendError(
+            f"Model {name} čeká vstupy {', '.join(inputs)}; "
+            f"encoder posílá {' a '.join(GRAPH_INPUTS)}."
+        )
+
+
+def _require_sentence_output(name: str, outputs: Sequence[str]) -> None:
     if SENTENCE_OUTPUT not in outputs:
         raise EmbeddingBackendError(
             f"Model {name} nemá výstup {SENTENCE_OUTPUT} (má {', '.join(outputs)}); "
             "pooling by musel dělat encoder."
         )
-    typed_session: InferenceSession = session
-    return typed_session
 
 
 def _tokenizer(name: str, tokenizer_path: Path) -> Tokenizer:

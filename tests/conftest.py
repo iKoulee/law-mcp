@@ -527,10 +527,14 @@ class FakeOnnxSession:
     """
 
     def __init__(self, outputs: Sequence[str] = ("token_embeddings", "sentence_embedding")) -> None:
+        self.inputs = ["input_ids", "attention_mask"]
         self.outputs = list(outputs)
         self.failure: Exception | None = None
         self.feeds: list[Mapping[str, npt.NDArray[np.int64]]] = []
         self.requested: list[list[str]] = []
+
+    def get_inputs(self) -> list[SimpleNamespace]:
+        return [SimpleNamespace(name=name) for name in self.inputs]
 
     def get_outputs(self) -> list[SimpleNamespace]:
         return [SimpleNamespace(name=name) for name in self.outputs]

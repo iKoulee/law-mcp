@@ -286,3 +286,28 @@ def test_load_refuses_a_padding_token_written_without_its_text(
         match=r"onnx/special_tokens_map\.json údaj pad_token .*, ve kterém není text tokenu",
     ):
         load(BGE, device=None)
+
+
+def test_load_refuses_a_graph_that_needs_an_input_the_encoder_does_not_send(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    onnx_libraries.session.inputs = ["input_ids", "attention_mask", "token_type_ids"]
+
+    with pytest.raises(
+        EmbeddingBackendError,
+        match=r"Model BAAI/bge-m3 čeká vstupy input_ids, attention_mask, token_type_ids",
+    ):
+        load(BGE, device=None)
+
+
+def test_load_refuses_a_graph_without_an_input_the_encoder_sends(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    # ONNX Runtime odmítne i vstup, který graf nezná, ne jen chybějící.
+    onnx_libraries.session.inputs = ["input_ids"]
+
+    with pytest.raises(
+        EmbeddingBackendError,
+        match=r"čeká vstupy input_ids; encoder posílá input_ids a attention_mask",
+    ):
+        load(BGE, device=None)
