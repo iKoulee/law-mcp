@@ -161,8 +161,8 @@ def _snapshot(name: str, revision: str | None) -> Path:
         return Path(
             hub.snapshot_download(name, revision=revision, allow_patterns=list(SNAPSHOT_FILES))
         )
-    except OSError as error:
-        # Chyby hubu (neznámý repozitář, nedostupná síť) jsou OSError.
+    except (OSError, ValueError) as error:
+        # Hub hlásí neznámý repozitář a nedostupnou síť jako OSError, nečitelné jméno ValueError.
         raise EmbeddingBackendError(f"Model {name} se nepodařilo načíst: {error}") from error
 
 

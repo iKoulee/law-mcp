@@ -589,6 +589,11 @@ class FakeOnnxLibraries:
     def snapshot_download(
         self, repo_id: str, *, allow_patterns: Sequence[str], revision: str | None = None
     ) -> str:
+        # Jméno, které není `jméno` ani `prostor/jméno`, hub odmítne dřív, než se zeptá serveru.
+        if repo_id.count("/") > 1 or " " in repo_id:
+            raise ValueError(
+                f"Repo id must be in the form 'repo_name' or 'namespace/repo_name': '{repo_id}'."
+            )
         if repo_id not in self.repositories:
             raise OSError(
                 f"Repository Not Found for url: https://huggingface.co/api/models/{repo_id}."

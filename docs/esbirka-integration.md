@@ -211,7 +211,7 @@ Zavedeno 1. 12. 2026 (fáze 3, první část). Indexer ani server už neznají O
   - Od grafu chce výstup `sentence_embedding`, pooling tedy zůstává v exportovaném modelu. Graf bez něj backend odmítne.
   - Tokenizér zkracuje na kontext modelu a ohlásí, co uřízl; dávku doplňuje encoder sám.
 - **Dávkování podle délky** (`src/embedding_batching.py`): oba backendy v procesu dělí texty od nejdelších do dávek o nejvýš 32 textech a nejvýš 4 096² buňkách matice pozornosti (počet textů × délka nejdelšího na druhou). Paměť na pozornost roste s druhou mocninou délky, takže pevná dávka, která krátkým textům svědčí, u dlouhých vyčerpá paměť.
-- **Chyby modelu v procesu:** selhání torch (i nedostatek paměti) se hlásí jako chyba backendu, ne tracebackem. U backendu ONNX se zatím nepřekládají chyby běhu ONNX Runtime ani chyba hubu u neplatného jména modelu (`ValueError`); končí tracebackem.
+- **Chyby modelu v procesu:** selhání torch (i nedostatek paměti) se hlásí jako chyba backendu, ne tracebackem. U backendu ONNX se zatím nepřekládají chyby běhu ONNX Runtime a končí tracebackem; chyby načítání (neznámý repozitář, jméno, které hub nepřečte, adresář) se hlásí jako chyba backendu.
 
 Ověřeno 1. 12. 2026 s Ollamou 0.33.2 na dočasné databázi: OZ (3 105 řádků) za 12,5 s, manifest `3 / ollama / nomic-embed-text:latest / 0a109f42… / 768 / 2048`, bez zkrácení. S `--skip` (včetně § 3080) indexer vypsal šest zkrácených částí § 3080. Druhý běh s `--model nomic-embed-text:latest` nic nepřidal, běh s `bge-m3` skončil odmítnutím. Server nad novou databází použil model z manifestu bez ohledu na `OLLAMA_MODEL`, nad starou `law_db` hledá jako dřív.
 
@@ -220,7 +220,7 @@ Omezení:
 - **Prefixy nastavuje jen měření.** `connect` je umí převzít (`Prefixes`) a zapíše je do profilu, indexer je ale zatím nepředává, takže ostrá databáze vzniká bez nich. `nomic-embed-text` má podle své dokumentace dostávat `search_query: ` a `search_document: `; Ollama je sama nepřidává (šablona modelu je `{{ .Prompt }}`). Výchozí prefixy zvoleného modelu určí rozhodnutí po měření.
 - **Chyba kvůli kontextu se pozná jen podle textu zprávy** (`exceeds the context length`), Ollama pro ni nemá vlastní kód.
 - **Model v procesu se načte v revizi z profilu.** `reopen` předá backendu revizi z manifestu; sentence-transformers i ONNX načtou právě ten commit, i když hub mezitím nabízí novější. Ollama starší verzi modelu nabídnout neumí, u ní `reopen` dál jen ověří digest.
-- **Model v procesu musí být zadaný jménem repozitáře.** U adresáře s modelem nejde zjistit revize. Backend sentence-transformers ho odmítne dřív, než ho načte; backend ONNX skončí nepřeloženou chybou hubu (ověřeno 2. 12. 2026). Model zapečený do image tedy musí ležet v cache hubu.
+- **Model v procesu musí být zadaný jménem repozitáře.** U adresáře s modelem nejde zjistit revize a oba backendy v procesu ho odmítnou dřív, než ho načtou (`embedding_hub.refuse_directory`; backend ONNX od 2. 12. 2026, do té doby končil nepřeloženou chybou hubu). Model zapečený do image tedy musí ležet v cache hubu.
 - **Modely s vlastním kódem** (`trust_remote_code`, například `nomic-ai/nomic-embed-text-v1.5`) backend nenačte, protože by spouštěl kód stažený z hubu. `nomic-embed-text` se proto měří jen přes Ollamu.
 - **Zařízení modelu v procesu** určuje u serveru proměnná `LAW_DEVICE`, u indexeru a měření `--device`. Bez nich ho volí knihovna. Backend ONNX běží jen na CPU.
 - **Vstupní soubory se čtou až po připojení modelu.** Chybný soubor se při nedostupné Ollamě ohlásí až po ní.

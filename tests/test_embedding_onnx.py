@@ -181,3 +181,10 @@ def test_load_refuses_a_model_given_as_a_directory_before_asking_the_hub(
         load(str(tmp_path), device=None)
 
     assert onnx_libraries.downloads == []
+
+
+def test_load_reports_a_name_the_hub_cannot_read_as_a_backend_error(
+    onnx_libraries: FakeOnnxLibraries,
+) -> None:
+    with pytest.raises(EmbeddingBackendError, match=r"BAAI/bge m3 se nepodařilo načíst"):
+        load("BAAI/bge m3", device=None)
