@@ -10,7 +10,7 @@ import numpy as np
 import numpy.typing as npt
 
 from embedding import EmbeddingBackendError, Encoding, ModelFacts, Vector
-from embedding_batching import DEFAULT_LIMITS, plan_batches
+from embedding_batching import DEFAULT_LIMITS, embed_in_batches
 from embedding_hub import refuse_directory
 from embedding_libraries import OptionalLibraries
 
@@ -68,13 +68,12 @@ class SentenceTransformersEncoder:
         """
         token_counts = self._token_counts(texts)
         limit = self._context_tokens()
-        kept_counts = [min(count, limit) for count in token_counts]
-        vectors: dict[int, Vector] = {}
-        for batch in plan_batches(kept_counts, DEFAULT_LIMITS):
-            encoded = self._encode_batch([texts[position] for position in batch])
-            vectors.update(zip(batch, encoded, strict=True))
         return Encoding(
-            vectors=[vectors[position] for position in range(len(texts))],
+            vectors=embed_in_batches(
+                [min(count, limit) for count in token_counts],
+                lambda batch: self._encode_batch([texts[position] for position in batch]),
+                DEFAULT_LIMITS,
+            ),
             truncated=frozenset(
                 position for position, count in enumerate(token_counts) if count > limit
             ),

@@ -7,8 +7,13 @@ proto u dlouhých textů vyčerpá paměť.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+
+from embedding import Vector
+
+# Embeduje texty na daných pozicích a vrátí jejich vektory ve stejném pořadí.
+type BatchEmbedder = Callable[[Sequence[int]], list[Vector]]
 
 
 @dataclass(frozen=True)
@@ -22,6 +27,16 @@ class BatchLimits:
 # Rozpočet odpovídá jednomu textu o 4 096 tokenech; matice pozornosti modelu
 # se 16 hlavami pak zabere kolem 1 GB.
 DEFAULT_LIMITS = BatchLimits(max_texts=32, attention_budget=4096 * 4096)
+
+
+def embed_in_batches(
+    token_counts: Sequence[int], embed_batch: BatchEmbedder, limits: BatchLimits
+) -> list[Vector]:
+    """Embeduje texty po dávkách podle délky a vrátí vektory v pořadí vstupu."""
+    vectors: dict[int, Vector] = {}
+    for batch in plan_batches(token_counts, limits):
+        vectors.update(zip(batch, embed_batch(batch), strict=True))
+    return [vectors[position] for position in range(len(token_counts))]
 
 
 def plan_batches(token_counts: Sequence[int], limits: BatchLimits) -> list[list[int]]:

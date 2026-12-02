@@ -13,7 +13,7 @@ import numpy as np
 import numpy.typing as npt
 
 from embedding import EmbeddingBackendError, Encoding, ModelFacts, Vector
-from embedding_batching import DEFAULT_LIMITS, plan_batches
+from embedding_batching import DEFAULT_LIMITS, embed_in_batches
 from embedding_hub import refuse_directory
 from embedding_libraries import OptionalLibraries
 
@@ -100,12 +100,12 @@ class OnnxEncoder:
         """Embeduje texty po dávkách podle délky a vrátí vektory v pořadí vstupu."""
         encodings = self._model.tokenizer.encode_batch(list(texts))
         token_ids = [encoding.ids for encoding in encodings]
-        vectors: dict[int, Vector] = {}
-        for batch in plan_batches([len(ids) for ids in token_ids], DEFAULT_LIMITS):
-            embedded = self._embed([token_ids[position] for position in batch])
-            vectors.update(zip(batch, embedded, strict=True))
         return Encoding(
-            vectors=[vectors[position] for position in range(len(texts))],
+            vectors=embed_in_batches(
+                [len(ids) for ids in token_ids],
+                lambda batch: self._embed([token_ids[position] for position in batch]),
+                DEFAULT_LIMITS,
+            ),
             truncated=frozenset(
                 position for position, encoding in enumerate(encodings) if encoding.overflowing
             ),

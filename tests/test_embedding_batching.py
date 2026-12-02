@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from embedding_batching import BatchLimits, plan_batches
+from collections.abc import Sequence
+
+from embedding import Vector
+from embedding_batching import BatchLimits, embed_in_batches, plan_batches
 
 LIMITS = BatchLimits(max_texts=4, attention_budget=100 * 100)
 
@@ -30,3 +33,16 @@ def test_long_texts_get_a_batch_within_the_attention_budget() -> None:
 
 def test_text_over_the_budget_on_its_own_gets_its_own_batch() -> None:
     assert plan_batches([500, 10, 10], LIMITS) == [[0], [1, 2]]
+
+
+def test_embed_in_batches_returns_the_vectors_in_the_order_of_the_texts() -> None:
+    embedded: list[list[int]] = []
+
+    def embed_batch(positions: Sequence[int]) -> list[Vector]:
+        embedded.append(list(positions))
+        return [[float(position)] for position in positions]
+
+    vectors = embed_in_batches([10, 60, 10, 60], embed_batch, LIMITS)
+
+    assert embedded == [[1, 3], [0, 2]]
+    assert vectors == [[0.0], [1.0], [2.0], [3.0]]
