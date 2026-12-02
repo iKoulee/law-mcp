@@ -1,0 +1,2315 @@
+{
+  "položky": [
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument",
+      "znění-fragment-id": 25575868,
+      "znění-fragment-předek": null,
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument",
+      "znění-fragment-url": "/sm/2000/1/0000-00-00",
+      "znění-fragment-hierarchie": "/",
+      "znění-fragment-hierarchie-hex": "00",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068289",
+        "fragment-id": 11068289
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prefix",
+      "znění-fragment-id": 25575869,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prefix",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/1/",
+      "znění-fragment-hierarchie-hex": "58",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068291",
+        "fragment-id": 11068291
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prefix/frag_11068293",
+      "znění-fragment-id": 25575870,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prefix"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prefix/frag_11068293",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/1/1/",
+      "znění-fragment-hierarchie-hex": "5AC0",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068293",
+        "fragment-id": 11068293
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prefix/frag_11068295",
+      "znění-fragment-id": 25575871,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prefix"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prefix/frag_11068295",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/1/2/",
+      "znění-fragment-hierarchie-hex": "5B40",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068295",
+        "fragment-id": 11068295
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prefix/frag_11068297",
+      "znění-fragment-id": 25575872,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prefix"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prefix/frag_11068297",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/1/3/",
+      "znění-fragment-hierarchie-hex": "5BC0",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068297",
+        "fragment-id": 11068297
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/norma",
+      "znění-fragment-id": 25575873,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/norma",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/2/",
+      "znění-fragment-hierarchie-hex": "68",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068387",
+        "fragment-id": 11068387
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/norma/frag_11068299",
+      "znění-fragment-id": 25575874,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/norma"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/norma/frag_11068299",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/2/1/",
+      "znění-fragment-hierarchie-hex": "6AC0",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068299",
+        "fragment-id": 11068299
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/norma/frag_11068301",
+      "znění-fragment-id": 25575876,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/norma"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/norma/frag_11068301",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/2/2/",
+      "znění-fragment-hierarchie-hex": "6B40",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068301",
+        "fragment-id": 11068301
+      },
+      "právní-akt-odkaz": [
+        {
+          "iri": "esel-esb:právní-akt-odkaz/30347931",
+          "odkaz-id": 30347931
+        }
+      ],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/norma/frag_11068303",
+      "znění-fragment-id": 25575877,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/norma"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/norma/frag_11068303",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/2/3/",
+      "znění-fragment-hierarchie-hex": "6BC0",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068303",
+        "fragment-id": 11068303
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy",
+      "znění-fragment-id": 25575878,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/",
+      "znění-fragment-hierarchie-hex": "78",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068311",
+        "fragment-id": 11068311
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385",
+      "znění-fragment-id": 25575879,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/",
+      "znění-fragment-hierarchie-hex": "7AC0",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068385",
+        "fragment-id": 11068385
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068305",
+      "znění-fragment-id": 25575880,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068305",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/1/",
+      "znění-fragment-hierarchie-hex": "7AD6",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068305",
+        "fragment-id": 11068305
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068307",
+      "znění-fragment-id": 25575881,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068307",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/2/",
+      "znění-fragment-hierarchie-hex": "7ADA",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068307",
+        "fragment-id": 11068307
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068381",
+      "znění-fragment-id": 25575882,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068381",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/3/",
+      "znění-fragment-hierarchie-hex": "7ADE",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068381",
+        "fragment-id": 11068381
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068383",
+      "znění-fragment-id": 25575883,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068383",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/4/",
+      "znění-fragment-hierarchie-hex": "7AE1",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068383",
+        "fragment-id": 11068383
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068309",
+      "znění-fragment-id": 25575884,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068309",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/5/",
+      "znění-fragment-hierarchie-hex": "7AE3",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068309",
+        "fragment-id": 11068309
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068377",
+      "znění-fragment-id": 25575885,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068377",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/6/",
+      "znění-fragment-hierarchie-hex": "7AE5",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068377",
+        "fragment-id": 11068377
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068379",
+      "znění-fragment-id": 25575886,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068379",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/7/",
+      "znění-fragment-hierarchie-hex": "7AE7",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068379",
+        "fragment-id": 11068379
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1",
+      "znění-fragment-id": 25575887,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": "Příloha  Čl. 1",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "1",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1",
+      "znění-fragment-url": "/sm/2000/1/0000-00-00#prilohy-cl_1",
+      "znění-fragment-hierarchie": "/3/1/8/",
+      "znění-fragment-hierarchie-hex": "7AE880",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068313",
+        "fragment-id": 11068313
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1/frag_11068315",
+      "znění-fragment-id": 25575888,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1/frag_11068315",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/8/1/",
+      "znění-fragment-hierarchie-hex": "7AE8AC",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068315",
+        "fragment-id": 11068315
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1/frag_11068317",
+      "znění-fragment-id": 25575889,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1/frag_11068317",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/8/2/",
+      "znění-fragment-hierarchie-hex": "7AE8B4",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068317",
+        "fragment-id": 11068317
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2",
+      "znění-fragment-id": 25575890,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": "Příloha  Čl. 2",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "2",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2",
+      "znění-fragment-url": "/sm/2000/1/0000-00-00#prilohy-cl_2",
+      "znění-fragment-hierarchie": "/3/1/9/",
+      "znění-fragment-hierarchie-hex": "7AE980",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068319",
+        "fragment-id": 11068319
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068321",
+      "znění-fragment-id": 25575891,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068321",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/9/1/",
+      "znění-fragment-hierarchie-hex": "7AE9AC",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068321",
+        "fragment-id": 11068321
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068323",
+      "znění-fragment-id": 25575892,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068323",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/9/2/",
+      "znění-fragment-hierarchie-hex": "7AE9B4",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068323",
+        "fragment-id": 11068323
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068325",
+      "znění-fragment-id": 25575893,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068325",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/9/3/",
+      "znění-fragment-hierarchie-hex": "7AE9BC",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068325",
+        "fragment-id": 11068325
+      },
+      "právní-akt-odkaz": [
+        {
+          "iri": "esel-esb:právní-akt-odkaz/30347933",
+          "odkaz-id": 30347933
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/30347935",
+          "odkaz-id": 30347935
+        }
+      ],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_3",
+      "znění-fragment-id": 25575894,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": "Příloha  Čl. 3",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "3",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_3",
+      "znění-fragment-url": "/sm/2000/1/0000-00-00#prilohy-cl_3",
+      "znění-fragment-hierarchie": "/3/1/10/",
+      "znění-fragment-hierarchie-hex": "7AEA80",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068327",
+        "fragment-id": 11068327
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_3/frag_11068329",
+      "znění-fragment-id": 25575895,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_3"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_3/frag_11068329",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/10/1/",
+      "znění-fragment-hierarchie-hex": "7AEAAC",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068329",
+        "fragment-id": 11068329
+      },
+      "právní-akt-odkaz": [
+        {
+          "iri": "esel-esb:právní-akt-odkaz/30345953",
+          "odkaz-id": 30345953
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/30345955",
+          "odkaz-id": 30345955
+        }
+      ],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_4",
+      "znění-fragment-id": 25575896,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": "Příloha  Čl. 4",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "4",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_4",
+      "znění-fragment-url": "/sm/2000/1/0000-00-00#prilohy-cl_4",
+      "znění-fragment-hierarchie": "/3/1/11/",
+      "znění-fragment-hierarchie-hex": "7AEB80",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068331",
+        "fragment-id": 11068331
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_4/frag_11068333",
+      "znění-fragment-id": 25575897,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_4"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_4/frag_11068333",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/11/1/",
+      "znění-fragment-hierarchie-hex": "7AEBAC",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068333",
+        "fragment-id": 11068333
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_5",
+      "znění-fragment-id": 25575898,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": "Příloha  Čl. 5",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "5",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_5",
+      "znění-fragment-url": "/sm/2000/1/0000-00-00#prilohy-cl_5",
+      "znění-fragment-hierarchie": "/3/1/12/",
+      "znění-fragment-hierarchie-hex": "7AEC80",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068335",
+        "fragment-id": 11068335
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_5/frag_11068337",
+      "znění-fragment-id": 25575899,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_5"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_5/frag_11068337",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/12/1/",
+      "znění-fragment-hierarchie-hex": "7AECAC",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068337",
+        "fragment-id": 11068337
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_5/frag_11068339",
+      "znění-fragment-id": 25575900,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_5"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_5/frag_11068339",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/12/2/",
+      "znění-fragment-hierarchie-hex": "7AECB4",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068339",
+        "fragment-id": 11068339
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6",
+      "znění-fragment-id": 25575901,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": "Příloha  Čl. 6",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "6",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6",
+      "znění-fragment-url": "/sm/2000/1/0000-00-00#prilohy-cl_6",
+      "znění-fragment-hierarchie": "/3/1/13/",
+      "znění-fragment-hierarchie-hex": "7AED80",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068341",
+        "fragment-id": 11068341
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6/frag_11068343",
+      "znění-fragment-id": 25575902,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6/frag_11068343",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/13/1/",
+      "znění-fragment-hierarchie-hex": "7AEDAC",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068343",
+        "fragment-id": 11068343
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6/frag_11068345",
+      "znění-fragment-id": 25575903,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6/frag_11068345",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/13/2/",
+      "znění-fragment-hierarchie-hex": "7AEDB4",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068345",
+        "fragment-id": 11068345
+      },
+      "právní-akt-odkaz": [
+        {
+          "iri": "esel-esb:právní-akt-odkaz/30345957",
+          "odkaz-id": 30345957
+        }
+      ],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7",
+      "znění-fragment-id": 25575904,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": "Příloha  Čl. 7",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "7",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7",
+      "znění-fragment-url": "/sm/2000/1/0000-00-00#prilohy-cl_7",
+      "znění-fragment-hierarchie": "/3/1/14/",
+      "znění-fragment-hierarchie-hex": "7AEE80",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068347",
+        "fragment-id": 11068347
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7/frag_11068349",
+      "znění-fragment-id": 25575905,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7/frag_11068349",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/14/1/",
+      "znění-fragment-hierarchie-hex": "7AEEAC",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068349",
+        "fragment-id": 11068349
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7/frag_11068351",
+      "znění-fragment-id": 25575906,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7/frag_11068351",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/14/2/",
+      "znění-fragment-hierarchie-hex": "7AEEB4",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068351",
+        "fragment-id": 11068351
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7/frag_11068353",
+      "znění-fragment-id": 25575907,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_7/frag_11068353",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/14/3/",
+      "znění-fragment-hierarchie-hex": "7AEEBC",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068353",
+        "fragment-id": 11068353
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_8",
+      "znění-fragment-id": 25575908,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": "Příloha  Čl. 8",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "8",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_8",
+      "znění-fragment-url": "/sm/2000/1/0000-00-00#prilohy-cl_8",
+      "znění-fragment-hierarchie": "/3/1/15/",
+      "znění-fragment-hierarchie-hex": "7AEF80",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068355",
+        "fragment-id": 11068355
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_8/frag_11068357",
+      "znění-fragment-id": 25575909,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_8"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_8/frag_11068357",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/15/1/",
+      "znění-fragment-hierarchie-hex": "7AEFAC",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068357",
+        "fragment-id": 11068357
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068359",
+      "znění-fragment-id": 25575910,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068359",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/16/",
+      "znění-fragment-hierarchie-hex": "7AF044",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068359",
+        "fragment-id": 11068359
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068361",
+      "znění-fragment-id": 25575911,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068361",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/17/",
+      "znění-fragment-hierarchie-hex": "7AF04C",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068361",
+        "fragment-id": 11068361
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068363",
+      "znění-fragment-id": 25575912,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068363",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/18/",
+      "znění-fragment-hierarchie-hex": "7AF054",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068363",
+        "fragment-id": 11068363
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068369",
+      "znění-fragment-id": 25575913,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068369",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/19/",
+      "znění-fragment-hierarchie-hex": "7AF05C",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068369",
+        "fragment-id": 11068369
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068371",
+      "znění-fragment-id": 25575914,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068371",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/20/",
+      "znění-fragment-hierarchie-hex": "7AF064",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068371",
+        "fragment-id": 11068371
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068365",
+      "znění-fragment-id": 25575915,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068365",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/21/",
+      "znění-fragment-hierarchie-hex": "7AF06C",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068365",
+        "fragment-id": 11068365
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068373",
+      "znění-fragment-id": 25575916,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068373",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/22/",
+      "znění-fragment-hierarchie-hex": "7AF074",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068373",
+        "fragment-id": 11068373
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068375",
+      "znění-fragment-id": 25575917,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068385"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/frag_11068375",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/23/",
+      "znění-fragment-hierarchie-hex": "7AF07C",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 219539,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/11068375",
+        "fragment-id": 11068375
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2",
+      "znění-fragment-id": 659326279,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma"
+      },
+      "znění-fragment-citace": "§ 2",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "2",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2",
+      "znění-fragment-url": "/sb/2015/136/2026-10-31#par_2",
+      "znění-fragment-hierarchie": "/2/2/",
+      "znění-fragment-hierarchie-hex": "6B40",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618239",
+        "fragment-id": 8618239
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma",
+      "znění-fragment-id": 659326280,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/2/",
+      "znění-fragment-hierarchie-hex": "68",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618231",
+        "fragment-id": 8618231
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/odst_1",
+      "znění-fragment-id": 659326281,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2"
+      },
+      "znění-fragment-citace": "§ 2 odst. 1",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "1",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/odst_1",
+      "znění-fragment-url": "/sb/2015/136/2026-10-31#par_2-odst_1",
+      "znění-fragment-hierarchie": "/2/2/2/",
+      "znění-fragment-hierarchie-hex": "6B5A",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618243",
+        "fragment-id": 8618243
+      },
+      "právní-akt-odkaz": [
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062967",
+          "odkaz-id": 213062967
+        }
+      ],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618263",
+      "znění-fragment-id": 659326282,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618263",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/4/",
+      "znění-fragment-hierarchie-hex": "7C20",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618263",
+        "fragment-id": 8618263
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_8618253",
+      "znění-fragment-id": 659326283,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_457500171"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_8618253",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/2/3/2/1/",
+      "znění-fragment-hierarchie-hex": "6BDAB0",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618253",
+        "fragment-id": 8618253
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618259",
+      "znění-fragment-id": 659326284,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618259",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/2/",
+      "znění-fragment-hierarchie-hex": "7B40",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618259",
+        "fragment-id": 8618259
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/frag_8618269",
+      "znění-fragment-id": 659326285,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/frag_8618269",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/4/1/",
+      "znění-fragment-hierarchie-hex": "8560",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618269",
+        "fragment-id": 8618269
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+      "znění-fragment-id": 659326286,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/4/2/1/2/",
+      "znění-fragment-hierarchie-hex": "85AB68",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/2071158",
+        "fragment-id": 2071158
+      },
+      "právní-akt-odkaz": [
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062935",
+          "odkaz-id": 213062935
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062937",
+          "odkaz-id": 213062937
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062939",
+          "odkaz-id": 213062939
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062941",
+          "odkaz-id": 213062941
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062943",
+          "odkaz-id": 213062943
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062945",
+          "odkaz-id": 213062945
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062947",
+          "odkaz-id": 213062947
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062949",
+          "odkaz-id": 213062949
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062951",
+          "odkaz-id": 213062951
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062953",
+          "odkaz-id": 213062953
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062955",
+          "odkaz-id": 213062955
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062957",
+          "odkaz-id": 213062957
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062959",
+          "odkaz-id": 213062959
+        },
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062961",
+          "odkaz-id": 213062961
+        }
+      ],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_457500009",
+      "znění-fragment-id": 659326287,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_457500009",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/4/2/1/1/",
+      "znění-fragment-hierarchie-hex": "85AB58",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/457500009",
+        "fragment-id": 457500009
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1/frag_457499991",
+      "znění-fragment-id": 659326288,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1/frag_457499991",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/2/1/2/",
+      "znění-fragment-hierarchie-hex": "6ADA",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/457499991",
+        "fragment-id": 457499991
+      },
+      "právní-akt-odkaz": [
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062965",
+          "odkaz-id": 213062965
+        }
+      ],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/odst_2",
+      "znění-fragment-id": 659326289,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2"
+      },
+      "znění-fragment-citace": "§ 2 odst. 2",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "2",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/odst_2",
+      "znění-fragment-url": "/sb/2015/136/2026-10-31#par_2-odst_2",
+      "znění-fragment-hierarchie": "/2/2/3/",
+      "znění-fragment-hierarchie-hex": "6B5E",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/457499993",
+        "fragment-id": 457499993
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618261",
+      "znění-fragment-id": 659326290,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618261",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/3/",
+      "znění-fragment-hierarchie-hex": "7BC0",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618261",
+        "fragment-id": 8618261
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix",
+      "znění-fragment-id": 659326291,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prefix",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/1/",
+      "znění-fragment-hierarchie-hex": "58",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618219",
+        "fragment-id": 8618219
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1",
+      "znění-fragment-id": 659326292,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/frag_8618269"
+      },
+      "znění-fragment-citace": "Příloha č. 1",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "1",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1",
+      "znění-fragment-url": "/sb/2015/136/2026-10-31#pril_1",
+      "znění-fragment-hierarchie": "/4/1/1/",
+      "znění-fragment-hierarchie-hex": "856B",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/457499995",
+        "fragment-id": 457499995
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618227",
+      "znění-fragment-id": 659326293,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618227",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/1/4/",
+      "znění-fragment-hierarchie-hex": "5C20",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618227",
+        "fragment-id": 8618227
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618229",
+      "znění-fragment-id": 659326294,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618229",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/1/5/",
+      "znění-fragment-hierarchie-hex": "5C60",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618229",
+        "fragment-id": 8618229
+      },
+      "právní-akt-odkaz": [
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062963",
+          "odkaz-id": 213062963
+        }
+      ],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618223",
+      "znění-fragment-id": 659326295,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618223",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/1/2/",
+      "znění-fragment-hierarchie-hex": "5B40",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618223",
+        "fragment-id": 8618223
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3",
+      "znění-fragment-id": 659326296,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma"
+      },
+      "znění-fragment-citace": "§ 3",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "3",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3",
+      "znění-fragment-url": "/sb/2015/136/2026-10-31#par_3",
+      "znění-fragment-hierarchie": "/2/3/",
+      "znění-fragment-hierarchie-hex": "6BC0",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618249",
+        "fragment-id": 8618249
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1/frag_457499997",
+      "znění-fragment-id": 659326297,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1/frag_457499997",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/4/1/1/1/",
+      "znění-fragment-hierarchie-hex": "856B58",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/457499997",
+        "fragment-id": 457499997
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618225",
+      "znění-fragment-id": 659326298,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618225",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/1/3/",
+      "znění-fragment-hierarchie-hex": "5BC0",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618225",
+        "fragment-id": 8618225
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/frag_8618241",
+      "znění-fragment-id": 659326299,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/frag_8618241",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/2/2/1/",
+      "znění-fragment-hierarchie-hex": "6B56",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618241",
+        "fragment-id": 8618241
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618221",
+      "znění-fragment-id": 659326300,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618221",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/1/1/",
+      "znění-fragment-hierarchie-hex": "5AC0",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618221",
+        "fragment-id": 8618221
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy",
+      "znění-fragment-id": 659326301,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prilohy",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/4/",
+      "znění-fragment-hierarchie-hex": "84",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618267",
+        "fragment-id": 8618267
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1/frag_457499989",
+      "znění-fragment-id": 659326302,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1/frag_457499989",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/2/1/1/",
+      "znění-fragment-hierarchie-hex": "6AD6",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/457499989",
+        "fragment-id": 457499989
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_8618251",
+      "znění-fragment-id": 659326303,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_8618251",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/2/3/1/",
+      "znění-fragment-hierarchie-hex": "6BD6",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618251",
+        "fragment-id": 8618251
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1",
+      "znění-fragment-id": 659326304,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma"
+      },
+      "znění-fragment-citace": "§ 1",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "1",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1",
+      "znění-fragment-url": "/sb/2015/136/2026-10-31#par_1",
+      "znění-fragment-hierarchie": "/2/1/",
+      "znění-fragment-hierarchie-hex": "6AC0",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618233",
+        "fragment-id": 8618233
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2",
+      "znění-fragment-id": 659326305,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/frag_8618277"
+      },
+      "znění-fragment-citace": "Příloha č. 2",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "2",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2",
+      "znění-fragment-url": "/sb/2015/136/2026-10-31#pril_2",
+      "znění-fragment-hierarchie": "/4/2/1/",
+      "znění-fragment-hierarchie-hex": "85AB",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/457500007",
+        "fragment-id": 457500007
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument",
+      "znění-fragment-id": 659326306,
+      "znění-fragment-předek": null,
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument",
+      "znění-fragment-url": "/sb/2015/136/2026-10-31",
+      "znění-fragment-hierarchie": "/",
+      "znění-fragment-hierarchie-hex": "00",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618217",
+        "fragment-id": 8618217
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618257",
+      "znění-fragment-id": 659326307,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/postfix/frag_8618257",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/1/",
+      "znění-fragment-hierarchie-hex": "7AC0",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618257",
+        "fragment-id": 8618257
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/frag_8618277",
+      "znění-fragment-id": 659326308,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/frag_8618277",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/4/2/",
+      "znění-fragment-hierarchie-hex": "85A0",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618277",
+        "fragment-id": 8618277
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_457500171",
+      "znění-fragment-id": 659326309,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_3/frag_457500171",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/2/3/2/",
+      "znění-fragment-hierarchie-hex": "6BDA",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/457500171",
+        "fragment-id": 457500171
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/postfix",
+      "znění-fragment-id": 659326310,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/postfix",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/3/",
+      "znění-fragment-hierarchie-hex": "78",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618255",
+        "fragment-id": 8618255
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1/frag_457499999",
+      "znění-fragment-id": 659326311,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1/frag_457499999",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/4/1/1/2/",
+      "znění-fragment-hierarchie-hex": "856B68",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079125,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/457499999",
+        "fragment-id": 457499999
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2",
+      "znění-fragment-id": 659326037,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma"
+      },
+      "znění-fragment-citace": "§ 2",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "2",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2",
+      "znění-fragment-url": "/sb/2015/136/2026-10-31#par_2",
+      "znění-fragment-hierarchie": "/2/2/",
+      "znění-fragment-hierarchie-hex": "6B40",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079113,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618239",
+        "fragment-id": 8618239
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma",
+      "znění-fragment-id": 659326038,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument"
+      },
+      "znění-fragment-citace": null,
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": null,
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma",
+      "znění-fragment-url": null,
+      "znění-fragment-hierarchie": "/2/",
+      "znění-fragment-hierarchie-hex": "68",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079113,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618231",
+        "fragment-id": 8618231
+      },
+      "právní-akt-odkaz": [],
+      "právní-akt-komentář-fragmentu": []
+    },
+    {
+      "typ": "právní-akt-znění-fragment",
+      "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/odst_1",
+      "znění-fragment-id": 659326039,
+      "znění-fragment-předek": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2"
+      },
+      "znění-fragment-citace": "§ 2 odst. 1",
+      "znění-fragment-citace-text": null,
+      "znění-fragment-označení-uzlu": "1",
+      "znění-fragment-označení-uzlu-text": null,
+      "znění-fragment-eli": "/eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/odst_1",
+      "znění-fragment-url": "/sb/2015/136/2026-10-31#par_2-odst_1",
+      "znění-fragment-hierarchie": "/2/2/2/",
+      "znění-fragment-hierarchie-hex": "6B5A",
+      "znění-fragment-odlišná-účinnost": null,
+      "znění-fragment-vybrané-od": null,
+      "znění-fragment-vybrané-do": null,
+      "znění-dokument-id": 2079113,
+      "právní-akt-fragment": {
+        "iri": "esel-esb:právní-akt-fragment/8618243",
+        "fragment-id": 8618243
+      },
+      "právní-akt-odkaz": [
+        {
+          "iri": "esel-esb:právní-akt-odkaz/213062467",
+          "odkaz-id": 213062467
+        }
+      ],
+      "právní-akt-komentář-fragmentu": []
+    }
+  ]
+}

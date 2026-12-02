@@ -1,0 +1,137 @@
+"""
+Úložiště fragmentů vybraných znění složené z hromadných dumpů.
+
+Dump 003 nese uzly stromů znění, dump 004 texty fragmentů; spojují se přes
+`fragment-id`. Dump 004 není seřazený a rozbalený má desítky GB, proto se
+uzly i texty vybraných znění ukládají do souboru SQLite a strom znění se
+skládá až dotazem. Úložiště je pracovní kopie vstupních dat: jde zahodit
+a postavit znovu z dumpů.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+from esbirka_fragment_dump import DumpNode, DumpText
+from esbirka_fragments import RawFragment, fragment_tree
+from esbirka_model import Fragment, Version
+from esbirka_version_dump import VersionRecord
+
+# Dumpy jsou úplné, takže prázdné znění není výpadek jako u SPARQL endpointu.
+NO_TEXT_HINT = "Hromadné dumpy 003 a 004 k němu text nemají."
+
+_SCHEMA = """
+    DROP TABLE IF EXISTS fragment;
+    DROP TABLE IF EXISTS node;
+    DROP TABLE IF EXISTS version;
+
+    CREATE TABLE version (
+        document_id INTEGER PRIMARY KEY,
+        iri         TEXT    NOT NULL UNIQUE,
+        valid_from  TEXT    NOT NULL,
+        valid_to    TEXT,
+        act         TEXT    NOT NULL,
+        citation    TEXT    NOT NULL
+    ) STRICT;
+
+    CREATE TABLE node (
+        document_id INTEGER NOT NULL REFERENCES version (document_id),
+        iri         TEXT    NOT NULL,
+        hierarchy   TEXT    NOT NULL,
+        citation    TEXT,
+        fragment_id INTEGER NOT NULL
+    ) STRICT;
+    CREATE INDEX node_document ON node (document_id);
+    CREATE INDEX node_fragment ON node (fragment_id);
+
+    CREATE TABLE fragment (
+        fragment_id INTEGER PRIMARY KEY,
+        kind        TEXT    NOT NULL,
+        markup      TEXT
+    ) STRICT;
+"""
+
+
+class SqliteFragmentStore:
+    """Uzly a texty fragmentů vybraných znění v souboru SQLite."""
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+
+    def reset(self) -> None:
+        """Založí prázdné úložiště; dosavadní obsah zahodí."""
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        with self._transaction() as connection:
+            connection.executescript(_SCHEMA)
+
+    def add_versions(self, records: Iterable[VersionRecord]) -> None:
+        """Zapíše vybraná znění; jen jejich uzly pak úložiště přijme."""
+        with self._transaction() as connection:
+            connection.executemany(
+                "INSERT INTO version VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    (
+                        record.document_id,
+                        record.version.iri,
+                        record.version.valid_from,
+                        record.version.valid_to,
+                        record.act,
+                        record.citation,
+                    )
+                    for record in records
+                ),
+            )
+
+    def add_nodes(self, nodes: Iterable[DumpNode]) -> int:
+        """Uloží uzly vybraných znění; vrátí jejich počet."""
+        with self._transaction() as connection:
+            cursor = connection.executemany(
+                "INSERT INTO node SELECT ?, ?, ?, ?, ? "
+                "WHERE EXISTS (SELECT 1 FROM version WHERE document_id = ?)",
+                (
+                    (
+                        node.document_id,
+                        node.iri,
+                        node.hierarchy,
+                        node.citation,
+                        node.fragment_id,
+                        node.document_id,
+                    )
+                    for node in nodes
+                ),
+            )
+        return cursor.rowcount
+
+    def add_texts(self, texts: Iterable[DumpText]) -> int:
+        """Uloží texty, na které odkazuje některý uložený uzel; vrátí jejich počet."""
+        with self._transaction() as connection:
+            cursor = connection.executemany(
+                "INSERT INTO fragment SELECT ?, ?, ? "
+                "WHERE EXISTS (SELECT 1 FROM node WHERE fragment_id = ?)",
+                ((text.fragment_id, text.kind, text.markup, text.fragment_id) for text in texts),
+            )
+        return cursor.rowcount
+
+    def fragments(self, version: Version) -> list[Fragment]:
+        """Celý strom fragmentů znění, seřazený v pořadí dokumentu."""
+        with self._transaction() as connection:
+            rows = connection.execute(
+                "SELECT node.iri, node.hierarchy, fragment.kind, node.fragment_id, "
+                "node.citation, fragment.markup "
+                "FROM version JOIN node USING (document_id) JOIN fragment USING (fragment_id) "
+                "WHERE version.iri = ?",
+                (version.iri,),
+            ).fetchall()
+        return fragment_tree(version, [RawFragment(*row) for row in rows], NO_TEXT_HINT)
+
+    @contextmanager
+    def _transaction(self) -> Iterator[sqlite3.Connection]:
+        connection = sqlite3.connect(self._path, autocommit=False)
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
