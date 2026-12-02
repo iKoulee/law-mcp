@@ -170,7 +170,8 @@ def build_chunks(
 
     Jednotkou je paragraf, článek, preambule a příloha, která neobsahuje články.
     Opravy se uplatní na složené jednotky, před jejich dělením.
-    Jednotka, jejíž embed text by přesáhl `max_chars`, se rozdělí na části po odstavcích.
+    Jednotka, jejíž záhlaví a text by přesáhly `max_chars`, se rozdělí na části po odstavcích.
+    Poznámky pod čarou se do limitu nepočítají, takže embed text může být delší.
     """
     context = ChunkContext(version=version, act=act, source=source, max_chars=max_chars)
     footnotes = _footnote_texts(fragments)
