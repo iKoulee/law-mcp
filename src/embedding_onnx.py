@@ -109,9 +109,16 @@ class OnnxEncoder:
 
     def _embed(self, token_ids: Sequence[Sequence[int]]) -> list[Vector]:
         input_ids, attention_mask = self._padded(token_ids)
-        (embeddings,) = self._model.session.run(
-            [SENTENCE_OUTPUT], {INPUT_IDS: input_ids, ATTENTION_MASK: attention_mask}
-        )
+        try:
+            (embeddings,) = self._model.session.run(
+                [SENTENCE_OUTPUT], {INPUT_IDS: input_ids, ATTENTION_MASK: attention_mask}
+            )
+        except Exception as error:
+            # ONNX Runtime hlásí nedostatek paměti i chybu grafu výjimkami,
+            # které nemají jiného společného předka než Exception.
+            raise EmbeddingBackendError(
+                f"Model {self._facts.model} embedding nedokončil: {error}"
+            ) from error
         vectors: list[Vector] = embeddings.tolist()
         return vectors
 

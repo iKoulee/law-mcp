@@ -522,11 +522,13 @@ class FakeTokenizer:
 class FakeOnnxSession:
     """Model ONNX v paměti: z tokenů a masky přečte text zpět a vrátí vektor z jeho otisku.
 
-    Zaznamená každou dávku vstupů a jména výstupů, o které byl požádán.
+    Zaznamená každou dávku vstupů a jména výstupů, o které byl požádán. Výpočet selže
+    chybou `failure`, když je nastavená.
     """
 
     def __init__(self, outputs: Sequence[str] = ("token_embeddings", "sentence_embedding")) -> None:
         self.outputs = list(outputs)
+        self.failure: Exception | None = None
         self.feeds: list[Mapping[str, npt.NDArray[np.int64]]] = []
         self.requested: list[list[str]] = []
 
@@ -536,6 +538,8 @@ class FakeOnnxSession:
     def run(
         self, output_names: Sequence[str], input_feed: Mapping[str, npt.NDArray[np.int64]]
     ) -> list[npt.NDArray[np.float64]]:
+        if self.failure is not None:
+            raise self.failure
         self.requested.append(list(output_names))
         self.feeds.append(input_feed)
         return [np.asarray([fake_vector(text) for text in self.texts(input_feed)])]

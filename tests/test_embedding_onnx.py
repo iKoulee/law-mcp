@@ -73,6 +73,17 @@ def test_encode_gives_long_texts_to_the_model_in_smaller_batches() -> None:
     assert encoding.vectors == [fake_vector(text) for text in texts]
 
 
+def test_encode_reports_a_failure_of_the_graph_as_a_backend_error() -> None:
+    session = FakeOnnxSession()
+    session.failure = FakeOnnxRuntimeError("RUNTIME_EXCEPTION : Failed to allocate memory")
+
+    with pytest.raises(
+        EmbeddingBackendError,
+        match=r"Model BAAI/bge-m3 embedding nedokončil: RUNTIME_EXCEPTION : Failed to allocate",
+    ):
+        encoder_over(session).encode(["text"])
+
+
 def test_describe_gives_the_facts_the_model_was_loaded_with() -> None:
     encoder = encoder_over(FakeOnnxSession())
 
