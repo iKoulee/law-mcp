@@ -182,6 +182,11 @@ def build_chunks(
     return chunks
 
 
+def version_source(act: str, version: Version) -> str:
+    """Zdroj chunků znění, jak ho nese pole `source`: 'e-Sbírka sb/2012/89/2026-01-01'."""
+    return f"e-Sbírka {act}/{version.valid_from}"
+
+
 def chunk_file(
     act: Act, version: Version, chunks: list[EsbirkaChunk], retrieved_on: date
 ) -> ChunkFile:
@@ -424,7 +429,7 @@ def _make_chunk(
 # ---------------------------------------------------------------------------
 
 
-def _report_corrections(outcomes: Sequence[Outcome]) -> None:
+def report_corrections(outcomes: Sequence[Outcome]) -> None:
     """Vypíše počet uplatněných oprav a varování ke každé, která se neuplatnila."""
     if not outcomes:
         return
@@ -502,7 +507,7 @@ def main(
             fragments,
             version,
             act=act_key,
-            source=f"e-Sbírka {act_key}/{version.valid_from}",
+            source=version_source(act_key, version),
             max_chars=args.max_chars,
             corrections=corrections,
         )
@@ -517,7 +522,7 @@ def main(
         )
         sys.exit(1)
     print(f"Nalezeno §: {len(chunks)}")
-    _report_corrections(review_corrections(corrections, chunks))
+    report_corrections(review_corrections(corrections, chunks))
 
     chars = [c.char_count for c in chunks]
     print(f"Průměr: {sum(chars) // len(chars)} znaků")
