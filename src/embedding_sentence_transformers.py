@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Protocol
@@ -20,12 +21,16 @@ BACKEND = "sentence-transformers"
 NO_PROMPT = ""
 TOKEN_IDS_KEY = "input_ids"
 
-# Soubor, který má v repozitáři každý model; podle jeho místa v cache se pozná revize.
-REVISION_PROBE_FILE = "config.json"
-
 _LIBRARIES = OptionalLibraries(
     backend=BACKEND, install_command="uv sync --extra sentence-transformers"
 )
+
+# Kam sentence-transformers ukládá modely; bez proměnné do výchozí cache hubu.
+CACHE_FOLDER_VARIABLE = "SENTENCE_TRANSFORMERS_HOME"
+
+# Chyby, kterými knihovny selžou při načítání: hub hlásí OSError, torch neznámé zařízení
+# RuntimeError a CUDA, se kterou nebyl sestaven, AssertionError.
+LOAD_ERRORS: tuple[type[Exception], ...] = (OSError, RuntimeError, AssertionError)
 
 
 class Tokenizer(Protocol):
@@ -104,18 +109,25 @@ class SentenceTransformersEncoder:
         return limit
 
 
-def load(name: str, *, device: str | None) -> SentenceTransformersEncoder:
+def load(
+    name: str, *, device: str | None, revision: str | None = None
+) -> SentenceTransformersEncoder:
     """Načte model do procesu. Co v místní cache chybí, stáhne knihovna z Hugging Face.
 
+    `revision` je commit, větev nebo značka; bez ní se načte nejnovější commit.
     `device` je zařízení podle torch (`cpu`, `cuda`); bez něj si ho knihovna zvolí sama.
     """
     library = _LIBRARIES.load("sentence_transformers")
+    _refuse_directory(name)
+    cache_folder = os.environ.get(CACHE_FOLDER_VARIABLE)
+    commit = _resolved_commit(name, revision, cache_folder)
     try:
-        model = library.SentenceTransformer(name, device=device)
-    except OSError as error:
-        # Chyby hubu (neznámý repozitář, nedostupná síť, chybějící soubor) jsou OSError.
+        model = library.SentenceTransformer(
+            name, device=device, revision=commit, cache_folder=cache_folder
+        )
+    except LOAD_ERRORS as error:
         raise EmbeddingBackendError(f"Model {name} se nepodařilo načíst: {error}") from error
-    return SentenceTransformersEncoder(model, name=name, revision=_cached_revision(name))
+    return SentenceTransformersEncoder(model, name=name, revision=commit)
 
 
 def library_version() -> str:
@@ -124,14 +136,19 @@ def library_version() -> str:
     return f"{library.__version__} (torch {torch.__version__})"
 
 
-def _cached_revision(name: str) -> str:
-    """Revize, kterou knihovna načetla: jméno adresáře se snímkem modelu v cache hubu."""
-    hub = _LIBRARIES.load("huggingface_hub")
-    cached_file = hub.try_to_load_from_cache(name, REVISION_PROBE_FILE)
-    # Vedle cesty vrací hub None a značku „soubor v repozitáři není“.
-    if not isinstance(cached_file, str):
+def _refuse_directory(name: str) -> None:
+    """Model z adresáře nemá revizi, takže by nešlo ověřit, že databázi čte týž model."""
+    if Path(name).is_dir():
         raise EmbeddingBackendError(
-            f"Revizi modelu {name} nejde zjistit: v cache Hugging Face není. "
+            f"Model {name} je adresář a jeho revize nejde zjistit. "
             "Model musí být zadaný jménem repozitáře, ne cestou k adresáři."
         )
-    return Path(cached_file).parent.name
+
+
+def _resolved_commit(name: str, revision: str | None, cache_folder: str | None) -> str:
+    """Commit, který se načte. Bez sítě ho hub najde v cache, kam model uložila knihovna."""
+    hub = _LIBRARIES.load("huggingface_hub")
+    try:
+        return str(hub.resolve_revision(name, revision=revision, cache_dir=cache_folder).resolved)
+    except (*LOAD_ERRORS, ValueError, hub.errors.RevisionResolutionError) as error:
+        raise EmbeddingBackendError(f"Revizi modelu {name} nejde zjistit: {error}") from error

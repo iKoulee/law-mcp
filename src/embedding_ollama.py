@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any, Protocol
 
-from ollama import EmbedResponse, ListResponse, ProcessResponse, ResponseError, ShowResponse
+from ollama import EmbedResponse, ListResponse, ResponseError, ShowResponse
 
 from embedding import EmbeddingBackendError, Encoding, ModelFacts, Vector
 
@@ -17,8 +17,8 @@ BACKEND = "ollama"
 DEFAULT_TAG = "latest"
 CONTEXT_LENGTH_KEY = ".context_length"
 
-# Ollama model spustí až s prvním požadavkem; teprve potom o něm ví, s jakým kontextem běží.
-LOAD_PROBE = "test"
+# Bez této volby spustí Ollama model se svým výchozím kontextem (4096), i když model umí víc.
+CONTEXT_OPTION = "num_ctx"
 
 VERSION_PATH = "/api/version"
 VERSION_TIMEOUT_SECONDS = 10
@@ -30,11 +30,11 @@ CONTEXT_EXCEEDED = "exceeds the context length"
 class OllamaClient(Protocol):
     """Co encoder potřebuje z `ollama.Client`."""
 
-    def embed(self, model: str, input: Sequence[str], truncate: bool) -> EmbedResponse: ...
+    def embed(
+        self, model: str, input: Sequence[str], truncate: bool, options: Mapping[str, Any]
+    ) -> EmbedResponse: ...
 
     def list(self) -> ListResponse: ...
-
-    def ps(self) -> ProcessResponse: ...
 
     def show(self, model: str) -> ShowResponse: ...
 
@@ -62,6 +62,7 @@ class OllamaEncoder:
     def __init__(self, client: OllamaClient, model: str) -> None:
         self._client = client
         self._model = model
+        self._context: int | None = None
 
     def encode(self, texts: Sequence[str]) -> Encoding:
         """Embeduje celou dávku naráz; když se do kontextu nevejde, zjistí po textech, co zkrátit.
@@ -86,26 +87,18 @@ class OllamaEncoder:
         return Encoding(vectors=vectors, truncated=frozenset(truncated))
 
     def describe(self) -> ModelFacts:
-        """Jméno se značkou a digest z výpisu modelů, kontext, se kterým model běží."""
+        """Jméno se značkou a digest z výpisu modelů, kontext z popisu modelu."""
         listed = self._listed_model()
         return ModelFacts(
-            model=listed.name,
-            revision=listed.digest,
-            context_tokens=self._running_context(listed.name),
+            model=listed.name, revision=listed.digest, context_tokens=self._context_tokens()
         )
 
-    def _running_context(self, name: str) -> int:
-        """Kontext, na který Ollama texty zkracuje.
-
-        Bývá menší, než kolik model umí: Ollama ho omezuje svým výchozím `num_ctx`.
-        Starší Ollama kontext běžícího modelu neuvádí, pak zbývá jen údaj z popisu modelu.
-        """
-        self._embed([LOAD_PROBE], truncate=True)
-        for running in self._ask(self._client.ps).models:
-            if running.name == name and running.context_length is not None:
-                return running.context_length
-        details = self._ask(lambda: self._client.show(name))
-        return _context_length(details.modelinfo or {})
+    def _context_tokens(self) -> int:
+        """Kontext, který model umí. Ollama ho dostane v každém požadavku, sama by ho omezila."""
+        if self._context is None:
+            details = self._ask(lambda: self._client.show(self._model))
+            self._context = _context_length(details.modelinfo or {})
+        return self._context
 
     def _listed_model(self) -> _ListedModel:
         accepted_names = {self._model, f"{self._model}:{DEFAULT_TAG}"}
@@ -115,7 +108,10 @@ class OllamaEncoder:
         raise self._unknown_model()
 
     def _embed(self, texts: Sequence[str], *, truncate: bool) -> list[Vector]:
-        response = self._ask(lambda: self._client.embed(self._model, texts, truncate=truncate))
+        options = {CONTEXT_OPTION: self._context_tokens()}
+        response = self._ask(
+            lambda: self._client.embed(self._model, texts, truncate=truncate, options=options)
+        )
         return [list(vector) for vector in response.embeddings]
 
     def _ask[Response](self, request: Callable[[], Response]) -> Response:

@@ -27,7 +27,7 @@ from mcp.server.fastmcp import FastMCP
 
 import indexer
 import mcp_law_server
-from conftest import FAKE_DIMENSIONS, FakeOllamaServer, fake_vector
+from conftest import FAKE_DIMENSIONS, FakeOllamaServer, FakeSentenceTransformers, fake_vector
 from embedding import EmbeddingProfile
 from law_model import SCHEMA_VERSION, Manifest
 from metadata_store import METADATA_FILE_NAME, SqliteMetadataStore
@@ -153,7 +153,7 @@ def result_count(output: str) -> int:
 @pytest.fixture
 def clean_environment(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.MonkeyPatch]:
     """Prostředí bez proměnných serveru; po testu se modul načte znovu s původním prostředím."""
-    for variable in ("LAW_DB_PATH", "OLLAMA_HOST", "OLLAMA_MODEL"):
+    for variable in ("LAW_DB_PATH", "OLLAMA_HOST", "OLLAMA_MODEL", "LAW_DEVICE"):
         monkeypatch.delenv(variable, raising=False)
     yield monkeypatch
     monkeypatch.undo()
@@ -163,11 +163,12 @@ def clean_environment(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.Monkey
 def test_configuration_defaults_are_read_at_import(clean_environment: pytest.MonkeyPatch) -> None:
     module = importlib.reload(mcp_law_server)
 
-    configuration = (module.DB_PATH, module.OLLAMA_HOST, module.OLLAMA_MODEL)
+    configuration = (module.DB_PATH, module.OLLAMA_HOST, module.OLLAMA_MODEL, module.DEVICE)
     assert configuration == (
         Path("./law_db"),
         "http://localhost:11434",
         "nomic-embed-text",
+        None,
     )
 
 
@@ -177,14 +178,16 @@ def test_configuration_is_taken_from_environment_at_import(
     clean_environment.setenv("LAW_DB_PATH", "/data/law_db")
     clean_environment.setenv("OLLAMA_HOST", "http://ollama:11434")
     clean_environment.setenv("OLLAMA_MODEL", "bge-m3")
+    clean_environment.setenv("LAW_DEVICE", "cuda")
 
     module = importlib.reload(mcp_law_server)
 
-    configuration = (module.DB_PATH, module.OLLAMA_HOST, module.OLLAMA_MODEL)
+    configuration = (module.DB_PATH, module.OLLAMA_HOST, module.OLLAMA_MODEL, module.DEVICE)
     assert configuration == (
         Path("/data/law_db"),
         "http://ollama:11434",
         "bge-m3",
+        "cuda",
     )
 
 
@@ -286,7 +289,30 @@ def test_search_embeds_the_query_with_the_model_and_prefix_of_the_manifest(
 
     server.search_law("koupě")
 
-    assert ollama_server.embedded[-1] == ("bge-m3:latest", ["query: koupě"])
+    assert ollama_server.embedded == [("bge-m3:latest", ["query: koupě"])]
+
+
+def test_search_loads_an_in_process_model_on_the_configured_device(
+    server: ModuleType,
+    law_db: Path,
+    sentence_transformers: FakeSentenceTransformers,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(server, "DEVICE", "cpu")
+    write_manifest(
+        law_db,
+        EmbeddingProfile(
+            backend="sentence-transformers",
+            model="BAAI/bge-m3",
+            revision="5617a9f61b028005a4858fdac845db406aefb181",
+            dimensions=FAKE_DIMENSIONS,
+            context_tokens=8192,
+        ),
+    )
+
+    server.search_law("koupě")
+
+    assert sentence_transformers.loaded == [("BAAI/bge-m3", "cpu")]
 
 
 def test_search_refuses_a_model_that_changed_since_the_database_was_built(

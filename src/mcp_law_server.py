@@ -11,6 +11,7 @@ Konfigurace (env proměnné nebo .env soubor):
   OLLAMA_HOST     URL Ollama API (výchozí: http://localhost:11434)
   OLLAMA_MODEL    Embedding model databáze bez manifestu (výchozí: nomic-embed-text).
                   Databáze s manifestem se čte modelem, kterým vznikla.
+  LAW_DEVICE      Zařízení modelu v procesu, např. cpu nebo cuda (výchozí: zvolí knihovna)
 
 Registrace v Claude Code (~/.claude.json nebo .claude/settings.json):
   {
@@ -64,6 +65,7 @@ except ImportError:
 DB_PATH = Path(os.getenv("LAW_DB_PATH", "./law_db"))
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "nomic-embed-text")
+DEVICE = os.getenv("LAW_DEVICE")
 TABLE_NAME = "law_chunks"
 
 # ---------------------------------------------------------------------------
@@ -112,7 +114,7 @@ def _get_embedder() -> QueryEmbedder:
 
 def _connect_embedder() -> QueryEmbedder:
     """Model, kterým databáze vznikla; u databáze bez manifestu model z prostředí."""
-    settings = BackendSettings(ollama_host=OLLAMA_HOST)
+    settings = BackendSettings(ollama_host=OLLAMA_HOST, device=DEVICE)
     try:
         manifest = SqliteMetadataStore(DB_PATH / METADATA_FILE_NAME).manifest()
     except MissingManifestError:

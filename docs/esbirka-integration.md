@@ -203,7 +203,8 @@ Zavedeno 1. 12. 2026 (fáze 3, první část). Indexer ani server už neznají O
 - **Server** staví embedder pro dotazy z manifestu, až při prvním hledání. `OLLAMA_MODEL` platí jen pro databázi bez manifestu (stávající `law_db` z docx), která funguje dál. `list_sources` a `get_paragraph` model nepotřebují.
 - **Indexer** dostává připojený model (`--backend`, `--model`, `--ollama-host`, `--device`). Nedostupná Ollama nebo neznámý model skončí chybou na příkazové řádce.
 - **`src/embedding_sentence_transformers.py`** (zavedeno 1. 12. 2026, třetí část fáze 3): model v procesu. Knihovna je volitelná závislost (`uv sync --extra sentence-transformers`, přináší torch) a importuje se až při použití backendu, takže CI ani testy ji nepotřebují.
-  - Jménem modelu je repozitář na Hugging Face (`BAAI/bge-m3`), verzí revize, kterou knihovna načetla. Pozná se podle adresáře se snímkem v cache hubu.
+  - Jménem modelu je repozitář na Hugging Face (`BAAI/bge-m3`), verzí commit. Backend ho před načtením určí přes `huggingface_hub.resolve_revision` (bez sítě z cache, i z té, kterou nastavuje `SENTENCE_TRANSFORMERS_HOME`) a knihovně předá právě ten commit, takže načtený model a revize v profilu se nemohou rozejít (od 2. 12. 2026; dřív se revize četla z adresáře se snímkem `config.json` ve výchozí cache hubu).
+  - Chyby načítání (neznámý repozitář, neznámé zařízení, CUDA chybějící v torch) se hlásí jako `EmbeddingBackendError`, takže indexer i měření skončí zprávou a stavem 1.
   - Model dostává prázdný prompt. Některé modely mají v konfiguraci výchozí prompt a knihovna by ho přidala sama; o tom, co model dostane, má rozhodovat jen profil.
   - Zkrácené texty se zjišťují tokenizací bez zkracování, protože model zkracuje mlčky.
 - **`src/embedding_onnx.py`** (zavedeno 1. 12. 2026): model v procesu bez torch, nad ONNX Runtime a knihovnou tokenizers (`uv sync --extra onnx`). Běží jen na CPU.
@@ -219,8 +220,8 @@ Omezení:
 
 - **Prefixy nastavuje jen měření.** `connect` je umí převzít (`Prefixes`) a zapíše je do profilu, indexer je ale zatím nepředává, takže ostrá databáze vzniká bez nich. `nomic-embed-text` má podle své dokumentace dostávat `search_query: ` a `search_document: `; Ollama je sama nepřidává (šablona modelu je `{{ .Prompt }}`). Výchozí prefixy zvoleného modelu určí rozhodnutí po měření.
 - **Chyba kvůli kontextu se pozná jen podle textu zprávy** (`exceeds the context length`), Ollama pro ni nemá vlastní kód.
-- **Model v procesu nejde připnout na revizi.** `reopen` načte, co knihovna pod jménem modelu najde, a když se revize od indexování změnila, odmítne. Načtení přesně té revize, kterou nese profil, je úkol pro rozhodnutí o výchozím modelu.
-- **Model v procesu musí být zadaný jménem repozitáře.** U adresáře s modelem nejde zjistit revize a backend ho odmítne. Model zapečený do image tedy musí ležet v cache hubu.
+- **Model v procesu se načte v revizi z profilu.** `reopen` předá backendu revizi z manifestu; sentence-transformers načte právě ten commit, i když hub mezitím nabízí novější. Ollama starší verzi modelu nabídnout neumí, u ní `reopen` dál jen ověří digest. Server vybírá zařízení modelu proměnnou `LAW_DEVICE`.
+- **Model v procesu musí být zadaný jménem repozitáře.** U adresáře s modelem nejde zjistit revize a backend ho odmítne dřív, než ho načte. Model zapečený do image tedy musí ležet v cache hubu.
 - **Modely s vlastním kódem** (`trust_remote_code`, například `nomic-ai/nomic-embed-text-v1.5`) backend nenačte, protože by spouštěl kód stažený z hubu. `nomic-embed-text` se proto měří jen přes Ollamu.
 - **Server neumí nastavit zařízení** modelu v procesu, volí ho knihovna. Indexer a měření mají `--device`.
 - **Vstupní soubory se čtou až po připojení modelu.** Chybný soubor se při nedostupné Ollamě ohlásí až po ní.
@@ -239,8 +240,8 @@ Zavedeno 1. 12. 2026 (fáze 3, druhá část). Podrobnosti a příkazy jsou v `e
 Zjištěno při ověření:
 
 - **Zkrácení na kontext:** `nomic-embed-text` (2 048 tokenů) zkrátil 76 chunků, `bge-m3` v Ollamě 44. Jde o tabulky v přílohách, kde číslice a oddělovače dávají mnohem víc tokenů na znak než běžný text. Tokenizérem `bge-m3` má chunk korpusu průměrně 232 tokenů, 261 chunků má přes 512, 107 přes 1 024, 44 přes 2 048 a nejdelší 4 014. Limit `--max-chars 8000` tedy stačí modelu s kontextem 8 192 tokenů a nestačí modelům s kontextem 2 048.
-- **Ollama model nespouští s jeho plným kontextem.** `bge-m3` umí 8 192 tokenů a `qwen3-embedding` 32 768, Ollama je ale spustí se svým výchozím `num_ctx`, tedy se 4 096. Profil modelu dřív uváděl kontext z popisu modelu, a tvrdil tak víc, než kolik model dostal. Od 1. 12. 2026 encoder model načte a zeptá se Ollamy, s jakým kontextem běží (`ollama ps`); když to starší Ollama neuvádí, zůstává údaj z popisu modelu. Databáze postavená dřív s `bge-m3` má v manifestu 8 192 a přidávání do ní skončí odmítnutím, je potřeba `--recreate`.
-- **Ani kontext, který Ollama hlásí, není u `bge-m3` skutečný limit.** Změřeno 1. 12. 2026 půlením délky textu: Ollama 0.33.2 u `bge-m3` odmítne text nad 2 048 tokenů, přestože hlásí 4 096. U `nomic-embed-text` (2 046 z 2 048), `qwen3-embedding:0.6b` (4 092 z 4 096) a `embeddinggemma` (2 046 z 2 048) hlášený kontext sedí. Příčina není dohledaná. Profil a záznam měření `bge-m3` z Ollamy proto uvádějí 4 096, což je horní mez; seznam zkrácených chunků je přesný, protože vzniká z odmítnutí jednotlivých textů.
+- **Ollama model nespouští s jeho plným kontextem.** `bge-m3` umí 8 192 tokenů a `qwen3-embedding` 32 768, Ollama je ale bez volby `num_ctx` spustí se svým výchozím kontextem, tedy se 4 096, a delší text mlčky zkrátí. Měření `bge-m3:latest` a `qwen3-embedding:0.6b` z 1. 12. 2026 proto běžela se 4 096 tokeny a záznamy to uvádějí. Od 2. 12. 2026 posílá encoder v každém požadavku `num_ctx` s kontextem z popisu modelu (`show()`), takže model běží s plným kontextem a profil je stálý údaj o modelu, nezávislý na nastavení Ollamy. Databáze postavená dřív s kontextem z popisu modelu zůstává kompatibilní.
+- **Kontext 4 096 v záznamu `bge-m3` z Ollamy je horní mez, skutečný limit byl 2 048.** Změřeno 1. 12. 2026 půlením délky textu, tedy bez `num_ctx`: Ollama 0.33.2 u `bge-m3` odmítla text nad 2 048 tokenů, přestože hlásila 4 096. U `nomic-embed-text` (2 046 z 2 048), `qwen3-embedding:0.6b` (4 092 z 4 096) a `embeddinggemma` (2 046 z 2 048) hlášený kontext seděl. Příčina není dohledaná. Seznam zkrácených chunků v záznamu je přesný, protože vzniká z odmítnutí jednotlivých textů. Jestli `bge-m3` s `num_ctx` přijme texty nad 2 048 tokenů, ověřeno není; ukáže to přeměření.
 
 ### Výsledky měření
 
@@ -410,6 +411,7 @@ Popis výsledku je v oddílu Datový model.
 - [x] Změřit kandidáty, které má Ollama (`nomic-embed-text`, `bge-m3`, `qwen3-embedding:0.6b`, `embeddinggemma`), a uložit záznamy do `evaluation/results/` (viz Výsledky měření).
 - [x] Změřit `multilingual-e5-large` a `-small`, `bge-m3` a `Qwen3-Embedding-0.6B` přes sentence-transformers. Tím je první kolo (výběr modelu) změřené; `embeddinggemma` a `nomic-embed-text` mají jen měření z Ollamy.
 - [ ] Zapsat rozhodnutí o finálním modelu s odkazem na uložené výsledky.
+- [ ] Přeměřit `bge-m3` a `qwen3-embedding:0.6b` přes Ollamu s plným kontextem (`num_ctx`); první kolo běželo se 4 096 tokeny a `bge-m3` ve skutečnosti jen se 2 048. Přeměření ukáže, jestli Ollama u `bge-m3` s `num_ctx` přijme texty nad 2 048 tokenů.
 - [x] Zavést abstrakci pro embedding: `embedding.py`, Ollama za ní, profil modelu v manifestu (viz Embedding).
 - [x] Backend v procesu nad sentence-transformers: `embedding_sentence_transformers.py` (viz Embedding).
 - [x] Druhé kolo pro `bge-m3`: dávkování podle délky textů (`embedding_batching.py`), backend v procesu nad ONNX (`embedding_onnx.py`) a jeho porovnání se sentence-transformers na CPU (viz Výsledky měření).
