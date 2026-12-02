@@ -10,12 +10,11 @@ from __future__ import annotations
 from datetime import date
 
 from esbirka_fragments import CatalogError, RawFragment, fragment_tree
-from esbirka_model import ELI_BASE, SOURCE_SYSTEM, Fragment, Version, eli_id
+from esbirka_model import Fragment, Version, act_iri, describe_act
 from esbirka_sparql import Row, SparqlClient
 from law_model import Act
 
 VOCAB = "https://slovník.gov.cz/datový/sbírka/pojem/"
-JURISDICTION = "cz"
 # Výpadek endpointu a znění, které text opravdu nemá, vypadají v odpovědi stejně.
 NO_TEXT_HINT = (
     "Buď endpoint dočasně nevrací texty (zkus to později), nebo znění v e-Sbírce žádný text nemá."
@@ -37,18 +36,7 @@ class EsbirkaCatalog:
         """)
         if not rows:
             raise CatalogError(f"Akt {act!r} v e-Sbírce nenalezen.")
-        collection, year, number = act.split("/")
-        return Act(
-            act_id=eli_id(iri),
-            source_system=SOURCE_SYSTEM,
-            source_key=act,
-            source_iri=iri,
-            jurisdiction=JURISDICTION,
-            collection=collection,
-            year=int(year),
-            number=number,
-            citation=rows[0]["citation"],
-        )
+        return describe_act(act, rows[0]["citation"])
 
     def versions(self, act: str) -> list[Version]:
         rows = self._client.select(f"""
@@ -76,11 +64,6 @@ class EsbirkaCatalog:
             }}
         """)
         return fragment_tree(version, [_raw_fragment(row) for row in rows], NO_TEXT_HINT)
-
-
-def act_iri(act: str) -> str:
-    """'sb/2012/89' → IRI aktu v e-Sbírce."""
-    return f"{ELI_BASE}{JURISDICTION}/{act}"
 
 
 def pick_version(versions: list[Version], day: date) -> Version:
