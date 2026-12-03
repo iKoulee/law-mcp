@@ -6,11 +6,12 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from chunker import Chunk  # sdílený datový typ
-from law_model import ActVersion, UnitKind
+from law_model import Act, ActVersion, UnitKind
 
 IRI_BASE = "https://opendata.eselpoint.gov.cz/esel-esb/"
 ELI_BASE = IRI_BASE + "eli/"
 SOURCE_SYSTEM = "esbirka"
+JURISDICTION = "cz"
 
 # Vyhlášené znění (text, jak vyšel ve Sbírce) má v IRI místo data nuly.
 PROMULGATED_VERSION_SUFFIX = "/0000-00-00"
@@ -26,6 +27,28 @@ def eli_id(iri: str) -> str:
     'https://…/esel-esb/eli/cz/sb/2012/89' → 'cz/sb/2012/89'
     """
     return iri.removeprefix(ELI_BASE)
+
+
+def act_iri(act: str) -> str:
+    """'sb/2012/89' → IRI aktu v e-Sbírce."""
+    return f"{ELI_BASE}{JURISDICTION}/{act}"
+
+
+def describe_act(act: str, citation: str) -> Act:
+    """Akt e-Sbírky popsaný nezávisle na zdroji: sbírka, rok a číslo z jeho klíče."""
+    iri = act_iri(act)
+    collection, year, number = act.split("/")
+    return Act(
+        act_id=eli_id(iri),
+        source_system=SOURCE_SYSTEM,
+        source_key=act,
+        source_iri=iri,
+        jurisdiction=JURISDICTION,
+        collection=collection,
+        year=int(year),
+        number=number,
+        citation=citation,
+    )
 
 
 @dataclass(frozen=True)

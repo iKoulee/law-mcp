@@ -18,7 +18,7 @@ Two older pipelines still produce chunk JSON, but the indexer no longer accepts 
 
 The existing `law_db` built from them keeps working with the server. Re-indexing the docx acts from e-Sbírka and EUR-Lex support are later phases.
 
-The chunker (phase 1), the data model (phase 2), the embedding abstraction, the model evaluation tool with its corpus and query set, and the in-process backends over sentence-transformers and over ONNX Runtime are done, and the default model is decided: `BAAI/bge-m3` in the process over sentence-transformers (torch), for the indexer and the server alike, and `--max-chars` stays at 8000 (phase 3). For the initial load of the whole Sbírka, the nightly bulk dumps are read instead of SPARQL (phase 4): `esbirka_dump.py` streams a dump, `esbirka_version_dump.py` parses version records of dump 001 and `esbirka_scope.py` selects the versions to vectorize. The decisions made so far, the open questions and the task list are in `docs/esbirka-integration.md` — read it before working on anything related to e-Sbírka, embeddings, updates or packaging, and keep its task list current.
+The chunker (phase 1), the data model (phase 2), the embedding abstraction, the model evaluation tool with its corpus and query set, and the in-process backends over sentence-transformers and over ONNX Runtime are done, and the default model is decided: `BAAI/bge-m3` in the process over sentence-transformers (torch), for the indexer and the server alike, and `--max-chars` stays at 8000 (phase 3). For the initial load of the whole Sbírka, the nightly bulk dumps are read instead of SPARQL (phase 4): `esbirka_dump.py` streams a dump, `esbirka_version_dump.py` parses version records of dump 001, `esbirka_scope.py` selects the versions to vectorize, and `esbirka_load.py` composes their fragment trees from dumps 003 and 004 in a SQLite store and writes a chunk file per version. The decisions made so far, the open questions and the task list are in `docs/esbirka-integration.md` — read it before working on anything related to e-Sbírka, embeddings, updates or packaging, and keep its task list current.
 
 ## Development rules
 
@@ -145,6 +145,19 @@ curl -O https://opendata.eselpoint.gov.cz/datove-sady-esbirka/001PravniAktZneni.
 uv run python src/esbirka_scope.py 001PravniAktZneni.json.gz --date 2026-12-02
 ```
 
+**Load the whole Sbírka from the bulk dumps** (needs dumps 001, 003 and 004, about 1.9 GB together; no SPARQL):
+```bash
+# Download into one directory under the names e-Sbírka publishes them with
+for d in 001PravniAktZneni 003PravniAktZneniFragment 004PravniAktFragment; do
+  curl -o dumps/$d.json.gz https://opendata.eselpoint.gov.cz/datove-sady-esbirka/$d.json.gz
+done
+# Keep the versions in scope on the day with their nodes and texts (replaces the store)
+uv run python src/esbirka_load.py import dumps --store esbirka/fragments.sqlite --date 2026-12-02
+# Write one chunk file (format 2) per stored version; --max-chars and --corrections as in chunker_esbirka.py.
+# Versions without text, without units or with two units on one node path are skipped and named on stderr.
+uv run python src/esbirka_load.py chunk --store esbirka/fragments.sqlite --output esbirka/chunks
+```
+
 **Compare two chunk files of the same act:**
 ```bash
 uv run python tools/compare_chunks.py docs/legal/chunked/2012_89_2026-01-01_chunks.json \
@@ -238,6 +251,9 @@ Splits a unit whose heading lines and text would exceed `--max-chars` into parts
 
 ### esbirka_dump.py, esbirka_version_dump.py, esbirka_scope.py
 The bulk dumps (<https://opendata.eselpoint.gov.cz/datove-sady-esbirka/>, gzipped JSON, CC0) are one object with the array `položky`. `iter_dump_items` reads it in blocks and yields one record at a time, so a dump of tens of GB never sits in memory. `version_record_from_item` turns a record of dump 001 (PravniAktZneni) into a `VersionRecord`: the `Version`, act, collection, subtype, act kind (`NOPRAKT`, `CISTNOV` pure amendment, `SMISNOV` mixed), publication state, repeal date and a `UnitCount` computed from the fragment IRIs (`par_…`, `cl_…`, `priloha_…`, units nested in another unit not counted). `select_versions` keeps published versions of acts in `sb`/`sm` with a legal-regulation or international-act subtype, no pure amendments and no acts repealed by the day; act-level facts come from the latest version, because the dump repeats them per version and they disagree. Per act it takes the version effective on the day (the promulgated one only for acts without consolidated versions) and all later consolidated versions. `summarize` and `main()` report the counts per collection and subtype.
+
+### esbirka_fragments.py, esbirka_fragment_dump.py, esbirka_fragment_store.py, esbirka_load.py
+A version tree comes from two sources that yield the same `RawFragment`s (node IRI, hierarchy, kind, fragment id, citation, markup): the SPARQL catalog and the fragment store built from the dumps. `esbirka_fragments.fragment_tree(version, raw_fragments, no_text_hint)` turns them into `Fragment`s in document order and raises `EmptyVersionError` for a version without any fragment or text; `CatalogError` and `EmptyVersionError` live there for both sources. `esbirka_fragment_dump` parses a node of dump 003 (`DumpNode`: document, IRI, hierarchy, citation, fragment id) and a text of dump 004 (`DumpText`: fragment id, kind, markup). `SqliteFragmentStore` (`fragments.sqlite`, a working copy of the input that can be rebuilt from the dumps) keeps the selected versions (`add_versions`), only their nodes (`add_nodes`, matched by the document id, because one version IRI can have documents in several publication states) and only the texts those nodes refer to (`add_texts`); `versions()` lists them as `SelectedVersion`s and `fragments(version)` joins nodes and texts. A store that was never filled raises `MissingStoreError`. `esbirka_load.import_dumps(store, DumpFiles, day)` refills the store (it checks all three dumps exist before it resets anything); `chunk_versions(source, output, ChunkSettings)` writes `<collection>_<year>_<number>_<version date>.json` for each version with `build_chunks` and `chunk_file` from `chunker_esbirka`, skips a version without text, without units or with a duplicate chunk id (`SkippedVersion` with the reason) and reviews the data corrections of every version. A test checks on treaty 1/2000 that the dumps give the same fragment tree and the same chunk file as the recorded SPARQL responses.
 
 ### tools/compare_chunks.py
 Pairs two chunk JSON files of the same act by paragraph number (joining the parts of a split paragraph) and reports differences in text, heading and breadcrumb after whitespace normalization. Reads both the bare list and format 2. Used to validate a new pipeline against an existing one.

@@ -24,7 +24,9 @@ def record(valid_from: str, valid_to: str | None = None, *, act: str = ACT) -> V
         version=Version(
             iri=f"{IRI_BASE}eli/cz/{act}/{valid_from}", valid_from=valid_from, valid_to=valid_to
         ),
+        document_id=1,
         act=act,
+        citation="1/2000 Sb.",
         collection=act.split("/")[0],
         subtype="ZAKON",
         act_kind="NOPRAKT",

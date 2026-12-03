@@ -9,25 +9,16 @@ from __future__ import annotations
 
 from datetime import date
 
-from esbirka_markup import clean_text, footnote_references, header_line_count
-from esbirka_model import ELI_BASE, SOURCE_SYSTEM, Fragment, HierKey, Version, eli_id
+from esbirka_fragments import CatalogError, RawFragment, fragment_tree
+from esbirka_model import Fragment, Version, act_iri, describe_act
 from esbirka_sparql import Row, SparqlClient
 from law_model import Act
 
 VOCAB = "https://slovník.gov.cz/datový/sbírka/pojem/"
-JURISDICTION = "cz"
 # Výpadek endpointu a znění, které text opravdu nemá, vypadají v odpovědi stejně.
 NO_TEXT_HINT = (
     "Buď endpoint dočasně nevrací texty (zkus to později), nebo znění v e-Sbírce žádný text nemá."
 )
-
-
-class CatalogError(LookupError):
-    """E-Sbírka nemá, co se po ní chce: akt, znění účinné k danému dni nebo text znění."""
-
-
-class EmptyVersionError(CatalogError):
-    """Endpoint ke znění nevrátil žádný text, ať už kvůli výpadku, nebo proto, že znění text nemá."""
 
 
 class EsbirkaCatalog:
@@ -45,18 +36,7 @@ class EsbirkaCatalog:
         """)
         if not rows:
             raise CatalogError(f"Akt {act!r} v e-Sbírce nenalezen.")
-        collection, year, number = act.split("/")
-        return Act(
-            act_id=eli_id(iri),
-            source_system=SOURCE_SYSTEM,
-            source_key=act,
-            source_iri=iri,
-            jurisdiction=JURISDICTION,
-            collection=collection,
-            year=int(year),
-            number=number,
-            citation=rows[0]["citation"],
-        )
+        return describe_act(act, rows[0]["citation"])
 
     def versions(self, act: str) -> list[Version]:
         rows = self._client.select(f"""
@@ -83,14 +63,7 @@ class EsbirkaCatalog:
               OPTIONAL {{ ?fragment s:text-fragmentu ?text }}
             }}
         """)
-        _require_text(rows, version)
-        fragments = [_fragment_from_row(row, version) for row in rows]
-        return sorted(fragments, key=lambda fragment: fragment.key)
-
-
-def act_iri(act: str) -> str:
-    """'sb/2012/89' → IRI aktu v e-Sbírce."""
-    return f"{ELI_BASE}{JURISDICTION}/{act}"
+        return fragment_tree(version, [_raw_fragment(row) for row in rows], NO_TEXT_HINT)
 
 
 def pick_version(versions: list[Version], day: date) -> Version:
@@ -105,15 +78,6 @@ def pick_version(versions: list[Version], day: date) -> Version:
     return max(effective, key=lambda version: (not version.is_promulgated, version.valid_from))
 
 
-def parse_hierarchy(value: str) -> HierKey:
-    """'/2/1/3/' → ((2,), (1,), (3,)). Podporuje i tečkované úrovně ('1.5')."""
-    return tuple(
-        tuple(int(part) for part in level.split("."))
-        for level in value.strip("/").split("/")
-        if level
-    )
-
-
 def _last_segment(iri: str) -> str:
     return iri.rsplit("/", 1)[-1]
 
@@ -126,27 +90,12 @@ def _version_from_row(row: Row) -> Version:
     )
 
 
-def _require_text(rows: list[Row], version: Version) -> None:
-    """Odmítne odpověď bez textů: chunker by z ní přepsal dobrý výstup prázdným."""
-    if not rows:
-        raise EmptyVersionError(
-            f"Znění {version.iri} nemá v e-Sbírce žádný fragment. {NO_TEXT_HINT}"
-        )
-    if not any(row.get("text") for row in rows):
-        raise EmptyVersionError(
-            f"Znění {version.iri}: žádný z {len(rows)} fragmentů nemá v e-Sbírce text. {NO_TEXT_HINT}"
-        )
-
-
-def _fragment_from_row(row: Row, version: Version) -> Fragment:
-    markup = row.get("text", "")
-    return Fragment(
-        path=row["node"].removeprefix(version.iri),
-        key=parse_hierarchy(row["hierarchy"]),
+def _raw_fragment(row: Row) -> RawFragment:
+    return RawFragment(
+        node_iri=row["node"],
+        hierarchy=row["hierarchy"],
         kind=_last_segment(row["kind"]),
         fragment_id=int(_last_segment(row["fragment"])),
-        citation=row.get("citation", ""),
-        text=clean_text(markup),
-        footnote_refs=footnote_references(markup),
-        header_lines=header_line_count(markup),
+        citation=row.get("citation"),
+        markup=row.get("text"),
     )

@@ -11,3 +11,6 @@ wheels/
 
 # LanceDB vector database (rebuilt by indexer)
 law_db/
+
+# Pracovní adresář prvotního naplnění z dumpů (esbirka_load.py)
+esbirka/

@@ -69,15 +69,14 @@ Zjištění ze SPARQL endpointu:
 - Cesta uzlu nemusí odpovídat stromu: obsah přílohy má cestu `…/prilohy/priloha_N/…`, kdežto blok přílohy `…/prilohy/frag_…`. Strom dává jen hierarchie.
 - Poznámky pod čarou jsou fragmenty `PPC` s cestou `…/poznamkypodcarou/ppc_N`. Text na ně odkazuje značkou `<a class="int_odkaz"><sup>N</sup>)</a>`.
 
-Tvar dumpů, licence a počty jednotek v rozsahu jsou ověřené ve fázi 4, viz [Výsledky průzkumu dumpů](#výsledky-průzkumu-dumpů).
+Tvar dumpů, licence, počty jednotek v rozsahu a skládání znění z dumpů jsou ověřené ve fázi 4, viz [Výsledky průzkumu dumpů](#výsledky-průzkumu-dumpů).
 
 Neověřeno:
 
 - Stabilita identifikátorů fragmentů. Záznamy datových sad v NKOD (stav 2. 12. 2026) uvádějí, že se identifikátory fragmentů a struktura dat mohou měnit do 15. 1. 2027, a produkční napojení doporučují až potom.
 - Limity SPARQL endpointu (počet řádků, četnost dotazů) a jeho aktuálnost vůči dumpům.
 - Spolehlivost SPARQL endpointu. 30. 11. 2026 kolem 14:00 vracel pro fragmenty kteréhokoli znění nula řádků: uzly znění v něm byly, texty fragmentů k nim ne (dotaz na fragment 922086447 z OZ nevrátil nic). Krátce po půlnoci téhož dne vrátil celé znění OZ. Příčina není známá. Chunker takové znění od 1. 12. 2026 odmítne, stejně jako znění, jehož fragmenty přijdou všechny bez textu. Odpověď, kterou endpoint potichu ořízne na limitu řádků, rozpoznat neumí.
-- Zda v e-Sbírce existují znění, která žádný text nemají (například starší předpisy bez digitalizovaného textu). Odpověď na ně vypadá stejně jako výpadek endpointu, katalog proto odmítne obojí a hláška připouští obě příčiny. Dávkové sestavení korpusu musí takový akt přeskočit a nahlásit, ne na něm skončit.
-- Počet chunků v rozsahu: počet jednotek je známý z fáze 4, kolik jich rozdělení dlouhých jednotek přidá, ne.
+- Zda v e-Sbírce existují znění, která žádný text nemají (například starší předpisy bez digitalizovaného textu). Odpověď na ně vypadá stejně jako výpadek endpointu, katalog proto odmítne obojí a hláška připouští obě příčiny. Mezi 8 484 zněními v rozsahu k 2. 12. 2026 takové v dumpech není (viz Složení znění z dumpů); mimo rozsah to ověřené není. Hromadné naplnění takové znění přeskočí a nahlásí.
 
 ### Závislosti pro embedding na Pythonu 3.14
 
@@ -190,7 +189,7 @@ Zavedeno 30. 11. 2026 (fáze 2).
 - **Databáze ve schématu 2** (jen zkušební, s manifestem bez profilu modelu) se od fáze 3 musí postavit znovu.
 - **Výpis serveru se neměnil.** Nad novým indexem tiskne `§` i u článků, preambulí a příloh, `get_paragraph` vrací nejvýš 5 řádků (§ 3080 má 7 částí) a míchá znění téhož aktu. Patří do fáze 6.
 - **Platnost znění se po novele neaktualizuje**, protože zápis znění existující řádek nemění. Stejně tak zůstává zastaralý obsah existujícího `id`. Patří do fáze 5.
-- **Jedinečnost cesty uzlu** je ověřená na pěti nahrávkách a na OZ, ne na celé Sbírce.
+- **Jedinečnost cesty uzlu** je ověřená na všech 7 353 zněních v rozsahu, ze kterých vznikly chunky (2. 12. 2026, viz Složení znění z dumpů).
 - **`--recreate` maže před úspěchem.** Selhaný embedding nechá prázdný index, oprava je opakované spuštění.
 
 ## Embedding
@@ -412,7 +411,7 @@ Omezení: ruční opravy neškálují na celou Sbírku. Hodí se na známé výj
 
 ## Výsledky průzkumu dumpů
 
-Ověřeno 2. 12. 2026 na dumpech vygenerovaných téhož dne. Dumpy 001 a 002 jsou stažené celé, z 003 a 004 prvních 2 MB komprimovaných dat (56 tisíc, resp. 27 tisíc záznamů).
+Ověřeno 2. 12. 2026 na dumpech vygenerovaných téhož dne. Tvar se zjišťoval na celých dumpech 001 a 002 a na prvních 2 MB komprimovaných dat 003 a 004 (56 tisíc, resp. 27 tisíc záznamů); skládání znění (viz níže) prošlo celé dumpy 001, 003 a 004.
 
 ### Tvar
 
@@ -422,7 +421,10 @@ Ověřeno 2. 12. 2026 na dumpech vygenerovaných téhož dne. Dumpy 001 a 002 js
 - **002 PravniAkt** (5,5 MB gz, 46 120 aktů): citace, název, kód sbírky a seznam znění s časem poslední změny a stavem vyhlášení.
 - **003 PravniAktZneniFragment** (1,2 GB gz): uzel stromu znění s IRI (cesta), předkem, citací (`§ 1`), označením uzlu (`§ 1.`), hierarchií (`/1/2/`) a odkazem na text (`právní-akt-fragment.fragment-id`). Záznamy jednoho znění jdou za sebou, znění ale nejsou seřazená podle ID.
 - **004 PravniAktFragment** (534 MB gz): text fragmentu (`fragment-text`, stejný markup jako ve SPARQL) a jeho typ (`cis-esb-typ-fragmentu-položka`). Záznamy nejsou seřazené podle `fragment-id`.
-- Strom fragmentů pro chunker (`Fragment`) jde tedy složit z 003 a 004 spojením přes `fragment-id`. Kvůli velikosti 004 (desítky GB rozbalené) to potřebuje úložiště z fáze 2, ne slovník v paměti.
+- Strom fragmentů pro chunker (`Fragment`) jde tedy složit z 003 a 004 spojením přes `fragment-id`. Uzly a texty vybraných znění se proto ukládají do SQLite, ne do slovníku v paměti (viz Složení znění z dumpů).
+- Uzel v 003 odkazuje na znění číslem dokumentu (`znění-dokument-id`, stejné pole má záznam v 001), ne IRI. Jedno IRI znění může mít víc dokumentů v různých stavech vyhlášení (136/2015 Sb., znění 2026-10-31: `PUBLIKOV`, `DEPUBLIK` a `STORNO`), proto se uzly přiřazují podle dokumentu.
+- Citace uzlu je v poli `znění-fragment-citace` a odpovídá citaci ze SPARQL (`Příloha  Čl. 1` i s dvojitou mezerou). Pole `znění-fragment-citace-text` je jiný zápis (` Část I` místo `Část 1`) a chunker ho nepotřebuje.
+- Celý dump 003 má 29 000 212 uzlů, všechny s odkazem na text. Dump 004 má 6 618 030 textů.
 
 Zjištění důležitá pro výběr rozsahu:
 
@@ -464,13 +466,38 @@ Rozsah k 2. 12. 2026 (`uv run python src/esbirka_scope.py 001PravniAktZneni.json
 
 - Účinná znění mají **144 803 jednotek** (paragrafy, články, přílohy), k tomu se přidají preambule a části rozdělených jednotek. Budoucí znění mají dalších 32 tisíc jednotek. Nezměněný text má napříč zněními stejné ID fragmentu, takže se při změnové vektorizaci (fáze 5) většina nejspíš nepřepočítá. Kolik textu se mezi účinným a budoucím zněním skutečně mění, změřené není.
 - Téměř polovinu jednotek tvoří články mezinárodních smluv (60 tisíc).
-- Vybraná znění mají přibližně 1,9 milionu fragmentů (změřeno průzkumným skriptem s mírně odlišným výběrem, `esbirka_scope.py` fragmenty nepočítá).
-- 1 525 aktů nemá v účinném znění ani jednu jednotku (paragraf, článek, přílohu): hlavně sdělení ke smlouvám (`MSOZNAMENI`, 983) a nestrukturované smlouvy (`MSSMLOUVA`, 482), dále 50 vyhlášek, zákonů a nařízení. Jejich text je v obecných fragmentech a chunker by z nich dnes nesložil nic.
+- Vybraná znění mají 2 248 090 uzlů s 1 932 195 různými texty (změřeno hromadným naplněním, viz Složení znění z dumpů).
+- 1 525 aktů nemá v účinném znění ani jednu jednotku (paragraf, článek, přílohu): hlavně sdělení ke smlouvám (`MSOZNAMENI`, 983) a nestrukturované smlouvy (`MSSMLOUVA`, 482), dále 50 vyhlášek, zákonů a nařízení. Jejich text je v obecných fragmentech. Chunker z části z nich složí aspoň preambuli; žádný chunk nevznikne z 1 131 znění (viz Složení znění z dumpů).
 
 Omezení:
 
 - Akt, který ještě není účinný a nemá konsolidované znění, se nevybere. K 2. 12. 2026 takový v rozsahu není.
 - Rozsah je natvrdo v konstantách `esbirka_scope.py`. Číselník podtypů (017) se nenačítá.
+
+### Složení znění z dumpů
+
+Zavedeno 2. 12. 2026. `src/esbirka_load.py` naplní Sbírku ve dvou krocích:
+
+- **`import`** vybere z dumpu 001 znění v rozsahu (`esbirka_scope.py`) a do pracovního úložiště `fragments.sqlite` (`src/esbirka_fragment_store.py`) uloží jen jejich uzly z dumpu 003 a jen texty, na které tyto uzly odkazují, z dumpu 004. Úložiště je kopie vstupních dat mimo databázi indexu (rozhodnuto 2. 12. 2026): jde zahodit a postavit znovu, každý import ho naplní celé znovu. Dřív než cokoli smaže, ověří, že jsou všechny tři dumpy na místě.
+- **`chunk`** složí z každého uloženého znění soubor chunků ve formátu 2 (`sb_2012_89_2026-01-01.json`, vyhlášené znění `sm_2000_1_0000-00-00.json`) stejnými funkcemi jako `chunker_esbirka.py`, včetně oprav dat. Indexuje se pak `indexer.py` (rozhodnuto 2. 12. 2026: výstupem jsou soubory, ne rovnou index). Znění bez textu, bez jednotek nebo se dvěma jednotkami na jedné cestě uzlu přeskočí a vypíše s důvodem na chybový výstup, takže jedno vadné znění naplnění nezastaví.
+- Strom znění skládá ze surových fragmentů stejná funkce jako u SPARQL (`esbirka_fragments.fragment_tree`). Test na výřezech skutečných dumpů ověřuje, že smlouva 1/2000 dá z dumpů stejný strom i stejný soubor chunků jako z nahraných odpovědí SPARQL.
+
+Běh nad dumpy z 2. 12. 2026 (`--date 2026-12-02`, výchozí `--max-chars 8000`):
+
+| Krok | Výsledek | Čas | Paměť |
+|---|---|---|---|
+| `import` | 8 484 znění (8 218 účinných, 266 budoucích), 2 248 090 uzlů, 1 932 195 textů; `fragments.sqlite` má 1,25 GB | 4 min 38 s | 268 MB |
+| `chunk` | 7 353 souborů chunků (835 MB), **180 380 chunků** (146 646 v účinných, 33 734 v budoucích zněních); 1 131 znění přeskočeno, všechna proto, že z nich nevznikla žádná jednotka; uplatněné opravy 3 z 3 | 43 s | 290 MB |
+
+- Chunky pokrývají 103 318 paragrafů, 46 392 článků, 11 613 příloh a 2 979 preambulí. Rozdělit bylo potřeba 3 142 jednotek.
+- Žádné vybrané znění není bez textu a žádné nemá dvě jednotky na jedné cestě uzlu.
+- **Shoda se SPARQL:** soubory chunků z dumpů se shodují chunk po chunku (ID, text, nadpisy, poznámky, otisk, pořadí) s výstupem `chunker_esbirka.py` ze SPARQL endpointu, a to u Ústavy, zákona o DPH, OZ a smlouvy 1/2000 staženými týž den i u všech jedenácti předpisů korpusu `evaluation/corpus/v1/` (staženého 1. 12. 2026). Liší se jen den stažení v záhlaví znění.
+
+Omezení:
+
+- Úložiště a soubory chunků se vždy staví celé znovu. Co se od minulého běhu změnilo, řeší až fáze 5.
+- Soubory chunků znění, které z rozsahu vypadlo, zůstávají ve výstupním adresáři z předchozího běhu. Před indexováním celé Sbírky je bezpečnější začít s prázdným adresářem.
+- Den stažení (`retrieved_on`) je den běhu kroku `chunk`, ne den vygenerování dumpů.
 
 ## Otevřené otázky
 
@@ -535,7 +562,7 @@ Popis výsledku je v oddílu Datový model.
 - [x] Zavést abstrakci pro embedding: `embedding.py`, Ollama za ní, profil modelu v manifestu (viz Embedding).
 - [x] Backend v procesu nad sentence-transformers: `embedding_sentence_transformers.py` (viz Embedding).
 - [x] Druhé kolo pro `bge-m3`: dávkování podle délky textů (`embedding_batching.py`), backend v procesu nad ONNX (`embedding_onnx.py`) a jeho porovnání se sentence-transformers na CPU (viz Výsledky měření).
-- [ ] Odhadnout dobu prvotního indexování celé Sbírky. Rychlost `bge-m3` je změřená: 58 chunků za sekundu na GPU a 2,4 až 2,9 na CPU. Rozsah k 2. 12. 2026 má 176 818 jednotek (144 803 v účinných a 32 015 v budoucích zněních, fáze 4), takže indexování potrvá nejméně 51 minut na GPU a 17 až 20 hodin na CPU. Chybí počet chunků po rozdělení dlouhých jednotek.
+- [x] Odhadnout dobu prvotního indexování celé Sbírky. Rychlost `bge-m3` je změřená: 58 chunků za sekundu na GPU a 2,4 až 2,9 na CPU. Rozsah k 2. 12. 2026 dává 180 380 chunků (146 646 v účinných a 33 734 v budoucích zněních, viz Složení znění z dumpů), takže indexování potrvá asi 52 minut na GPU a 17 až 21 hodin na CPU; jen účinná znění 42 minut, resp. 14 až 17 hodin.
 - [x] Rozhodnout běhové prostředí pro server a pro kontejner spolu s rozhodnutím o modelu: torch přes sentence-transformers pro indexování i server (viz Rozhodnutí o modelu).
 - [ ] Rozhodnout, jestli se knihovny výchozího backendu stanou povinnou závislostí. Zatím jsou extra `sentence-transformers`, aby CI a testy nemusely instalovat torch; výchozí model bez nich skončí zprávou s příkazem k instalaci. Rozhodne se s kontejnerem (fáze 7), kde se torch bere z indexu jen pro CPU.
 - [x] Nastavit `--max-chars` podle kontextu zvoleného modelu a rozhodnout, co s jednotkou, která se do něj nevejde: limit zůstává 8 000 znaků (viz Limit `--max-chars`). Embed text, který se do kontextu modelu nevejde, model zkrátí od konce a indexer vypíše `id` chunku, jako dosud; v korpusu takový chunk není.
@@ -579,7 +606,8 @@ Zjištěno 30. 11. 2026 při zkušebním indexování OZ:
 - [x] Výběr rozsahu: účinná a budoucí znění ze sbírek `sb` a `sm`, bez novel a zrušených předpisů (`esbirka_scope.py`). Upřesnění viz otevřená otázka 7.
 - [x] Spočítat paragrafy v rozsahu: 72 tisíc paragrafů, 63 tisíc článků a 10 tisíc příloh v účinných zněních 8 219 aktů.
 - [x] Zkontrolovat licenční podmínky v NKOD: bez autorských děl, databázových práv a osobních údajů (CC0).
-- [ ] Složit stromy fragmentů vybraných znění z dumpů 003 a 004 (spojení přes `fragment-id`) a předat je chunkeru místo SPARQL. Potřebuje úložiště z fáze 2.
+- [x] Složit stromy fragmentů vybraných znění z dumpů 003 a 004 (spojení přes `fragment-id`) a předat je chunkeru místo SPARQL: `esbirka_load.py import` a `chunk`, úložiště `fragments.sqlite` (viz Složení znění z dumpů). Výsledek se shoduje se SPARQL chunk po chunku. Výřezy dumpů 003 a 004 jsou v `tests/fixtures/dumps/`.
+- [ ] Naindexovat celou Sbírku ze souborů chunků (`indexer.py`) a ověřit server nad ní. Výpis serveru zatím jednotkám e-Sbírky neodpovídá (fáze 6).
 - [ ] Po 15. 1. 2027 ověřit, že se identifikátory fragmentů ustálily (viz NKOD).
 
 ### 5. Detekce změn (ruční příkaz)

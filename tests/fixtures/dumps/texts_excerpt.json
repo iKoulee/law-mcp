@@ -1,0 +1,1426 @@
+{
+  "položky": [
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068289",
+      "fragment-id": 11068289,
+      "fragment-base-id": 11068289,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068289"
+      },
+      "fragment-text": null,
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Virtual_Document"
+      },
+      "cis-esb-typ-fragmentu-položka": "Virtual_Document",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068291",
+      "fragment-id": 11068291,
+      "fragment-base-id": 11068291,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068291"
+      },
+      "fragment-text": null,
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Virtual_Prefix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Virtual_Prefix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068293",
+      "fragment-id": 11068293,
+      "fragment-base-id": 11068293,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068293"
+      },
+      "fragment-text": "1",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Prefix_Number"
+      },
+      "cis-esb-typ-fragmentu-položka": "Prefix_Number",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068295",
+      "fragment-id": 11068295,
+      "fragment-base-id": 11068295,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068295"
+      },
+      "fragment-text": "SDĚLENÍ",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Prefix_Type"
+      },
+      "cis-esb-typ-fragmentu-položka": "Prefix_Type",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068297",
+      "fragment-id": 11068297,
+      "fragment-base-id": 11068297,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068297"
+      },
+      "fragment-text": "Ministerstva zahraničních věcí",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Prefix_Author"
+      },
+      "cis-esb-typ-fragmentu-položka": "Prefix_Author",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068299",
+      "fragment-id": 11068299,
+      "fragment-base-id": 11068299,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068299"
+      },
+      "fragment-text": "Ministerstvo zahraničních věcí sděluje, že dne 8. října 1999 byla v Praze podepsána Dohoda mezi vládou České republiky a vládou Tuniské republiky o zrušení vízové povinnosti pro držitele diplomatických a služebních pasů České republiky a pro držitele diplomatických a zvláštních pasů Tuniské republiky.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068301",
+      "fragment-id": 11068301,
+      "fragment-base-id": 11068301,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068301"
+      },
+      "fragment-text": "Dohoda vstoupila v platnost na základě svého <a data-odkaz-id=\"30347931\" href=\"#\" class=\"int_odkaz\">článku 8</a> dne 1. ledna 2000.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068303",
+      "fragment-id": 11068303,
+      "fragment-base-id": 11068303,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068303"
+      },
+      "fragment-text": "České znění Dohody a francouzské znění, jež je pro její výklad rozhodné, se vyhlašují současně.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068305",
+      "fragment-id": 11068305,
+      "fragment-base-id": 11068305,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068305"
+      },
+      "fragment-text": "DOHODA",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Nadpis"
+      },
+      "cis-esb-typ-fragmentu-položka": "Nadpis",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068307",
+      "fragment-id": 11068307,
+      "fragment-base-id": 11068307,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068307"
+      },
+      "fragment-text": "mezi vládou České republiky a vládou Tuniské republiky",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Nadpis"
+      },
+      "cis-esb-typ-fragmentu-položka": "Nadpis",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068309",
+      "fragment-id": 11068309,
+      "fragment-base-id": 11068309,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068309"
+      },
+      "fragment-text": "Vláda České republiky a vláda Tuniské republiky (dále jen „smluvní strany“),",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Preambule"
+      },
+      "cis-esb-typ-fragmentu-položka": "Preambule",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068311",
+      "fragment-id": 11068311,
+      "fragment-base-id": 11068311,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068311"
+      },
+      "fragment-text": null,
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Virtual_Prilohy"
+      },
+      "cis-esb-typ-fragmentu-položka": "Virtual_Prilohy",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068313",
+      "fragment-id": 11068313,
+      "fragment-base-id": 11068313,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068313"
+      },
+      "fragment-text": "Článek 1",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Clanek"
+      },
+      "cis-esb-typ-fragmentu-položka": "Clanek",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068315",
+      "fragment-id": 11068315,
+      "fragment-base-id": 11068315,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068315"
+      },
+      "fragment-text": "Státní příslušníci České republiky, kteří jsou držiteli platných diplomatických či služebních pasů, mohou bez víza vstupovat na území Tuniské republiky a pobývat zde nanejvýš devadesát (90) dní.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068317",
+      "fragment-id": 11068317,
+      "fragment-base-id": 11068317,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068317"
+      },
+      "fragment-text": "Státní příslušníci Tuniské republiky, kteří jsou držiteli platných diplomatických či zvláštních pasů, mohou bez víza vstupovat na území České republiky a pobývat zde nanejvýš devadesát (90) dní.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068319",
+      "fragment-id": 11068319,
+      "fragment-base-id": 11068319,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068319"
+      },
+      "fragment-text": "Článek 2",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Clanek"
+      },
+      "cis-esb-typ-fragmentu-položka": "Clanek",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068321",
+      "fragment-id": 11068321,
+      "fragment-base-id": 11068321,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068321"
+      },
+      "fragment-text": "Státní příslušníci České republiky, členové diplomatické či konzulární mise a držitelé diplomatických či služebních pasů mohou bez víza pobývat na území Tuniské republiky po dobu svého přidělení k diplomatické či konzulární misi.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068323",
+      "fragment-id": 11068323,
+      "fragment-base-id": 11068323,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068323"
+      },
+      "fragment-text": "Státní příslušníci Tuniské republiky, členové diplomatické či konzulární mise a držitelé diplomatických či zvláštních pasů mohou bez víza pobývat na území České republiky po dobu svého přidělení k diplomatické či konzulární misi.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068325",
+      "fragment-id": 11068325,
+      "fragment-base-id": 11068325,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068325"
+      },
+      "fragment-text": "Tato dohoda se vztahuje i na rodinné příslušníky osob vyjmenovaných v <a data-odkaz-id=\"30347933\" href=\"#\" class=\"int_odkaz\">odstavcích 1</a> a <a data-odkaz-id=\"30347935\" href=\"#\" class=\"int_odkaz\">2</a> tohoto článku, kteří s nimi žijí ve společné domácnosti a jsou držiteli diplomatických, služebních či zvláštních pasů.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068327",
+      "fragment-id": 11068327,
+      "fragment-base-id": 11068327,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068327"
+      },
+      "fragment-text": "Článek 3",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Clanek"
+      },
+      "cis-esb-typ-fragmentu-položka": "Clanek",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068329",
+      "fragment-id": 11068329,
+      "fragment-base-id": 11068329,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068329"
+      },
+      "fragment-text": "Osoby uvedené v <a data-odkaz-id=\"30345953\" href=\"#\" class=\"int_odkaz\">článcích 1</a> a <a data-odkaz-id=\"30345955\" href=\"#\" class=\"int_odkaz\">2</a> mohou státní hranice států obou smluvních stran překračovat na všech hraničních přechodech určených pro mezinárodní styk.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068331",
+      "fragment-id": 11068331,
+      "fragment-base-id": 11068331,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068331"
+      },
+      "fragment-text": "Článek 4",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Clanek"
+      },
+      "cis-esb-typ-fragmentu-položka": "Clanek",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068333",
+      "fragment-id": 11068333,
+      "fragment-base-id": 11068333,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068333"
+      },
+      "fragment-text": "Tato dohoda se nedotýká práv každé smluvní strany odmítnout vstup či zakázat pobyt těm osobám, jejichž přítomnost shledala na území svého státu nežádoucí.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068335",
+      "fragment-id": 11068335,
+      "fragment-base-id": 11068335,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068335"
+      },
+      "fragment-text": "Článek 5",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Clanek"
+      },
+      "cis-esb-typ-fragmentu-položka": "Clanek",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068337",
+      "fragment-id": 11068337,
+      "fragment-base-id": 11068337,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068337"
+      },
+      "fragment-text": "Každá ze smluvních stran může dočasně, zcela či částečně pozastavit provádění této dohody z důvodu bezpečnosti, zdraví či veřejného pořádku.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068339",
+      "fragment-id": 11068339,
+      "fragment-base-id": 11068339,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068339"
+      },
+      "fragment-text": "Zavedení či odvolání těchto opatření bude neodkladně diplomatickou cestou sděleno druhé smluvní straně. Toto opatření vstoupí v platnost dnem doručení takové nóty druhé smluvní straně.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068341",
+      "fragment-id": 11068341,
+      "fragment-base-id": 11068341,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068341"
+      },
+      "fragment-text": "Článek 6",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Clanek"
+      },
+      "cis-esb-typ-fragmentu-položka": "Clanek",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068343",
+      "fragment-id": 11068343,
+      "fragment-base-id": 11068343,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068343"
+      },
+      "fragment-text": "Smluvní strany si diplomatickou cestou vymění vzory platných diplomatických, služebních či zvláštních pasů, a to nejpozději ve lhůtě do 15 dnů po podpisu této dohody.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068345",
+      "fragment-id": 11068345,
+      "fragment-base-id": 11068345,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068345"
+      },
+      "fragment-text": "V případě změny platných cestovních dokladů uvedených v <a data-odkaz-id=\"30345957\" href=\"#\" class=\"int_odkaz\">odstavci 1</a> tohoto článku si smluvní strany diplomatickou cestou zašlou jejich nové vzory včetně údajů o užití těchto dokladů, a to nejpozději 30 dní před jejich zavedením v praxi.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068347",
+      "fragment-id": 11068347,
+      "fragment-base-id": 11068347,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068347"
+      },
+      "fragment-text": "Článek 7",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Clanek"
+      },
+      "cis-esb-typ-fragmentu-položka": "Clanek",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068349",
+      "fragment-id": 11068349,
+      "fragment-base-id": 11068349,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068349"
+      },
+      "fragment-text": "Tato dohoda se sjednává na dobu neurčitou.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068351",
+      "fragment-id": 11068351,
+      "fragment-base-id": 11068351,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068351"
+      },
+      "fragment-text": "Každá smluvní strana může tuto dohodu písemně vypovědět. Platnost této dohody skončí třicátého dne ode dne doručení oznámení o výpovědi druhé smluvní straně.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068353",
+      "fragment-id": 11068353,
+      "fragment-base-id": 11068353,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068353"
+      },
+      "fragment-text": "Všechny změny této dohody mohou být provedeny pouze po vzájemné dohodě smluvních stran, výměnou diplomatických nót.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068355",
+      "fragment-id": 11068355,
+      "fragment-base-id": 11068355,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068355"
+      },
+      "fragment-text": "Článek 8",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Clanek"
+      },
+      "cis-esb-typ-fragmentu-položka": "Clanek",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068357",
+      "fragment-id": 11068357,
+      "fragment-base-id": 11068357,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068357"
+      },
+      "fragment-text": "Tato dohoda vstoupí v platnost třicátého dne po dni výměny diplomatických nót, kterými si smluvní strany sdělí, že byly splněny všechny vnitrostátní právní podmínky nutné pro její vstup v platnost.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068359",
+      "fragment-id": 11068359,
+      "fragment-base-id": 11068359,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068359"
+      },
+      "fragment-text": "Dáno v Praze dne 8. října 1999 ve dvou původních vyhotoveních, každé v jazyce českém, arabském a francouzském.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Postfix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Postfix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068361",
+      "fragment-id": 11068361,
+      "fragment-base-id": 11068361,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068361"
+      },
+      "fragment-text": "V případě rozdílnosti ve výkladu je rozhodující znění v jazyce francouzském.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Postfix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Postfix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068363",
+      "fragment-id": 11068363,
+      "fragment-base-id": 11068363,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068363"
+      },
+      "fragment-text": "Za vládu České republiky",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Postfix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Postfix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068365",
+      "fragment-id": 11068365,
+      "fragment-base-id": 11068365,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068365"
+      },
+      "fragment-text": "Za vládu Tuniské republiky",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Postfix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Postfix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068369",
+      "fragment-id": 11068369,
+      "fragment-base-id": 11068369,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068369"
+      },
+      "fragment-text": "Martin Palouš",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Postfix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Postfix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068371",
+      "fragment-id": 11068371,
+      "fragment-base-id": 11068371,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068371"
+      },
+      "fragment-text": "náměstek ministra zahraničních věcí",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Postfix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Postfix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068373",
+      "fragment-id": 11068373,
+      "fragment-base-id": 11068373,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068373"
+      },
+      "fragment-text": "Tahar Sioud",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Postfix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Postfix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068375",
+      "fragment-id": 11068375,
+      "fragment-base-id": 11068375,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068375"
+      },
+      "fragment-text": "státní tajemník Ministerstva zahraničních věcí",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Postfix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Postfix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068377",
+      "fragment-id": 11068377,
+      "fragment-base-id": 11068377,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068377"
+      },
+      "fragment-text": "ve snaze upevnit přátelské vztahy a prohloubit vzájemnou spolupráci mezi oběma státy,",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Preambule"
+      },
+      "cis-esb-typ-fragmentu-položka": "Preambule",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068379",
+      "fragment-id": 11068379,
+      "fragment-base-id": 11068379,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068379"
+      },
+      "fragment-text": "se dohodly takto:",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Preambule"
+      },
+      "cis-esb-typ-fragmentu-položka": "Preambule",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068381",
+      "fragment-id": 11068381,
+      "fragment-base-id": 11068381,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068381"
+      },
+      "fragment-text": "o zrušení vízové povinnosti pro držitele diplomatických a služebních pasů České republiky",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Nadpis"
+      },
+      "cis-esb-typ-fragmentu-položka": "Nadpis",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068383",
+      "fragment-id": 11068383,
+      "fragment-base-id": 11068383,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068383"
+      },
+      "fragment-text": "a pro držitele diplomatických a zvláštních pasů Tuniské republiky",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Nadpis"
+      },
+      "cis-esb-typ-fragmentu-položka": "Nadpis",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068385",
+      "fragment-id": 11068385,
+      "fragment-base-id": 11068385,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068385"
+      },
+      "fragment-text": null,
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Block_Priloha_Norma"
+      },
+      "cis-esb-typ-fragmentu-položka": "Block_Priloha_Norma",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/11068387",
+      "fragment-id": 11068387,
+      "fragment-base-id": 11068387,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/11068387"
+      },
+      "fragment-text": null,
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Virtual_Norma"
+      },
+      "cis-esb-typ-fragmentu-položka": "Virtual_Norma",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/2071158",
+      "fragment-id": 2071158,
+      "fragment-base-id": 8618283,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618283"
+      },
+      "fragment-text": "<table class=\"TABLE1\" data-zoom-tabulky=\"80\"><thead><tr data-row-key=\"1\"><th class=\"CT CL\" style=\"width:27%; vertical-align:bottom;\">Zvláštní část úřednické zkoušky pro obor státní služby</th><th class=\"CT CR CL\" style=\"width:73%; vertical-align:middle;\">Rovnocenná zkouška podle jiného zákona</th></tr></thead><tbody><tr data-row-key=\"2\"><td class=\"CT CL\" style=\"vertical-align:top;\">Daně, poplatky a jiná obdobná peněžitá plnění a hazardní hry</td><td class=\"CT CR CL\" style=\"vertical-align:top;\">Kvalifikační zkouška<br><br>podle <a data-odkaz-id=\"91898125\" href=\"#\" class=\"ext_odkaz\">zákona č. 523/1992 Sb., o daňovém poradenství a Komoře daňových poradců České republiky</a>, ve znění pozdějších předpisů</td></tr><tr data-row-key=\"3\"><td class=\"CT CL\" style=\"vertical-align:top;\">Audit</td><td class=\"CT CR CL\" style=\"vertical-align:top;\">Auditorská zkouška<br><br>podle <a data-odkaz-id=\"1340668\" href=\"#\" class=\"ext_odkaz\">zákona č. 93/2009 Sb., o auditorech a o změně některých zákonů</a> (zákon o auditorech), ve znění pozdějších předpisů</td></tr><tr data-row-key=\"4\"><td class=\"CT CL\" style=\"vertical-align:top;\">Zahraniční vztahy a služba</td><td class=\"CT CR CL\" style=\"vertical-align:top;\">Zkouška zakončující vzdělávací program zaměřený na výkon zahraniční služby<br><br>podle <a data-odkaz-id=\"1340670\" href=\"#\" class=\"ext_odkaz\">zákona č. 150/2017 Sb., o zahraniční službě a o změně některých zákonů</a> (zákon o zahraniční službě), ve znění pozdějších předpisů</td></tr><tr data-row-key=\"5\"><td class=\"CT CL\" style=\"vertical-align:top;\">Veterinární péče</td><td class=\"CT CR CL\" style=\"vertical-align:top;\">Závěrečná atestační zkouška k získání atestace I. stupně konaná na závěr základní části atestačního studia pro úřední veterinární lékaře<br><br>podle <a data-odkaz-id=\"91898131\" href=\"#\" class=\"ext_odkaz\">zákona č. 166/1999 Sb., o veterinární péči a o změně některých souvisejících zákonů</a> (veterinární zákon), ve znění pozdějších předpisů</td></tr><tr data-row-key=\"6\"><td class=\"CT CL\" style=\"vertical-align:top;\">Pozemková správa a krajinotvorba</td><td class=\"CT CR CL\" style=\"vertical-align:top;\">Zkouška odborné způsobilosti k projektování pozemkových úprav<br><br>podle <a data-odkaz-id=\"91898133\" href=\"#\" class=\"ext_odkaz\">zákona č. 139/2002 Sb., o pozemkových úpravách a pozemkových úřadech a o změně zákona č. 229/1991 Sb., o úpravě vlastnických vztahů k půdě a jinému zemědělskému majetku, ve znění pozdějších předpisů</a>, ve znění pozdějších předpisů</td></tr><tr data-row-key=\"7\"><td class=\"CT CL\" style=\"vertical-align:top;\">Ochrana přírody a krajiny</td><td class=\"CT CR CL\" style=\"vertical-align:top;\">Zkouška zvláštní odborné způsobilosti<br><br>podle <a data-odkaz-id=\"91898137\" href=\"#\" class=\"ext_odkaz\">zákona č. 114/1992 Sb., o ochraně přírody a krajiny</a>, ve znění pozdějších předpisů</td></tr><tr data-row-key=\"8\"><td class=\"CT CL\" style=\"vertical-align:top;\">Zeměměřictví a katastr nemovitostí</td><td class=\"CT CR CL\" style=\"vertical-align:top;\">a) Zkouška odborné způsobilosti<br><br>podle <a data-odkaz-id=\"91898139\" href=\"#\" class=\"ext_odkaz\" data-version=\"20200312\">zákona č. 200/1994 Sb., o zeměměřictví a o změně a doplnění některých zákonů souvisejících s jeho zavedením</a>, ve znění účinném do 30. června 2023,<br><br>b) Zkouška odborné způsobilosti pro ověřování výsledků zeměměřických činností vyhotovených vojenským zařízením<br><br>podle <a data-odkaz-id=\"91898141\" href=\"#\" class=\"ext_odkaz\">zákona č. 200/1994 Sb., o zeměměřictví a o změně a doplnění některých zákonů souvisejících s jeho zavedením</a>, ve znění pozdějších předpisů, nebo<br><br>c) Autorizační zkouška<br><br>podle <a data-odkaz-id=\"91898143\" href=\"#\" class=\"ext_odkaz\">zákona č. 200/1994 Sb., o zeměměřictví a o změně a doplnění některých zákonů souvisejících s jeho zavedením</a>, ve znění pozdějších předpisů</td></tr><tr data-row-key=\"9\"><td class=\"CT CB CL\" style=\"vertical-align:top;\">Právní činnost</td><td class=\"CT CR CB CL\" style=\"vertical-align:top;\">a) Odborná justiční zkouška<br><br>podle <a data-odkaz-id=\"91898145\" href=\"#\" class=\"ext_odkaz\">zákona č. 6/2002 Sb., o soudech, soudcích, přísedících a státní správě soudů a o změně některých dalších zákonů</a> (zákon <a data-odkaz-id=\"91898147\" href=\"#\" class=\"ext_odkaz\">o soudech a soudcích</a>), ve znění pozdějších předpisů,<br><br>b) Advokátní zkouška<br><br>podle <a data-odkaz-id=\"91898149\" href=\"#\" class=\"ext_odkaz\">zákona č. 85/1996 Sb., o advokacii</a>, ve znění pozdějších předpisů,<br><br>c) Odborná závěrečná zkouška státního zástupce<br><br>podle <a data-odkaz-id=\"91898151\" href=\"#\" class=\"ext_odkaz\">zákona č. 283/1993 Sb., o státním zastupitelství</a>, ve znění pozdějších předpisů,<br><br>d) Notářská zkouška<br><br>podle <a data-odkaz-id=\"91898153\" href=\"#\" class=\"ext_odkaz\">zákona č. 358/1992 Sb., o notářích a jejich činnosti</a> (notářský řád), ve znění pozdějších předpisů, nebo<br><br>e) Exekutorská zkouška<br><br>podle <a data-odkaz-id=\"91898155\" href=\"#\" class=\"ext_odkaz\">zákona č. 120/2001 Sb., o soudních exekutorech a exekuční činnosti (exekuční řád) a o změně dalších zákonů</a>, ve znění pozdějších předpisů</td></tr></tbody></table>",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Tabulka"
+      },
+      "cis-esb-typ-fragmentu-položka": "Tabulka",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [
+        {
+          "iri": "esel-esb:cvs-koncept/260573",
+          "pořadí-slova": 4818,
+          "počet-slov": 4824
+        },
+        {
+          "iri": "esel-esb:cvs-koncept/265539",
+          "pořadí-slova": 351,
+          "počet-slov": 356
+        }
+      ],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618217",
+      "fragment-id": 8618217,
+      "fragment-base-id": 8618217,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618217"
+      },
+      "fragment-text": null,
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Virtual_Document"
+      },
+      "cis-esb-typ-fragmentu-položka": "Virtual_Document",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618219",
+      "fragment-id": 8618219,
+      "fragment-base-id": 8618219,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618219"
+      },
+      "fragment-text": null,
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Virtual_Prefix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Virtual_Prefix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618221",
+      "fragment-id": 8618221,
+      "fragment-base-id": 8618221,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618221"
+      },
+      "fragment-text": "136",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Prefix_Number"
+      },
+      "cis-esb-typ-fragmentu-položka": "Prefix_Number",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618223",
+      "fragment-id": 8618223,
+      "fragment-base-id": 8618223,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618223"
+      },
+      "fragment-text": "NAŘÍZENÍ VLÁDY",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Prefix_Type"
+      },
+      "cis-esb-typ-fragmentu-položka": "Prefix_Type",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618225",
+      "fragment-id": 8618225,
+      "fragment-base-id": 8618225,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618225"
+      },
+      "fragment-text": "ze dne 8. června 2015",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Prefix_Date"
+      },
+      "cis-esb-typ-fragmentu-položka": "Prefix_Date",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618227",
+      "fragment-id": 8618227,
+      "fragment-base-id": 8618227,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618227"
+      },
+      "fragment-text": "o rovnocennosti některých zkoušek a odborných kvalifikací zvláštní části úřednické zkoušky",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Prefix_Title"
+      },
+      "cis-esb-typ-fragmentu-položka": "Prefix_Title",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618229",
+      "fragment-id": 8618229,
+      "fragment-base-id": 8618229,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618229"
+      },
+      "fragment-text": "Vláda nařizuje k provedení <a data-odkaz-id=\"39388085\" href=\"#\" class=\"ext_odkaz\">zákona č. 234/2014 Sb., o státní službě</a>:",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Prefix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Prefix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618231",
+      "fragment-id": 8618231,
+      "fragment-base-id": 8618231,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618231"
+      },
+      "fragment-text": null,
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Virtual_Norma"
+      },
+      "cis-esb-typ-fragmentu-položka": "Virtual_Norma",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618233",
+      "fragment-id": 8618233,
+      "fragment-base-id": 8618233,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618233"
+      },
+      "fragment-text": "<var>§ 1</var>",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Paragraf"
+      },
+      "cis-esb-typ-fragmentu-položka": "Paragraf",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618239",
+      "fragment-id": 8618239,
+      "fragment-base-id": 8618239,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618239"
+      },
+      "fragment-text": "<var>§ 2</var>",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Paragraf"
+      },
+      "cis-esb-typ-fragmentu-položka": "Paragraf",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618241",
+      "fragment-id": 8618241,
+      "fragment-base-id": 8618241,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618241"
+      },
+      "fragment-text": "Rovnocennost jiných zkoušek a odborných kvalifikací",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Nadpis_pod"
+      },
+      "cis-esb-typ-fragmentu-položka": "Nadpis_pod",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618243",
+      "fragment-id": 8618243,
+      "fragment-base-id": 8618243,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618243"
+      },
+      "fragment-text": "<var>(1)</var> Zkouška podle jiného zákona se považuje za rovnocennou zvláštní části úřednické zkoušky pro obor státní služby podle <a data-odkaz-id=\"39388105\" href=\"#\" class=\"int_odkaz\">přílohy č. 2</a> k tomuto nařízení.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618249",
+      "fragment-id": 8618249,
+      "fragment-base-id": 8618249,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618249"
+      },
+      "fragment-text": "<var>§ 3</var>",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Paragraf"
+      },
+      "cis-esb-typ-fragmentu-položka": "Paragraf",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618251",
+      "fragment-id": 8618251,
+      "fragment-base-id": 8618251,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618251"
+      },
+      "fragment-text": "Účinnost",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Nadpis_pod"
+      },
+      "cis-esb-typ-fragmentu-položka": "Nadpis_pod",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618253",
+      "fragment-id": 8618253,
+      "fragment-base-id": 8618253,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618253"
+      },
+      "fragment-text": "Toto nařízení nabývá účinnosti dnem 1. července 2015.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618255",
+      "fragment-id": 8618255,
+      "fragment-base-id": 8618255,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618255"
+      },
+      "fragment-text": null,
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Virtual_Postfix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Virtual_Postfix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618257",
+      "fragment-id": 8618257,
+      "fragment-base-id": 8618257,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618257"
+      },
+      "fragment-text": "Předseda vlády:",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Postfix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Postfix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618259",
+      "fragment-id": 8618259,
+      "fragment-base-id": 8618259,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618259"
+      },
+      "fragment-text": "Mgr. Sobotka v. r.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Postfix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Postfix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618261",
+      "fragment-id": 8618261,
+      "fragment-base-id": 8618261,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618261"
+      },
+      "fragment-text": "Ministr vnitra:",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Postfix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Postfix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618263",
+      "fragment-id": 8618263,
+      "fragment-base-id": 8618263,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618263"
+      },
+      "fragment-text": "Chovanec v. r.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Postfix"
+      },
+      "cis-esb-typ-fragmentu-položka": "Postfix",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618267",
+      "fragment-id": 8618267,
+      "fragment-base-id": 8618267,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618267"
+      },
+      "fragment-text": null,
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Virtual_Prilohy"
+      },
+      "cis-esb-typ-fragmentu-položka": "Virtual_Prilohy",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618269",
+      "fragment-id": 8618269,
+      "fragment-base-id": 8618269,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618269"
+      },
+      "fragment-text": null,
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Block_Priloha"
+      },
+      "cis-esb-typ-fragmentu-položka": "Block_Priloha",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/8618277",
+      "fragment-id": 8618277,
+      "fragment-base-id": 8618277,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618277"
+      },
+      "fragment-text": null,
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Block_Priloha"
+      },
+      "cis-esb-typ-fragmentu-položka": "Block_Priloha",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/457499989",
+      "fragment-id": 457499989,
+      "fragment-base-id": 8618235,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618235"
+      },
+      "fragment-text": "Rovnocennost zkoušky zvláštní odborné způsobilosti úředníka územního samosprávného celku",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Nadpis_pod"
+      },
+      "cis-esb-typ-fragmentu-položka": "Nadpis_pod",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/457499991",
+      "fragment-id": 457499991,
+      "fragment-base-id": 8618237,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618237"
+      },
+      "fragment-text": "Zkouška zvláštní odborné způsobilosti úředníka územního samosprávného celku k výkonu správní činnosti se považuje za rovnocennou zvláštní části úřednické zkoušky pro obor státní služby podle <a data-odkaz-id=\"91898091\" href=\"#\" class=\"int_odkaz\">přílohy č. 1</a> k tomuto nařízení.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/457499993",
+      "fragment-id": 457499993,
+      "fragment-base-id": 8618245,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618245"
+      },
+      "fragment-text": "<var>(2)</var> Za rovnocennou zvláštní části úřednické zkoušky se dále považuje uznání odborné kvalifikace podle zákona upravujícího uznávání odborné kvalifikace.",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+      },
+      "cis-esb-typ-fragmentu-položka": "Odstavec_Dc",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [
+        {
+          "iri": "esel-esb:cvs-koncept/260573",
+          "pořadí-slova": 238,
+          "počet-slov": 244
+        }
+      ],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/457499995",
+      "fragment-id": 457499995,
+      "fragment-base-id": 8618271,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618271"
+      },
+      "fragment-text": "<var>Příloha č. 1</var>",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Hlavicka_priloha"
+      },
+      "cis-esb-typ-fragmentu-položka": "Hlavicka_priloha",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/457499997",
+      "fragment-id": 457499997,
+      "fragment-base-id": 8618273,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618273"
+      },
+      "fragment-text": "Rovnocennost zkoušky zvláštní odborné způsobilosti úředníka územního samosprávného celku",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Nadpis"
+      },
+      "cis-esb-typ-fragmentu-položka": "Nadpis",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/457499999",
+      "fragment-id": 457499999,
+      "fragment-base-id": 8618275,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618275"
+      },
+      "fragment-text": "<table class=\"TABLEX\"><tbody><tr><th class=\"CT CR CL\" style=\"width:33%;vertical-align:middle;\">Zvláštní část úřednické zkoušky pro obor státní služby</th><th class=\"CT CR CB CL\" colspan=\"3\" style=\"vertical-align:middle;\">Rovnocenná zkouška zvláštní odborné způsobilosti úředníka územního samosprávného celku k výkonu správní činnosti</th></tr><tr><td class=\"CT CR CL\" style=\"vertical-align:bottom;\">Školství, mládež a tělovýchova</td><td class=\"CT CR CB CL\" colspan=\"3\" style=\"vertical-align:bottom;\">ve školství</td></tr><tr><td class=\"CT CR CL\" rowspan=\"3\" style=\"vertical-align:top;\">Sociální služby, sociální práce, sociálněprávní ochrana dětí a rodinná politika</td><td class=\"CT CR CB CL\" colspan=\"3\" style=\"vertical-align:top;\">Dvě vykonané zkoušky:</td></tr><tr><td class=\"CT\" colspan=\"2\" style=\"width:4%;vertical-align:top;\">a)</td><td class=\"CR\" style=\"vertical-align:top;\">v sociální práci a sociálních službách a</td></tr><tr><td class=\"CB\" colspan=\"2\" style=\"vertical-align:top;\">b)</td><td class=\"CR CB\" style=\"vertical-align:top;\">při sociálně-právní ochraně dětí</td></tr><tr><td class=\"CT CR CL\" style=\"vertical-align:bottom;\">Zdravotnictví a ochrana zdraví</td><td class=\"CT CR CB CL\" colspan=\"3\" style=\"vertical-align:bottom;\">ve zdravotnictví</td></tr><tr><td class=\"CT CR CL\" style=\"vertical-align:bottom;\">Krizové řízení, ochrana obyvatelstva a integrovaný záchranný systém</td><td class=\"CT CR CB CL\" colspan=\"3\" style=\"vertical-align:top;\">při zajištění ochrany obyvatelstva a krizovém řízení</td></tr><tr><td class=\"CT CR CL\" rowspan=\"3\" style=\"vertical-align:top;\">Územní plánování a stavební řád</td><td class=\"CT CR CB CL\" colspan=\"3\" style=\"vertical-align:top;\">Dvě vykonané zkoušky:</td></tr><tr><td class=\"CT CL\" colspan=\"2\" style=\"vertical-align:top;\">a)</td><td class=\"CT CR\" style=\"vertical-align:top;\">v územním plánování a</td></tr><tr><td class=\"CB CL\" colspan=\"2\" style=\"vertical-align:top;\">b)</td><td class=\"CR CB\" style=\"vertical-align:top;\">ve stavebním řádu a při vyvlastnění</td></tr><tr><td class=\"CT CR CL\" style=\"vertical-align:bottom;\">Zemědělství a rostlinolékařská péče</td><td class=\"CT CR CB CL\" colspan=\"3\" style=\"vertical-align:bottom;\">v zemědělství</td></tr><tr><td class=\"CT CR CL\" style=\"vertical-align:bottom;\">Vodní hospodářství</td><td class=\"CT CR CB CL\" colspan=\"3\" style=\"vertical-align:bottom;\">ve vodním hospodářství</td></tr><tr><td class=\"CT CR CL\" style=\"vertical-align:bottom;\">Hospodářská opatření pro krizové stavy a správa státních hmotných rezerv</td><td class=\"CT CR CB CL\" colspan=\"3\" style=\"vertical-align:top;\">při přípravě a realizaci hospodářských opatření pro krizové stavy</td></tr><tr><td class=\"CT CR CL\" rowspan=\"7\" style=\"vertical-align:top;\">Doprava</td><td class=\"CT\" colspan=\"3\" style=\"vertical-align:top;\">Alespoň tři vykonané zkoušky:</td></tr><tr><td colspan=\"2\" style=\"vertical-align:top;\">a)</td><td class=\"CR\" style=\"vertical-align:top;\">při správním rozhodování a dozorové činnosti v silničním hospodářství,</td></tr><tr><td colspan=\"2\" style=\"vertical-align:top;\">b)</td><td class=\"CR\" style=\"vertical-align:top;\">v silniční dopravě,</td></tr><tr><td colspan=\"2\" style=\"vertical-align:top;\">c)</td><td class=\"CR\" style=\"vertical-align:top;\">při přestupkovém řízení ve věcech bezpečnosti a plynulosti provozu na pozemních komunikacích a správních řízeních souvisejících,</td></tr><tr><td colspan=\"2\" style=\"vertical-align:top;\">d)</td><td class=\"CR\" style=\"vertical-align:top;\">při správním rozhodování o řidičských oprávněních a řidičských průkazech,</td></tr><tr><td colspan=\"2\" style=\"vertical-align:top;\">e)</td><td class=\"CR\" style=\"vertical-align:top;\">při správním rozhodování o registračních úkonech v oblasti provozu silničních vozidel, nebo</td></tr><tr><td class=\"CB\" colspan=\"2\" style=\"vertical-align:top;\">f)</td><td class=\"CR CB\" style=\"vertical-align:top;\">v drážní dopravě</td></tr><tr><td class=\"CT CR CB CL\" style=\"vertical-align:bottom;\">Ochrana přírody a krajiny</td><td class=\"CT CR CB CL\" colspan=\"3\" style=\"vertical-align:bottom;\">v ochraně přírody a krajiny</td></tr></tbody></table>",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Tabulka"
+      },
+      "cis-esb-typ-fragmentu-položka": "Tabulka",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [
+        {
+          "iri": "esel-esb:cvs-koncept/260005",
+          "pořadí-slova": 931,
+          "počet-slov": 958
+        },
+        {
+          "iri": "esel-esb:cvs-koncept/276313",
+          "pořadí-slova": 2520,
+          "počet-slov": 2527
+        }
+      ],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/457500007",
+      "fragment-id": 457500007,
+      "fragment-base-id": 8618279,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618279"
+      },
+      "fragment-text": "<var>Příloha č. 2</var>",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Hlavicka_priloha"
+      },
+      "cis-esb-typ-fragmentu-položka": "Hlavicka_priloha",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/457500009",
+      "fragment-id": 457500009,
+      "fragment-base-id": 8618281,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/8618281"
+      },
+      "fragment-text": "Rovnocennost jiných zkoušek",
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Nadpis"
+      },
+      "cis-esb-typ-fragmentu-položka": "Nadpis",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    },
+    {
+      "typ": "právní-akt-fragment",
+      "iri": "esel-esb:právní-akt-fragment/457500171",
+      "fragment-id": 457500171,
+      "fragment-base-id": 457500171,
+      "fragment-base": {
+        "iri": "esel-esb:právní-akt-fragment/457500171"
+      },
+      "fragment-text": null,
+      "cis-esb-typ-fragmentu": {
+        "iri": "esel-esb:cis-esb-typ-fragmentu/položka/Block_Ucinnostni_Ustanoveni"
+      },
+      "cis-esb-typ-fragmentu-položka": "Block_Ucinnostni_Ustanoveni",
+      "cvs-definice-termínu": [],
+      "cvs-výskyt-pojmů": [],
+      "právní-akt-binární-soubor": []
+    }
+  ]
+}

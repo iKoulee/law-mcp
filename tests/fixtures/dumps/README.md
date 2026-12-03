@@ -1,10 +1,12 @@
 # Výřezy hromadných dumpů e-Sbírky
 
-Záznamy převzaté z dumpu `001PravniAktZneni.json.gz` (<https://opendata.eselpoint.gov.cz/datove-sady-esbirka/>, vygenerovaný 2. 12. 2026). Tvar souboru odpovídá dumpu: objekt s polem `položky`, záznamy odsazené jako v originále, bez komprese.
+Záznamy převzaté z dumpů `001PravniAktZneni.json.gz`, `003PravniAktZneniFragment.json.gz` a `004PravniAktFragment.json.gz` (<https://opendata.eselpoint.gov.cz/datove-sady-esbirka/>, vygenerované 2. 12. 2026). Tvar souboru odpovídá dumpu: objekt s polem `položky`, bez komprese. Výřez 001 má záznamy odsazené jako v originále, výřezy 003 a 004 jsou zapsané znovu (odsazení dvěma mezerami), obsah záznamů je beze změny.
 
 | Soubor | Obsah | Úprava |
 |---|---|---|
 | `versions_excerpt.json` | 13 záznamů znění | seznam fragmentů OZ oříznutý na prvních 60 IRI |
+| `nodes_excerpt.json` | 85 uzlů stromu znění (dump 003) | všech 49 uzlů smlouvy 1/2000 Sb. m. s. (dokument 219539), všech 33 uzlů 136/2015 Sb. ve stavu `PUBLIKOV` (dokument 2079125) a první 3 uzly téhož znění ve stavu `DEPUBLIK` (dokument 2079113) |
+| `texts_excerpt.json` | 82 textů fragmentů (dump 004) | texty všech uzlů z `nodes_excerpt.json` (uzly `DEPUBLIK` sdílejí texty s `PUBLIKOV`) |
 
 Záznamy:
 
@@ -18,3 +20,5 @@ Záznamy:
 | 10/2024 Sb. | vyhlášené + dvě konsolidovaná | čistá novela nařízení vlády |
 
 Testy tvaru (`tests/test_esbirka_version_dump.py`) i CLI rozsahu (`tests/test_esbirka_scope.py`, soubor si zkomprimuje do `tmp_path`) z tohoto výřezu čtou. K 2. 12. 2026 jsou v rozsahu tři akty (OZ, smlouva 1/2000, 136/2015) se 16 paragrafy, 8 články a 2 přílohami v účinných zněních a jedno budoucí znění OZ s 13 paragrafy.
+
+Výřezy 003 a 004 čtou testy úložiště fragmentů (`tests/test_esbirka_fragment_store.py`). Strom smlouvy 1/2000 složený z nich se shoduje se stromem z nahrané odpovědi SPARQL (`tests/fixtures/sparql/sm_2000_1_fragments.json`).

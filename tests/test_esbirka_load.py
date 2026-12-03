@@ -1,0 +1,322 @@
+"""Testy prvotního naplnění z hromadných dumpů e-Sbírky."""
+
+from __future__ import annotations
+
+import gzip
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+import chunker_esbirka
+from chunk_file import read_chunk_file
+from conftest import (
+    CITATION_QUERY,
+    DUMP_FIXTURES,
+    FRAGMENTS_QUERY,
+    VERSIONS_QUERY,
+    FakeSparqlClient,
+)
+from esbirka_catalog import EsbirkaCatalog
+from esbirka_corrections import Status, TomlCorrections
+from esbirka_fragment_dump import DumpNode, DumpText
+from esbirka_fragment_store import SqliteFragmentStore
+from esbirka_load import (
+    ChunkSettings,
+    DumpFiles,
+    ImportSummary,
+    chunk_versions,
+    import_dumps,
+    main,
+)
+from esbirka_model import IRI_BASE, Version
+from esbirka_version_dump import UnitCount, VersionRecord
+
+DAY = date(2026, 12, 2)
+
+
+@pytest.fixture
+def dumps(tmp_path: Path) -> DumpFiles:
+    """Výřezy dumpů 001, 003 a 004 zkomprimované jako originály."""
+    directory = tmp_path / "dumps"
+    directory.mkdir()
+    files = DumpFiles.in_directory(directory)
+    for fixture, dump in (
+        ("versions_excerpt.json", files.versions),
+        ("nodes_excerpt.json", files.nodes),
+        ("texts_excerpt.json", files.texts),
+    ):
+        dump.write_bytes(gzip.compress((DUMP_FIXTURES / fixture).read_bytes()))
+    return files
+
+
+@pytest.fixture
+def store(tmp_path: Path) -> SqliteFragmentStore:
+    return SqliteFragmentStore(tmp_path / "fragments.sqlite")
+
+
+def write_correction_of_a_missing_article(corrections: Path) -> None:
+    """Oprava smlouvy 1/2000, jejíž cíl ve smlouvě není."""
+    treaty_corrections = corrections / "sm" / "2000" / "1.toml"
+    treaty_corrections.parent.mkdir(parents=True)
+    treaty_corrections.write_text(
+        """
+        [[correction]]
+        id        = "smlouva-cl-99"
+        target    = "Čl. 99"
+        operation = "clear_group_heading"
+        expect    = { group_heading = "Nadpis" }
+        reason    = "Článek, který smlouva nemá."
+        found     = 2026-12-02
+        """,
+        encoding="utf-8",
+    )
+
+
+@pytest.fixture
+def settings(tmp_path: Path) -> ChunkSettings:
+    return ChunkSettings(
+        max_chars=8000, corrections=TomlCorrections(tmp_path / "corrections"), retrieved_on=DAY
+    )
+
+
+def test_import_keeps_the_nodes_and_texts_of_the_versions_in_scope(
+    dumps: DumpFiles, store: SqliteFragmentStore
+) -> None:
+    summary = import_dumps(store, dumps, DAY)
+
+    assert summary == ImportSummary(versions=4, nodes=82, texts=82)
+
+
+def test_chunk_writes_a_chunk_file_for_each_version_with_text(
+    dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
+) -> None:
+    import_dumps(store, dumps, DAY)
+
+    summary = chunk_versions(store, tmp_path / "chunks", settings)
+
+    assert [path.name for path in summary.written] == [
+        "sb_2015_136_2026-10-31.json",
+        "sm_2000_1_0000-00-00.json",
+    ]
+
+
+def test_chunk_file_from_dumps_equals_the_one_from_the_endpoint(
+    dumps: DumpFiles,
+    store: SqliteFragmentStore,
+    settings: ChunkSettings,
+    tmp_path: Path,
+    sparql_client: FakeSparqlClient,
+) -> None:
+    sparql_client.respond_with_rows(CITATION_QUERY, [{"citation": "1/2000 Sb. m. s."}])
+    sparql_client.respond_with_recording(VERSIONS_QUERY, "sm_2000_1_versions.json")
+    sparql_client.respond_with_recording(FRAGMENTS_QUERY, "sm_2000_1_fragments.json")
+    from_endpoint = tmp_path / "endpoint.json"
+    chunker_esbirka.main(
+        ["sm/2000/1", "--corrections", str(tmp_path / "corrections"), "-o", str(from_endpoint)],
+        catalog=EsbirkaCatalog(sparql_client),
+        today=DAY,
+    )
+    import_dumps(store, dumps, DAY)
+
+    chunk_versions(store, tmp_path / "chunks", settings)
+
+    from_dumps = tmp_path / "chunks" / "sm_2000_1_0000-00-00.json"
+    assert read_chunk_file(from_dumps) == read_chunk_file(from_endpoint)
+
+
+def test_chunk_skips_a_version_without_text_and_says_why(
+    dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
+) -> None:
+    import_dumps(store, dumps, DAY)
+
+    summary = chunk_versions(store, tmp_path / "chunks", settings)
+
+    assert [skipped.version.valid_from for skipped in summary.skipped] == [
+        "2026-01-01",
+        "2027-01-01",
+    ]
+    assert "nemá v e-Sbírce žádný fragment" in summary.skipped[0].reason
+
+
+NOTICE = Version(
+    iri=f"{IRI_BASE}eli/cz/sm/2001/7/0000-00-00", valid_from="2001-02-01", valid_to=None
+)
+
+
+def notice_store(store: SqliteFragmentStore, nodes: list[tuple[str, str, str]]) -> None:
+    """Úložiště se sdělením ke smlouvě, jehož uzly jsou (cesta, hierarchie, typ fragmentu)."""
+    store.reset()
+    store.add_versions(
+        [
+            VersionRecord(
+                version=NOTICE,
+                document_id=1,
+                act="sm/2001/7",
+                citation="7/2001 Sb. m. s.",
+                collection="sm",
+                subtype="MSOZNAMENI",
+                act_kind="NOPRAKT",
+                publication_state="PUBLIKOV",
+                repealed_on=None,
+                units=UnitCount(),
+            )
+        ]
+    )
+    store.add_nodes(
+        DumpNode(1, NOTICE.iri + path, hierarchy, None, fragment_id)
+        for fragment_id, (path, hierarchy, _) in enumerate(nodes)
+    )
+    store.add_texts(
+        DumpText(fragment_id, kind, f"text {fragment_id}")
+        for fragment_id, (_, _, kind) in enumerate(nodes)
+    )
+
+
+def test_chunk_skips_a_version_without_units_instead_of_writing_an_empty_file(
+    store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
+) -> None:
+    notice_store(store, [("/dokument/norma/frag_1", "/1/", "Obecny_text")])
+
+    summary = chunk_versions(store, tmp_path / "chunks", settings)
+
+    assert summary.written == []
+    assert "nevznikl žádný chunk" in summary.skipped[0].reason
+
+
+def test_chunk_skips_a_version_whose_units_share_a_node_path(
+    store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
+) -> None:
+    notice_store(
+        store,
+        [
+            ("/dokument/norma/par_1", "/1/", "Paragraf"),
+            ("/dokument/norma/par_1", "/2/", "Paragraf"),
+        ],
+    )
+
+    summary = chunk_versions(store, tmp_path / "chunks", settings)
+
+    assert summary.written == []
+    assert "stejnou cestu uzlu" in summary.skipped[0].reason
+
+
+def test_chunk_reviews_the_corrections_of_each_version(
+    dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
+) -> None:
+    write_correction_of_a_missing_article(tmp_path / "corrections")
+    import_dumps(store, dumps, DAY)
+
+    summary = chunk_versions(store, tmp_path / "chunks", settings)
+
+    assert [(o.correction.id, o.status) for o in summary.corrections] == [
+        ("smlouva-cl-99", Status.MISSING)
+    ]
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+
+def test_cli_import_reports_what_the_store_took(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store_path = tmp_path / "fragments.sqlite"
+
+    main(["import", str(dumps.versions.parent), "--store", str(store_path), "--date", "2026-12-02"])
+
+    assert "Vybraná znění: 4, uzly: 82, texty: 82" in capsys.readouterr().out
+
+
+def imported_store(dumps: DumpFiles, tmp_path: Path) -> Path:
+    store_path = tmp_path / "fragments.sqlite"
+    import_dumps(SqliteFragmentStore(store_path), dumps, DAY)
+    return store_path
+
+
+def run_chunk(store_path: Path, output: Path, *extra: str) -> None:
+    corrections = store_path.parent / "corrections"
+    paths = ["--store", str(store_path), "--output", str(output), "--corrections", str(corrections)]
+    main(["chunk", *paths, *extra], today=DAY)
+
+
+def test_cli_chunk_writes_chunk_files_and_reports_them(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    output = tmp_path / "chunks"
+
+    run_chunk(imported_store(dumps, tmp_path), output)
+
+    assert sorted(path.name for path in output.iterdir()) == [
+        "sb_2015_136_2026-10-31.json",
+        "sm_2000_1_0000-00-00.json",
+    ]
+    assert "Zapsané soubory chunků: 2" in capsys.readouterr().out
+
+
+def test_cli_chunk_names_each_skipped_version_with_its_reason(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run_chunk(imported_store(dumps, tmp_path), tmp_path / "chunks")
+
+    captured = capsys.readouterr()
+    assert "Přeskočená znění: 2" in captured.out
+    assert "Přeskočeno cz/sb/2012/89/2026-01-01: Znění" in captured.err
+
+
+def test_cli_chunk_exits_with_error_before_import(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        run_chunk(tmp_path / "fragments.sqlite", tmp_path / "chunks")
+
+    assert exit_info.value.code == 1
+    assert "Spusť nejdřív krok import." in capsys.readouterr().err
+
+
+def test_cli_chunk_exits_with_error_on_a_broken_corrections_file(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    broken = tmp_path / "corrections" / "sm" / "2000" / "1.toml"
+    broken.parent.mkdir(parents=True)
+    broken.write_text("[[correction]]\nid = ", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_chunk(imported_store(dumps, tmp_path), tmp_path / "chunks")
+
+    assert exit_info.value.code == 1
+    assert "1.toml" in capsys.readouterr().err
+
+
+def test_cli_import_exits_with_error_when_a_dump_is_missing(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dumps.texts.unlink()
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["import", str(dumps.versions.parent), "--store", str(tmp_path / "f.sqlite")])
+
+    assert exit_info.value.code == 1
+    assert "004PravniAktFragment.json.gz" in capsys.readouterr().err
+
+
+def test_cli_chunk_reports_the_number_of_chunks(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    output = tmp_path / "chunks"
+
+    run_chunk(imported_store(dumps, tmp_path), output)
+
+    written = sum(len(read_chunk_file(path).chunks) for path in output.iterdir())
+    assert f"Chunky: {written}" in capsys.readouterr().out
+
+
+def test_cli_chunk_warns_about_corrections_that_did_not_apply(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_correction_of_a_missing_article(tmp_path / "corrections")
+
+    run_chunk(imported_store(dumps, tmp_path), tmp_path / "chunks")
+
+    assert "Varování: oprava smlouva-cl-99 (Čl. 99) se neuplatnila" in capsys.readouterr().err

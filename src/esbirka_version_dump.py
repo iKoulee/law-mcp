@@ -48,7 +48,9 @@ class VersionRecord:
     """Znění aktu, jak ho popisuje dump."""
 
     version: Version
+    document_id: int  # dokument se stromem znění; uzly v dumpu 003 na něj odkazují
     act: str  # "sb/2012/89"
+    citation: str  # citace aktu: "89/2012 Sb."
     collection: str  # kód sbírky: sb, sm, ul0, ul1
     subtype: str  # podtyp aktu z číselníku 017: ZAKON, VYHLASKA, MSSMLOUVA…
     act_kind: str  # druh právního aktu: NOPRAKT, CISTNOV (čistá novela), SMISNOV (smíšená)
@@ -64,7 +66,9 @@ def version_record_from_item(item: DumpItem) -> VersionRecord:
             valid_from=item["znění-datum-účinnosti-od"],
             valid_to=item["znění-datum-účinnosti-do"],
         ),
+        document_id=item["znění-dokument-id"],
         act=item["akt-iri"].removeprefix(ACT_IRI_PREFIX),
+        citation=item["akt-citace"],
         collection=item["cis-esb-sbírka-položka"],
         subtype=_code(item["cis-esb-podtyp-právní-akt"]),
         act_kind=_code(item["cis-esb-druh-právního-aktu"]),

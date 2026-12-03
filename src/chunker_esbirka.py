@@ -41,7 +41,7 @@ from datetime import date
 from pathlib import Path
 
 from chunk_file import ChunkFile, write_chunk_file
-from esbirka_catalog import CatalogError, EsbirkaCatalog, pick_version
+from esbirka_catalog import EsbirkaCatalog, pick_version
 from esbirka_corrections import (
     Correction,
     CorrectionError,
@@ -51,10 +51,11 @@ from esbirka_corrections import (
     apply_corrections,
     review_corrections,
 )
+from esbirka_fragments import CatalogError
 from esbirka_model import EsbirkaChunk, Fragment, HierKey, Unit, Version, act_version, eli_id
 from esbirka_sparql import HttpSparqlClient
 from esbirka_splitting import split_into_parts
-from law_model import UnitKind
+from law_model import Act, UnitKind
 
 # Block_Priloha_Norma je příloha s vlastní normou (text mezinárodní smlouvy ve sdělení).
 _NORM_ATTACHMENT = "Block_Priloha_Norma"
@@ -179,6 +180,22 @@ def build_chunks(
     chunks = [chunk for unit in units for chunk in _make_chunks(unit, footnotes, context)]
     _require_unique_ids(chunks)
     return chunks
+
+
+def version_source(act: str, version: Version) -> str:
+    """Zdroj chunků znění, jak ho nese pole `source`: 'e-Sbírka sb/2012/89/2026-01-01'."""
+    return f"e-Sbírka {act}/{version.valid_from}"
+
+
+def chunk_file(
+    act: Act, version: Version, chunks: list[EsbirkaChunk], retrieved_on: date
+) -> ChunkFile:
+    """Soubor chunků jednoho znění; každý chunk nese i svůj embed text."""
+    return ChunkFile(
+        act=act,
+        version=act_version(version, retrieved_on),
+        chunks=[asdict(chunk) | {"embed_text": chunk.to_embed_text()} for chunk in chunks],
+    )
 
 
 def _require_unique_ids(chunks: list[EsbirkaChunk]) -> None:
@@ -412,7 +429,7 @@ def _make_chunk(
 # ---------------------------------------------------------------------------
 
 
-def _report_corrections(outcomes: Sequence[Outcome]) -> None:
+def report_corrections(outcomes: Sequence[Outcome]) -> None:
     """Vypíše počet uplatněných oprav a varování ke každé, která se neuplatnila."""
     if not outcomes:
         return
@@ -490,7 +507,7 @@ def main(
             fragments,
             version,
             act=act_key,
-            source=f"e-Sbírka {act_key}/{version.valid_from}",
+            source=version_source(act_key, version),
             max_chars=args.max_chars,
             corrections=corrections,
         )
@@ -505,7 +522,7 @@ def main(
         )
         sys.exit(1)
     print(f"Nalezeno §: {len(chunks)}")
-    _report_corrections(review_corrections(corrections, chunks))
+    report_corrections(review_corrections(corrections, chunks))
 
     chars = [c.char_count for c in chunks]
     print(f"Průměr: {sum(chars) // len(chars)} znaků")
@@ -517,14 +534,7 @@ def main(
     print(f"Se skupinovým nadpisem: {with_group}")
 
     out = args.output or Path(f"esbirka_{act_key.replace('/', '_')}_chunks.json")
-    write_chunk_file(
-        out,
-        ChunkFile(
-            act=act,
-            version=act_version(version, today),
-            chunks=[asdict(c) | {"embed_text": c.to_embed_text()} for c in chunks],
-        ),
-    )
+    write_chunk_file(out, chunk_file(act, version, chunks, retrieved_on=today))
     print(f"Uloženo: {out}")
 
 
