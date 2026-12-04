@@ -75,6 +75,15 @@ def test_review_refuses_a_catalog_that_would_withdraw_most_known_versions() -> N
         catalog.review(known)
 
 
+def test_review_withdraws_as_many_versions_as_the_caller_allows() -> None:
+    known = known_versions(WITHDRAWAL_ALLOWANCE * 3)
+    catalog = catalog_of(*(validity_of(v.version_id, v.valid_from, v.valid_to) for v in known[:1]))
+
+    review = catalog.review(known, allowed_withdrawals=len(known) - 1)
+
+    assert review.withdrawn == known[1:]
+
+
 def test_review_allows_withdrawing_a_few_versions() -> None:
     known = known_versions(WITHDRAWAL_ALLOWANCE + 1)
     listed = known[WITHDRAWAL_ALLOWANCE:]

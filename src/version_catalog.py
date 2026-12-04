@@ -58,11 +58,12 @@ class VersionCatalog:
     source_system: str  # "esbirka"
     versions: Mapping[str, Validity]  # version_id → platnost
 
-    def review(self, known: Iterable[ActVersion]) -> CatalogReview:
+    def review(self, known: Iterable[ActVersion], *, allowed_withdrawals: int = 0) -> CatalogReview:
         """Porovná známá znění zdroje s katalogem.
 
         Zjevně neúplný katalog odmítne (`ImplausibleCatalogError`), aby podle něj nikdo
-        nesmazal většinu databáze.
+        nesmazal většinu databáze. `allowed_withdrawals` povolí smazat víc znění, než
+        dovolují meze, když zdroj opravdu stáhl víc vyhlášení naráz.
         """
         if not self.versions:
             raise ImplausibleCatalogError(
@@ -70,7 +71,7 @@ class VersionCatalog:
             )
         known = list(known)
         withdrawn = [version for version in known if version.version_id not in self.versions]
-        _require_plausible_withdrawal(len(withdrawn), len(known))
+        _require_plausible_withdrawal(len(withdrawn), len(known), allowed_withdrawals)
         return CatalogReview(
             revalidated=[
                 replace(version, valid_from=validity.valid_from, valid_to=validity.valid_to)
@@ -82,12 +83,16 @@ class VersionCatalog:
         )
 
 
-def _require_plausible_withdrawal(withdrawn: int, known: int) -> None:
-    if withdrawn <= WITHDRAWAL_ALLOWANCE or withdrawn <= MAX_WITHDRAWN_SHARE * known:
+def _require_plausible_withdrawal(withdrawn: int, known: int, allowed: int) -> None:
+    if withdrawn <= max(WITHDRAWAL_ALLOWANCE, allowed):
+        return
+    if withdrawn <= MAX_WITHDRAWN_SHARE * known:
         return
     raise ImplausibleCatalogError(
         f"Podle katalogu by zmizelo {withdrawn} z {known} známých znění. "
-        "Katalog je nejspíš neúplný; zkontroluj ho a vytvoř znovu krokem esbirka_load.py chunk."
+        "Katalog je nejspíš neúplný; zkontroluj ho a vytvoř znovu krokem esbirka_load.py chunk. "
+        f"Jestli e-Sbírka opravdu stáhla tolik vyhlášení, spusť indexer "
+        f"s --allow-withdrawals {withdrawn}."
     )
 
 

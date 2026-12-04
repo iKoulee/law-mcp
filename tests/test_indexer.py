@@ -46,7 +46,13 @@ from indexer import (
 )
 from law_model import SCHEMA_VERSION, Manifest, UnitKind, UnitRef
 from metadata_store import SqliteMetadataStore
-from version_catalog import ImplausibleCatalogError, Validity, VersionCatalog, write_catalog
+from version_catalog import (
+    WITHDRAWAL_ALLOWANCE,
+    ImplausibleCatalogError,
+    Validity,
+    VersionCatalog,
+    write_catalog,
+)
 
 OZ_EXCERPT = CHUNK_FIXTURES / "oz_esbirka_excerpt.json"
 OLD_FORMAT_EXCERPT = CHUNK_FIXTURES / "oz_docx_excerpt.json"
@@ -135,8 +141,11 @@ def write_chunks(path: Path, chunks: list[dict[str, Any]]) -> Path:
     return path
 
 
-def write_chunks_of_other_act(path: Path, chunks: list[dict[str, Any]]) -> Path:
-    write_chunk_file(path, replace(OTHER_ACT_FILE, chunks=chunks))
+def write_chunks_of_other_act(
+    path: Path, chunks: list[dict[str, Any]], version_id: str = OTHER_ACT_FILE.version.version_id
+) -> Path:
+    version = replace(OTHER_ACT_FILE.version, version_id=version_id)
+    write_chunk_file(path, replace(OTHER_ACT_FILE, version=version, chunks=chunks))
     return path
 
 
@@ -741,6 +750,27 @@ def test_index_refuses_an_implausible_catalog_before_changing_anything(
     assert stored_rows(db_path)["test_§_1"]["text"] == "Text paragrafu."
 
 
+def test_index_withdraws_more_versions_than_the_limit_when_allowed(
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    many = [
+        write_chunks_of_other_act(
+            tmp_path / f"{number}.json",
+            [chunk(str(number), id=f"test_§_{number}")],
+            version_id=f"cz/sb/2099/1/{number}",
+        )
+        for number in range(WITHDRAWAL_ALLOWANCE + 1)
+    ]
+    oz = write_chunks(tmp_path / "oz.json", [chunk("oz")])
+    index([oz, *many], db_path, model)
+    only_oz = catalog_listing(ChunkFile(act=OZ_ACT, version=OZ_ACT_VERSION, chunks=[]))
+
+    summary = index([oz], db_path, model, catalog=only_oz, allowed_withdrawals=len(many))
+
+    assert len(summary.withdrawn) == len(many)
+    assert sorted(stored_rows(db_path)) == ["test_§_oz"]
+
+
 def test_index_summarizes_new_changed_and_unchanged_versions(
     model: EmbeddingModel, db_path: Path, tmp_path: Path
 ) -> None:
@@ -1027,6 +1057,7 @@ def test_main_passes_defaults_to_index(
             "batch_size": 32,
             "skip_units": {OZ_PARAGRAPH_3080},
             "catalog": None,
+            "allowed_withdrawals": 0,
         }
     ]
 
@@ -1055,6 +1086,7 @@ def test_main_passes_options_to_index(
                 UnitRef("cz/sb/2012/90", UnitKind.ARTICLE, "2"),
             },
             "catalog": None,
+            "allowed_withdrawals": 0,
         }
     ]
 
@@ -1069,6 +1101,14 @@ def test_main_passes_the_catalog_read_from_its_file_to_index(
     run_cli(monkeypatch, str(OZ_EXCERPT), "--catalog", str(catalog_path))
 
     assert [call["catalog"] for call in index_calls] == [catalog]
+
+
+def test_main_passes_the_allowed_number_of_withdrawals_to_index(
+    monkeypatch: pytest.MonkeyPatch, index_calls: list[dict[str, Any]]
+) -> None:
+    run_cli(monkeypatch, str(OZ_EXCERPT), "--allow-withdrawals", "25")
+
+    assert [call["allowed_withdrawals"] for call in index_calls] == [25]
 
 
 def test_main_reports_an_unreadable_catalog_and_exits_with_status_1(

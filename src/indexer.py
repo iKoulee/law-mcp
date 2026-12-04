@@ -316,6 +316,7 @@ def index(
     batch_size: int = BATCH_SIZE,
     skip_units: set[UnitRef] | None = None,
     catalog: VersionCatalog | None = None,
+    allowed_withdrawals: int = 0,
 ) -> IndexSummary:
     """
     Zaindexuje chunky do LanceDB a vrátí souhrn toho, co se změnilo.
@@ -334,6 +335,8 @@ def index(
         skip_units: Jednotky, které se neindexují, ve všech zněních aktu a se všemi částmi
             (např. § 3080 občanského zákoníku, seznam zrušených zákonů).
         catalog: Znění, která zdroj vyhlašuje, s jejich platností.
+        allowed_withdrawals: Kolik znění smí katalog smazat i nad meze, podle kterých
+            se pozná neúplný katalog.
     """
     print("\n1) Načítám chunky...")
     chunk_files = _read_chunk_files(chunk_paths)
@@ -350,7 +353,7 @@ def index(
         table = _recreate_table(db, store, manifest)
     by_version = _by_version(_version_ids(chunk_files.values()), chunks)
     # Neúplný katalog se odmítne dřív, než se v databázi cokoli změní.
-    review = _review_catalog(catalog, store, set(by_version))
+    review = _review_catalog(catalog, store, set(by_version), allowed_withdrawals)
 
     # Akt a znění se zapisují před chunky, aby žádný chunk nezůstal bez svého znění.
     _register_versions(store, chunk_files.values())
@@ -432,7 +435,10 @@ def _write_versions(writer: _VersionWriter, changed: dict[str, list[dict[str, An
 
 
 def _review_catalog(
-    catalog: VersionCatalog | None, store: KnownVersions, input_versions: set[str]
+    catalog: VersionCatalog | None,
+    store: KnownVersions,
+    input_versions: set[str],
+    allowed_withdrawals: int,
 ) -> CatalogReview:
     """Znění mimo vstup, která katalog vede s jinou platností nebo už nevede.
 
@@ -445,7 +451,7 @@ def _review_catalog(
         for version in store.versions_from(catalog.source_system)
         if version.version_id not in input_versions
     ]
-    return catalog.review(known)
+    return catalog.review(known, allowed_withdrawals=allowed_withdrawals)
 
 
 def _apply_review(
@@ -729,6 +735,16 @@ def main() -> None:
             "dostanou platnost z katalogu a znění, která katalog nevede, se smažou"
         ),
     )
+    ap.add_argument(
+        "--allow-withdrawals",
+        type=int,
+        default=0,
+        metavar="POČET",
+        help=(
+            "Kolik znění smí katalog smazat, i když je to víc, než podle čeho se pozná neúplný "
+            "katalog (výchozí: 0, platí jen meze)"
+        ),
+    )
     ap.add_argument("--dry-run", action="store_true", help="Ověř chunky bez připojení modelu")
     args = ap.parse_args()
 
@@ -760,6 +776,7 @@ def main() -> None:
             batch_size=args.batch_size,
             skip_units=set(args.skip) if args.skip else None,
             catalog=catalog,
+            allowed_withdrawals=args.allow_withdrawals,
         )
     except (
         ChunkFileError,
