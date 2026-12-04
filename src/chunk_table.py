@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol
 
 # Počet řádků v jednom zápisu do LanceDB
 STORE_BATCH_SIZE = 500
@@ -50,6 +50,22 @@ type VersionFingerprint = dict[str, RowFingerprint]  # id chunku → otisk řád
 
 _FINGERPRINT_COLUMNS = ["id", "version_id", "content_hash", "ordinal", "act_citation"]
 _VALIDITY_COLUMNS = ["valid_from", "valid_to"]
+
+
+class VersionRowWriter(Protocol):
+    """Co potřebuje ten, kdo přepisuje řádky změněných znění."""
+
+    def vectors(self, content_hashes: Collection[str]) -> dict[str, list[float]]: ...
+
+    def replace_version(self, version_id: str, rows: Sequence[Row]) -> None: ...
+
+
+class VersionRowHistory(Protocol):
+    """Co potřebuje ten, kdo řádkům znění mimo vstup mění platnost nebo je maže."""
+
+    def set_validity(self, version_id: str, valid_from: str, valid_to: str | None) -> None: ...
+
+    def remove_version(self, version_id: str) -> None: ...
 
 
 class ChunkTable:

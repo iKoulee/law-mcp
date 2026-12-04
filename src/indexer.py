@@ -61,7 +61,13 @@ from lancedb.pydantic import LanceModel, Vector
 import embedding_backends
 import embedding_sentence_transformers
 from chunk_file import ChunkFile, ChunkFileError, read_chunk_file
-from chunk_table import ChunkTable, RowFingerprint, VersionFingerprint
+from chunk_table import (
+    ChunkTable,
+    RowFingerprint,
+    VersionFingerprint,
+    VersionRowHistory,
+    VersionRowWriter,
+)
 from embedding import DocumentEmbedder, EmbeddingBackendError, EmbeddingModel, Encoding
 from embedding_backends import DEFAULT_OLLAMA_HOST, BackendSettings, ModelChoice
 from law_model import SCHEMA_VERSION, Manifest, UnitKind, UnitRef
@@ -438,7 +444,9 @@ def _review_catalog(
     return catalog.review(known)
 
 
-def _apply_review(review: CatalogReview, store: KnownVersions, chunk_table: ChunkTable) -> None:
+def _apply_review(
+    review: CatalogReview, store: KnownVersions, chunk_table: VersionRowHistory
+) -> None:
     """Znění s jinou platností dá platnost z katalogu, stažená znění smaže."""
     for version in review.revalidated:
         chunk_table.set_validity(version.version_id, version.valid_from, version.valid_to)
@@ -536,7 +544,7 @@ class _VersionWriter:
     def __init__(
         self,
         model: EmbeddingModel,
-        chunk_table: ChunkTable,
+        chunk_table: VersionRowWriter,
         stored: dict[str, VersionFingerprint],
         batch_size: int,
     ) -> None:
