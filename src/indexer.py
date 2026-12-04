@@ -332,7 +332,12 @@ def index(
 
     print(f"\n2) Připojuji LanceDB ({db_path})...")
     store = SqliteMetadataStore(db_path / METADATA_FILE_NAME)
-    table = _open_table(db_path, store, model, recreate=recreate)
+    db = lancedb.connect(str(db_path))
+    manifest = Manifest(schema_version=SCHEMA_VERSION, embedding=model.profile)
+    if TABLE_NAME in db.table_names() and not recreate:
+        table = _open_existing_table(db, store, manifest, db_path)
+    else:
+        table = _recreate_table(db, store, manifest)
     by_version = _by_version(_version_ids(chunk_files.values()), chunks)
     # Neúplný katalog se odmítne dřív, než se v databázi cokoli změní.
     review = _review_catalog(catalog, store, set(by_version))
@@ -386,23 +391,22 @@ def _report(summary: IndexSummary) -> None:
             print(f"   {label}: {version_id}")
 
 
-def _open_table(
-    db_path: Path, store: ManifestStore, model: EmbeddingModel, *, recreate: bool
-) -> Any:
-    """Tabulka chunků: existující, ověřená proti manifestu, nebo nová s novým manifestem."""
-    db = lancedb.connect(str(db_path))
-    manifest = Manifest(schema_version=SCHEMA_VERSION, embedding=model.profile)
-    table_exists = TABLE_NAME in db.table_names()
-    if table_exists and not recreate:
-        _require_manifest(store, manifest, db_path)
-        return db.open_table(TABLE_NAME)
+def _open_existing_table(db: Any, store: ManifestStore, manifest: Manifest, db_path: Path) -> Any:
+    """Existující tabulka chunků, ověřená proti manifestu."""
+    _require_manifest(store, manifest, db_path)
+    return db.open_table(TABLE_NAME)
+
+
+def _recreate_table(db: Any, store: ManifestStore, manifest: Manifest) -> Any:
+    """Nová prázdná tabulka chunků s novým manifestem; existující tabulku smaže."""
     # Tabulka vzniká až po manifestu: existuje-li tabulka, existuje i její manifest.
-    if table_exists:
+    if TABLE_NAME in db.table_names():
         db.drop_table(TABLE_NAME)
         print("   Existující tabulka smazána.")
     store.reset(manifest)
     print("   Nová tabulka vytvořena.")
-    return db.create_table(TABLE_NAME, schema=make_schema(model.profile.dimensions), mode="create")
+    schema = make_schema(manifest.embedding.dimensions)
+    return db.create_table(TABLE_NAME, schema=schema, mode="create")
 
 
 def _version_ids(chunk_files: Iterable[ChunkFile]) -> list[str]:
