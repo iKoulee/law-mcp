@@ -112,10 +112,14 @@ class SqliteFragmentStore:
             )
 
     def add_published(self, records: Iterable[VersionRecord]) -> None:
-        """Zapíše vyhlášená znění, ať jsou v rozsahu, nebo ne."""
+        """Zapíše vyhlášená znění, ať jsou v rozsahu, nebo ne.
+
+        Znění, které dump uvádí víckrát, zůstane jednou, s údaji posledního záznamu;
+        jediný opakovaný záznam nesmí zastavit import, který úložiště už vyprázdnil.
+        """
         with self._transaction() as connection:
             connection.executemany(
-                "INSERT INTO published_version VALUES (?, ?, ?)",
+                "INSERT OR REPLACE INTO published_version VALUES (?, ?, ?)",
                 (
                     (record.version.iri, record.version.valid_from, record.version.valid_to)
                     for record in records

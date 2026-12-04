@@ -174,3 +174,11 @@ def test_published_of_a_store_built_without_published_versions_raises(
 
     with pytest.raises(MissingStoreError, match="vyhlášená znění"):
         store.published()
+
+
+def test_published_keeps_one_record_of_a_version_the_dump_repeats(
+    store: SqliteFragmentStore,
+) -> None:
+    store.add_published([selected(), selected()])
+
+    assert store.published() == [TREATY]
