@@ -65,6 +65,9 @@ _SCHEMA = """
 """
 
 
+_PUBLISHED_TABLE = "published_version"
+
+
 class MissingStoreError(LookupError):
     """Úložiště ještě nevzniklo: dumpy do něj nikdo nenačetl."""
 
@@ -170,6 +173,10 @@ class SqliteFragmentStore:
         """Vyhlášená znění seřazená podle IRI."""
         self._require_existing()
         with self._transaction() as connection:
+            if not _has_table(connection, _PUBLISHED_TABLE):
+                raise MissingStoreError(
+                    f"Úložiště fragmentů {self._path} vzniklo starší verzí a nemá vyhlášená znění."
+                )
             rows = connection.execute(
                 "SELECT iri, valid_from, valid_to FROM published_version ORDER BY iri"
             ).fetchall()
@@ -203,3 +210,10 @@ class SqliteFragmentStore:
                 yield connection
         finally:
             connection.close()
+
+
+def _has_table(connection: sqlite3.Connection, name: str) -> bool:
+    row = connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)
+    ).fetchone()
+    return row is not None

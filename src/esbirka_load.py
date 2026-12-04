@@ -371,6 +371,8 @@ def _run_chunk(store: SqliteFragmentStore, args: argparse.Namespace, today: date
         retrieved_on=today,
     )
     try:
+        # Katalog se čte první: úložiště bez vyhlášených znění se odmítne dřív, než se cokoli zapíše.
+        catalog = version_catalog(store.published())
         summary = chunk_versions(store, args.output, settings)
     except MissingStoreError as error:
         _fail(f"{error} Spusť nejdřív krok import.")
@@ -385,7 +387,6 @@ def _run_chunk(store: SqliteFragmentStore, args: argparse.Namespace, today: date
     print(f"Smazané soubory znění mimo rozsah: {len(summary.removed)}")
     for removed in summary.removed:
         print(f"Smazáno {removed.name}")
-    catalog = version_catalog(store.published())
     write_catalog(args.catalog, catalog)
     print(f"Katalog vyhlášených znění: {len(catalog.versions)} ({args.catalog})")
 

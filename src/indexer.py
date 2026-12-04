@@ -74,7 +74,13 @@ from metadata_store import (
     SqliteMetadataStore,
     VersionRegistry,
 )
-from version_catalog import CatalogFileError, CatalogReview, VersionCatalog, read_catalog
+from version_catalog import (
+    CatalogFileError,
+    CatalogReview,
+    ImplausibleCatalogError,
+    VersionCatalog,
+    read_catalog,
+)
 
 # ---------------------------------------------------------------------------
 # Konfigurace
@@ -327,17 +333,19 @@ def index(
     print(f"\n2) Připojuji LanceDB ({db_path})...")
     store = SqliteMetadataStore(db_path / METADATA_FILE_NAME)
     table = _open_table(db_path, store, model, recreate=recreate)
+    by_version = _by_version(_version_ids(chunk_files.values()), chunks)
+    # Neúplný katalog se odmítne dřív, než se v databázi cokoli změní.
+    review = _review_catalog(catalog, store, set(by_version))
 
     # Akt a znění se zapisují před chunky, aby žádný chunk nezůstal bez svého znění.
     _register_versions(store, chunk_files.values())
     chunk_table = ChunkTable(table)
     print(f"   Tabulka má {chunk_table.count_rows()} záznamů.")
     stored = chunk_table.fingerprints()
-    by_version = _by_version(_version_ids(chunk_files.values()), chunks)
     changed = _changed_versions(stored, by_version)
     writer = _VersionWriter(model, chunk_table, stored, batch_size)
     _write_versions(writer, changed)
-    review = _apply_catalog(catalog, store, chunk_table, set(by_version))
+    _apply_review(review, store, chunk_table)
     summary = IndexSummary(
         new=[version_id for version_id in changed if version_id not in stored],
         changed=[version_id for version_id in changed if version_id in stored],
@@ -409,13 +417,10 @@ def _write_versions(writer: _VersionWriter, changed: dict[str, list[dict[str, An
         writer.write(version_id, version_chunks)
 
 
-def _apply_catalog(
-    catalog: VersionCatalog | None,
-    store: KnownVersions,
-    chunk_table: ChunkTable,
-    input_versions: set[str],
+def _review_catalog(
+    catalog: VersionCatalog | None, store: KnownVersions, input_versions: set[str]
 ) -> CatalogReview:
-    """Znění mimo vstup: stažená smaže, ostatním dá platnost z katalogu.
+    """Znění mimo vstup, která katalog vede s jinou platností nebo už nevede.
 
     Platnost znění ze vstupu dává jeho soubor. Bez katalogu se nic nemění.
     """
@@ -426,14 +431,17 @@ def _apply_catalog(
         for version in store.versions_from(catalog.source_system)
         if version.version_id not in input_versions
     ]
-    review = catalog.review(known)
+    return catalog.review(known)
+
+
+def _apply_review(review: CatalogReview, store: KnownVersions, chunk_table: ChunkTable) -> None:
+    """Znění s jinou platností dá platnost z katalogu, stažená znění smaže."""
     for version in review.revalidated:
         chunk_table.set_validity(version.version_id, version.valid_from, version.valid_to)
         store.update(version)
     for version in review.withdrawn:
         chunk_table.remove_version(version.version_id)
         store.remove(version.version_id)
-    return review
 
 
 def _without_skipped(
@@ -569,7 +577,9 @@ def _embed(
     _report_truncated(model, [chunks[position]["id"] for position in sorted(encoding.truncated)])
 
     t_embed = time.time() - t_start
-    print(f"   Hotovo za {t_embed:.1f}s ({len(chunks) / t_embed:.1f} chunků/s)")
+    # Hodiny s hrubým rozlišením naměří u malého znění nulu.
+    speed = len(chunks) / t_embed if t_embed > 0 else 0
+    print(f"   Hotovo za {t_embed:.1f}s ({speed:.1f} chunků/s)")
     return encoding.vectors
 
 
@@ -728,6 +738,7 @@ def main() -> None:
     except (
         ChunkFileError,
         CatalogFileError,
+        ImplausibleCatalogError,
         IncompatibleDatabaseError,
         EmbeddingBackendError,
     ) as error:

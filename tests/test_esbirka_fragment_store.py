@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -162,3 +163,14 @@ def test_published_lists_the_versions_the_source_publishes(store: SqliteFragment
     store.add_published([selected(), selected(current, document_id=1)])
 
     assert store.published() == [current, TREATY]
+
+
+def test_published_of_a_store_built_without_published_versions_raises(
+    store: SqliteFragmentStore, tmp_path: Path
+) -> None:
+    """Úložiště z doby před katalogem vyhlášených znění tabulku published_version nemá."""
+    with sqlite3.connect(tmp_path / "fragments.sqlite") as connection:
+        connection.execute("DROP TABLE published_version")
+
+    with pytest.raises(MissingStoreError, match="vyhlášená znění"):
+        store.published()

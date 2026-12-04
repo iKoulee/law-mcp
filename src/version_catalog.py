@@ -20,9 +20,19 @@ from law_model import ActVersion
 
 FORMAT_VERSION = 1
 
+# Zdroj stahuje vyhlášení jen výjimečně. Katalog, podle kterého by zmizelo víc znění, než
+# kolik dovolují obě meze, je spíš neúplný (oříznutý soubor, změna kódu stavu vyhlášení)
+# a indexer by podle něj smazal velkou část databáze.
+WITHDRAWAL_ALLOWANCE = 10  # tolik znění smí zmizet vždy
+MAX_WITHDRAWN_SHARE = 0.05  # víc jen do tohoto podílu známých znění
+
 
 class CatalogFileError(ValueError):
     """Soubor katalogu nemá očekávaný formát."""
+
+
+class ImplausibleCatalogError(ValueError):
+    """Katalog je zjevně neúplný: nevede žádné znění, nebo by smazal velkou část známých."""
 
 
 @dataclass(frozen=True)
@@ -49,16 +59,36 @@ class VersionCatalog:
     versions: Mapping[str, Validity]  # version_id → platnost
 
     def review(self, known: Iterable[ActVersion]) -> CatalogReview:
-        """Porovná známá znění zdroje s katalogem."""
-        listed = [version for version in known if version.version_id in self.versions]
+        """Porovná známá znění zdroje s katalogem.
+
+        Zjevně neúplný katalog odmítne (`ImplausibleCatalogError`), aby podle něj nikdo
+        nesmazal většinu databáze.
+        """
+        if not self.versions:
+            raise ImplausibleCatalogError(
+                f"Katalog zdroje {self.source_system} nevede žádné znění."
+            )
+        known = list(known)
+        withdrawn = [version for version in known if version.version_id not in self.versions]
+        _require_plausible_withdrawal(len(withdrawn), len(known))
         return CatalogReview(
             revalidated=[
                 replace(version, valid_from=validity.valid_from, valid_to=validity.valid_to)
-                for version in listed
-                if (validity := self.versions[version.version_id]) != _validity(version)
+                for version in known
+                if version.version_id in self.versions
+                and (validity := self.versions[version.version_id]) != _validity(version)
             ],
-            withdrawn=[version for version in known if version.version_id not in self.versions],
+            withdrawn=withdrawn,
         )
+
+
+def _require_plausible_withdrawal(withdrawn: int, known: int) -> None:
+    if withdrawn <= WITHDRAWAL_ALLOWANCE or withdrawn <= MAX_WITHDRAWN_SHARE * known:
+        return
+    raise ImplausibleCatalogError(
+        f"Podle katalogu by zmizelo {withdrawn} z {known} známých znění. "
+        "Katalog je nejspíš neúplný; zkontroluj ho a vytvoř znovu krokem esbirka_load.py chunk."
+    )
 
 
 def _validity(version: ActVersion) -> Validity:

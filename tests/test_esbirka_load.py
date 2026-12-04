@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+import sqlite3
 from datetime import date
 from pathlib import Path
 
@@ -403,3 +404,19 @@ def test_cli_chunk_names_each_removed_chunk_file(
     printed = capsys.readouterr().out
     assert "Smazané soubory znění mimo rozsah: 1" in printed
     assert "Smazáno sb_2012_89_2025-01-01.json" in printed
+
+
+def test_cli_chunk_refuses_a_store_without_published_versions_before_writing(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store_path = imported_store(dumps, tmp_path)
+    with sqlite3.connect(store_path) as connection:
+        connection.execute("DROP TABLE published_version")
+    output = tmp_path / "chunks"
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_chunk(store_path, output)
+
+    assert exit_info.value.code == 1
+    assert "Spusť nejdřív krok import." in capsys.readouterr().err
+    assert not output.exists()

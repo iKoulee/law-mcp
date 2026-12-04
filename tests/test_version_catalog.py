@@ -9,8 +9,11 @@ from pathlib import Path
 import pytest
 
 from conftest import OZ_ACT_VERSION
+from law_model import ActVersion
 from version_catalog import (
+    WITHDRAWAL_ALLOWANCE,
     CatalogFileError,
+    ImplausibleCatalogError,
     Validity,
     VersionCatalog,
     read_catalog,
@@ -50,6 +53,36 @@ def test_review_gives_a_known_version_whose_validity_changed_the_validity_of_the
     review = catalog.review([OZ_ACT_VERSION, OZ_2027])
 
     assert review.revalidated == [replace(OZ_ACT_VERSION, valid_to="2026-06-30")]
+
+
+def known_versions(count: int) -> list[ActVersion]:
+    return [
+        replace(OZ_ACT_VERSION, version_id=f"cz/sb/2000/{number}/2026-01-01")
+        for number in range(count)
+    ]
+
+
+def test_review_refuses_an_empty_catalog() -> None:
+    with pytest.raises(ImplausibleCatalogError, match="žádné znění"):
+        catalog_of().review([OZ_ACT_VERSION])
+
+
+def test_review_refuses_a_catalog_that_would_withdraw_most_known_versions() -> None:
+    known = known_versions(WITHDRAWAL_ALLOWANCE * 3)
+    catalog = catalog_of(*(validity_of(v.version_id, v.valid_from, v.valid_to) for v in known[:1]))
+
+    with pytest.raises(ImplausibleCatalogError, match=f"{len(known) - 1} z {len(known)}"):
+        catalog.review(known)
+
+
+def test_review_allows_withdrawing_a_few_versions() -> None:
+    known = known_versions(WITHDRAWAL_ALLOWANCE + 1)
+    listed = known[WITHDRAWAL_ALLOWANCE:]
+    catalog = catalog_of(*(validity_of(v.version_id, v.valid_from, v.valid_to) for v in listed))
+
+    review = catalog.review(known)
+
+    assert review.withdrawn == known[:WITHDRAWAL_ALLOWANCE]
 
 
 def test_written_catalog_reads_back_the_same(tmp_path: Path) -> None:

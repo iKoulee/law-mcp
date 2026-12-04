@@ -46,7 +46,7 @@ from indexer import (
 )
 from law_model import SCHEMA_VERSION, Manifest, UnitKind, UnitRef
 from metadata_store import SqliteMetadataStore
-from version_catalog import Validity, VersionCatalog, write_catalog
+from version_catalog import ImplausibleCatalogError, Validity, VersionCatalog, write_catalog
 
 OZ_EXCERPT = CHUNK_FIXTURES / "oz_esbirka_excerpt.json"
 OLD_FORMAT_EXCERPT = CHUNK_FIXTURES / "oz_docx_excerpt.json"
@@ -479,6 +479,18 @@ def test_index_embeds_chunks_in_batches_of_given_size(
     assert [len(batch) for batch in encoder.batches] == [2, 2, 1]
 
 
+def test_index_embeds_a_version_faster_than_the_clock_ticks(
+    monkeypatch: pytest.MonkeyPatch, model: EmbeddingModel, db_path: Path, chunks_file: Path
+) -> None:
+    """Hodiny s hrubým rozlišením (Windows) naměří u malého znění nulu."""
+    monkeypatch.setattr("indexer.time.time", lambda: 1000.0)
+    write_chunks(chunks_file, [chunk("1")])
+
+    index([chunks_file], db_path, model)
+
+    assert sorted(stored_rows(db_path)) == ["test_§_1"]
+
+
 def test_index_reports_ann_index_failure_as_warning_and_keeps_rows(
     model: EmbeddingModel, db_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -684,6 +696,20 @@ def test_index_with_catalog_ends_validity_of_a_version_missing_in_its_input(
     assert stored_rows(db_path)["test_§_1"]["valid_to"] == "2026-06-30"
     assert metadata(db_path).versions(OZ_ACT.act_id) == [ended]
     assert embedded_texts(encoder) == ["jiný předpis"]
+
+
+def test_index_refuses_an_implausible_catalog_before_changing_anything(
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    oz = write_chunks(tmp_path / "oz.json", [chunk("1")])
+    index([oz], db_path, model)
+    amended = write_chunks(tmp_path / "amended.json", [chunk("1", "nový", content_hash="nový")])
+    empty_catalog = VersionCatalog(source_system="esbirka", versions={})
+
+    with pytest.raises(ImplausibleCatalogError):
+        index([amended], db_path, model, catalog=empty_catalog)
+
+    assert stored_rows(db_path)["test_§_1"]["text"] == "Text paragrafu."
 
 
 def test_index_summarizes_new_changed_and_unchanged_versions(
@@ -1206,3 +1232,20 @@ def test_main_with_dry_run_creates_no_database(
     run_cli(monkeypatch, str(OZ_EXCERPT), "--db", str(db_path), "--dry-run")
 
     assert not db_path.exists()
+
+
+def test_main_reports_an_implausible_catalog_and_exits_with_status_1(
+    monkeypatch: pytest.MonkeyPatch,
+    sentence_transformers: FakeSentenceTransformers,
+    db_path: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    empty_catalog = tmp_path / "catalog.json"
+    write_catalog(empty_catalog, VersionCatalog(source_system="esbirka", versions={}))
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, str(OZ_EXCERPT), "--db", str(db_path), "--catalog", str(empty_catalog))
+
+    assert exit_info.value.code == 1
+    assert "Chyba: Katalog zdroje esbirka nevede žádné znění." in capsys.readouterr().err
