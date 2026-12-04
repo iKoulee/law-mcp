@@ -65,7 +65,7 @@ jobs:
           plugins: "code-review@claude-plugins-official"
           prompt: "/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
           # Bez tohoto řádku se MCP server pro inline komentáře nespustí
-          claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment"'
+          claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment" --model opus --effort high'
 
       - name: Odebrat štítek (aby šlo review spustit znovu)
         if: always()
