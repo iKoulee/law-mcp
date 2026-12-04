@@ -619,6 +619,18 @@ def test_index_updates_validity_of_a_version_without_embedding_again(
     assert encoder.batches == []
 
 
+def test_index_rewrites_a_row_whose_derived_column_changed_without_embedding_again(
+    encoder: FakeEncoder, model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    index([write_chunks(tmp_path / "old.json", [chunk("1")])], db_path, model)
+    encoder.batches.clear()
+
+    index([write_chunks(tmp_path / "new.json", [chunk("1", source="nový zdroj")])], db_path, model)
+
+    assert stored_rows(db_path)["test_§_1"]["source"] == "nový zdroj"
+    assert encoder.batches == []
+
+
 def test_index_keeps_versions_missing_in_its_input(
     model: EmbeddingModel, db_path: Path, tmp_path: Path
 ) -> None:

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from typing import Any, Protocol
 
 # Počet řádků v jednom zápisu do LanceDB
@@ -25,31 +25,34 @@ class RowFingerprint:
     """Údaje řádku, podle kterých se pozná, že se nezměnil.
 
     Otisk obsahu pokrývá celý embed text (hierarchii, nadpisy, označení, text
-    a poznámky). Ostatní sloupce řádku jsou z něj, z `id` a ze znění odvozené,
-    kromě pořadí ve znění, citace aktu a platnosti znění; ty jsou tu zvlášť.
+    a poznámky), takže textové sloupce tu nejsou. Ostatní krátké sloupce tu jsou
+    všechny, aby se řádek přepsal i tehdy, když se změní jen způsob, jak je
+    indexer nebo chunker odvozuje.
     """
 
     content_hash: str
     ordinal: int
+    act_id: str
     act_citation: str
+    unit: str
+    number: str
+    label: str
+    part: int
+    part_count: int
+    eli: str
+    source: str
+    char_count: int
     valid_from: str
     valid_to: str | None
 
     @classmethod
     def of(cls, row: Row) -> RowFingerprint:
-        return cls(
-            content_hash=row["content_hash"],
-            ordinal=row["ordinal"],
-            act_citation=row["act_citation"],
-            valid_from=row["valid_from"],
-            valid_to=row["valid_to"],
-        )
+        return cls(**{name: row[name] for name in _FINGERPRINT_FIELDS})
 
+
+_FINGERPRINT_FIELDS = [field.name for field in fields(RowFingerprint)]
 
 type VersionFingerprint = dict[str, RowFingerprint]  # id chunku → otisk řádku
-
-_FINGERPRINT_COLUMNS = ["id", "version_id", "content_hash", "ordinal", "act_citation"]
-_VALIDITY_COLUMNS = ["valid_from", "valid_to"]
 
 
 class VersionRowWriter(Protocol):
@@ -81,7 +84,7 @@ class ChunkTable:
     def fingerprints(self) -> dict[str, VersionFingerprint]:
         """Otisky všech řádků po zněních."""
         by_version: dict[str, VersionFingerprint] = defaultdict(dict)
-        for row in self._select([*_FINGERPRINT_COLUMNS, *_VALIDITY_COLUMNS]):
+        for row in self._select(["id", "version_id", *_FINGERPRINT_FIELDS]):
             by_version[row["version_id"]][row["id"]] = RowFingerprint.of(row)
         return dict(by_version)
 

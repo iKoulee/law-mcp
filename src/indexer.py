@@ -276,8 +276,12 @@ def _row(chunk: dict[str, Any], vector: list[float]) -> dict[str, Any]:
     LanceDB odvozuje sloupce dávky z jejího prvního řádku a sloupec, který
     v něm chybí, zahodí celé dávce. Proto se nic nevynechává.
     """
+    return {"vector": vector} | _columns(chunk)
+
+
+def _columns(chunk: dict[str, Any]) -> dict[str, Any]:
+    """Sloupce řádku chunku kromě vektoru, jak se uloží do tabulky."""
     return {
-        "vector": vector,
         "embed_text": chunk.get("embed_text") or chunk["text"],
         "id": chunk["id"],
         "act_id": chunk["act_id"],
@@ -531,7 +535,7 @@ def _by_version(
 
 
 def _fingerprint(version_chunks: list[dict[str, Any]]) -> VersionFingerprint:
-    return {chunk["id"]: RowFingerprint.of(chunk) for chunk in version_chunks}
+    return {chunk["id"]: RowFingerprint.of(_columns(chunk)) for chunk in version_chunks}
 
 
 class _VersionWriter:

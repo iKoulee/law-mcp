@@ -64,13 +64,22 @@ def ids_of(lance_table: Any) -> list[str]:
 
 
 def test_fingerprints_group_the_rows_by_version(table: ChunkTable) -> None:
-    table.replace_version(VERSION, [row("a", text="první")])
-    table.replace_version(ODD_VERSION, [row("b", ODD_VERSION, ordinal=7)])
+    first = row("a", text="první")
+    odd = row("b", ODD_VERSION, ordinal=7)
+    table.replace_version(VERSION, [first])
+    table.replace_version(ODD_VERSION, [odd])
 
     assert table.fingerprints() == {
-        VERSION: {"a": RowFingerprint("otisk první", 1, "89/2012 Sb.", "2026-01-01", None)},
-        ODD_VERSION: {"b": RowFingerprint("otisk text", 7, "89/2012 Sb.", "2026-01-01", None)},
+        VERSION: {"a": RowFingerprint.of(first)},
+        ODD_VERSION: {"b": RowFingerprint.of(odd)},
     }
+
+
+def test_fingerprint_of_a_row_leaves_out_the_vector_and_the_texts() -> None:
+    fingerprint = RowFingerprint.of(row("a", text="první", source="e-Sbírka"))
+
+    assert (fingerprint.content_hash, fingerprint.source) == ("otisk první", "e-Sbírka")
+    assert not {"vector", "embed_text", "text", "breadcrumb"} & set(vars(fingerprint))
 
 
 def test_fingerprints_of_an_empty_table_are_empty(table: ChunkTable) -> None:
