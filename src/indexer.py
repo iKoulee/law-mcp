@@ -572,29 +572,39 @@ class _VersionWriter:
 
     def _embed_missing(self, chunks: list[dict[str, Any]]) -> dict[str, list[float]]:
         """Vektory textů bez uloženého vektoru; stejný text se embeduje jednou."""
-        unique = list({chunk["content_hash"]: chunk for chunk in chunks}.values())
-        if not unique:
+        by_text: dict[str, list[dict[str, Any]]] = {}
+        for chunk in chunks:
+            by_text.setdefault(chunk["content_hash"], []).append(chunk)
+        if not by_text:
             return {}
-        vectors = _embed(self._model, unique, self._batch_size)
-        self.embedded += len(unique)
-        return {
-            chunk["content_hash"]: vector for chunk, vector in zip(unique, vectors, strict=True)
-        }
+        vectors = _embed(self._model, list(by_text.values()), self._batch_size)
+        self.embedded += len(by_text)
+        return dict(zip(by_text, vectors, strict=True))
 
 
 def _embed(
-    model: EmbeddingModel, chunks: list[dict[str, Any]], batch_size: int
+    model: EmbeddingModel, same_text_groups: list[list[dict[str, Any]]], batch_size: int
 ) -> list[list[float]]:
-    """Vektory embed textů. Co model zkrátil na svůj kontext, vypíše (v DB zůstává text celý)."""
+    """Vektor pro každou skupinu chunků se stejným embed textem.
+
+    Co model zkrátil na svůj kontext, vypíše u všech chunků skupiny (v DB zůstává text celý).
+    """
     t_start = time.time()
-    embed_texts = [c.get("embed_text") or c["text"] for c in chunks]
+    embed_texts = [group[0].get("embed_text") or group[0]["text"] for group in same_text_groups]
 
     encoding = embed_batch(model.embedder, embed_texts, batch_size)
-    _report_truncated(model, [chunks[position]["id"] for position in sorted(encoding.truncated)])
+    _report_truncated(
+        model,
+        [
+            chunk["id"]
+            for position in sorted(encoding.truncated)
+            for chunk in same_text_groups[position]
+        ],
+    )
 
     t_embed = time.time() - t_start
     # Hodiny s hrubým rozlišením naměří u malého znění nulu.
-    speed = len(chunks) / t_embed if t_embed > 0 else 0
+    speed = len(embed_texts) / t_embed if t_embed > 0 else 0
     print(f"   Hotovo za {t_embed:.1f}s ({speed:.1f} chunků/s)")
     return encoding.vectors
 

@@ -469,6 +469,23 @@ def test_index_names_the_chunks_the_model_truncated(
     assert "test_§_1" not in printed
 
 
+def test_index_names_every_truncated_chunk_that_shares_its_text(
+    db_path: Path, chunks_file: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    truncating = EmbeddingModel(FAKE_PROFILE, PrefixingEmbedder(FakeEncoder(context_chars=10)))
+    long_text = "a" * 11
+    write_chunks(
+        chunks_file, [chunk("1", long_text), chunk("2", long_text, content_hash="otisk-1")]
+    )
+
+    index([chunks_file], db_path, truncating)
+
+    printed = capsys.readouterr().out
+    assert "Upozornění: 2 chunk(ů) model zkrátil" in printed
+    assert "test_§_1" in printed
+    assert "test_§_2" in printed
+
+
 def test_index_embeds_chunks_in_batches_of_given_size(
     encoder: FakeEncoder, model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
