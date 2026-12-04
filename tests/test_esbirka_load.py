@@ -28,9 +28,11 @@ from esbirka_load import (
     chunk_versions,
     import_dumps,
     main,
+    version_catalog,
 )
 from esbirka_model import IRI_BASE, Version
 from esbirka_version_dump import UnitCount, VersionRecord
+from version_catalog import Validity, read_catalog
 
 DAY = date(2026, 12, 2)
 
@@ -88,6 +90,39 @@ def test_import_keeps_the_nodes_and_texts_of_the_versions_in_scope(
     assert summary == ImportSummary(versions=4, nodes=82, texts=82)
 
 
+def test_import_keeps_every_published_version_also_outside_the_scope(
+    dumps: DumpFiles, store: SqliteFragmentStore
+) -> None:
+    import_dumps(store, dumps, DAY)
+
+    published = [version.iri.removeprefix(f"{IRI_BASE}eli/cz/") for version in store.published()]
+    assert published == [
+        "sb/1919/621/1919-11-28",
+        "sb/1921/14/0000-00-00",
+        "sb/1921/14/1921-01-19",
+        "sb/1921/14/1921-02-18",
+        "sb/2012/89/2026-01-01",
+        "sb/2012/89/2027-01-01",
+        "sb/2015/136/2026-10-31",
+        "sb/2024/10/0000-00-00",
+        "sb/2024/10/2024-01-24",
+        "sb/2024/10/2024-02-01",
+        "sm/2000/1/0000-00-00",
+    ]
+
+
+def test_version_catalog_gives_each_published_version_its_validity(
+    dumps: DumpFiles, store: SqliteFragmentStore
+) -> None:
+    import_dumps(store, dumps, DAY)
+
+    catalog = version_catalog(store.published())
+
+    assert catalog.source_system == "esbirka"
+    assert len(catalog.versions) == 11
+    assert catalog.versions["cz/sb/2012/89/2026-01-01"] == Validity("2026-01-01", "2026-12-31")
+
+
 def test_chunk_writes_a_chunk_file_for_each_version_with_text(
     dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
 ) -> None:
@@ -96,6 +131,27 @@ def test_chunk_writes_a_chunk_file_for_each_version_with_text(
     summary = chunk_versions(store, tmp_path / "chunks", settings)
 
     assert [path.name for path in summary.written] == [
+        "sb_2015_136_2026-10-31.json",
+        "sm_2000_1_0000-00-00.json",
+    ]
+
+
+def test_chunk_removes_the_chunk_file_of_a_version_no_longer_in_scope(
+    dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
+) -> None:
+    output = tmp_path / "chunks"
+    output.mkdir()
+    stale = output / "sb_2012_89_2025-01-01.json"
+    stale.write_text("{}", encoding="utf-8")
+    unrelated = output / "poznamky.json"
+    unrelated.write_text("{}", encoding="utf-8")
+    import_dumps(store, dumps, DAY)
+
+    summary = chunk_versions(store, output, settings)
+
+    assert summary.removed == [stale]
+    assert sorted(path.name for path in output.iterdir()) == [
+        "poznamky.json",
         "sb_2015_136_2026-10-31.json",
         "sm_2000_1_0000-00-00.json",
     ]
@@ -237,8 +293,9 @@ def imported_store(dumps: DumpFiles, tmp_path: Path) -> Path:
 
 def run_chunk(store_path: Path, output: Path, *extra: str) -> None:
     corrections = store_path.parent / "corrections"
+    catalog = store_path.parent / "catalog.json"
     paths = ["--store", str(store_path), "--output", str(output), "--corrections", str(corrections)]
-    main(["chunk", *paths, *extra], today=DAY)
+    main(["chunk", *paths, "--catalog", str(catalog), *extra], today=DAY)
 
 
 def test_cli_chunk_writes_chunk_files_and_reports_them(
@@ -320,3 +377,29 @@ def test_cli_chunk_warns_about_corrections_that_did_not_apply(
     run_chunk(imported_store(dumps, tmp_path), tmp_path / "chunks")
 
     assert "Varování: oprava smlouva-cl-99 (Čl. 99) se neuplatnila" in capsys.readouterr().err
+
+
+def test_cli_chunk_writes_the_catalog_of_published_versions(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store_path = imported_store(dumps, tmp_path)
+
+    run_chunk(store_path, tmp_path / "chunks")
+
+    catalog = read_catalog(tmp_path / "catalog.json")
+    assert catalog == version_catalog(SqliteFragmentStore(store_path).published())
+    assert "Katalog vyhlášených znění: 11" in capsys.readouterr().out
+
+
+def test_cli_chunk_names_each_removed_chunk_file(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    output = tmp_path / "chunks"
+    output.mkdir()
+    (output / "sb_2012_89_2025-01-01.json").write_text("{}", encoding="utf-8")
+
+    run_chunk(imported_store(dumps, tmp_path), output)
+
+    printed = capsys.readouterr().out
+    assert "Smazané soubory znění mimo rozsah: 1" in printed
+    assert "Smazáno sb_2012_89_2025-01-01.json" in printed

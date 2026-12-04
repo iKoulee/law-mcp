@@ -46,6 +46,7 @@ from indexer import (
 )
 from law_model import SCHEMA_VERSION, Manifest, UnitKind, UnitRef
 from metadata_store import SqliteMetadataStore
+from version_catalog import Validity, VersionCatalog, write_catalog
 
 OZ_EXCERPT = CHUNK_FIXTURES / "oz_esbirka_excerpt.json"
 OLD_FORMAT_EXCERPT = CHUNK_FIXTURES / "oz_docx_excerpt.json"
@@ -565,14 +566,150 @@ def test_index_does_not_embed_anything_when_all_ids_exist(
     assert "Nic nového k indexování." in capsys.readouterr().out
 
 
-def test_known_defect_index_keeps_stale_content_of_existing_id(
-    model: EmbeddingModel, db_path: Path, tmp_path: Path
+def test_index_replaces_a_chunk_whose_content_hash_changed(
+    encoder: FakeEncoder, model: EmbeddingModel, db_path: Path, tmp_path: Path
 ) -> None:
     index([write_chunks(tmp_path / "old.json", [chunk("1", "původní znění")])], db_path, model)
+    encoder.batches.clear()
+    amended = chunk("1", "opravené znění", content_hash="otisk-opravy")
 
-    index([write_chunks(tmp_path / "new.json", [chunk("1", "novelizované znění")])], db_path, model)
+    index([write_chunks(tmp_path / "new.json", [amended])], db_path, model)
 
-    assert stored_rows(db_path)["test_§_1"]["text"] == "původní znění"
+    row = stored_rows(db_path)["test_§_1"]
+    assert (row["text"], row["content_hash"]) == ("opravené znění", "otisk-opravy")
+    assert row["vector"] == pytest.approx(fake_vector("opravené znění"))
+    assert embedded_texts(encoder) == ["opravené znění"]
+
+
+def test_index_removes_a_chunk_that_disappeared_from_its_version(
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    index([write_chunks(tmp_path / "old.json", [chunk("1"), chunk("2")])], db_path, model)
+
+    index([write_chunks(tmp_path / "new.json", [chunk("1")])], db_path, model)
+
+    assert sorted(stored_rows(db_path)) == ["test_§_1"]
+
+
+def test_index_updates_validity_of_a_version_without_embedding_again(
+    encoder: FakeEncoder, model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    index([write_chunks(tmp_path / "old.json", [chunk("1")])], db_path, model)
+    encoder.batches.clear()
+    ended = replace(OZ_ACT_VERSION, valid_to="2026-06-30")
+    path = tmp_path / "ended.json"
+    write_chunk_file(path, ChunkFile(act=OZ_ACT, version=ended, chunks=[chunk("1")]))
+
+    index([path], db_path, model)
+
+    assert stored_rows(db_path)["test_§_1"]["valid_to"] == "2026-06-30"
+    assert metadata(db_path).versions(OZ_ACT.act_id) == [ended]
+    assert encoder.batches == []
+
+
+def test_index_keeps_versions_missing_in_its_input(
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    index([write_chunks(tmp_path / "oz.json", [chunk("1")])], db_path, model)
+
+    index([write_chunks_of_other_act(tmp_path / "other.json", [chunk("9")])], db_path, model)
+
+    assert sorted(stored_rows(db_path)) == ["test_§_1", "test_§_9"]
+
+
+def test_index_takes_the_stored_vector_of_an_unchanged_text_in_a_new_version(
+    encoder: FakeEncoder, model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    index([write_chunks(tmp_path / "oz.json", [chunk("1", "beze změny")])], db_path, model)
+    encoder.batches.clear()
+    same_text = chunk("1", "beze změny", id="test_§_1_2027")
+
+    index([write_chunks_of_other_act(tmp_path / "next.json", [same_text])], db_path, model)
+
+    assert encoder.batches == []
+    assert stored_rows(db_path)["test_§_1_2027"]["vector"] == pytest.approx(
+        fake_vector("beze změny")
+    )
+
+
+def test_index_embeds_a_text_repeated_in_one_run_once(
+    encoder: FakeEncoder, model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    current = write_chunks(tmp_path / "oz.json", [chunk("1", "stejný text")])
+    future = write_chunks_of_other_act(
+        tmp_path / "next.json", [chunk("1", "stejný text", id="test_§_1_2027")]
+    )
+
+    index([current, future], db_path, model)
+
+    assert embedded_texts(encoder) == ["stejný text"]
+    assert sorted(stored_rows(db_path)) == ["test_§_1", "test_§_1_2027"]
+
+
+def catalog_listing(*files: ChunkFile) -> VersionCatalog:
+    """Katalog, který vede právě znění daných souborů, s jejich platností."""
+    return VersionCatalog(
+        source_system="esbirka",
+        versions={
+            file.version.version_id: Validity(file.version.valid_from, file.version.valid_to)
+            for file in files
+        },
+    )
+
+
+def test_index_with_catalog_removes_a_version_the_catalog_no_longer_lists(
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    oz = write_chunks(tmp_path / "oz.json", [chunk("1")])
+    other = write_chunks_of_other_act(tmp_path / "other.json", [chunk("9")])
+    index([oz, other], db_path, model)
+
+    index([other], db_path, model, catalog=catalog_listing(OTHER_ACT_FILE))
+
+    assert sorted(stored_rows(db_path)) == ["test_§_9"]
+    assert metadata(db_path).acts() == [OTHER_ACT_FILE.act]
+
+
+def test_index_with_catalog_ends_validity_of_a_version_missing_in_its_input(
+    encoder: FakeEncoder, model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    index([write_chunks(tmp_path / "oz.json", [chunk("1")])], db_path, model)
+    encoder.batches.clear()
+    other = write_chunks_of_other_act(tmp_path / "other.json", [chunk("9", "jiný předpis")])
+    ended = replace(OZ_ACT_VERSION, valid_to="2026-06-30")
+    catalog = catalog_listing(replace(OTHER_ACT_FILE, version=ended), OTHER_ACT_FILE)
+
+    index([other], db_path, model, catalog=catalog)
+
+    assert stored_rows(db_path)["test_§_1"]["valid_to"] == "2026-06-30"
+    assert metadata(db_path).versions(OZ_ACT.act_id) == [ended]
+    assert embedded_texts(encoder) == ["jiný předpis"]
+
+
+def test_index_summarizes_new_changed_and_unchanged_versions(
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    oz = write_chunks(tmp_path / "oz.json", [chunk("1")])
+    other = write_chunks_of_other_act(tmp_path / "other.json", [chunk("9", "jiný předpis")])
+    index([oz], db_path, model)
+    amended = write_chunks(tmp_path / "amended.json", [chunk("1"), chunk("2", "nový")])
+
+    summary = index([amended, other], db_path, model)
+
+    assert summary.new == [OTHER_ACT_FILE.version.version_id]
+    assert summary.changed == [OZ_ACT_VERSION.version_id]
+    assert (summary.unchanged, summary.embedded, summary.reused) == (0, 2, 1)
+
+
+def test_index_compacts_the_table_after_writing_versions(
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    oz = write_chunks(tmp_path / "oz.json", [chunk("1")])
+    other = write_chunks_of_other_act(tmp_path / "other.json", [chunk("9", "jiný předpis")])
+
+    index([oz, other], db_path, model)
+
+    assert open_table(db_path).stats()["fragment_stats"]["num_fragments"] == 1
 
 
 def test_index_with_recreate_replaces_existing_table(
@@ -810,6 +947,18 @@ def test_main_exits_with_status_1_for_missing_input(
     assert f"Chyba: {missing} neexistuje." in capsys.readouterr().err
 
 
+def test_main_exits_with_status_1_for_missing_catalog(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    missing = tmp_path / "catalog.json"
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, str(OZ_EXCERPT), "--catalog", str(missing))
+
+    assert exit_info.value.code == 1
+    assert f"Chyba: {missing} neexistuje." in capsys.readouterr().err
+
+
 def test_main_passes_defaults_to_index(
     monkeypatch: pytest.MonkeyPatch, index_calls: list[dict[str, Any]]
 ) -> None:
@@ -822,6 +971,7 @@ def test_main_passes_defaults_to_index(
             "recreate": False,
             "batch_size": 32,
             "skip_units": {OZ_PARAGRAPH_3080},
+            "catalog": None,
         }
     ]
 
@@ -849,8 +999,35 @@ def test_main_passes_options_to_index(
                 UnitRef("cz/sb/2012/89", UnitKind.PARAGRAPH, "1"),
                 UnitRef("cz/sb/2012/90", UnitKind.ARTICLE, "2"),
             },
+            "catalog": None,
         }
     ]
+
+
+def test_main_passes_the_catalog_read_from_its_file_to_index(
+    monkeypatch: pytest.MonkeyPatch, index_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    catalog = catalog_listing(OTHER_ACT_FILE)
+    catalog_path = tmp_path / "catalog.json"
+    write_catalog(catalog_path, catalog)
+
+    run_cli(monkeypatch, str(OZ_EXCERPT), "--catalog", str(catalog_path))
+
+    assert [call["catalog"] for call in index_calls] == [catalog]
+
+
+def test_main_reports_an_unreadable_catalog_and_exits_with_status_1(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, str(OZ_EXCERPT), "--catalog", str(OZ_EXCERPT))
+
+    assert exit_info.value.code == 1
+    assert "Chyba: oz_esbirka_excerpt.json není katalog znění" in capsys.readouterr().err
+    assert index_calls == []
 
 
 def test_main_loads_the_default_model_into_the_process_in_its_measured_revision(

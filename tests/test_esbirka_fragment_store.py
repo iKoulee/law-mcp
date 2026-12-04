@@ -154,3 +154,11 @@ def test_versions_lists_the_selected_versions_with_their_acts(store: SqliteFragm
 def test_store_that_was_never_filled_raises(tmp_path: Path) -> None:
     with pytest.raises(MissingStoreError, match=re.escape("fragments.sqlite")):
         SqliteFragmentStore(tmp_path / "fragments.sqlite").versions()
+
+
+def test_published_lists_the_versions_the_source_publishes(store: SqliteFragmentStore) -> None:
+    current = Version(iri=f"{IRI_BASE}eli/cz/sb/2012/89/2026-01-01", valid_from="2026-01-01",
+                      valid_to="2026-12-31")  # fmt: skip
+    store.add_published([selected(), selected(current, document_id=1)])
+
+    assert store.published() == [current, TREATY]

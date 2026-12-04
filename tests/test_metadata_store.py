@@ -145,13 +145,24 @@ def test_register_adds_another_version_of_a_known_act(store: SqliteMetadataStore
     assert store.versions(OZ_ACT.act_id) == [OZ_ACT_VERSION, OZ_VERSION_2027]
 
 
-def test_register_keeps_the_first_record_of_a_version(store: SqliteMetadataStore) -> None:
-    """Chunky už zaindexovaného znění se nepřepisují, takže ani den jejich stažení."""
+def test_register_replaces_the_record_of_a_known_version(store: SqliteMetadataStore) -> None:
+    """Novela ukončí účinnost znění a nové stažení ho znovu ověří."""
     store.register(OZ_ACT, OZ_ACT_VERSION)
+    ended = replace(OZ_ACT_VERSION, valid_to="2026-12-31", retrieved_on="2027-03-01")
 
-    store.register(OZ_ACT, replace(OZ_ACT_VERSION, retrieved_on="2027-03-01"))
+    store.register(OZ_ACT, ended)
 
-    assert store.versions(OZ_ACT.act_id) == [OZ_ACT_VERSION]
+    assert store.versions(OZ_ACT.act_id) == [ended]
+
+
+def test_register_replaces_the_record_of_a_known_act(store: SqliteMetadataStore) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION)
+    recited = replace(OZ_ACT, citation="89/2012 Sb. (občanský zákoník)")
+
+    store.register(recited, OZ_VERSION_2027)
+
+    assert store.acts() == [recited]
+    assert store.versions(OZ_ACT.act_id) == [OZ_ACT_VERSION, OZ_VERSION_2027]
 
 
 def test_register_stores_an_act_of_a_source_without_collections(
@@ -162,6 +173,46 @@ def test_register_stores_an_act_of_a_source_without_collections(
 
     assert store.acts() == [OZ_ACT, EIDAS]
     assert store.versions(EIDAS.act_id) == [EIDAS_VERSION]
+
+
+def test_update_replaces_the_record_of_a_known_version(store: SqliteMetadataStore) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION)
+    ended = replace(OZ_ACT_VERSION, valid_to="2026-06-30")
+
+    store.update(ended)
+
+    assert store.versions(OZ_ACT.act_id) == [ended]
+
+
+def test_remove_forgets_the_version_and_keeps_other_versions_of_the_act(
+    store: SqliteMetadataStore,
+) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION)
+    store.register(OZ_ACT, OZ_VERSION_2027)
+
+    store.remove(OZ_VERSION_2027.version_id)
+
+    assert store.acts() == [OZ_ACT]
+    assert store.versions(OZ_ACT.act_id) == [OZ_ACT_VERSION]
+
+
+def test_remove_forgets_the_act_with_its_last_version(store: SqliteMetadataStore) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION)
+    store.register(EIDAS, EIDAS_VERSION)
+
+    store.remove(OZ_ACT_VERSION.version_id)
+
+    assert store.acts() == [EIDAS]
+
+
+def test_versions_from_lists_the_versions_of_acts_of_one_source(
+    store: SqliteMetadataStore,
+) -> None:
+    store.register(OZ_ACT, OZ_VERSION_2027)
+    store.register(EIDAS, EIDAS_VERSION)
+    store.register(OZ_ACT, OZ_ACT_VERSION)
+
+    assert store.versions_from("esbirka") == [OZ_ACT_VERSION, OZ_VERSION_2027]
 
 
 def test_reset_forgets_acts_and_versions(store: SqliteMetadataStore) -> None:

@@ -59,9 +59,14 @@ class ScopeSummary:
         )
 
 
+def published_versions(records: Iterable[VersionRecord]) -> list[VersionRecord]:
+    """Platně vyhlášená znění; stažená (DEPUBLIK, STORNO…) mezi nimi nejsou."""
+    return [record for record in records if record.publication_state == PUBLISHED]
+
+
 def select_versions(records: Iterable[VersionRecord], day: date) -> list[VersionRecord]:
     """Znění aktů v rozsahu, která se mají vektorizovat, v pořadí aktů."""
-    published = (record for record in records if record.publication_state == PUBLISHED)
+    published = published_versions(records)
     return [
         selected
         for versions in _group_by_act(published).values()

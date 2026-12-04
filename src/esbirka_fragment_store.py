@@ -25,6 +25,7 @@ from esbirka_version_dump import VersionRecord
 NO_TEXT_HINT = "Hromadné dumpy 003 a 004 k němu text nemají."
 
 _SCHEMA = """
+    DROP TABLE IF EXISTS published_version;
     DROP TABLE IF EXISTS fragment;
     DROP TABLE IF EXISTS node;
     DROP TABLE IF EXISTS version;
@@ -52,6 +53,14 @@ _SCHEMA = """
         fragment_id INTEGER PRIMARY KEY,
         kind        TEXT    NOT NULL,
         markup      TEXT
+    ) STRICT;
+
+    -- Všechna vyhlášená znění, i ta mimo rozsah: podle nich se v indexu upraví platnost
+    -- znění, která z rozsahu vypadla, a smažou znění, která e-Sbírka stáhla.
+    CREATE TABLE published_version (
+        iri        TEXT PRIMARY KEY,
+        valid_from TEXT NOT NULL,
+        valid_to   TEXT
     ) STRICT;
 """
 
@@ -95,6 +104,17 @@ class SqliteFragmentStore:
                         record.act,
                         record.citation,
                     )
+                    for record in records
+                ),
+            )
+
+    def add_published(self, records: Iterable[VersionRecord]) -> None:
+        """Zapíše vyhlášená znění, ať jsou v rozsahu, nebo ne."""
+        with self._transaction() as connection:
+            connection.executemany(
+                "INSERT INTO published_version VALUES (?, ?, ?)",
+                (
+                    (record.version.iri, record.version.valid_from, record.version.valid_to)
                     for record in records
                 ),
             )
@@ -144,6 +164,18 @@ class SqliteFragmentStore:
                 version=Version(iri=iri, valid_from=valid_from, valid_to=valid_to),
             )
             for act, citation, iri, valid_from, valid_to in rows
+        ]
+
+    def published(self) -> list[Version]:
+        """Vyhlášená znění seřazená podle IRI."""
+        self._require_existing()
+        with self._transaction() as connection:
+            rows = connection.execute(
+                "SELECT iri, valid_from, valid_to FROM published_version ORDER BY iri"
+            ).fetchall()
+        return [
+            Version(iri=iri, valid_from=valid_from, valid_to=valid_to)
+            for iri, valid_from, valid_to in rows
         ]
 
     def fragments(self, version: Version) -> list[Fragment]:

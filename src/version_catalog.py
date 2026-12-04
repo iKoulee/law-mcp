@@ -1,0 +1,99 @@
+"""Katalog znění, která zdroj vyhlašuje, s jejich platností.
+
+Soubory chunků nesou jen znění v rozsahu. Znění, které z rozsahu vypadlo
+(novela ukončila jeho účinnost), zůstává v databázi jako historie a jeho
+konec účinnosti se dozví jen z katalogu. Znění, které katalog nezná, zdroj
+stáhl (zrušené vyhlášení) a v databázi zůstat nemá.
+
+Soubor katalogu je JSON objekt `{"format_version": 1, "source_system": "esbirka",
+"versions": [{"version_id": …, "valid_from": …, "valid_to": …}, …]}`.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, replace
+from pathlib import Path
+
+from law_model import ActVersion
+
+FORMAT_VERSION = 1
+
+
+class CatalogFileError(ValueError):
+    """Soubor katalogu nemá očekávaný formát."""
+
+
+@dataclass(frozen=True)
+class Validity:
+    """Účinnost znění od a do (ISO data; None = bez omezení)."""
+
+    valid_from: str
+    valid_to: str | None
+
+
+@dataclass(frozen=True)
+class CatalogReview:
+    """Známá znění, která katalog vede jinak, a znění, která už nevede."""
+
+    revalidated: list[ActVersion]  # s platností z katalogu
+    withdrawn: list[ActVersion]
+
+
+@dataclass(frozen=True)
+class VersionCatalog:
+    """Všechna znění, která zdroj vyhlašuje, a jejich platnost."""
+
+    source_system: str  # "esbirka"
+    versions: Mapping[str, Validity]  # version_id → platnost
+
+    def review(self, known: Iterable[ActVersion]) -> CatalogReview:
+        """Porovná známá znění zdroje s katalogem."""
+        listed = [version for version in known if version.version_id in self.versions]
+        return CatalogReview(
+            revalidated=[
+                replace(version, valid_from=validity.valid_from, valid_to=validity.valid_to)
+                for version in listed
+                if (validity := self.versions[version.version_id]) != _validity(version)
+            ],
+            withdrawn=[version for version in known if version.version_id not in self.versions],
+        )
+
+
+def _validity(version: ActVersion) -> Validity:
+    return Validity(valid_from=version.valid_from, valid_to=version.valid_to)
+
+
+def write_catalog(path: Path, catalog: VersionCatalog) -> None:
+    document = {
+        "format_version": FORMAT_VERSION,
+        "source_system": catalog.source_system,
+        "versions": [
+            {"version_id": version_id, "valid_from": v.valid_from, "valid_to": v.valid_to}
+            for version_id, v in sorted(catalog.versions.items())
+        ],
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(document, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def read_catalog(path: Path) -> VersionCatalog:
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise CatalogFileError(f"{path.name} není platný JSON: {error}") from error
+    if not isinstance(document, dict) or document.get("format_version") != FORMAT_VERSION:
+        raise CatalogFileError(f"{path.name} není katalog znění ve formátu {FORMAT_VERSION}.")
+    try:
+        return VersionCatalog(
+            source_system=document["source_system"],
+            versions={
+                entry["version_id"]: Validity(
+                    valid_from=entry["valid_from"], valid_to=entry["valid_to"]
+                )
+                for entry in document["versions"]
+            },
+        )
+    except (KeyError, TypeError) as error:
+        raise CatalogFileError(f"V katalogu {path.name} chybí údaj: {error}") from error
