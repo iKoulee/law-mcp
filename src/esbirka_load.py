@@ -15,6 +15,7 @@ Použití:
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -43,9 +44,18 @@ from esbirka_dump import iter_dump_items, open_dump
 from esbirka_fragment_dump import DumpNode, DumpText, node_from_item, text_from_item
 from esbirka_fragment_store import MissingStoreError, SelectedVersion, SqliteFragmentStore
 from esbirka_fragments import EmptyVersionError
-from esbirka_model import JURISDICTION, EsbirkaChunk, Fragment, Version, describe_act, eli_id
-from esbirka_scope import select_versions
+from esbirka_model import (
+    JURISDICTION,
+    SOURCE_SYSTEM,
+    EsbirkaChunk,
+    Fragment,
+    Version,
+    describe_act,
+    eli_id,
+)
+from esbirka_scope import published_versions, select_versions
 from esbirka_version_dump import VersionRecord, version_record_from_item
+from version_catalog import Validity, VersionCatalog, write_catalog
 
 VERSIONS_DUMP = "001PravniAktZneni.json.gz"
 NODES_DUMP = "003PravniAktZneniFragment.json.gz"
@@ -94,6 +104,8 @@ class FragmentImport(Protocol):
 
     def reset(self) -> None: ...
 
+    def add_published(self, records: Iterable[VersionRecord]) -> None: ...
+
     def add_versions(self, records: Iterable[VersionRecord]) -> None: ...
 
     def add_nodes(self, nodes: Iterable[DumpNode]) -> int: ...
@@ -102,12 +114,14 @@ class FragmentImport(Protocol):
 
 
 def import_dumps(store: FragmentImport, dumps: DumpFiles, day: date) -> ImportSummary:
-    """Naplní úložiště znovu: znění v rozsahu k danému dni, jejich uzly a texty."""
+    """Naplní úložiště znovu: vyhlášená znění, z nich znění v rozsahu k danému dni,
+    jejich uzly a texty."""
     dumps.require_present()
     with open_dump(dumps.versions) as stream:
         records = [version_record_from_item(item) for item in iter_dump_items(stream)]
     selected = select_versions(records, day)
     store.reset()
+    store.add_published(published_versions(records))
     store.add_versions(selected)
     with open_dump(dumps.nodes) as stream:
         nodes = store.add_nodes(node_from_item(item) for item in iter_dump_items(stream))
@@ -127,6 +141,10 @@ class ChunkSettings:
     max_chars: int
     corrections: CorrectionSource
     retrieved_on: date
+
+
+# Jméno, které souboru chunků dává `chunk_file_name`: sbírka_rok_číslo_znění.json
+CHUNK_FILE_NAME = re.compile(r"[a-z0-9]+_\d{4}_[^_]+_\d{4}-\d{2}-\d{2}\.json")
 
 
 class UnusableVersionError(ValueError):
@@ -149,6 +167,7 @@ class ChunkSummary:
     chunks: int
     skipped: list[SkippedVersion]
     corrections: list[Outcome]  # jak dopadly opravy dat v zapsaných zněních
+    removed: list[Path]  # soubory znění, která v úložišti už nejsou
 
 
 class FragmentSource(Protocol):
@@ -163,7 +182,8 @@ def chunk_versions(source: FragmentSource, output: Path, settings: ChunkSettings
     """Zapíše do adresáře `output` soubor chunků každého vybraného znění.
 
     Znění, ze kterého chunky nevzniknou, přeskočí a v souhrnu řekne proč;
-    jedno vadné znění nezastaví naplnění celé Sbírky.
+    jedno vadné znění nezastaví naplnění celé Sbírky. Soubory chunků znění,
+    která v úložišti nejsou, z adresáře smaže.
     """
     output.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
@@ -186,7 +206,29 @@ def chunk_versions(source: FragmentSource, output: Path, settings: ChunkSettings
         )
         written.append(path)
         chunk_count += len(chunks)
-    return ChunkSummary(written=written, chunks=chunk_count, skipped=skipped, corrections=outcomes)
+    return ChunkSummary(
+        written=written,
+        chunks=chunk_count,
+        skipped=skipped,
+        corrections=outcomes,
+        removed=_remove_stale_chunk_files(output, kept=set(written)),
+    )
+
+
+def _remove_stale_chunk_files(output: Path, kept: set[Path]) -> list[Path]:
+    """Smaže soubory chunků, které tento běh nezapsal.
+
+    Adresář pak nese právě znění v rozsahu, takže indexer nedostane znění,
+    které z rozsahu vypadlo, se zastaralou platností. Jiné soubory zůstávají.
+    """
+    stale = sorted(
+        path
+        for path in output.iterdir()
+        if CHUNK_FILE_NAME.fullmatch(path.name) and path not in kept
+    )
+    for path in stale:
+        path.unlink()
+    return stale
 
 
 class _VersionChunker:
@@ -216,6 +258,17 @@ class _VersionChunker:
         return chunks
 
 
+def version_catalog(published: Iterable[Version]) -> VersionCatalog:
+    """Katalog vyhlášených znění pro indexer: identifikátor znění a jeho platnost."""
+    return VersionCatalog(
+        source_system=SOURCE_SYSTEM,
+        versions={
+            eli_id(version.iri): Validity(valid_from=version.valid_from, valid_to=version.valid_to)
+            for version in published
+        },
+    )
+
+
 def chunk_file_name(version: Version) -> str:
     """Znění 'cz/sb/2012/89/2026-01-01' → 'sb_2012_89_2026-01-01.json'.
 
@@ -232,6 +285,7 @@ def chunk_file_name(version: Version) -> str:
 
 DEFAULT_STORE = Path("esbirka/fragments.sqlite")
 DEFAULT_OUTPUT = Path("esbirka/chunks")
+DEFAULT_CATALOG = Path("esbirka/catalog.json")
 
 
 def main(argv: Sequence[str] | None = None, today: date | None = None) -> None:
@@ -269,6 +323,14 @@ def _parser(today: date) -> argparse.ArgumentParser:
         type=Path,
         default=DEFAULT_OUTPUT,
         help=f"Adresář souborů chunků (výchozí: {DEFAULT_OUTPUT})",
+    )
+    chunking.add_argument(
+        "--catalog",
+        type=Path,
+        default=DEFAULT_CATALOG,
+        help=(
+            f"Katalog všech vyhlášených znění pro indexer.py --catalog (výchozí: {DEFAULT_CATALOG})"
+        ),
     )
     chunking.add_argument(
         "--max-chars",
@@ -309,6 +371,8 @@ def _run_chunk(store: SqliteFragmentStore, args: argparse.Namespace, today: date
         retrieved_on=today,
     )
     try:
+        # Katalog se čte první: úložiště bez vyhlášených znění se odmítne dřív, než se cokoli zapíše.
+        catalog = version_catalog(store.published())
         summary = chunk_versions(store, args.output, settings)
     except MissingStoreError as error:
         _fail(f"{error} Spusť nejdřív krok import.")
@@ -320,6 +384,11 @@ def _run_chunk(store: SqliteFragmentStore, args: argparse.Namespace, today: date
     print(f"Přeskočená znění: {len(summary.skipped)}")
     for skipped in summary.skipped:
         print(f"Přeskočeno {eli_id(skipped.version.iri)}: {skipped.reason}", file=sys.stderr)
+    print(f"Smazané soubory znění mimo rozsah: {len(summary.removed)}")
+    for removed in summary.removed:
+        print(f"Smazáno {removed.name}")
+    write_catalog(args.catalog, catalog)
+    print(f"Katalog vyhlášených znění: {len(catalog.versions)} ({args.catalog})")
 
 
 def _fail(message: str) -> NoReturn:

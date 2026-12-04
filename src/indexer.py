@@ -14,6 +14,13 @@ Vedle tabulky chunků vede v adresáři databáze soubor metadata.sqlite
 schématu a jakým modelem databáze vznikla; do databáze bez manifestu nebo
 s jiným manifestem indexer nepřidává a chce --recreate.
 
+Opakovaný běh databázi aktualizuje: znění ze vstupu, jehož řádky se od
+souboru liší (nový obsah, chybějící nebo nový chunk, jiná platnost), se
+přepíše celé. Vektor se počítá jen pro text, jehož otisk obsahu databáze
+ještě nemá. Znění mimo vstup zůstávají jako historie; s --catalog (katalog
+vyhlášených znění z esbirka_load.py chunk) dostanou platnost z katalogu
+a znění, která katalog nevede, se smažou.
+
 Použití:
     # Základní (BAAI/bge-m3 v procesu přes sentence-transformers, ve změřené revizi)
     python indexer.py esbirka_sb_2012_89_chunks.json --db ./law_db
@@ -28,6 +35,9 @@ Použití:
     python indexer.py esbirka_sb_2012_89_chunks.json --db ./law_db \
         --backend ollama --model bge-m3 --ollama-host http://localhost:11434
 
+    # Měsíční aktualizace celé Sbírky: soubory chunků a katalog z esbirka_load.py chunk
+    python indexer.py esbirka/chunks/*.json --db ./law_db --catalog esbirka/catalog.json
+
     # Vyčisti DB a zaindexuj znovu
     python indexer.py esbirka_sb_2012_89_chunks.json --db ./law_db --recreate
 
@@ -41,6 +51,7 @@ import argparse
 import sys
 import time
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -50,16 +61,31 @@ from lancedb.pydantic import LanceModel, Vector
 import embedding_backends
 import embedding_sentence_transformers
 from chunk_file import ChunkFile, ChunkFileError, read_chunk_file
+from chunk_table import (
+    ChunkTable,
+    RowFingerprint,
+    VersionFingerprint,
+    VersionRowHistory,
+    VersionRowWriter,
+)
 from embedding import DocumentEmbedder, EmbeddingBackendError, EmbeddingModel, Encoding
 from embedding_backends import DEFAULT_OLLAMA_HOST, BackendSettings, ModelChoice
 from law_model import SCHEMA_VERSION, Manifest, UnitKind, UnitRef
 from metadata_store import (
     METADATA_FILE_NAME,
+    KnownVersions,
     ManifestStore,
     MissingManifestError,
     OutdatedManifestError,
     SqliteMetadataStore,
     VersionRegistry,
+)
+from version_catalog import (
+    CatalogFileError,
+    CatalogReview,
+    ImplausibleCatalogError,
+    VersionCatalog,
+    read_catalog,
 )
 
 # ---------------------------------------------------------------------------
@@ -80,12 +106,26 @@ DEFAULT_SKIPPED_UNITS = (UnitRef("cz/sb/2012/89", UnitKind.PARAGRAPH, "3080"),)
 # Počet chunků v jedné dávce pro model — příliš velká dávka zahltí RAM
 BATCH_SIZE = 32
 
-# Počet řádků v jednom zápisu do LanceDB
-STORE_BATCH_SIZE = 500
-
 
 class IncompatibleDatabaseError(RuntimeError):
     """Databáze vznikla v jiném schématu nebo jiným modelem, než jakým se teď indexuje."""
+
+
+@dataclass(frozen=True)
+class IndexSummary:
+    """Co běh indexeru v databázi změnil; znění jsou jejich identifikátory."""
+
+    new: list[str]  # znění ze vstupu, která databáze neznala
+    changed: list[str]  # znění ze vstupu, jejichž řádky se přepsaly
+    unchanged: int  # znění ze vstupu, která databáze už měla stejná
+    revalidated: list[str]  # znění mimo vstup s platností z katalogu
+    withdrawn: list[str]  # znění mimo vstup, která katalog nevede, smazaná
+    embedded: int  # spočítané vektory
+    reused: int  # chunky, které dostaly vektor uložený v databázi
+
+    @property
+    def changes_anything(self) -> bool:
+        return bool(self.new or self.changed or self.revalidated or self.withdrawn)
 
 
 # ---------------------------------------------------------------------------
@@ -236,8 +276,12 @@ def _row(chunk: dict[str, Any], vector: list[float]) -> dict[str, Any]:
     LanceDB odvozuje sloupce dávky z jejího prvního řádku a sloupec, který
     v něm chybí, zahodí celé dávce. Proto se nic nevynechává.
     """
+    return {"vector": vector} | _columns(chunk)
+
+
+def _columns(chunk: dict[str, Any]) -> dict[str, Any]:
+    """Sloupce řádku chunku kromě vektoru, jak se uloží do tabulky."""
     return {
-        "vector": vector,
         "embed_text": chunk.get("embed_text") or chunk["text"],
         "id": chunk["id"],
         "act_id": chunk["act_id"],
@@ -271,9 +315,16 @@ def index(
     recreate: bool = False,
     batch_size: int = BATCH_SIZE,
     skip_units: set[UnitRef] | None = None,
-) -> None:
+    catalog: VersionCatalog | None = None,
+    allowed_withdrawals: int = 0,
+) -> IndexSummary:
     """
-    Zaindexuje chunky do LanceDB.
+    Zaindexuje chunky do LanceDB a vrátí souhrn toho, co se změnilo.
+
+    Každé znění ze vstupu bude v databázi právě tak, jak je v jeho souboru:
+    znění, jehož řádky se od souboru liší, se přepíše celé. Text, jehož otisk
+    obsahu databáze už má, dostane uložený vektor. Znění, která ve vstupu
+    nejsou, zůstávají; katalog jim upraví platnost a stažená smaže.
 
     Args:
         chunk_paths: Seznam JSON souborů z chunkeru.
@@ -283,6 +334,9 @@ def index(
         batch_size: Počet chunků v jedné dávce pro model.
         skip_units: Jednotky, které se neindexují, ve všech zněních aktu a se všemi částmi
             (např. § 3080 občanského zákoníku, seznam zrušených zákonů).
+        catalog: Znění, která zdroj vyhlašuje, s jejich platností.
+        allowed_withdrawals: Kolik znění smí katalog smazat i nad meze, podle kterých
+            se pozná neúplný katalog.
     """
     print("\n1) Načítám chunky...")
     chunk_files = _read_chunk_files(chunk_paths)
@@ -290,40 +344,126 @@ def index(
     print(f"   Celkem ke zpracování: {len(chunks)} chunků")
 
     print(f"\n2) Připojuji LanceDB ({db_path})...")
-    db = lancedb.connect(str(db_path))
     store = SqliteMetadataStore(db_path / METADATA_FILE_NAME)
+    db = lancedb.connect(str(db_path))
     manifest = Manifest(schema_version=SCHEMA_VERSION, embedding=model.profile)
-    table_exists = TABLE_NAME in db.table_names()
-    if table_exists and not recreate:
-        _require_manifest(store, manifest, db_path)
-        table = db.open_table(TABLE_NAME)
+    if TABLE_NAME in db.table_names() and not recreate:
+        table = _open_existing_table(db, store, manifest, db_path)
     else:
-        # Tabulka vzniká až po manifestu: existuje-li tabulka, existuje i její manifest.
-        if table_exists:
-            db.drop_table(TABLE_NAME)
-            print("   Existující tabulka smazána.")
-        store.reset(manifest)
-        schema = make_schema(model.profile.dimensions)
-        table = db.create_table(TABLE_NAME, schema=schema, mode="create")
-        print("   Nová tabulka vytvořena.")
+        table = _recreate_table(db, store, manifest)
+    by_version = _by_version(_version_ids(chunk_files.values()), chunks)
+    # Neúplný katalog se odmítne dřív, než se v databázi cokoli změní.
+    review = _review_catalog(catalog, store, set(by_version), allowed_withdrawals)
 
     # Akt a znění se zapisují před chunky, aby žádný chunk nezůstal bez svého znění.
     _register_versions(store, chunk_files.values())
-    chunks = _chunks_missing_in(table, chunks)
-    if not chunks:
+    chunk_table = ChunkTable(table)
+    print(f"   Tabulka má {chunk_table.count_rows()} záznamů.")
+    stored = chunk_table.fingerprints()
+    changed = _changed_versions(stored, by_version)
+    writer = _VersionWriter(model, chunk_table, stored, batch_size)
+    _write_versions(writer, changed)
+    _apply_review(review, store, chunk_table)
+    summary = IndexSummary(
+        new=[version_id for version_id in changed if version_id not in stored],
+        changed=[version_id for version_id in changed if version_id in stored],
+        unchanged=len(by_version) - len(changed),
+        revalidated=[version.version_id for version in review.revalidated],
+        withdrawn=[version.version_id for version in review.withdrawn],
+        embedded=writer.embedded,
+        reused=writer.reused,
+    )
+    _report(summary)
+    if not summary.changes_anything:
         print("   Nic nového k indexování.")
-        return
+        return summary
 
-    print(f"\n3) Generuji embeddingy ({len(chunks)} chunků, batch={batch_size})...")
-    vectors = _embed(model, chunks, batch_size)
-
-    print("\n4) Ukládám do LanceDB...")
-    _store(table, [_row(chunk, vector) for chunk, vector in zip(chunks, vectors, strict=False)])
-
-    print("\n5) Vytvářím ANN index (IVF_PQ)...")
+    print("\n4) Slučuji soubory tabulky a vytvářím ANN index (IVF_PQ)...")
+    chunk_table.compact()
     _create_ann_index(table, model.profile.dimensions)
 
     print(f"\n✓ Hotovo! DB: {db_path}, tabulka: {TABLE_NAME}, záznamy: {table.count_rows()}")
+    return summary
+
+
+def _report(summary: IndexSummary) -> None:
+    print("\nSouhrn:")
+    print(
+        f"   Znění nová: {len(summary.new)}, změněná: {len(summary.changed)}, "
+        f"beze změny: {summary.unchanged}, s novou platností: {len(summary.revalidated)}, "
+        f"stažená: {len(summary.withdrawn)}"
+    )
+    print(f"   Vektory spočítané: {summary.embedded}, převzaté z databáze: {summary.reused}")
+    for label, version_ids in (
+        ("Nové znění", summary.new),
+        ("Změněné znění", summary.changed),
+        ("Nová platnost", summary.revalidated),
+        ("Stažené znění", summary.withdrawn),
+    ):
+        for version_id in version_ids:
+            print(f"   {label}: {version_id}")
+
+
+def _open_existing_table(db: Any, store: ManifestStore, manifest: Manifest, db_path: Path) -> Any:
+    """Existující tabulka chunků, ověřená proti manifestu."""
+    _require_manifest(store, manifest, db_path)
+    return db.open_table(TABLE_NAME)
+
+
+def _recreate_table(db: Any, store: ManifestStore, manifest: Manifest) -> Any:
+    """Nová prázdná tabulka chunků s novým manifestem; existující tabulku smaže."""
+    # Tabulka vzniká až po manifestu: existuje-li tabulka, existuje i její manifest.
+    if TABLE_NAME in db.table_names():
+        db.drop_table(TABLE_NAME)
+        print("   Existující tabulka smazána.")
+    store.reset(manifest)
+    print("   Nová tabulka vytvořena.")
+    schema = make_schema(manifest.embedding.dimensions)
+    return db.create_table(TABLE_NAME, schema=schema, mode="create")
+
+
+def _version_ids(chunk_files: Iterable[ChunkFile]) -> list[str]:
+    return [chunk_file.version.version_id for chunk_file in chunk_files]
+
+
+def _write_versions(writer: _VersionWriter, changed: dict[str, list[dict[str, Any]]]) -> None:
+    if not changed:
+        return
+    print(f"\n3) Generuji embeddingy a ukládám znění ({len(changed)})...")
+    for version_id, version_chunks in changed.items():
+        writer.write(version_id, version_chunks)
+
+
+def _review_catalog(
+    catalog: VersionCatalog | None,
+    store: KnownVersions,
+    input_versions: set[str],
+    allowed_withdrawals: int,
+) -> CatalogReview:
+    """Znění mimo vstup, která katalog vede s jinou platností nebo už nevede.
+
+    Platnost znění ze vstupu dává jeho soubor. Bez katalogu se nic nemění.
+    """
+    if catalog is None:
+        return CatalogReview(revalidated=[], withdrawn=[])
+    known = [
+        version
+        for version in store.versions_from(catalog.source_system)
+        if version.version_id not in input_versions
+    ]
+    return catalog.review(known, allowed_withdrawals=allowed_withdrawals)
+
+
+def _apply_review(
+    review: CatalogReview, store: KnownVersions, chunk_table: VersionRowHistory
+) -> None:
+    """Znění s jinou platností dá platnost z katalogu, stažená znění smaže."""
+    for version in review.revalidated:
+        chunk_table.set_validity(version.version_id, version.valid_from, version.valid_to)
+        store.update(version)
+    for version in review.withdrawn:
+        chunk_table.remove_version(version.version_id)
+        store.remove(version.version_id)
 
 
 def _without_skipped(
@@ -377,29 +517,101 @@ def _register_versions(registry: VersionRegistry, chunk_files: Iterable[ChunkFil
         registry.register(chunk_file.act, chunk_file.version)
 
 
-def _chunks_missing_in(table: Any, chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Chunky, jejichž `id` v tabulce ještě není."""
-    existing_count = table.count_rows()
-    print(f"   Tabulka má {existing_count} záznamů. Přidám nové.")
-    rows = table.search().select(["id"]).limit(existing_count + 1).to_list()
-    existing_ids = {row["id"] for row in rows}
-    new_chunks = [c for c in chunks if c["id"] not in existing_ids]
-    print(f"   Nových chunků k přidání: {len(new_chunks)}")
-    return new_chunks
+def _changed_versions(
+    stored: dict[str, VersionFingerprint], by_version: dict[str, list[dict[str, Any]]]
+) -> dict[str, list[dict[str, Any]]]:
+    """Chunky znění, jejichž řádky v tabulce chybí nebo se od vstupu liší, po zněních."""
+    changed = {
+        version_id: version_chunks
+        for version_id, version_chunks in by_version.items()
+        if _fingerprint(version_chunks) != stored.get(version_id, {})
+    }
+    print(f"   Znění k zápisu: {len(changed)}")
+    return changed
+
+
+def _by_version(
+    version_ids: Iterable[str], chunks: list[dict[str, Any]]
+) -> dict[str, list[dict[str, Any]]]:
+    """Chunky po zněních; znění, ze kterého po přeskočení nic nezbylo, má prázdný seznam."""
+    by_version: dict[str, list[dict[str, Any]]] = {version_id: [] for version_id in version_ids}
+    for chunk in chunks:
+        by_version[chunk["version_id"]].append(chunk)
+    return by_version
+
+
+def _fingerprint(version_chunks: list[dict[str, Any]]) -> VersionFingerprint:
+    return {chunk["id"]: RowFingerprint.of(_columns(chunk)) for chunk in version_chunks}
+
+
+class _VersionWriter:
+    """Zapisuje řádky změněných znění.
+
+    Text, jehož otisk obsahu už tabulka má (nezměněný paragraf v novém znění,
+    text zapsaný dřív v tomtéž běhu), dostane uložený vektor místo nového embeddingu.
+    """
+
+    def __init__(
+        self,
+        model: EmbeddingModel,
+        chunk_table: VersionRowWriter,
+        stored: dict[str, VersionFingerprint],
+        batch_size: int,
+    ) -> None:
+        self._model = model
+        self._table = chunk_table
+        self._batch_size = batch_size
+        self._known_hashes = {
+            row.content_hash for version in stored.values() for row in version.values()
+        }
+        self.embedded = 0  # spočítané vektory
+        self.reused = 0  # chunky, které dostaly uložený vektor
+
+    def write(self, version_id: str, chunks: list[dict[str, Any]]) -> None:
+        hashes = {chunk["content_hash"] for chunk in chunks}
+        vectors = self._table.vectors(hashes & self._known_hashes)
+        self.reused += sum(1 for chunk in chunks if chunk["content_hash"] in vectors)
+        vectors |= self._embed_missing([c for c in chunks if c["content_hash"] not in vectors])
+        rows = [_row(chunk, vectors[chunk["content_hash"]]) for chunk in chunks]
+        self._table.replace_version(version_id, rows)
+        self._known_hashes |= hashes
+
+    def _embed_missing(self, chunks: list[dict[str, Any]]) -> dict[str, list[float]]:
+        """Vektory textů bez uloženého vektoru; stejný text se embeduje jednou."""
+        by_text: dict[str, list[dict[str, Any]]] = {}
+        for chunk in chunks:
+            by_text.setdefault(chunk["content_hash"], []).append(chunk)
+        if not by_text:
+            return {}
+        vectors = _embed(self._model, list(by_text.values()), self._batch_size)
+        self.embedded += len(by_text)
+        return dict(zip(by_text, vectors, strict=True))
 
 
 def _embed(
-    model: EmbeddingModel, chunks: list[dict[str, Any]], batch_size: int
+    model: EmbeddingModel, same_text_groups: list[list[dict[str, Any]]], batch_size: int
 ) -> list[list[float]]:
-    """Vektory embed textů. Co model zkrátil na svůj kontext, vypíše (v DB zůstává text celý)."""
+    """Vektor pro každou skupinu chunků se stejným embed textem.
+
+    Co model zkrátil na svůj kontext, vypíše u všech chunků skupiny (v DB zůstává text celý).
+    """
     t_start = time.time()
-    embed_texts = [c.get("embed_text") or c["text"] for c in chunks]
+    embed_texts = [group[0].get("embed_text") or group[0]["text"] for group in same_text_groups]
 
     encoding = embed_batch(model.embedder, embed_texts, batch_size)
-    _report_truncated(model, [chunks[position]["id"] for position in sorted(encoding.truncated)])
+    _report_truncated(
+        model,
+        [
+            chunk["id"]
+            for position in sorted(encoding.truncated)
+            for chunk in same_text_groups[position]
+        ],
+    )
 
     t_embed = time.time() - t_start
-    print(f"   Hotovo za {t_embed:.1f}s ({len(chunks) / t_embed:.1f} chunků/s)")
+    # Hodiny s hrubým rozlišením naměří u malého znění nulu.
+    speed = len(embed_texts) / t_embed if t_embed > 0 else 0
+    print(f"   Hotovo za {t_embed:.1f}s ({speed:.1f} chunků/s)")
     return encoding.vectors
 
 
@@ -412,14 +624,6 @@ def _report_truncated(model: EmbeddingModel, chunk_ids: list[str]) -> None:
     )
     for chunk_id in chunk_ids:
         print(f"     {chunk_id}")
-
-
-def _store(table: Any, rows: list[dict[str, Any]]) -> None:
-    """Přidá řádky po dávkách (ochrana před OOM u velkých kolekcí)."""
-    for i in range(0, len(rows), STORE_BATCH_SIZE):
-        table.add(rows[i : i + STORE_BATCH_SIZE])
-        print(f"   Uloženo {min(i + STORE_BATCH_SIZE, len(rows))}/{len(rows)}", end="\r")
-    print()
 
 
 def _create_ann_index(table: Any, ndims: int) -> None:
@@ -523,13 +727,31 @@ def main() -> None:
             "(výchozí: § 3080 občanského zákoníku = seznam zrušených zákonů)"
         ),
     )
+    ap.add_argument(
+        "--catalog",
+        type=Path,
+        help=(
+            "Katalog znění, která zdroj vyhlašuje (z esbirka_load.py chunk): znění mimo vstup "
+            "dostanou platnost z katalogu a znění, která katalog nevede, se smažou"
+        ),
+    )
+    ap.add_argument(
+        "--allow-withdrawals",
+        type=int,
+        default=0,
+        metavar="POČET",
+        help=(
+            "Kolik znění smí katalog smazat, i když je to víc, než podle čeho se pozná neúplný "
+            "katalog (výchozí: 0, platí jen meze)"
+        ),
+    )
     ap.add_argument("--dry-run", action="store_true", help="Ověř chunky bez připojení modelu")
     args = ap.parse_args()
 
     # Ověř vstupní soubory
-    for p in args.inputs:
-        if not p.exists():
-            print(f"Chyba: {p} neexistuje.", file=sys.stderr)
+    for path in [*args.inputs, *([args.catalog] if args.catalog else [])]:
+        if not path.exists():
+            print(f"Chyba: {path} neexistuje.", file=sys.stderr)
             sys.exit(1)
 
     try:
@@ -537,6 +759,7 @@ def main() -> None:
             dry_run(args.inputs)
             return
 
+        catalog = read_catalog(args.catalog) if args.catalog else None
         print(f"Připojuji model {args.model} ({args.backend})...")
         settings = BackendSettings(ollama_host=args.ollama_host, device=args.device)
         choice = ModelChoice(
@@ -552,8 +775,16 @@ def main() -> None:
             recreate=args.recreate,
             batch_size=args.batch_size,
             skip_units=set(args.skip) if args.skip else None,
+            catalog=catalog,
+            allowed_withdrawals=args.allow_withdrawals,
         )
-    except (ChunkFileError, IncompatibleDatabaseError, EmbeddingBackendError) as error:
+    except (
+        ChunkFileError,
+        CatalogFileError,
+        ImplausibleCatalogError,
+        IncompatibleDatabaseError,
+        EmbeddingBackendError,
+    ) as error:
         print(f"Chyba: {error}", file=sys.stderr)
         sys.exit(1)
 

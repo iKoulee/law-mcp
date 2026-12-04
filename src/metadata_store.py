@@ -73,6 +73,7 @@ _ACT_COLUMNS = (
     "act_id, source_system, source_key, source_iri, jurisdiction, collection, year, number, "
     "citation"
 )
+_ACT_UPDATE = ", ".join(f"{column} = excluded.{column}" for column in _ACT_COLUMNS.split(", ")[1:])
 _VERSION_COLUMNS = (
     "version_id, act_id, valid_from, valid_to, is_promulgated, source_iri, retrieved_on"
 )
@@ -107,6 +108,16 @@ class VersionRegistry(Protocol):
     def register(self, act: Act, version: ActVersion) -> None: ...
 
 
+class KnownVersions(Protocol):
+    """Co potřebuje ten, kdo známá znění srovnává s katalogem jejich zdroje."""
+
+    def versions_from(self, source_system: str) -> list[ActVersion]: ...
+
+    def update(self, version: ActVersion) -> None: ...
+
+    def remove(self, version_id: str) -> None: ...
+
+
 class SqliteMetadataStore:
     """Manifest, akty a znění v souboru SQLite."""
 
@@ -138,17 +149,35 @@ class SqliteMetadataStore:
             )
 
     def register(self, act: Act, version: ActVersion) -> None:
-        """Zapíše akt a znění, pokud je databáze ještě nezná."""
+        """Zapíše akt a znění; údaje aktu a znění, které databáze už zná, nahradí."""
         with self._transaction() as connection:
+            # INSERT OR REPLACE by akt nejdřív smazal, a to cizí klíč jeho znění nedovolí.
             connection.execute(
                 f"INSERT INTO act ({_ACT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
-                "ON CONFLICT (act_id) DO NOTHING",
+                f"ON CONFLICT (act_id) DO UPDATE SET {_ACT_UPDATE}",
                 astuple(act),
             )
             connection.execute(
-                f"INSERT INTO version ({_VERSION_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?) "
-                "ON CONFLICT (version_id) DO NOTHING",
+                f"INSERT OR REPLACE INTO version ({_VERSION_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 astuple(version),
+            )
+
+    def update(self, version: ActVersion) -> None:
+        """Přepíše údaje známého znění, např. platnost ukončenou novelou."""
+        with self._transaction() as connection:
+            connection.execute(
+                f"UPDATE version SET ({_VERSION_COLUMNS}) = (?, ?, ?, ?, ?, ?, ?) "
+                "WHERE version_id = ?",
+                (*astuple(version), version.version_id),
+            )
+
+    def remove(self, version_id: str) -> None:
+        """Zapomene znění; akt, kterému tím nezůstane žádné znění, zapomene také."""
+        with self._transaction() as connection:
+            connection.execute("DELETE FROM version WHERE version_id = ?", (version_id,))
+            connection.execute(
+                "DELETE FROM act WHERE NOT EXISTS "
+                "(SELECT 1 FROM version WHERE version.act_id = act.act_id)"
             )
 
     def acts(self) -> list[Act]:
@@ -162,6 +191,17 @@ class SqliteMetadataStore:
             rows = connection.execute(
                 f"SELECT {_VERSION_COLUMNS} FROM version WHERE act_id = ? ORDER BY valid_from",
                 (act_id,),
+            ).fetchall()
+        return [_version(row) for row in rows]
+
+    def versions_from(self, source_system: str) -> list[ActVersion]:
+        """Známá znění aktů z daného zdroje, po aktech od nejstaršího."""
+        columns = ", ".join(f"version.{column}" for column in _VERSION_COLUMNS.split(", "))
+        with self._transaction() as connection:
+            rows = connection.execute(
+                f"SELECT {columns} FROM version JOIN act USING (act_id) "
+                "WHERE act.source_system = ? ORDER BY act_id, valid_from",
+                (source_system,),
             ).fetchall()
         return [_version(row) for row in rows]
 
