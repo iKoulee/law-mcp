@@ -144,3 +144,44 @@ def test_compact_merges_the_fragments_of_many_small_writes(
 
     assert lance_table.stats()["fragment_stats"]["num_fragments"] == 1
     assert ids_of(lance_table) == ["0", "1", "2"]
+
+
+# ---------------------------------------------------------------------------
+# Čtení pro server
+# ---------------------------------------------------------------------------
+
+
+def test_unit_rows_give_every_part_of_the_unit_in_document_order(table: ChunkTable) -> None:
+    second = row("a#2", number="5", label="§ 5", part=2, part_count=2, ordinal=6)
+    first = row("a#1", number="5", label="§ 5", part=1, part_count=2, ordinal=5)
+    table.replace_version(VERSION, [second, row("b", number="6", ordinal=7), first])
+
+    rows = table.unit_rows(VERSION, "paragraf", "5")
+
+    assert [stored["id"] for stored in rows] == ["a#1", "a#2"]
+
+
+def test_unit_rows_leave_out_the_vector(table: ChunkTable) -> None:
+    table.replace_version(VERSION, [row("a")])
+
+    assert "vector" not in table.unit_rows(VERSION, "paragraf", "1")[0]
+
+
+def test_unit_rows_of_another_version_are_not_given(table: ChunkTable) -> None:
+    table.replace_version(ODD_VERSION, [row("a", ODD_VERSION)])
+
+    assert table.unit_rows(VERSION, "paragraf", "1") == []
+    assert len(table.unit_rows(ODD_VERSION, "paragraf", "1")) == 1
+
+
+def test_version_parts_give_label_part_and_content_hash_in_document_order(
+    table: ChunkTable,
+) -> None:
+    table.replace_version(
+        VERSION, [row("b", label="§ 2", ordinal=2, text="b"), row("a", ordinal=1, text="a")]
+    )
+
+    assert table.version_parts(VERSION) == [
+        {"label": "§ 1", "part": 1, "content_hash": "otisk a"},
+        {"label": "§ 2", "part": 1, "content_hash": "otisk b"},
+    ]
