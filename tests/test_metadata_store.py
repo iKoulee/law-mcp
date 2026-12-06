@@ -268,3 +268,22 @@ def test_data_date_is_the_oldest_day_of_retrieval(store: SqliteMetadataStore) ->
 
 def test_data_date_of_a_database_without_versions_is_unknown(store: SqliteMetadataStore) -> None:
     assert store.data_date() is None
+
+
+# ---------------------------------------------------------------------------
+# Aliasy aktů
+# ---------------------------------------------------------------------------
+
+
+def test_replace_aliases_stores_them_by_act(store: SqliteMetadataStore) -> None:
+    store.replace_aliases({"cz/sb/2012/89": ["OZ", "NOZ"], "cz/sb/2012/90": ["ZOK"]})
+
+    assert store.aliases() == {"cz/sb/2012/89": ["OZ", "NOZ"], "cz/sb/2012/90": ["ZOK"]}
+
+
+def test_replace_aliases_forgets_the_previous_ones(store: SqliteMetadataStore) -> None:
+    store.replace_aliases({"cz/sb/2012/89": ["OZ", "NOZ"]})
+
+    store.replace_aliases({"cz/sb/2012/90": ["ZOK"]})
+
+    assert store.aliases() == {"cz/sb/2012/90": ["ZOK"]}

@@ -8,7 +8,7 @@ a znění, a manifest, podle kterého se pozná, čím databáze vznikla.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import astuple
 from pathlib import Path
@@ -24,6 +24,7 @@ _MANIFEST_TABLE = "manifest"
 # Pořadí sloupců odpovídá pořadí polí v Manifest (s rozepsaným EmbeddingProfile), Act,
 # ActVersion a OutlineEntry (s rozepsaným Division).
 _SCHEMA = """
+    DROP TABLE IF EXISTS alias;
     DROP TABLE IF EXISTS division;
     DROP TABLE IF EXISTS version;
     DROP TABLE IF EXISTS act;
@@ -78,6 +79,14 @@ _SCHEMA = """
         last_unit  TEXT    NOT NULL,
         unit_count INTEGER NOT NULL,
         PRIMARY KEY (version_id, position)
+    ) STRICT, WITHOUT ROWID;
+
+    -- Aliasy mohou jmenovat i akt, který databáze (zatím) nemá, proto bez cizího klíče.
+    CREATE TABLE alias (
+        act_id   TEXT    NOT NULL,
+        position INTEGER NOT NULL,
+        alias    TEXT    NOT NULL,
+        PRIMARY KEY (act_id, position)
     ) STRICT, WITHOUT ROWID;
 """
 _MANIFEST_COLUMNS = (
@@ -208,6 +217,30 @@ class SqliteMetadataStore:
                 "DELETE FROM act WHERE NOT EXISTS "
                 "(SELECT 1 FROM version WHERE version.act_id = act.act_id)"
             )
+
+    def replace_aliases(self, aliases: Mapping[str, Sequence[str]]) -> None:
+        """Nahradí všechny aliasy aktů danými."""
+        with self._transaction() as connection:
+            connection.execute("DELETE FROM alias")
+            connection.executemany(
+                "INSERT INTO alias (act_id, position, alias) VALUES (?, ?, ?)",
+                (
+                    (act_id, position, alias)
+                    for act_id, names in aliases.items()
+                    for position, alias in enumerate(names)
+                ),
+            )
+
+    def aliases(self) -> dict[str, list[str]]:
+        """Aliasy po aktech, v pořadí, v jakém byly zapsány."""
+        with self._transaction() as connection:
+            rows = connection.execute(
+                "SELECT act_id, alias FROM alias ORDER BY act_id, position"
+            ).fetchall()
+        by_act: dict[str, list[str]] = {}
+        for act_id, alias in rows:
+            by_act.setdefault(act_id, []).append(alias)
+        return by_act
 
     def acts(self) -> list[Act]:
         with self._transaction() as connection:

@@ -19,6 +19,7 @@ import pytest
 
 import chunker_esbirka
 import indexer
+from act_aliases import DEFAULT_ALIASES_FILE, read_aliases
 from chunk_file import ChunkFile, ChunkFileError, write_chunk_file
 from conftest import (
     CHUNK_FIXTURES,
@@ -846,6 +847,20 @@ def test_index_registers_the_outline_of_each_version(model: EmbeddingModel, db_p
     ]
 
 
+def test_index_stores_the_given_aliases(model: EmbeddingModel, db_path: Path) -> None:
+    index([OZ_EXCERPT], db_path, model, aliases={OZ_ACT.act_id: ["OZ"]})
+
+    assert metadata(db_path).aliases() == {OZ_ACT.act_id: ["OZ"]}
+
+
+def test_index_without_aliases_keeps_the_stored_ones(model: EmbeddingModel, db_path: Path) -> None:
+    index([OZ_EXCERPT], db_path, model, aliases={OZ_ACT.act_id: ["OZ"]})
+
+    index([OZ_EXCERPT], db_path, model)
+
+    assert metadata(db_path).aliases() == {OZ_ACT.act_id: ["OZ"]}
+
+
 def test_index_registers_the_act_and_version_of_each_file(
     model: EmbeddingModel, db_path: Path, tmp_path: Path
 ) -> None:
@@ -1073,6 +1088,7 @@ def test_main_passes_defaults_to_index(
             "skip_units": {OZ_PARAGRAPH_3080},
             "catalog": None,
             "allowed_withdrawals": 0,
+            "aliases": read_aliases(DEFAULT_ALIASES_FILE),
         }
     ]
 
@@ -1102,6 +1118,7 @@ def test_main_passes_options_to_index(
             },
             "catalog": None,
             "allowed_withdrawals": 0,
+            "aliases": read_aliases(DEFAULT_ALIASES_FILE),
         }
     ]
 
@@ -1124,6 +1141,34 @@ def test_main_passes_the_allowed_number_of_withdrawals_to_index(
     run_cli(monkeypatch, str(OZ_EXCERPT), "--allow-withdrawals", "25")
 
     assert [call["allowed_withdrawals"] for call in index_calls] == [25]
+
+
+def test_main_passes_the_aliases_read_from_the_given_file_to_index(
+    monkeypatch: pytest.MonkeyPatch, index_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    aliases_path = tmp_path / "aliases.toml"
+    aliases_path.write_text('"cz/sb/2012/89" = ["OZ"]', encoding="utf-8")
+
+    run_cli(monkeypatch, str(OZ_EXCERPT), "--aliases", str(aliases_path))
+
+    assert [call["aliases"] for call in index_calls] == [{"cz/sb/2012/89": ["OZ"]}]
+
+
+def test_main_reports_an_invalid_aliases_file_and_exits_with_status_1(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    aliases_path = tmp_path / "aliases.toml"
+    aliases_path.write_text('"cz/sb/2012/89" = "OZ"', encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, str(OZ_EXCERPT), "--aliases", str(aliases_path))
+
+    assert exit_info.value.code == 1
+    assert "Chyba: aliases.toml: cz/sb/2012/89" in capsys.readouterr().err
+    assert index_calls == []
 
 
 def test_main_reports_an_unreadable_catalog_and_exits_with_status_1(

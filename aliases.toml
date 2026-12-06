@@ -1,0 +1,25 @@
+# Zkratky a ustálené názvy aktů, které text aktu neuvádí a podle kterých je server najde.
+# Klíčem je act_id (bez „…/eli/“), hodnotou seznam aliasů. Alias patří jedinému aktu,
+# a to i bez ohledu na velikost písmen a diakritiku. Indexer soubor přenese do metadat
+# databáze (--aliases); změna se projeví dalším během indexeru.
+
+"cz/sb/1993/1" = ["Ústava", "Ústava ČR"]                              # 1/1993 Sb.
+"cz/sb/1993/2" = ["Listina", "LZPS", "Listina základních práv a svobod"]  # 2/1993 Sb.
+"cz/sb/2012/89" = ["OZ", "NOZ", "občanský zákoník"]                    # 89/2012 Sb.
+"cz/sb/2012/90" = ["ZOK", "zákon o obchodních korporacích"]            # 90/2012 Sb.
+"cz/sb/2006/262" = ["ZP", "ZPr", "zákoník práce"]                      # 262/2006 Sb.
+"cz/sb/2009/40" = ["TZ", "TrZ", "trestní zákoník"]                     # 40/2009 Sb.
+"cz/sb/1961/141" = ["TŘ", "trestní řád"]                               # 141/1961 Sb.
+"cz/sb/1963/99" = ["OSŘ", "občanský soudní řád"]                       # 99/1963 Sb.
+"cz/sb/2013/292" = ["ZŘS", "zákon o zvláštních řízeních soudních"]     # 292/2013 Sb.
+"cz/sb/2004/500" = ["SpŘ", "správní řád"]                              # 500/2004 Sb.
+"cz/sb/2002/150" = ["SŘS", "soudní řád správní"]                       # 150/2002 Sb.
+"cz/sb/2009/280" = ["DŘ", "daňový řád"]                                # 280/2009 Sb.
+"cz/sb/2004/235" = ["ZDPH", "zákon o DPH"]                             # 235/2004 Sb.
+"cz/sb/1992/586" = ["ZDP", "zákon o daních z příjmů"]                  # 586/1992 Sb.
+"cz/sb/2006/182" = ["InsZ", "IZ", "insolvenční zákon"]                 # 182/2006 Sb.
+"cz/sb/2016/134" = ["ZZVZ", "zákon o zadávání veřejných zakázek"]      # 134/2016 Sb.
+"cz/sb/2019/110" = ["ZZOÚ", "zákon o zpracování osobních údajů"]       # 110/2019 Sb.
+"cz/sb/2016/250" = ["přestupkový zákon", "zákon o odpovědnosti za přestupky"]  # 250/2016 Sb.
+"cz/sb/2021/283" = ["stavební zákon"]                                  # 283/2021 Sb.
+"cz/sb/2000/128" = ["zákon o obcích", "obecní zřízení"]                # 128/2000 Sb.
