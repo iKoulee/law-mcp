@@ -10,7 +10,16 @@ from collections.abc import Sequence
 from datetime import date
 from typing import Any
 
-from law_library import ActChanges, ActOnDay, Provision, SearchResult, Structure
+from act_lookup import AmbiguousActError, UnknownActError
+from law_library import (
+    ActChanges,
+    ActOnDay,
+    NoEffectiveVersionError,
+    Overview,
+    Provision,
+    SearchResult,
+    Structure,
+)
 from law_model import Act, ActVersion, OutlineEntry
 
 RESULT_SEPARATOR = "\n---\n"
@@ -18,6 +27,7 @@ FOOTNOTES_HEADING = "Poznámky pod čarou:"
 # Víc položek seznamu změn by čtenáře zahltilo; zbytek se jen spočítá.
 MAX_LISTED_VERSIONS = 100
 _INDENT = "  "
+_RETRY_WITH_CITATION = "Zopakuj dotaz s citací aktu."
 
 
 def czech_date(iso: str) -> str:
@@ -117,6 +127,51 @@ def format_new_versions(found: Sequence[ActOnDay], since: date, until: date) -> 
     return "\n".join(lines)
 
 
+def format_overview(overview: Overview, search_method: str) -> str:
+    data_date = czech_date(overview.data_date) if overview.data_date else "neznámo"
+    return "\n".join(
+        [
+            "# Databáze zákonů",
+            "",
+            f"- akty: {overview.acts}",
+            f"- znění: {overview.versions}",
+            f"- data e-Sbírky k: {data_date}",
+            f"- způsob hledání: {search_method}",
+        ]
+    )
+
+
+def format_unknown_act(error: UnknownActError) -> str:
+    if not error.suggestions:
+        return f"{error} Najdi ho nástrojem find_act."
+    return "\n".join(
+        [
+            f"{error} Podle názvu by mohlo jít o:",
+            *(f"- {_act_reference(act)}" for act in error.suggestions),
+            _RETRY_WITH_CITATION,
+        ]
+    )
+
+
+def format_ambiguous_act(error: AmbiguousActError) -> str:
+    return "\n".join(
+        [
+            f"{str(error).removesuffix('.')}:",
+            *(f"- {_act_reference(act)}" for act in error.candidates),
+            _RETRY_WITH_CITATION,
+        ]
+    )
+
+
+def format_missing_version(error: NoEffectiveVersionError) -> str:
+    lines = [
+        f"{error.act.citation} nemá v databázi znění účinné k "
+        f"{czech_date(error.day.isoformat())}. Databáze má:"
+    ]
+    lines.extend(f"- {describe_version(version)}" for version in error.versions)
+    return "\n".join(lines)
+
+
 def _format_hit(rank: int, row: dict[str, Any], similarity: float | None) -> str:
     lines = [f"### [{rank}] {row['act_citation']}, {_unit_heading(row)}"]
     lines.extend(_context_lines(row))
@@ -173,9 +228,12 @@ def _context_lines(row: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _act_reference(act: Act) -> str:
+    return f"**{act.citation}**{_title_suffix(act)} ({act.act_id})"
+
+
 def _act_line(found: ActOnDay) -> str:
-    act = found.act
-    line = f"**{act.citation}**{_title_suffix(act)} ({act.act_id})"
+    line = _act_reference(found.act)
     if found.version is None:
         return f"{line}; k tomuto dni nemá v databázi účinné znění"
     return f"{line}; {describe_version(found.version)}"

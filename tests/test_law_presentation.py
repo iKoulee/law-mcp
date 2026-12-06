@@ -5,18 +5,31 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import date
 
+from act_lookup import AmbiguousActError, UnknownActError
 from conftest import OZ_ACT, OZ_ACT_VERSION, chunk_row
-from law_library import ActChanges, ActOnDay, Provision, SearchResult, Structure
+from law_library import (
+    ActChanges,
+    ActOnDay,
+    NoEffectiveVersionError,
+    Overview,
+    Provision,
+    SearchResult,
+    Structure,
+)
 from law_model import Division, OutlineEntry
 from law_presentation import (
     czech_date,
     describe_version,
     format_act_changes,
     format_acts,
+    format_ambiguous_act,
+    format_missing_version,
     format_new_versions,
+    format_overview,
     format_provision,
     format_search,
     format_structure,
+    format_unknown_act,
     unit_count,
 )
 from law_search import Hit
@@ -210,3 +223,65 @@ def test_new_versions_are_listed_by_the_day_they_took_effect() -> None:
         "\n"
         "- 1. 1. 2027: **89/2012 Sb.** – Zákon občanský zákoník"
     )
+
+
+ZOK_ACT = replace(
+    OZ_ACT,
+    act_id="cz/sb/2012/90",
+    source_key="sb/2012/90",
+    number="90",
+    citation="90/2012 Sb.",
+    title="Zákon o obchodních společnostech a družstvech (zákon o obchodních korporacích)",
+)
+
+
+def test_unknown_act_offers_acts_whose_title_matches() -> None:
+    output = format_unknown_act(UnknownActError("občanský", [OZ_ACT]))
+
+    assert output == (
+        "Akt „občanský“ v databázi není. Podle názvu by mohlo jít o:\n"
+        "- **89/2012 Sb.** – Zákon občanský zákoník (cz/sb/2012/89)\n"
+        "Zopakuj dotaz s citací aktu."
+    )
+
+
+def test_unknown_act_without_suggestions_advises_find_act() -> None:
+    output = format_unknown_act(UnknownActError("xyz", []))
+
+    assert output == "Akt „xyz“ v databázi není. Najdi ho nástrojem find_act."
+
+
+def test_ambiguous_act_lists_the_candidates() -> None:
+    output = format_ambiguous_act(AmbiguousActError("ZOK", [OZ_ACT, ZOK_ACT]))
+
+    assert output.startswith("„ZOK“ odpovídá víc aktům:\n- **89/2012 Sb.**")
+    assert output.endswith("Zopakuj dotaz s citací aktu.")
+
+
+def test_missing_version_lists_the_versions_the_database_has() -> None:
+    error = NoEffectiveVersionError(OZ_ACT, date(2020, 1, 1), [OZ_2026, OZ_2027])
+
+    assert format_missing_version(error) == (
+        "89/2012 Sb. nemá v databázi znění účinné k 1. 1. 2020. Databáze má:\n"
+        "- znění účinné od 1. 1. 2026 do 31. 12. 2026\n"
+        "- znění účinné od 1. 1. 2027"
+    )
+
+
+def test_overview_counts_acts_and_versions_and_names_the_data_date() -> None:
+    output = format_overview(Overview(acts=2, versions=5, data_date="2026-11-27"), "vector")
+
+    assert output == (
+        "# Databáze zákonů\n"
+        "\n"
+        "- akty: 2\n"
+        "- znění: 5\n"
+        "- data e-Sbírky k: 27. 11. 2026\n"
+        "- způsob hledání: vector"
+    )
+
+
+def test_overview_of_a_database_without_data_date_says_it_is_unknown() -> None:
+    output = format_overview(Overview(acts=0, versions=0, data_date=None), "vector")
+
+    assert "- data e-Sbírky k: neznámo" in output
