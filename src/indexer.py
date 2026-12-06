@@ -80,6 +80,7 @@ from metadata_store import (
     SqliteMetadataStore,
     VersionRegistry,
 )
+from outline import outline_of
 from version_catalog import (
     CatalogFileError,
     CatalogReview,
@@ -514,7 +515,7 @@ def _describe(manifest: Manifest) -> str:
 
 def _register_versions(registry: VersionRegistry, chunk_files: Iterable[ChunkFile]) -> None:
     for chunk_file in chunk_files:
-        registry.register(chunk_file.act, chunk_file.version)
+        registry.register(chunk_file.act, chunk_file.version, outline_of(chunk_file.chunks))
 
 
 def _changed_versions(

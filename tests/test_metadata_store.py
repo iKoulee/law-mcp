@@ -10,7 +10,7 @@ import pytest
 
 from conftest import OZ_ACT, OZ_ACT_VERSION
 from embedding import EmbeddingProfile
-from law_model import SCHEMA_VERSION, Act, ActVersion, Manifest
+from law_model import SCHEMA_VERSION, Act, ActVersion, Division, Manifest, OutlineEntry
 from metadata_store import MissingManifestError, OutdatedManifestError, SqliteMetadataStore
 
 E5_PROFILE = EmbeddingProfile(
@@ -176,6 +176,27 @@ def test_register_stores_an_act_of_a_source_without_collections(
     assert store.versions(EIDAS.act_id) == [EIDAS_VERSION]
 
 
+PART_ONE = Division(path="/dokument/norma/cast_1", label="ČÁST PRVNÍ", heading="OBECNÁ ČÁST")
+OZ_OUTLINE = [
+    OutlineEntry(division=PART_ONE, depth=1, first_unit="§ 1", last_unit="§ 654", unit_count=700)
+]
+
+
+def test_register_stores_the_outline_of_the_version(store: SqliteMetadataStore) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION, OZ_OUTLINE)
+
+    assert store.outline(OZ_ACT_VERSION.version_id) == OZ_OUTLINE
+
+
+def test_register_replaces_the_outline_of_a_known_version(store: SqliteMetadataStore) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION, OZ_OUTLINE)
+    renamed = [replace(OZ_OUTLINE[0], division=replace(PART_ONE, heading="Obecná část"))]
+
+    store.register(OZ_ACT, OZ_ACT_VERSION, renamed)
+
+    assert store.outline(OZ_ACT_VERSION.version_id) == renamed
+
+
 def test_update_replaces_the_record_of_a_known_version(store: SqliteMetadataStore) -> None:
     store.register(OZ_ACT, OZ_ACT_VERSION)
     ended = replace(OZ_ACT_VERSION, valid_to="2026-06-30")
@@ -195,6 +216,14 @@ def test_remove_forgets_the_version_and_keeps_other_versions_of_the_act(
 
     assert store.acts() == [OZ_ACT]
     assert store.versions(OZ_ACT.act_id) == [OZ_ACT_VERSION]
+
+
+def test_remove_forgets_the_outline_of_the_version(store: SqliteMetadataStore) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION, OZ_OUTLINE)
+
+    store.remove(OZ_ACT_VERSION.version_id)
+
+    assert store.outline(OZ_ACT_VERSION.version_id) == []
 
 
 def test_remove_forgets_the_act_with_its_last_version(store: SqliteMetadataStore) -> None:

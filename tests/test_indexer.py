@@ -834,6 +834,18 @@ def test_index_writes_the_manifest_of_a_new_database(model: EmbeddingModel, db_p
     assert metadata(db_path).manifest() == MANIFEST
 
 
+def test_index_registers_the_outline_of_each_version(model: EmbeddingModel, db_path: Path) -> None:
+    index([OZ_EXCERPT], db_path, model)
+
+    outline = metadata(db_path).outline(OZ_ACT_VERSION.version_id)
+    assert [(entry.division.title, entry.unit_count) for entry in outline[:4]] == [
+        ("ČÁST PRVNÍ OBECNÁ ČÁST", 2),
+        ("HLAVA I PŘEDMĚT ÚPRAVY A JEJÍ ZÁKLADNÍ ZÁSADY", 2),
+        ("Díl 1 Soukromé právo", 2),
+        ("ČÁST ČTVRTÁ RELATIVNÍ MAJETKOVÁ PRÁVA", 1),
+    ]
+
+
 def test_index_registers_the_act_and_version_of_each_file(
     model: EmbeddingModel, db_path: Path, tmp_path: Path
 ) -> None:

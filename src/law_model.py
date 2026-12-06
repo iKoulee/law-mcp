@@ -73,6 +73,17 @@ class Division:
 
 
 @dataclass(frozen=True)
+class OutlineEntry:
+    """Prvek členění jednoho znění a rozsah jednotek, které pod něj patří."""
+
+    division: Division
+    depth: int  # 1 = nejvyšší úroveň členění
+    first_unit: str  # označení první jednotky: "§ 1721"
+    last_unit: str  # označení poslední jednotky: "§ 3014"
+    unit_count: int  # počet jednotek; části rozdělené jednotky se počítají jednou
+
+
+@dataclass(frozen=True)
 class UnitRef:
     """Odkaz na jednotku aktu bez ohledu na znění a na dělení jednotky na části."""
 
