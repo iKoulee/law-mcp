@@ -276,6 +276,21 @@ class SqliteMetadataStore:
             ).fetchall()
         return [_version(row) for row in rows]
 
+    def versions_starting_between(self, after: str, until: str) -> list[ActVersion]:
+        """Znění, jejichž účinnost začíná po dni `after` a nejpozději dnem `until` (ISO data)."""
+        with self._transaction() as connection:
+            rows = connection.execute(
+                f"SELECT {_VERSION_COLUMNS} FROM version "
+                "WHERE valid_from > ? AND valid_from <= ? ORDER BY valid_from, act_id",
+                (after, until),
+            ).fetchall()
+        return [_version(row) for row in rows]
+
+    def version_count(self) -> int:
+        with self._transaction() as connection:
+            (count,) = connection.execute("SELECT COUNT(*) FROM version").fetchone()
+        return int(count)
+
     def data_date(self) -> str | None:
         """Den, ke kterému jsou data jistě aktuální: nejstarší stažení znění. None bez znění."""
         with self._transaction() as connection:

@@ -287,3 +287,30 @@ def test_replace_aliases_forgets_the_previous_ones(store: SqliteMetadataStore) -
     store.replace_aliases({"cz/sb/2012/90": ["ZOK"]})
 
     assert store.aliases() == {"cz/sb/2012/90": ["ZOK"]}
+
+
+# ---------------------------------------------------------------------------
+# Čtení pro server
+# ---------------------------------------------------------------------------
+
+
+def test_versions_starting_between_lists_versions_effective_from_inside_the_range(
+    store: SqliteMetadataStore,
+) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION)
+    store.register(OZ_ACT, OZ_VERSION_2027)
+    store.register(EIDAS, EIDAS_VERSION)
+
+    assert store.versions_starting_between("2026-01-01", "2027-01-01") == [OZ_VERSION_2027]
+    assert store.versions_starting_between("2014-01-01", "2026-01-01") == [
+        EIDAS_VERSION,
+        OZ_ACT_VERSION,
+    ]
+
+
+def test_version_count_counts_the_versions_of_every_act(store: SqliteMetadataStore) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION)
+    store.register(OZ_ACT, OZ_VERSION_2027)
+    store.register(EIDAS, EIDAS_VERSION)
+
+    assert store.version_count() == 3
