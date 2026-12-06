@@ -5,18 +5,13 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 
-from czech_text import fold
+from czech_text import contains_words, fold
 from law_model import Act
 
 # „89/2012 Sb.“, „89/2012“, „1/2000 Sb. m. s.“; za rokem smí být jen označení sbírky.
 _CITATION = re.compile(r"(?P<number>\d+[a-z]?)\s*/\s*(?P<year>\d{4})(?P<collection>.*)")
 # Označení sbírky v citaci bez mezer a teček → kód sbírky
 _COLLECTIONS = {"sb": "sb", "sbms": "sm"}
-# Slovo dotazu odpovídá slovu názvu, když se shodují až na koncovku: „občanského“
-# a „občanský“. Kratší slova („o“, „a“, „č.“) se musí shodovat celá.
-_MIN_STEM = 4
-_MAX_ENDING = 3
-_WORD = re.compile(r"\w+")
 
 
 class UnknownActError(LookupError):
@@ -64,14 +59,13 @@ class ActFinder:
 
     def _by_words(self, query: str) -> list[Act]:
         """Akty, jejichž název nebo alias obsahuje každé slovo dotazu; kratší názvy první."""
-        query_words = _words(query)
-        if not query_words:
+        if not query.strip():
             return []
-        matching = [act for act in self._acts if _contains_all(self._words_of(act), query_words)]
+        matching = [act for act in self._acts if contains_words(self._names_of(act), query)]
         return sorted(matching, key=lambda act: len(act.title))
 
-    def _words_of(self, act: Act) -> set[str]:
-        return _words(" ".join([act.title, *self._aliases.get(act.act_id, ())]))
+    def _names_of(self, act: Act) -> str:
+        return " ".join([act.title, *self._aliases.get(act.act_id, ())])
 
     def _by_identifier(self, query: str) -> list[Act]:
         reference = query.strip()
@@ -100,24 +94,6 @@ class ActFinder:
             and act.year == int(match["year"])
             and collection in (None, act.collection)
         ]
-
-
-def _words(text: str) -> set[str]:
-    return set(_WORD.findall(fold(text)))
-
-
-def _contains_all(title_words: set[str], query_words: set[str]) -> bool:
-    return all(
-        any(_same_word(query_word, title_word) for title_word in title_words)
-        for query_word in query_words
-    )
-
-
-def _same_word(query_word: str, title_word: str) -> bool:
-    if len(query_word) < _MIN_STEM:
-        return query_word == title_word
-    stem = query_word[: max(_MIN_STEM, len(query_word) - _MAX_ENDING)]
-    return title_word.startswith(stem)
 
 
 def _unique(acts: list[Act]) -> list[Act]:
