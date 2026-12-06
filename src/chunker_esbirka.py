@@ -17,8 +17,9 @@ Pravidla skládání:
   Nadpis §     = Nadpis_pod, který je přímým potomkem paragrafu nebo článku
   Nadpis přílohy = nadpis přímo pod Hlavicka_priloha, označení z Hlavicka_priloha
   Poznámky     = texty PPC, na které jednotka odkazuje
-  Breadcrumb   = strukturní předci (Cast, Hlava, Dil, Oddil, Pododdil, Block_Priloha_Norma)
-                 + jejich Nadpis_pod (u smlouvy všechny její Nadpis)
+  Členění      = strukturní předci (Cast, Hlava, Dil, Oddil, Pododdil, Block_Priloha_Norma)
+                 s cestou uzlu, označením a názvem: Nadpis_pod (u smlouvy všechny její Nadpis)
+  Breadcrumb   = označení a názvy členění spojené „ > “
   Skupinový nadpis = Nadpis_nad před paragrafem; platí do dalšího nadpisu
                      nebo do konce nadřazeného strukturního prvku
   ID chunku    = znění + cesta uzlu, který jednotku identifikuje (ELI bez „/eli/“);
@@ -55,7 +56,7 @@ from esbirka_fragments import CatalogError
 from esbirka_model import EsbirkaChunk, Fragment, HierKey, Unit, Version, act_version, eli_id
 from esbirka_sparql import HttpSparqlClient
 from esbirka_splitting import split_into_parts
-from law_model import Act, UnitKind
+from law_model import Act, Division, UnitKind
 
 # Block_Priloha_Norma je příloha s vlastní normou (text mezinárodní smlouvy ve sdělení).
 _NORM_ATTACHMENT = "Block_Priloha_Norma"
@@ -143,15 +144,16 @@ class _Tree:
             end += 1
         return end
 
-    def breadcrumb(self, fragment: Fragment) -> str:
-        parts: list[str] = []
+    def divisions(self, fragment: Fragment) -> tuple[Division, ...]:
+        """Strukturní předci fragmentu od nejvyššího, s označením a názvem."""
+        divisions: list[Division] = []
         for depth in range(1, fragment.depth):
             ancestor = self._by_key.get(fragment.key[:depth])
             if ancestor is None or ancestor.kind not in _STRUCTURAL_TYPES:
                 continue
             name = self._names.get(ancestor.key, "")
-            parts.append(f"{ancestor.text} {name}".strip())
-        return " > ".join(parts)
+            divisions.append(Division(path=ancestor.path, label=ancestor.text, heading=name))
+        return tuple(divisions)
 
 
 # ---------------------------------------------------------------------------
@@ -263,6 +265,7 @@ def _article_unit(
     kind = _ARTICLE_KINDS[article.kind]
     match = kind.number_pattern.search(article.text)
     number = match.group(1) if match else article.path.rsplit(kind.path_marker, 1)[-1]
+    divisions = tree.divisions(article)
     return Unit(
         unit=kind.unit,
         label=f"{kind.symbol} {number}",
@@ -270,9 +273,10 @@ def _article_unit(
         number=number,
         heading=heading,
         group_heading=group_heading,
-        breadcrumb=tree.breadcrumb(article),
+        breadcrumb=_breadcrumb(divisions),
         content=[f for f in body if f.kind != _HEADING_BELOW and f.text],
         members=[article, *body],
+        divisions=divisions,
     )
 
 
@@ -288,6 +292,7 @@ def _preamble_end(tree: _Tree, start: int, first: Fragment) -> int:
 
 
 def _preamble_unit(tree: _Tree, members: list[Fragment]) -> Unit:
+    divisions = tree.divisions(members[0])
     return Unit(
         unit=UnitKind.PREAMBLE,
         label=_PREAMBLE_LABEL,
@@ -295,9 +300,10 @@ def _preamble_unit(tree: _Tree, members: list[Fragment]) -> Unit:
         number=UnitKind.PREAMBLE.value,
         heading="",
         group_heading="",
-        breadcrumb=tree.breadcrumb(members[0]),
+        breadcrumb=_breadcrumb(divisions),
         content=[f for f in members if f.text],
         members=members,
+        divisions=divisions,
     )
 
 
@@ -321,6 +327,10 @@ def _attachment_unit(block: Fragment, body: list[Fragment], ordinal: int) -> Uni
         content=[f for f in body if f.text and f is not header and f is not title],
         members=[block, *body],
     )
+
+
+def _breadcrumb(divisions: Sequence[Division]) -> str:
+    return " > ".join(division.title for division in divisions)
 
 
 def _footnote_texts(fragments: list[Fragment]) -> dict[str, str]:
@@ -408,6 +418,7 @@ def _make_chunk(
         act=context.act,
         citation=unit.anchor.citation,
         group_heading=unit.group_heading,
+        divisions=list(unit.divisions),
         valid_from=version.valid_from,
         valid_to=version.valid_to,
         fragment_ids=list(

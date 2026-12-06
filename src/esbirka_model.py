@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from chunker import Chunk  # sdílený datový typ
-from law_model import Act, ActVersion, UnitKind
+from law_model import Act, ActVersion, Division, UnitKind
 
 IRI_BASE = "https://opendata.eselpoint.gov.cz/esel-esb/"
 ELI_BASE = IRI_BASE + "eli/"
@@ -117,6 +117,7 @@ class Unit:
     breadcrumb: str
     content: list[Fragment]  # fragmenty, jejichž text tvoří text chunku
     members: list[Fragment]  # všechny fragmenty jednotky (kvůli poznámkám pod čarou)
+    divisions: tuple[Division, ...] = ()  # strukturní předci od nejvyššího
     corrections: tuple[str, ...] = ()  # ID oprav, které se na jednotku uplatnily
 
 
@@ -128,6 +129,7 @@ class EsbirkaChunk(Chunk):
     act: str = ""  # "sb/2012/89"
     citation: str = ""  # "§ 6"
     group_heading: str = ""  # skupinový nadpis nad paragrafem
+    divisions: list[Division] = field(default_factory=list)  # strukturní předci od nejvyššího
     valid_from: str = ""
     valid_to: str | None = None
     fragment_ids: list[int] = field(default_factory=list)

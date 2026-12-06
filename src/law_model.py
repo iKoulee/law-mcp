@@ -59,6 +59,20 @@ class ActVersion:
 
 
 @dataclass(frozen=True)
+class Division:
+    """Prvek členění znění, pod kterým jednotky leží: část, hlava, díl, oddíl…"""
+
+    path: str  # cesta uzlu ve znění: "/dokument/norma/cast_1"; ve znění jedinečná
+    label: str  # "ČÁST PRVNÍ"; prázdné u prvku bez označení (text smlouvy v příloze)
+    heading: str  # "OBECNÁ ČÁST"; prázdný u prvku bez názvu
+
+    @property
+    def title(self) -> str:
+        """Označení s názvem, jak je prvek uveden v textu: 'ČÁST PRVNÍ OBECNÁ ČÁST'."""
+        return f"{self.label} {self.heading}".strip()
+
+
+@dataclass(frozen=True)
 class UnitRef:
     """Odkaz na jednotku aktu bez ohledu na znění a na dělení jednotky na části."""
 
