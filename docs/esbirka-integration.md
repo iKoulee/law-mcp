@@ -1,6 +1,6 @@
 # Rozšíření na celou Sbírku zákonů přes e-Sbírku
 
-Stav k 2. 12. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
+Stav k 4. 12. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
 
 ## Cíl
 
@@ -12,7 +12,7 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 |---|---|
 | Zdroj dat | Jen otevřená data e-Sbírky. REST API nepoužíváme, protože vyžaduje registraci přes datovou schránku. |
 | Rozsah | Sbírka zákonů a mezinárodní smlouvy. Evropské právo z EUR-Lex až jako další krok. |
-| Aktualizace | Nejdřív ruční spuštění detekce změn, přibližně jednou měsíčně. Timer až později. |
+| Aktualizace | Nejdřív ruční spuštění detekce změn, přibližně jednou měsíčně. Timer až později. Obsah změněných znění se bere z celých dumpů 001, 003 a 004, ne přes SPARQL (rozhodnuto 4. 12. 2026, viz Aktualizace). |
 | Embeddingy | Zbavit se závislosti na externím kontejneru s Ollamou. Výchozí je embedding v procesu, Ollama zůstává volitelným backendem do migrace (fáze 8); schváleno 1. 12. 2026 s plánem fáze 3. |
 | Embedding model | `BAAI/bge-m3` v revizi `5617a9f61b028005a4858fdac845db406aefb181`, bez prefixů. Rozhodnuto 2. 12. 2026 podle měření (viz Výsledky měření a Rozhodnutí o modelu). |
 | Běhové prostředí modelu | Torch přes sentence-transformers pro indexování i pro server, tedy jedno prostředí pro oboje. ONNX Runtime zůstává volitelným backendem. Rozhodnuto 2. 12. 2026. |
@@ -24,10 +24,11 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Úložiště | Dvě úložiště v jednom adresáři: SQLite (`metadata.sqlite`, stdlib `sqlite3`) pro manifest, akty a znění, LanceDB pro chunky s vektory a se sloupci pro filtr. Rozhodnuto 30. 11. 2026; SQLite dostalo přednost před DuckDB, protože je ve standardní knihovně. |
 | Rozsah indexu | Nový index přijímá jen chunky z e-Sbírky. Výstupy `chunker.py` a `chunker_html.py` indexer odmítne, dokud nepřijde migrace (fáze 8) a EUR-Lex (fáze 9). Rozhodnuto 30. 11. 2026. |
 | Vyhledávání | Vedle vektorového hledání bude server umět fulltextové a hybridní (fulltext + vektory). Rozhodnuto 1. 12. 2026, úkoly jsou u fáze 6. |
+| Historie v indexu | Znění, které vypadne z rozsahu (novela ukončila jeho účinnost, akt byl zrušen), v indexu zůstává s platností podle e-Sbírky. Smaže se jen znění, které e-Sbírka přestala vést jako vyhlášené. Rozhodnuto 4. 12. 2026; filtr podle účinnosti patří serveru (fáze 6). |
 
 ## Návrhy, které ještě nejsou potvrzené
 
-- **Vektorizovat jen účinná a už vyhlášená budoucí znění**, metadata držet pro všechno. Novely samotné a zrušené předpisy nevektorizovat.
+- **Vektorizovat jen účinná a už vyhlášená budoucí znění**, metadata držet pro všechno. Novely samotné a zrušené předpisy nevektorizovat. Platí pro výběr nových znění; znění, které už v indexu je, tam zůstává jako historie (rozhodnuto 4. 12. 2026).
 - **Účinnost řešit filtrem při dotazu:** chunk nese platnost od/do a server filtruje k dnešnímu datu. Budoucí znění jsou v datech předem, takže denní přepínání účinnosti není potřeba a měsíční synchronizace stačí.
 - **Image obsahuje kód a model, databáze žije ve volume.** Dlouho běžící kontejner s HTTP transportem místo stdio.
 - **Snímek databáze jako samostatný artefakt** s manifestem (model, dimenze, datum dat, verze schématu) pro případné sdílení.
@@ -188,7 +189,7 @@ Zavedeno 30. 11. 2026 (fáze 2).
 - **Opravy dat se do indexu nepropisují jako údaj.** Chunk je v indexu opravený, pole `corrections` s ID uplatněných oprav ale zůstává jen v souboru chunků.
 - **Databáze ve schématu 2** (jen zkušební, s manifestem bez profilu modelu) se od fáze 3 musí postavit znovu.
 - **Výpis serveru se neměnil.** Nad novým indexem tiskne `§` i u článků, preambulí a příloh, `get_paragraph` vrací nejvýš 5 řádků (§ 3080 má 7 částí) a míchá znění téhož aktu. Patří do fáze 6.
-- **Platnost znění se po novele neaktualizuje**, protože zápis znění existující řádek nemění. Stejně tak zůstává zastaralý obsah existujícího `id`. Patří do fáze 5.
+- **Platnost znění a zastaralý obsah** řeší od fáze 5 aktualizace (viz Aktualizace): znění ze vstupu se přepíše, platnost znění mimo vstup dodá katalog.
 - **Jedinečnost cesty uzlu** je ověřená na všech 7 353 zněních v rozsahu, ze kterých vznikly chunky (2. 12. 2026, viz Složení znění z dumpů).
 - **`--recreate` maže před úspěchem.** Selhaný embedding nechá prázdný index, oprava je opakované spuštění.
 
@@ -495,9 +496,40 @@ Běh nad dumpy z 2. 12. 2026 (`--date 2026-12-02`, výchozí `--max-chars 8000`)
 
 Omezení:
 
-- Úložiště a soubory chunků se vždy staví celé znovu. Co se od minulého běhu změnilo, řeší až fáze 5.
-- Soubory chunků znění, které z rozsahu vypadlo, zůstávají ve výstupním adresáři z předchozího běhu. Před indexováním celé Sbírky je bezpečnější začít s prázdným adresářem.
+- Úložiště a soubory chunků se vždy staví celé znovu. Co se od minulého běhu změnilo, pozná až indexer (viz Aktualizace).
+- Soubory chunků znění, které z rozsahu vypadlo, krok `chunk` od 4. 12. 2026 z výstupního adresáře smaže (jen soubory pojmenované jako soubor chunků), takže adresář nese právě znění v rozsahu.
 - Den stažení (`retrieved_on`) je den běhu kroku `chunk`, ne den vygenerování dumpů.
+
+## Aktualizace
+
+Zavedeno 4. 12. 2026 (fáze 5). Měsíční aktualizace je stejný postup jako prvotní naplnění, jen nad čerstvými dumpy a nad existující databází:
+
+```bash
+uv run python src/esbirka_load.py import dumps --store esbirka/fragments.sqlite
+uv run python src/esbirka_load.py chunk --store esbirka/fragments.sqlite --output esbirka/chunks \
+  --catalog esbirka/catalog.json
+uv run python src/indexer.py esbirka/chunks/*.json --db ./law_db --catalog esbirka/catalog.json
+```
+
+- **Obsah z celých dumpů** (rozhodnuto 4. 12. 2026). Dumpy jsou každou noc plný stav a import se složením trvá kolem pěti minut, takže změněná znění nemusí chodit přes SPARQL endpoint, který už vracel prázdná data a jehož limity neznáme. Co se změnilo, pozná indexer podle otisků, ne dump 001 podle času poslední změny.
+- **Znění ze vstupu indexer srovná se souborem.** U každého znění porovná řádky v tabulce se soubory chunků: `id`, otisk obsahu a všechny krátké sloupce (pořadí, akt, jednotku, označení, část, ELI, zdroj, počet znaků, platnost; `chunk_table.RowFingerprint`). Textové sloupce pokrývá otisk obsahu, takže se řádek přepíše i tehdy, když se změní jen způsob, jak chunker nebo indexer některý sloupec odvozuje. Znění, které se liší v čemkoli, přepíše celé, takže zmizí i osiřelé chunky a novela ukončená platnost se propíše do všech řádků. Stejné znění nechá být.
+- **Embedding jen pro nový text.** Vektor se počítá jen pro text, jehož otisk obsahu databáze ještě nemá; jinak se převezme uložený vektor, a to i z jiného znění nebo z textu zapsaného dřív v tomtéž běhu. Nové konsolidované znění má nové `id` všech chunků (identifikátor znění je jeho součástí), nezměněné paragrafy ale dostanou vektor z předchozího znění. Stejný text se v jednom znění embeduje jednou.
+- **Historie a katalog** (rozhodnuto 4. 12. 2026: znění mimo rozsah zůstávají). Znění, které z rozsahu vypadlo, už soubor chunků nemá, a konec jeho účinnosti se proto indexer dozví z katalogu (`version_catalog.py`, `esbirka/catalog.json`): seznamu všech znění, která dump 001 vede jako vyhlášená (stav `PUBLIKOV`), s jejich účinností. Krok `import` je ukládá do `fragments.sqlite`, krok `chunk` zapíše katalog. Indexer s `--catalog` dá známým zněním mimo vstup platnost z katalogu (v metadatech i v řádcích) a znění, která katalog nevede, smaže i s aktem, kterému tím žádné znění nezůstane. Katalog posuzuje jen znění ze svého zdroje (`source_system`). Bez `--catalog` indexer znění mimo vstup nechá být.
+- **Pojistka proti neúplnému katalogu.** Katalog, který nevede žádné znění nebo podle kterého by zmizelo víc než 10 známých znění a zároveň víc než 5 % z nich, indexer odmítne dřív, než v databázi cokoli změní (`ImplausibleCatalogError`, stav 1). Podíl se počítá ze známých znění mimo vstup, tedy z historie, která je zpočátku malá. Když e-Sbírka opravdu stáhne víc vyhlášení naráz, povolí je `--allow-withdrawals POČET` (hláška uvádí potřebný počet). Zdroj stahuje vyhlášení jen výjimečně, takže takový katalog je spíš oříznutý soubor nebo změna kódu stavu vyhlášení; podle něj by indexer smazal velkou část databáze. S `--recreate` se tabulka smaže dřív, než se katalog posoudí.
+- **Úložiště bez vyhlášených znění.** Krok `chunk` nad `fragments.sqlite` z doby před fází 5 (bez tabulky `published_version`) skončí chybou dřív, než cokoli zapíše, a poradí spustit znovu `import`.
+- **Souhrn.** Indexer vypíše nová, změněná a nezměněná znění, znění s novou platností a stažená znění, počet spočítaných a převzatých vektorů a identifikátory všech znění kromě nezměněných.
+- **Zhutnění tabulky.** Každé přepsané znění přidá do LanceDB malý soubor. Na tabulce velikosti Sbírky (180 tisíc řádků) zpomalí 2 000 malých zápisů dotaz o řád (63 ms proti 4 ms), proto indexer po zápisu tabulku zhutní (`optimize`) a pak staví ANN index. Dotaz na vektory podle otisků trvá na takové tabulce 5 ms (jeden otisk) až 100 ms (500 otisků), přečtení otisků celé tabulky 0,6 s.
+
+Ověřeno 4. 12. 2026 jen na výřezech dumpů a s falešným modelem: druhý běh nic nepřepočítal a znění, které katalog už nevedl, smazal.
+
+Omezení:
+
+- **Měsíční běh nad skutečnými dumpy ověřený není.** Kolik znění a textu se za měsíc změní a kolik vektorů se tedy přepočítá, změřené není.
+- **Indexer načte všechny soubory chunků naráz** (u celé Sbírky 835 MB JSON), dřív než cokoli smaže. Paměť na to změřená není.
+- **Platnost ze souboru má přednost před katalogem.** Katalog posuzuje jen znění mimo vstup; soubor i katalog vznikají ze stejného dumpu, takže se neliší.
+- **Zrušený akt** zůstává v indexu s platností, kterou má jeho poslední znění v dumpu 001. Když e-Sbírka u zrušeného aktu účinnost posledního znění neukončí, vypadá znění dál jako účinné; datum zrušení aktu katalog nenese.
+- **Den stažení** (`retrieved_on`) se mění jen u znění ze vstupu. Znění, kterému katalog jen potvrdí nebo změní platnost, si nechá den, kdy byl stažen jeho obsah, takže `data_date()` (nejstarší den stažení) ukazuje u historie starší den.
+- **Přepis znění není transakce.** Řádky znění se nejdřív smažou a pak zapíšou. Přerušený běh opraví opakované spuštění, vektory smazaných řádků ale spočítá znovu.
 
 ## Otevřené otázky
 
@@ -612,11 +644,16 @@ Zjištěno 30. 11. 2026 při zkušebním indexování OZ:
 
 ### 5. Detekce změn (ruční příkaz)
 
-- [ ] Porovnat dump znění s lokálním stavem a vypsat nová, změněná a zmizelá znění.
-- [ ] Dotáhnout detail změněných aktů přes SPARQL.
-- [ ] Přepočítat embedding jen u chunků se změněným otiskem obsahu, osiřelé chunky smazat. Dnes indexer u existujícího `id` ponechá starý obsah (`test_known_defect_index_keeps_stale_content_of_existing_id`). Otisk (`content_hash`) je od fáze 2 uložený u každého chunku.
-- [ ] Aktualizovat platnost znění (`valid_to`) v metadatech i u chunků, když ji novela ukončí.
-- [ ] Souhrn po běhu: co přibylo, co se změnilo, co bylo odstraněno.
+Popis výsledku je v oddílu Aktualizace.
+
+- [x] Porovnat dump znění s lokálním stavem a vypsat nová, změněná a zmizelá znění: indexer srovná soubory chunků s tabulkou a katalog vyhlášených znění se známými zněními a vypíše souhrn.
+- [x] Dotáhnout obsah změněných znění: z celých dumpů, ne přes SPARQL (rozhodnuto 4. 12. 2026).
+- [x] Přepočítat embedding jen u chunků se změněným otiskem obsahu, osiřelé chunky smazat: znění, které se liší, se přepíše celé a vektor se počítá jen pro text, jehož otisk databáze ještě nemá. Vada `test_known_defect_index_keeps_stale_content_of_existing_id` je opravená.
+- [x] Aktualizovat platnost znění (`valid_to`) v metadatech i u chunků, když ji novela ukončí: u znění ze vstupu ze souboru chunků, u znění mimo rozsah z katalogu (`--catalog`).
+- [x] Souhrn po běhu: co přibylo, co se změnilo, co bylo odstraněno.
+- [x] Smazat ve výstupu kroku `chunk` soubory znění, která z rozsahu vypadla.
+- [ ] Ověřit měsíční aktualizaci na dvou skutečných dumpech z různých dnů a změřit, kolik vektorů se přepočítá.
+- [ ] Rozhodnout, jak u zrušeného aktu ukončit platnost jeho posledního znění, když ji e-Sbírka neukončí (viz Aktualizace, Omezení).
 - [ ] Později: timer a občasná kontrola úplnosti proti plným dumpům.
 
 ### 6. MCP server
