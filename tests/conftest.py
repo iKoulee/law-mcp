@@ -187,6 +187,38 @@ def oz_catalog(oz_client: FakeSparqlClient) -> EsbirkaCatalog:
     return EsbirkaCatalog(oz_client)
 
 
+def chunk_row(
+    chunk_id: str, version_id: str = OZ_ACT_VERSION.version_id, text: str = "text", **fields: Any
+) -> dict[str, Any]:
+    """Řádek tabulky chunků se všemi sloupci; vektor je z otisku textu jako u `FakeEncoder`."""
+    base = {
+        "vector": fake_vector(text),
+        "embed_text": text,
+        "id": chunk_id,
+        "act_id": "cz/sb/2012/89",
+        "version_id": version_id,
+        "act_citation": "89/2012 Sb.",
+        "unit": "paragraf",
+        "number": "1",
+        "label": "§ 1",
+        "part": 1,
+        "part_count": 1,
+        "ordinal": 1,
+        "heading": "",
+        "group_heading": "",
+        "breadcrumb": "",
+        "text": text,
+        "footnotes": [],
+        "eli": "",
+        "valid_from": "2026-01-01",
+        "valid_to": None,
+        "content_hash": f"otisk {text}",
+        "source": "test",
+        "char_count": len(text),
+    }
+    return base | fields
+
+
 def fake_vector(text: str) -> list[float]:
     """Deterministický vektor z otisku textu: stejný text dá vždy stejný vektor."""
     digest = hashlib.sha256(text.encode("utf-8")).digest()
