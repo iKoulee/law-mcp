@@ -50,6 +50,7 @@ _SCHEMA = """
         year          INTEGER,
         number        TEXT,
         citation      TEXT NOT NULL,
+        title         TEXT NOT NULL,
         UNIQUE (source_system, source_key)
     ) STRICT, WITHOUT ROWID;
     CREATE INDEX act_citation ON act (citation);
@@ -71,7 +72,7 @@ _MANIFEST_COLUMNS = (
 )
 _ACT_COLUMNS = (
     "act_id, source_system, source_key, source_iri, jurisdiction, collection, year, number, "
-    "citation"
+    "citation, title"
 )
 _ACT_UPDATE = ", ".join(f"{column} = excluded.{column}" for column in _ACT_COLUMNS.split(", ")[1:])
 _VERSION_COLUMNS = (
@@ -153,7 +154,7 @@ class SqliteMetadataStore:
         with self._transaction() as connection:
             # INSERT OR REPLACE by akt nejdřív smazal, a to cizí klíč jeho znění nedovolí.
             connection.execute(
-                f"INSERT INTO act ({_ACT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                f"INSERT INTO act ({_ACT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
                 f"ON CONFLICT (act_id) DO UPDATE SET {_ACT_UPDATE}",
                 astuple(act),
             )

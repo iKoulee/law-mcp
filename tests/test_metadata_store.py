@@ -50,6 +50,7 @@ EIDAS = Act(
     year=2014,
     number="910",
     citation="nařízení (EU) č. 910/2014",
+    title="Nařízení o elektronické identifikaci a službách vytvářejících důvěru",
 )
 EIDAS_VERSION = ActVersion(
     version_id="eu/32014R0910/oj",

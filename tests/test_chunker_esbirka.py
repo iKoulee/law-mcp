@@ -9,6 +9,7 @@ SPARQL klient z conftest.py s odpověďmi nahranými ze skutečného endpointu.
 from __future__ import annotations
 
 import hashlib
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -742,7 +743,8 @@ def test_cli_writes_the_act_the_version_and_the_day_of_retrieval(
     run_cli(oz_client, OZ, "--date", "2026-11-27", "--output", str(output), today=TODAY)
 
     chunk_file = read_chunk_file(output)
-    assert chunk_file.act == OZ_ACT
+    # SPARQL endpoint název aktu nevede.
+    assert chunk_file.act == replace(OZ_ACT, title="")
     assert chunk_file.version == OZ_ACT_VERSION
     assert chunk_file.version.retrieved_on == TODAY.isoformat()
 

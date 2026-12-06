@@ -12,8 +12,9 @@ from enum import StrEnum
 from embedding import EmbeddingProfile
 
 # Verze schématu databáze, tedy tabulky chunků a metadat. Verze 1 je tabulka bez manifestu,
-# verze 2 má manifest jen se jménem modelu a dimenzí, verze 3 s celým profilem modelu.
-SCHEMA_VERSION = 3
+# verze 2 má manifest jen se jménem modelu a dimenzí, verze 3 s celým profilem modelu,
+# verze 4 název aktu, aliasy aktů a členění znění.
+SCHEMA_VERSION = 4
 
 _UNIT_REF_SEPARATOR = ":"
 _UNIT_REF_PARTS = 3
@@ -41,6 +42,7 @@ class Act:
     year: int | None
     number: str | None
     citation: str  # "89/2012 Sb."
+    title: str  # "Zákon občanský zákoník"; prázdný, když ho zdroj nevede
 
 
 @dataclass(frozen=True)

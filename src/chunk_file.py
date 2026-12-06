@@ -1,7 +1,8 @@
 """Soubor chunků jednoho znění: popis aktu, popis znění a chunky.
 
-Formát 2 je JSON objekt `{"format_version": 2, "act": {…}, "version": {…},
-"chunks": […]}`. Starší výstupy chunkerů (holý seznam chunků) akt ani znění
+Formát 3 je JSON objekt `{"format_version": 3, "act": {…}, "version": {…},
+"chunks": […]}`. Formát 2 se ještě čte (zmrazené korpusy ho mají): akt v něm
+nemá název. Starší výstupy chunkerů (holý seznam chunků) akt ani znění
 nenesou, a proto se odmítají.
 """
 
@@ -14,7 +15,10 @@ from typing import Any
 
 from law_model import Act, ActVersion
 
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
+# Formát 2 neznal název aktu.
+_FORMAT_WITHOUT_TITLE = 2
+_READABLE_FORMATS = (_FORMAT_WITHOUT_TITLE, FORMAT_VERSION)
 
 type ChunkRecord = dict[str, Any]
 
@@ -49,16 +53,23 @@ def read_chunk_file(path: Path) -> ChunkFile:
             f"{path.name} je ve starém formátu bez popisu aktu a znění. "
             "Indexovat jdou jen soubory z chunker_esbirka.py."
         )
-    if document.get("format_version") != FORMAT_VERSION:
+    format_version = document.get("format_version")
+    if format_version not in _READABLE_FORMATS:
         raise ChunkFileError(
-            f"{path.name} má verzi formátu {document.get('format_version')}, "
-            f"podporovaná je {FORMAT_VERSION}."
+            f"{path.name} má verzi formátu {format_version}, "
+            f"podporované jsou {', '.join(map(str, _READABLE_FORMATS))}."
         )
     try:
         return ChunkFile(
-            act=Act(**document["act"]),
+            act=_act(document["act"], format_version),
             version=ActVersion(**document["version"]),
             chunks=document["chunks"],
         )
     except (KeyError, TypeError) as error:
         raise ChunkFileError(f"V {path.name} chybí popis aktu nebo znění: {error}") from error
+
+
+def _act(record: dict[str, Any], format_version: int) -> Act:
+    if format_version == _FORMAT_WITHOUT_TITLE:
+        return Act(**record, title="")
+    return Act(**record)

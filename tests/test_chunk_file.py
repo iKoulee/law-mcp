@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
@@ -29,7 +30,7 @@ def test_written_file_reads_back_with_act_version_and_chunks(path: Path) -> None
 def test_written_file_records_the_format_version(path: Path) -> None:
     write_chunk_file(path, ChunkFile(act=OZ_ACT, version=OZ_ACT_VERSION, chunks=CHUNKS))
 
-    assert json.loads(path.read_text(encoding="utf-8"))["format_version"] == FORMAT_VERSION == 2
+    assert json.loads(path.read_text(encoding="utf-8"))["format_version"] == FORMAT_VERSION == 3
 
 
 def test_written_file_keeps_czech_characters_readable(path: Path) -> None:
@@ -48,9 +49,9 @@ def test_reading_a_bare_list_of_chunks_raises() -> None:
 
 
 def test_reading_an_unknown_format_version_raises(path: Path) -> None:
-    path.write_text(json.dumps({"format_version": 3, "chunks": []}), encoding="utf-8")
+    path.write_text(json.dumps({"format_version": 4, "chunks": []}), encoding="utf-8")
 
-    with pytest.raises(ChunkFileError, match="verzi formátu 3"):
+    with pytest.raises(ChunkFileError, match="verzi formátu 4"):
         read_chunk_file(path)
 
 
@@ -59,3 +60,22 @@ def test_reading_a_file_without_act_description_raises(path: Path) -> None:
 
     with pytest.raises(ChunkFileError, match="chybí popis aktu nebo znění"):
         read_chunk_file(path)
+
+
+def write_format_2(path: Path) -> None:
+    """Soubor, jak ho psal chunker před zavedením názvu aktu a členění znění."""
+    act = asdict(OZ_ACT)
+    del act["title"]
+    document = {
+        "format_version": 2,
+        "act": act,
+        "version": asdict(OZ_ACT_VERSION),
+        "chunks": CHUNKS,
+    }
+    path.write_text(json.dumps(document), encoding="utf-8")
+
+
+def test_reading_a_format_2_file_gives_an_act_without_title(path: Path) -> None:
+    write_format_2(path)
+
+    assert read_chunk_file(path).act == replace(OZ_ACT, title="")

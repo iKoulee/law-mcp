@@ -1,5 +1,5 @@
 {
-  "format_version": 2,
+  "format_version": 3,
   "act": {
     "act_id": "cz/sb/2012/89",
     "source_system": "esbirka",
@@ -9,7 +9,8 @@
     "collection": "sb",
     "year": 2012,
     "number": "89",
-    "citation": "89/2012 Sb."
+    "citation": "89/2012 Sb.",
+    "title": "Zákon občanský zákoník"
   },
   "version": {
     "version_id": "cz/sb/2012/89/2026-01-01",

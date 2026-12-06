@@ -39,6 +39,7 @@ def test_act_describes_the_act_by_its_eli_and_citation(oz_catalog: EsbirkaCatalo
         year=2012,
         number="89",
         citation="89/2012 Sb.",
+        title="",
     )
 
 

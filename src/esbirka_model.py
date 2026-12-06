@@ -34,7 +34,7 @@ def act_iri(act: str) -> str:
     return f"{ELI_BASE}{JURISDICTION}/{act}"
 
 
-def describe_act(act: str, citation: str) -> Act:
+def describe_act(act: str, citation: str, title: str) -> Act:
     """Akt e-Sbírky popsaný nezávisle na zdroji: sbírka, rok a číslo z jeho klíče."""
     iri = act_iri(act)
     collection, year, number = act.split("/")
@@ -48,6 +48,7 @@ def describe_act(act: str, citation: str) -> Act:
         year=int(year),
         number=number,
         citation=citation,
+        title=title,
     )
 
 

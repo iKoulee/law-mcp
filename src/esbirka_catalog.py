@@ -28,7 +28,10 @@ class EsbirkaCatalog:
         self._client = client
 
     def act(self, act: str) -> Act:
-        """Popis aktu: citace z e-Sbírky, sbírka, rok a číslo z jeho klíče."""
+        """Popis aktu: citace z e-Sbírky, sbírka, rok a číslo z jeho klíče.
+
+        Název aktu SPARQL endpoint nevede (ověřeno 6. 12. 2026), zůstává prázdný.
+        """
         iri = act_iri(act)
         rows = self._client.select(f"""
             PREFIX s: <{VOCAB}>
@@ -36,7 +39,7 @@ class EsbirkaCatalog:
         """)
         if not rows:
             raise CatalogError(f"Akt {act!r} v e-Sbírce nenalezen.")
-        return describe_act(act, rows[0]["citation"])
+        return describe_act(act, rows[0]["citation"], title="")
 
     def versions(self, act: str) -> list[Version]:
         rows = self._client.select(f"""

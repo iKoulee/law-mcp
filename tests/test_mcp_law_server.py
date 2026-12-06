@@ -333,7 +333,9 @@ def test_search_reports_a_database_built_in_an_older_schema(
 
     output = server.search_law("koupě")
 
-    assert output.startswith(f"{INITIALIZATION_ERROR}Databáze vznikla ve schématu 2")
+    assert output.startswith(
+        f"{INITIALIZATION_ERROR}Databáze vznikla ve schématu {SCHEMA_VERSION - 1}"
+    )
     assert "--recreate" in output
 
 

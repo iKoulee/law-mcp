@@ -54,6 +54,7 @@ OZ_ACT = Act(
     year=2012,
     number="89",
     citation="89/2012 Sb.",
+    title="Zákon občanský zákoník",
 )
 OZ_ACT_VERSION: ActVersion = act_version(OZ_2026, TODAY)
 

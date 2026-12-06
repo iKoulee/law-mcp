@@ -898,8 +898,9 @@ def test_index_names_both_models_when_refusing_the_database(
     with pytest.raises(IncompatibleDatabaseError) as error:
         index([OZ_EXCERPT], db_path, model_with(model="bge-m3", revision="sha256:bge"))
 
-    assert "schéma 3, model fake-hash (fake, verze 1), 8 dimenzí" in str(error.value)
-    assert "schéma 3, model bge-m3 (fake, verze sha256:bge), 8 dimenzí" in str(error.value)
+    message = str(error.value)
+    assert f"schéma {SCHEMA_VERSION}, model fake-hash (fake, verze 1), 8 dimenzí" in message
+    assert f"schéma {SCHEMA_VERSION}, model bge-m3 (fake, verze sha256:bge), 8 dimenzí" in message
 
 
 def test_index_names_the_schema_of_an_older_database_when_refusing_it(
@@ -908,7 +909,9 @@ def test_index_names_the_schema_of_an_older_database_when_refusing_it(
     index([OZ_EXCERPT], db_path, model)
     metadata(db_path).reset(replace(MANIFEST, schema_version=2))
 
-    with pytest.raises(IncompatibleDatabaseError, match=r"schématu 2.*schématem 3.*--recreate"):
+    with pytest.raises(
+        IncompatibleDatabaseError, match=rf"schématu 2.*schématem {SCHEMA_VERSION}.*--recreate"
+    ):
         index([OZ_EXCERPT], db_path, model)
 
 
