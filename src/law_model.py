@@ -6,7 +6,9 @@ s nimi zachází jako s neprůhlednými řetězci.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import date
 from enum import StrEnum
 
 from embedding import EmbeddingProfile
@@ -56,6 +58,21 @@ class ActVersion:
     is_promulgated: bool  # text, jak byl vyhlášen, ne konsolidované znění
     source_iri: str
     retrieved_on: str  # ISO datum
+
+    def is_effective_on(self, day: date) -> bool:
+        iso = day.isoformat()
+        return self.valid_from <= iso and (self.valid_to is None or iso <= self.valid_to)
+
+
+def effective_version(versions: Iterable[ActVersion], day: date) -> ActVersion | None:
+    """Znění účinné k danému dni; None, když žádné není.
+
+    Vyhlášený text platí, jen když není účinné žádné konsolidované znění.
+    """
+    effective = [version for version in versions if version.is_effective_on(day)]
+    if not effective:
+        return None
+    return max(effective, key=lambda version: (not version.is_promulgated, version.valid_from))
 
 
 @dataclass(frozen=True)
