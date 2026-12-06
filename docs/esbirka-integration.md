@@ -25,6 +25,9 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Rozsah indexu | Nový index přijímá jen chunky z e-Sbírky. Výstupy `chunker.py` a `chunker_html.py` indexer odmítne, dokud nepřijde migrace (fáze 8) a EUR-Lex (fáze 9). Rozhodnuto 30. 11. 2026. |
 | Vyhledávání | Vedle vektorového hledání bude server umět fulltextové a hybridní (fulltext + vektory). Rozhodnuto 1. 12. 2026, úkoly jsou u fáze 6. |
 | Historie v indexu | Znění, které vypadne z rozsahu (novela ukončila jeho účinnost, akt byl zrušen), v indexu zůstává s platností podle e-Sbírky. Smaže se jen znění, které e-Sbírka přestala vést jako vyhlášené. Rozhodnuto 4. 12. 2026; filtr podle účinnosti patří serveru (fáze 6). |
+| Fáze 6 ve dvou částech | První část: bezpečné filtry, akt podle citace, účinnost k datu, výpis podle jednotek e-Sbírky, nástroje pro dohledání aktu, členění a změny, hledání za abstrakcí (zatím jen vektorové). Druhá část: fulltext, hybrid, způsob hledání ve vyhodnocení, reranker, ANN a katalog všech aktů. Rozhodnuto 6. 12. 2026. |
+| Stará databáze | Server čte jen databázi s manifestem v aktuálním schématu. Databázi bez manifestu (stávající `law_db` z docx) odmítne a poradí ji postavit znovu; obsluhuje ji větev `legacy` (`v0.1.0`). Rozhodnuto 6. 12. 2026. |
+| Názvy aktů a členění | Akt nese název z dumpu 001 (`akt-název-vyhlášený`) a zkratky z `aliases.toml`, které indexer přenese do metadat. Členění každého znění (části, hlavy, díly… s rozsahem jednotek) je v metadatech. Katalog všech aktů včetně novel (varianta C) přijde ve druhé části fáze 6. Rozhodnuto 6. 12. 2026. |
 
 ## Návrhy, které ještě nejsou potvrzené
 
@@ -188,7 +191,7 @@ Zavedeno 30. 11. 2026 (fáze 2).
 - **Obsah indexu.** Po `--recreate` jsou v indexu jen akty z e-Sbírky. Stávající `law_db` se serverem funguje dál, indexer do něj ale bez `--recreate` nic nepřidá.
 - **Opravy dat se do indexu nepropisují jako údaj.** Chunk je v indexu opravený, pole `corrections` s ID uplatněných oprav ale zůstává jen v souboru chunků.
 - **Databáze ve schématu 2** (jen zkušební, s manifestem bez profilu modelu) se od fáze 3 musí postavit znovu.
-- **Výpis serveru se neměnil.** Nad novým indexem tiskne `§` i u článků, preambulí a příloh, `get_paragraph` vrací nejvýš 5 řádků (§ 3080 má 7 částí) a míchá znění téhož aktu. Patří do fáze 6.
+- **Výpis serveru** odpovídá jednotkám e-Sbírky od fáze 6 (viz Server).
 - **Platnost znění a zastaralý obsah** řeší od fáze 5 aktualizace (viz Aktualizace): znění ze vstupu se přepíše, platnost znění mimo vstup dodá katalog.
 - **Jedinečnost cesty uzlu** je ověřená na všech 7 353 zněních v rozsahu, ze kterých vznikly chunky (2. 12. 2026, viz Složení znění z dumpů).
 - **`--recreate` maže před úspěchem.** Selhaný embedding nechá prázdný index, oprava je opakované spuštění.
@@ -203,7 +206,7 @@ Zavedeno 1. 12. 2026 (fáze 3, první část). Indexer ani server už neznají O
 - **`src/embedding_backends.py`** je jediné místo, které zná seznam backendů (`BACKENDS`). `connect` připojí model zadaný backendem, jménem a případně revizí (`ModelChoice`) a sestaví profil, `reopen` vrátí embedder modelu z uloženého profilu: backend v procesu načte verzi z profilu, Ollama nabídne jen tu, kterou má. Když se nabídnutá verze od profilu liší, `reopen` model odmítne.
 - **Zkrácení se hlásí přesně.** Ollama tokenizovat neumí, na text nad kontext ale odpoví chybou, když se jí zkracování zakáže. Encoder proto pošle dávku bez zkracování a při chybě ji projde po textech. Indexer vypíše `id` zkrácených chunků; pevný limit `MAX_EMBED_CHARS` zanikl.
 - **Výchozí model indexeru** je od 2. 12. 2026 `BAAI/bge-m3` přes sentence-transformers. Model, který má záznam v `MEASURED_REVISIONS`, se bez `--revision` načte v revizi, ve které byl změřen (`bge-m3` v `5617a9f6…`), aby index odpovídal měření i poté, co hub nabídne novější commit. Jiný model se načte v nejnovější revizi.
-- **Server** staví embedder pro dotazy z manifestu, až při prvním hledání. `OLLAMA_MODEL` platí jen pro databázi bez manifestu (stávající `law_db` z docx), která funguje dál. `list_sources` a `get_paragraph` model nepotřebují.
+- **Server** staví embedder pro dotazy z manifestu, až při prvním hledání. Databázi bez manifestu od fáze 6 nečte a `OLLAMA_MODEL` zanikl. Nástroje, které nehledají, model nepotřebují.
 - **Indexer** dostává připojený model (`--backend`, `--model`, `--ollama-host`, `--device`). Nedostupná Ollama nebo neznámý model skončí chybou na příkazové řádce.
 - **`src/embedding_sentence_transformers.py`** (zavedeno 1. 12. 2026, třetí část fáze 3): model v procesu. Knihovna je volitelná závislost (`uv sync --extra sentence-transformers`, přináší torch) a importuje se až při použití backendu, takže CI ani testy ji nepotřebují.
   - Jménem modelu je repozitář na Hugging Face (`BAAI/bge-m3`), verzí commit. Backend ho před načtením určí přes `huggingface_hub.resolve_revision` (bez sítě z cache, i z té, kterou nastavuje `SENTENCE_TRANSFORMERS_HOME`) a knihovně předá právě ten commit, takže načtený model a revize v profilu se nemohou rozejít (od 2. 12. 2026; dřív se revize četla z adresáře se snímkem `config.json` ve výchozí cache hubu).
@@ -531,9 +534,43 @@ Omezení:
 - **Den stažení** (`retrieved_on`) se mění jen u znění ze vstupu. Znění, kterému katalog jen potvrdí nebo změní platnost, si nechá den, kdy byl stažen jeho obsah, takže `data_date()` (nejstarší den stažení) ukazuje u historie starší den.
 - **Přepis znění není transakce.** Řádky znění se nejdřív smažou a pak zapíšou. Přerušený běh opraví opakované spuštění, vektory smazaných řádků ale spočítá znovu.
 
+## Server
+
+Zavedeno 6. 12. 2026 (fáze 6, první část). Server odpovídá přes `LawLibrary` (`src/law_library.py`), která spojuje metadata, tabulku chunků a způsob hledání. Výstup v Markdownu skládá `src/law_presentation.py`.
+
+**Schéma 4 a soubor chunků ve formátu 3.**
+
+- `Act` nese název (`title`). Dump 001 ho má v `akt-název-vyhlášený`. SPARQL endpoint predikát pro název nemá (ověřeno 6. 12. 2026), takže `chunker_esbirka.py` píše prázdný název. Formát 2 se dál čte, název je v něm prázdný.
+- Chunk nese své členění (`divisions`: cesta uzlu, označení a nadpis každého strukturního předka). Indexer z něj složí strom znění (`outline.py`) a uloží ho do tabulky `division` v `metadata.sqlite`.
+- `metadata.sqlite` má i tabulku `alias`. Indexer do ní přenese `aliases.toml` (`--aliases`). Alias patří jedinému aktu, i když se nebere ohled na velikost písmen a diakritiku.
+- Databáze ve schématu 3 se musí postavit znovu (`--recreate`). Úložiště fragmentů bez názvů aktů krok `chunk` odmítne, `import` ho postaví znovu.
+
+**Nástroje.**
+
+| Nástroj | Co dělá |
+|---|---|
+| `search_law(query, top_k, act, date)` | Hledá ve zněních účinných ke dni (výchozí dnes), volitelně v jednom aktu. Výsledek nese citaci, označení jednotky, platnost a u rozdělené jednotky číslo části. |
+| `get_provision(act, unit, date)` | Celá jednotka („§ 2079“, „2079“, „čl. 5“, „příloha č. 2“, „preambule“) ve znění účinném ke dni, se všemi částmi a poznámkami pod čarou. |
+| `find_act(query, date)` | Akty podle citace, identifikátoru, aliasu nebo slov z názvu (skloňování se toleruje, diakritika nerozhoduje), u každého znění účinné ke dni. |
+| `act_structure(act, date, heading)` | Členění znění s rozsahem jednotek, volitelně jen prvky s nadpisem obsahujícím daná slova i s jejich předky. |
+| `changes_since(since, act, until)` | S aktem: jeho znění, která mezi dny nabyla účinnosti, a jednotky změněné, nové a zrušené mezi zněními účinnými k oběma dnům (podle otisku obsahu). Bez aktu: všechna taková znění v databázi. |
+| `database_info()` | Počet aktů a znění, den, ke kterému jsou data jistě aktuální, a způsob hledání. |
+
+- **Akt** se jmenuje citací, identifikátorem nebo aliasem. Pro nástroje, které čtou jeden akt, se akt podle slov z názvu nevybírá: shoda slov je jen přibližná, takže server odpoví nabídkou aktů a požádá o citaci.
+- **Filtry** skládá server z hodnot z databáze (`act_id`, den) a uzavírá je jako literály. Text volajícího se do nich nedostane, takže apostrof nic nerozbije.
+- **Způsob hledání** se volí při spuštění (`--search`, `LAW_SEARCH`) ze seznamu `SEARCH_METHODS` v `src/law_search.py`. Zatím je v něm jen `vector`.
+
+**Omezení.**
+
+- **Historie je jen to, co databáze má.** Znění účinné k minulému dni server najde, jen když ho indexer kdysi zaindexoval. Výběr rozsahu bere znění účinné ke dni importu a budoucí znění, starší historie tedy začíná dnem prvního naplnění.
+- **Srovnání jednotek** v `changes_since` potřebuje obě znění. Když jedno chybí, server vypíše jen seznam znění a řekne, proč jednotky nesrovnal.
+- **Akty mimo databázi** (novely, zrušené předpisy) server nezná, ani jejich názvy. To řeší katalog všech aktů ve druhé části.
+- **Názvy aktů ze SPARQL** jsou prázdné. Akt, jehož soubor chunků vznikl přes `chunker_esbirka.py`, se dá najít jen citací, identifikátorem nebo aliasem.
+- **Zkratky** jsou ruční seznam asi dvaceti aktů v `aliases.toml`.
+
 ## Otevřené otázky
 
-1. **Historie znění:** stačí aktuální stav, nebo mají jít dotazy typu „znění k 1. 1. 2020“?
+1. **Historie znění:** server od fáze 6 odpovídá k zadanému dni nad zněními, která databáze má (viz Server). Otevřené zůstává, jestli dotahovat i znění starší než první naplnění.
 2. **Embedding model:** rozhodnuto 2. 12. 2026: `BAAI/bge-m3` přes sentence-transformers (viz Rozhodnutí o modelu). Změna modelu znamená přepočítat celý index.
 3. **Ollama:** úplně vypustit, nebo přibalit do kontejneru? Výchozí je od 2. 12. 2026 embedding v procesu a Ollama zůstává volitelným backendem do migrace (fáze 8). Otevřené je, jestli ji potom vypustit úplně.
 4. **Skupinové nadpisy:** heuristika (nadpis platí do dalšího nadpisu, do paragrafu s vlastním nadpisem nebo do konce nadřazeného prvku) sedí na Ústavě přesně: prezident Čl. 54–66, vláda Čl. 67–80, Ústavní soud Čl. 83–89, soudy Čl. 90–96. Otevřených zůstává 19 míst (13 v OZ, 6 v ZOK).
@@ -639,7 +676,7 @@ Zjištěno 30. 11. 2026 při zkušebním indexování OZ:
 - [x] Spočítat paragrafy v rozsahu: 72 tisíc paragrafů, 63 tisíc článků a 10 tisíc příloh v účinných zněních 8 219 aktů.
 - [x] Zkontrolovat licenční podmínky v NKOD: bez autorských děl, databázových práv a osobních údajů (CC0).
 - [x] Složit stromy fragmentů vybraných znění z dumpů 003 a 004 (spojení přes `fragment-id`) a předat je chunkeru místo SPARQL: `esbirka_load.py import` a `chunk`, úložiště `fragments.sqlite` (viz Složení znění z dumpů). Výsledek se shoduje se SPARQL chunk po chunku. Výřezy dumpů 003 a 004 jsou v `tests/fixtures/dumps/`.
-- [ ] Naindexovat celou Sbírku ze souborů chunků (`indexer.py`) a ověřit server nad ní. Výpis serveru zatím jednotkám e-Sbírky neodpovídá (fáze 6).
+- [ ] Naindexovat celou Sbírku ze souborů chunků (`indexer.py`) a ověřit server nad ní.
 - [ ] Po 15. 1. 2027 ověřit, že se identifikátory fragmentů ustálily (viz NKOD).
 
 ### 5. Detekce změn (ruční příkaz)
@@ -658,18 +695,27 @@ Popis výsledku je v oddílu Aktualizace.
 
 ### 6. MCP server
 
-- [ ] Identifikace aktu citací („89/2012 Sb.“) místo `LIKE` nad názvem souboru. Filtr `oz`, který slibuje docstring, dnes nenajde nic (`test_known_defect_search_source_filter_by_law_abbreviation_finds_nothing`).
-- [ ] Filtr podle účinnosti k datu.
-- [ ] Nahradit skládání SQL filtrů z řetězců (`source LIKE '%{source_filter}%'`) bezpečnou variantou. Apostrof ve filtru nebo v čísle § dotaz rozbije (`test_known_defect_*_with_apostrophe_breaks_the_query`).
-- [ ] Nové nástroje: dohledání aktu, struktura aktu, co se změnilo od data.
-- [ ] Způsob hledání za abstrakcí: vektorový, fulltextový a hybridní jako její implementace, server o konkrétním neví. Nový způsob je nová implementace, ne větev v nástroji `search_law`.
-- [ ] Volba způsobu hledání při spuštění serveru argumentem nebo konfigurací. Výchozí způsob určí měření.
+První část (hotová 6. 12. 2026, viz Server):
+
+- [x] Identifikace aktu citací („89/2012 Sb.“), identifikátorem nebo zkratkou místo `LIKE` nad názvem souboru; slova z názvu najde `find_act`.
+- [x] Filtr podle účinnosti k datu (parametr `date`, výchozí dnes).
+- [x] Bezpečné SQL filtry: hodnoty z databáze uzavřené jako literály. Vady `test_known_defect_*_with_apostrophe_breaks_the_query` a `…_by_law_abbreviation_finds_nothing` jsou opravené.
+- [x] Nové nástroje: `find_act`, `act_structure`, `changes_since`, `database_info`; `get_paragraph` nahradil `get_provision`, `list_sources` nahradil `database_info`.
+- [x] Názvy aktů z dumpu 001, zkratky z `aliases.toml` a členění znění v metadatech (schéma 4, soubor chunků ve formátu 3).
+- [x] Způsob hledání za abstrakcí (`SearchMethod`), server o konkrétním neví. Nový způsob je nová položka v `SEARCH_METHODS`, ne větev v nástroji `search_law`.
+- [x] Volba způsobu hledání při spuštění serveru (`--search`, `LAW_SEARCH`).
+- [x] Výpis podle jednotek z e-Sbírky: označení z `label`, citace aktu, všechny části rozdělené jednotky v `get_provision`, jedno znění aktu.
+- [x] Databázi bez manifestu server odmítne s radou ji postavit znovu; `OLLAMA_MODEL` a `embedding_backends.open_unverified` zanikly.
+
+Druhá část:
+
 - [ ] Fulltextový index v LanceDB. Vzniká při indexaci, takže o něm rozhoduje indexer a databáze musí nést, jestli ho má. Ověřit na češtině skloňování a hledání bez diakritiky.
+- [ ] Hybridní hledání (fulltext + vektory) jako další `SearchMethod`. Výchozí způsob určí měření.
 - [ ] Rozšířit vyhodnocovací nástroj o způsob hledání: dnes hledá jen přesným kosinem v paměti. Způsob hledání bude další údaj záznamu měření, aby šly varianty porovnat na stejné sadě dotazů.
 - [ ] Reranker: změřit přínos a čas na dotaz při přeřazení prvních 50 kandidátů, potom rozhodnout, jestli ho zavést jako volitelný druhý krok.
 - [ ] ANN index pro velký objem.
 - [ ] Opravit kvalitu vyhledávání přes ANN index (viz zjištění níže).
-- [ ] Přizpůsobit výpis jednotkám z e-Sbírky: označení z `label` místo pevného `§`, všechny části rozdělené jednotky, jedno znění aktu.
+- [ ] Katalog všech aktů včetně novel a zrušených předpisů (varianta C): názvy a citace všech vyhlášených aktů z dumpu 001 a vazby novel na akty, které mění (sada 007), aby server znal i akty, které nevektorizuje, a uměl říct, kterou novelou se znění změnilo.
 
 **Způsoby hledání** (zadáno 1. 12. 2026). Hybridní a fulltextové hledání je rozhodnuté, přepínání a reranker jsou návrhy. Pořadí: nejdřív výběr embedding modelu (fáze 3), protože rozdíl mezi modely je řádově větší než to, co může přidat reranker. Východiska z měření `bge-m3` na sadě v1 (čísla odpovídají uloženému záznamu z Ollamy, viz Výsledky měření):
 
