@@ -1,17 +1,24 @@
 """
-MCP server — vyhledávání v zákonech (LanceDB + embedding model z manifestu databáze).
+MCP server — vyhledávání v zákonech Sbírky zákonů zaindexovaných z e-Sbírky.
 
 Vystavuje Claude Code nástroje:
-  - search_law(query, top_k, source_filter)  — sémantické vyhledávání
-  - get_paragraph(number, source)             — načtení konkrétního §
-  - list_sources()                            — seznam zaindexovaných zákonů
+  - search_law(query, top_k, act, date)     — hledání ve zněních účinných ke dni
+  - get_provision(act, unit, date)          — celé ustanovení (§, článek, příloha…)
+  - find_act(query, date)                   — dohledání aktu citací, zkratkou nebo názvem
+  - act_structure(act, date, heading)       — členění aktu na části, hlavy, díly…
+  - changes_since(since, act, until)        — znění, která mezi dny nabyla účinnosti
+  - database_info()                         — co databáze obsahuje a k jakému dni
 
-Konfigurace (env proměnné nebo .env soubor):
-  LAW_DB_PATH     Cesta k LanceDB adresáři (výchozí: ./law_db)
-  OLLAMA_HOST     URL Ollama API (výchozí: http://localhost:11434)
-  OLLAMA_MODEL    Embedding model databáze bez manifestu (výchozí: nomic-embed-text).
-                  Databáze s manifestem se čte modelem, kterým vznikla.
+Konfigurace (proměnné prostředí):
+  LAW_DB_PATH     Cesta k databázi (výchozí: ./law_db)
+  OLLAMA_HOST     URL Ollama API pro databázi postavenou přes Ollamu
+                  (výchozí: http://localhost:11434)
   LAW_DEVICE      Zařízení modelu v procesu, např. cpu nebo cuda (výchozí: zvolí knihovna)
+  LAW_SEARCH      Způsob hledání (výchozí: vector); přebije ho volba --search
+
+Dotazy se vektorizují modelem, kterým databáze vznikla (podle jejího manifestu).
+Databázi bez manifestu (ze staršího `.docx` pipeline) server nečte; tu obsluhuje
+větev `legacy` (v0.1.0).
 
 Registrace v Claude Code (~/.claude.json nebo .claude/settings.json):
   {
@@ -29,127 +36,187 @@ Registrace v Claude Code (~/.claude.json nebo .claude/settings.json):
 
 from __future__ import annotations
 
+import argparse
+import datetime
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import lancedb
+from mcp.server.fastmcp import FastMCP
+
 import embedding_backends
-import embedding_ollama
-from embedding import QueryEmbedder
+from act_lookup import AmbiguousActError, UnknownActError
+from chunk_table import ChunkTable
+from embedding import EmbeddingBackendError, EmbeddingProfile, QueryEmbedder
 from embedding_backends import BackendSettings
+from law_library import LawLibrary, NoEffectiveVersionError
+from law_presentation import (
+    RESULT_SEPARATOR,
+    czech_date,
+    format_act_changes,
+    format_acts,
+    format_ambiguous_act,
+    format_missing_version,
+    format_new_versions,
+    format_overview,
+    format_provision,
+    format_search,
+    format_structure,
+    format_unknown_act,
+)
+from law_search import DEFAULT_SEARCH_METHOD, SEARCH_METHODS, SearchMethod, SearchResources
 from metadata_store import (
     METADATA_FILE_NAME,
     MissingManifestError,
     OutdatedManifestError,
     SqliteMetadataStore,
 )
+from unit_label import UnitLabelError
 
-# ---------------------------------------------------------------------------
-# FastMCP
-# ---------------------------------------------------------------------------
-
-try:
-    from mcp.server.fastmcp import FastMCP
-except ImportError:
-    print(
-        "Chybí mcp balíček. Nainstaluj:\n  pip install mcp\nnebo:\n  pip install 'mcp[cli]'",
-        file=sys.stderr,
-    )
-    sys.exit(1)
-
-# ---------------------------------------------------------------------------
-# Konfigurace
-# ---------------------------------------------------------------------------
+__all__ = ["RESULT_SEPARATOR"]
 
 DB_PATH = Path(os.getenv("LAW_DB_PATH", "./law_db"))
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "nomic-embed-text")
 DEVICE = os.getenv("LAW_DEVICE")
+SEARCH_METHOD = os.getenv("LAW_SEARCH", DEFAULT_SEARCH_METHOD)
 TABLE_NAME = "law_chunks"
 
+DEFAULT_RESULTS = 5
+MAX_RESULTS = 20
+INITIALIZATION_ERROR = "Chyba inicializace: "
+SEARCH_ERROR = "Chyba vyhledávání: "
+_REBUILD_ADVICE = "Postav ji znovu: indexer.py <chunk soubory> --db {path} --recreate"
+
+
+class UnavailableDatabaseError(RuntimeError):
+    """Databázi nejde otevřít: chybí, nebo vznikla způsobem, který server nečte."""
+
+
+class InvalidRequestError(ValueError):
+    """Argument nástroje nedává smysl; zpráva říká, jak ho zadat."""
+
+
+def today() -> datetime.date:
+    """Dnešní den; testy ho nahrazují pevným."""
+    return datetime.date.today()
+
+
 # ---------------------------------------------------------------------------
-# Lazy inicializace DB (při prvním volání)
+# Otevření databáze (kompoziční kořen)
 # ---------------------------------------------------------------------------
 
-_db: Any = None
-_table: Any = None
-_embedder: QueryEmbedder | None = None
+_library: LawLibrary | None = None
 
 
-def _get_table() -> Any:
-    """Lazy load LanceDB tabulky — inicializuje se při prvním dotazu."""
-    global _db, _table
+def _get_library() -> LawLibrary:
+    """Databáze se otevře až při prvním volání nástroje; nepovedené otevření se zkusí znovu."""
+    global _library
 
-    if _table is not None:
-        return _table
+    if _library is None:
+        settings = BackendSettings(ollama_host=OLLAMA_HOST, device=DEVICE)
+        _library = open_library(DB_PATH, settings, SEARCH_METHOD)
+    return _library
 
-    try:
-        import lancedb
-    except ImportError as e:
-        raise RuntimeError(f"Chybí závislosti: {e}\nNainstaluj: pip install lancedb") from e
 
-    if not DB_PATH.exists():
-        raise RuntimeError(
-            f"LanceDB databáze neexistuje: {DB_PATH}\nSpusť nejdříve indexer.py pro vytvoření DB."
+def open_library(db_path: Path, settings: BackendSettings, search_method: str) -> LawLibrary:
+    """Metadata, tabulka chunků a způsob hledání databáze v `db_path`."""
+    if not db_path.exists():
+        raise UnavailableDatabaseError(
+            f"Databáze {db_path} neexistuje. Postav ji nejdřív: indexer.py <chunk soubory> "
+            f"--db {db_path}"
         )
-
-    _db = lancedb.connect(str(DB_PATH))
-
-    if TABLE_NAME not in _db.table_names():
-        raise RuntimeError(f"Tabulka '{TABLE_NAME}' neexistuje v {DB_PATH}.\nSpusť indexer.py.")
-
-    _table = _db.open_table(TABLE_NAME)
-    return _table
+    store = SqliteMetadataStore(db_path / METADATA_FILE_NAME)
+    profile = _embedding_profile(store, db_path)
+    table = _open_table(db_path)
+    embedder = _LazyEmbedder(lambda: embedding_backends.reopen(profile, settings))
+    search = _search_method(search_method, SearchResources(table=table, embedder=embedder))
+    return LawLibrary(catalog=store, chunks=ChunkTable(table), search=search)
 
 
-def _get_embedder() -> QueryEmbedder:
-    """Lazy připojení modelu pro dotazy — až při prvním hledání, jiné nástroje ho nepotřebují."""
-    global _embedder
-
-    if _embedder is None:
-        _embedder = _connect_embedder()
-    return _embedder
-
-
-def _connect_embedder() -> QueryEmbedder:
-    """Model, kterým databáze vznikla; u databáze bez manifestu model z prostředí."""
-    settings = BackendSettings(ollama_host=OLLAMA_HOST, device=DEVICE)
+def _embedding_profile(store: SqliteMetadataStore, db_path: Path) -> EmbeddingProfile:
+    rebuild = _REBUILD_ADVICE.format(path=db_path)
     try:
-        manifest = SqliteMetadataStore(DB_PATH / METADATA_FILE_NAME).manifest()
-    except MissingManifestError:
-        return embedding_backends.open_unverified(embedding_ollama.BACKEND, OLLAMA_MODEL, settings)
+        return store.manifest().embedding
+    except MissingManifestError as error:
+        raise UnavailableDatabaseError(
+            f"Databáze {db_path} nemá manifest: vznikla starším indexerem, který neukládal "
+            f"model ani znění. {rebuild}"
+        ) from error
     except OutdatedManifestError as error:
-        raise RuntimeError(f"{error} Přeindexuj ji: indexer.py --recreate") from error
-    return embedding_backends.reopen(manifest.embedding, settings)
+        raise UnavailableDatabaseError(f"{error} {rebuild}") from error
 
 
-def _format_result(row: dict[str, Any], rank: int) -> str:
-    """Formátuje jeden výsledek pro čitelný výstup do Claude kontextu."""
-    lines = []
+def _open_table(db_path: Path) -> Any:
+    database = lancedb.connect(str(db_path))
+    if TABLE_NAME not in database.table_names():
+        raise UnavailableDatabaseError(
+            f"Tabulka {TABLE_NAME} v {db_path} neexistuje. {_REBUILD_ADVICE.format(path=db_path)}"
+        )
+    return database.open_table(TABLE_NAME)
 
-    # Hlavička
-    heading_part = f" – {row['heading']}" if row.get("heading") else ""
-    lines.append(f"### [{rank}] § {row['number']}{heading_part}")
 
-    # Breadcrumb kontext
-    if row.get("breadcrumb"):
-        lines.append(f"*{row['breadcrumb']}*")
+def _search_method(name: str, resources: SearchResources) -> SearchMethod:
+    if name not in SEARCH_METHODS:
+        known = ", ".join(SEARCH_METHODS)
+        raise UnavailableDatabaseError(f"Neznámý způsob hledání {name!r}, známé jsou: {known}.")
+    return SEARCH_METHODS[name](resources)
 
-    # Text paragrafu
-    lines.append("")
-    lines.append(row["text"])
 
-    # Metadata
-    source = row.get("source", "")
-    score = row.get("_distance")
-    meta_parts = [f"zdroj: {source}"]
-    if score is not None:
-        similarity = 1 - score  # LanceDB vrací cosine distance, ne similarity
-        meta_parts.append(f"relevance: {similarity:.2%}")
-    lines.append(f"\n*{' | '.join(meta_parts)}*")
+class _LazyEmbedder:
+    """Model pro dotazy se načte až při prvním hledání: trvá to a jiné nástroje ho nepotřebují."""
 
-    return "\n".join(lines)
+    def __init__(self, connect: Callable[[], QueryEmbedder]) -> None:
+        self._connect = connect
+        self._embedder: QueryEmbedder | None = None
+
+    def __call__(self) -> QueryEmbedder:
+        if self._embedder is None:
+            self._embedder = self._connect()
+        return self._embedder
+
+
+# ---------------------------------------------------------------------------
+# Hranice nástrojů: argumenty a chyby
+# ---------------------------------------------------------------------------
+
+
+def _answer(compute: Callable[[], str]) -> str:
+    """Odpověď nástroje; chyby, které umí čtenář napravit, převede na zprávu."""
+    try:
+        return compute()
+    except UnavailableDatabaseError as error:
+        return f"{INITIALIZATION_ERROR}{error}"
+    except (InvalidRequestError, UnitLabelError) as error:
+        return str(error)
+    except UnknownActError as error:
+        return format_unknown_act(error)
+    except AmbiguousActError as error:
+        return format_ambiguous_act(error)
+    except NoEffectiveVersionError as error:
+        return format_missing_version(error)
+    except EmbeddingBackendError as error:
+        return f"{SEARCH_ERROR}{error}"
+
+
+def _day(text: str) -> datetime.date:
+    """Den zadaný jako RRRR-MM-DD; prázdný řetězec je dnešek."""
+    if not text.strip():
+        return today()
+    try:
+        return datetime.date.fromisoformat(text.strip())
+    except ValueError as error:
+        raise InvalidRequestError(
+            f"Neplatné datum „{text}“: zadej ho jako RRRR-MM-DD, např. {today().isoformat()}."
+        ) from error
+
+
+def _required_day(text: str) -> datetime.date:
+    if not text.strip():
+        raise InvalidRequestError("Zadej den jako RRRR-MM-DD.")
+    return _day(text)
 
 
 # ---------------------------------------------------------------------------
@@ -159,140 +226,132 @@ def _format_result(row: dict[str, Any], rank: int) -> str:
 mcp = FastMCP(
     name="law",
     instructions=(
-        "Nástroje pro vyhledávání v českých zákonech (OZ, ZOK a dalších). "
-        "Použij search_law pro sémantické vyhledávání, get_paragraph pro konkrétní §."
+        "Nástroje pro české právní předpisy ze Sbírky zákonů (e-Sbírka). Akt jmenuj citací "
+        "(89/2012 Sb.), zkratkou (OZ) nebo ho najdi nástrojem find_act. Bez data platí "
+        "znění účinné dnes; datum (RRRR-MM-DD) vybere znění účinné k jinému dni. "
+        "search_law hledá podle smyslu, get_provision vrátí celé ustanovení, act_structure "
+        "členění aktu, changes_since znění, která mezi dny nabyla účinnosti."
     ),
 )
 
 
 @mcp.tool()
-def search_law(
-    query: str,
-    top_k: int = 5,
-    source_filter: str = "",
-) -> str:
+def search_law(query: str, top_k: int = DEFAULT_RESULTS, act: str = "", date: str = "") -> str:
     """
-    Sémanticky vyhledej relevantní paragrafy v zákonech.
+    Najdi ustanovení zákonů, která nejlépe odpovídají dotazu.
 
-    Vrátí top_k nejrelevantnějších paragrafů k dotazu.
-    Vhodné pro otázky jako "jak funguje promlčení", "podmínky kupní smlouvy",
-    "práva vlastníka jednotky v SVJ", "elektronický podpis".
+    Hledá jen ve zněních účinných k danému dni. Vhodné pro otázky jako
+    "jak funguje promlčení", "podmínky kupní smlouvy", "elektronický podpis".
+    Rozdělené ustanovení vrací po částech; celé ho vrátí get_provision.
 
     Args:
-        query: Dotaz přirozeným jazykem (česky nebo anglicky).
-        top_k: Počet vrácených výsledků (výchozí 5, max 20).
-        source_filter: Filtruj podle zdrojového souboru, např. "oz" nebo "zok".
-                       Prázdný řetězec = hledej ve všech zákonech.
+        query: Dotaz přirozeným jazykem (česky).
+        top_k: Počet výsledků (výchozí 5, nejvýš 20).
+        act: Hledej jen v jednom aktu: citace (89/2012 Sb.), zkratka (OZ) nebo
+             identifikátor (cz/sb/2012/89). Prázdný = ve všech aktech.
+        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes.
     """
-    top_k = min(max(1, top_k), 20)
+    return _answer(lambda: _search(query, top_k, act, date))
 
-    try:
-        table = _get_table()
-        embedder = _get_embedder()
-    except RuntimeError as e:
-        return f"Chyba inicializace: {e}"
 
-    try:
-        # Generuj embedding pro dotaz
-        query_vec = embedder.embed_query(query)
-
-        # Vyhledej v LanceDB
-        search = table.search(query_vec, vector_column_name="vector")
-
-        if source_filter:
-            search = search.where(f"source LIKE '%{source_filter}%'")
-
-        results = (
-            search.metric("cosine")
-            .limit(top_k)
-            .select(["id", "number", "heading", "text", "breadcrumb", "source"])
-            .to_list()
-        )
-
-    except Exception as e:
-        return f"Chyba vyhledávání: {e}"
-
-    if not results:
-        return f"Žádné výsledky pro dotaz: '{query}'"
-
-    parts = [f"# Výsledky vyhledávání: '{query}'\n"]
-    for i, row in enumerate(results, 1):
-        parts.append(_format_result(row, i))
-        parts.append("\n---\n")
-
-    return "\n".join(parts)
+def _search(query: str, top_k: int, act: str, date: str) -> str:
+    day = _day(date)
+    limit = min(max(1, top_k), MAX_RESULTS)
+    result = _get_library().search(query, day, limit, act_reference=act.strip() or None)
+    return format_search(query, day, result)
 
 
 @mcp.tool()
-def get_paragraph(
-    number: str,
-    source_filter: str = "",
-) -> str:
+def get_provision(act: str, unit: str, date: str = "") -> str:
     """
-    Načti konkrétní paragraf podle čísla.
+    Vrať celé ustanovení aktu ve znění účinném k danému dni.
 
     Args:
-        number: Číslo paragrafu, např. "2079" nebo "1200".
-        source_filter: Pokud je víc zákonů se stejným §, upřesni zdroj (např. "oz").
+        act: Citace (89/2012 Sb.), zkratka (OZ) nebo identifikátor (cz/sb/2012/89).
+        unit: Označení jednotky: "§ 2079", "2079", "čl. 5", "příloha č. 2", "preambule".
+        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes.
     """
-    try:
-        table = _get_table()
-    except RuntimeError as e:
-        return f"Chyba inicializace: {e}"
+    return _answer(lambda: _provision(act, unit, date))
 
-    try:
-        where = f"number = '{number}'"
-        if source_filter:
-            where += f" AND source LIKE '%{source_filter}%'"
 
-        results = (
-            table.search()
-            .where(where)
-            .select(["id", "number", "heading", "text", "breadcrumb", "source"])
-            .limit(5)
-            .to_list()
-        )
-    except Exception as e:
-        return f"Chyba dotazu: {e}"
-
-    if not results:
-        return f"§ {number} nebyl nalezen" + (f" v '{source_filter}'" if source_filter else "")
-
-    parts = []
-    for i, row in enumerate(results, 1):
-        parts.append(_format_result(row, i))
-    return "\n\n---\n\n".join(parts)
+def _provision(act: str, unit: str, date: str) -> str:
+    provision = _get_library().provision(act, unit, _day(date))
+    return format_provision(provision, unit)
 
 
 @mcp.tool()
-def list_sources() -> str:
+def find_act(query: str, date: str = "") -> str:
     """
-    Zobraz seznam zaindexovaných zákonů a počty paragrafů.
+    Najdi akty podle citace, zkratky nebo slov z názvu.
 
-    Užitečné pro zjištění co je dostupné v databázi.
+    Ke každému aktu uvede znění účinné k danému dni.
+
+    Args:
+        query: Např. "89/2012 Sb.", "OZ", "zákoník práce", "obchodních korporacích".
+        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes.
     """
-    try:
-        table = _get_table()
-    except RuntimeError as e:
-        return f"Chyba inicializace: {e}"
+    return _answer(lambda: _find_act(query, date))
 
-    try:
-        total = table.count_rows()
-        rows = table.search().select(["source"]).limit(total).to_list()
-    except Exception as e:
-        return f"Chyba dotazu: {e}"
 
-    # Spočítej paragrafy podle zdroje
-    counts: dict[str, int] = {}
-    for row in rows:
-        src = row.get("source", "neznámý")
-        counts[src] = counts.get(src, 0) + 1
+def _find_act(query: str, date: str) -> str:
+    day = _day(date)
+    return format_acts(query, day, _get_library().find_acts(query, day))
 
-    lines = [f"# Zaindexované zákony ({total} paragrafů celkem)\n"]
-    for src, count in sorted(counts.items()):
-        lines.append(f"- **{src}**: {count} paragrafů")
 
-    return "\n".join(lines)
+@mcp.tool()
+def act_structure(act: str, date: str = "", heading: str = "") -> str:
+    """
+    Ukaž členění aktu (části, hlavy, díly, oddíly) s rozsahem paragrafů.
+
+    Args:
+        act: Citace (89/2012 Sb.), zkratka (OZ) nebo identifikátor (cz/sb/2012/89).
+        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes.
+        heading: Jen prvky, jejichž označení nebo nadpis obsahuje tato slova
+                 (např. "koupě"), i s nadřazenými prvky. Prázdný = celé členění.
+    """
+    return _answer(lambda: _structure(act, date, heading))
+
+
+def _structure(act: str, date: str, heading: str) -> str:
+    return format_structure(_get_library().structure(act, _day(date), heading))
+
+
+@mcp.tool()
+def changes_since(since: str, act: str = "", until: str = "") -> str:
+    """
+    Co se změnilo mezi dvěma dny.
+
+    S aktem vypíše jeho znění, která mezitím nabyla účinnosti, a ustanovení, která se
+    mezi zněními účinnými k oběma dnům liší. Bez aktu vypíše všechna znění v databázi,
+    která v tom období nabyla účinnosti.
+
+    Args:
+        since: Počáteční den jako RRRR-MM-DD.
+        act: Citace (89/2012 Sb.), zkratka (OZ) nebo identifikátor. Prázdný = všechny akty.
+        until: Konečný den jako RRRR-MM-DD. Prázdný = dnes.
+    """
+    return _answer(lambda: _changes(since, act, until))
+
+
+def _changes(since: str, act: str, until: str) -> str:
+    start, end = _required_day(since), _day(until)
+    if start > end:
+        raise InvalidRequestError(
+            f"Počáteční den {czech_date(start.isoformat())} je po konečném dni "
+            f"{czech_date(end.isoformat())}."
+        )
+    library = _get_library()
+    if act.strip():
+        return format_act_changes(library.act_changes(act, start, end), start, end)
+    return format_new_versions(library.new_versions(start, end), start, end)
+
+
+@mcp.tool()
+def database_info() -> str:
+    """
+    Řekni, kolik aktů a znění databáze obsahuje a k jakému dni jsou její data aktuální.
+    """
+    return _answer(lambda: format_overview(_get_library().overview(), SEARCH_METHOD))
 
 
 # ---------------------------------------------------------------------------
@@ -301,25 +360,27 @@ def list_sources() -> str:
 
 
 def main(arguments: list[str] | None = None) -> None:
-    """Spustí MCP server s transportem zvoleným na příkazové řádce."""
-    import argparse
+    """Spustí MCP server s transportem a způsobem hledání zvoleným na příkazové řádce."""
+    global SEARCH_METHOD
 
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--transport", choices=["stdio", "sse"], default="stdio")
-    ap.add_argument("--port", type=int, default=8765)
-    args = ap.parse_args(arguments)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--transport", choices=["stdio", "sse"], default="stdio")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--search", choices=sorted(SEARCH_METHODS), default=SEARCH_METHOD)
+    options = parser.parse_args(arguments)
+    SEARCH_METHOD = options.search
 
     print(
         f"Spouštím MCP law server\n"
         f"  DB: {DB_PATH}\n"
-        f"  Ollama: {OLLAMA_HOST} / {OLLAMA_MODEL}\n"
-        f"  Transport: {args.transport}",
+        f"  Hledání: {SEARCH_METHOD}\n"
+        f"  Transport: {options.transport}",
         file=sys.stderr,
     )
 
-    if args.transport == "sse":
+    if options.transport == "sse":
         # FastMCP.run() port nepřijímá, uvicorn ho čte z nastavení serveru.
-        mcp.settings.port = args.port
+        mcp.settings.port = options.port
         mcp.run(transport="sse")
     else:
         mcp.run(transport="stdio")
