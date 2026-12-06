@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import sqlite3
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -178,8 +179,21 @@ def test_chunk_file_from_dumps_equals_the_one_from_the_endpoint(
 
     chunk_versions(store, tmp_path / "chunks", settings)
 
-    from_dumps = tmp_path / "chunks" / "sm_2000_1_0000-00-00.json"
-    assert read_chunk_file(from_dumps) == read_chunk_file(from_endpoint)
+    from_dumps = read_chunk_file(tmp_path / "chunks" / "sm_2000_1_0000-00-00.json")
+    # Název aktu vede jen dump 001, SPARQL endpoint ne.
+    without_title = replace(from_dumps, act=replace(from_dumps.act, title=""))
+    assert without_title == read_chunk_file(from_endpoint)
+
+
+def test_chunk_file_carries_the_title_of_the_act_from_dump_001(
+    dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
+) -> None:
+    import_dumps(store, dumps, DAY)
+
+    chunk_versions(store, tmp_path / "chunks", settings)
+
+    chunk_file = read_chunk_file(tmp_path / "chunks" / "sm_2000_1_0000-00-00.json")
+    assert chunk_file.act.title.startswith("Sdělení Ministerstva zahraničních věcí o sjednání")
 
 
 def test_chunk_skips_a_version_without_text_and_says_why(
@@ -211,6 +225,7 @@ def notice_store(store: SqliteFragmentStore, nodes: list[tuple[str, str, str]]) 
                 document_id=1,
                 act="sm/2001/7",
                 citation="7/2001 Sb. m. s.",
+                title="Sdělení Ministerstva zahraničních věcí",
                 collection="sm",
                 subtype="MSOZNAMENI",
                 act_kind="NOPRAKT",

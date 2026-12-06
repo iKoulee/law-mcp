@@ -200,7 +200,7 @@ def chunk_versions(source: FragmentSource, output: Path, settings: ChunkSettings
             continue
         outcomes.extend(review_corrections(corrections, chunks))
         path = output / chunk_file_name(selected.version)
-        act = describe_act(selected.act, selected.citation, title="")
+        act = describe_act(selected.act, selected.citation, selected.title)
         write_chunk_file(
             path, chunk_file(act, selected.version, chunks, retrieved_on=settings.retrieved_on)
         )

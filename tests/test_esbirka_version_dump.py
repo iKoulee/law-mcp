@@ -125,6 +125,12 @@ def test_record_carries_the_document_that_holds_the_version_tree() -> None:
     assert record.document_id == 2079113
 
 
+def test_record_carries_the_title_of_the_act() -> None:
+    record = version_record_from_item(recorded_item(OZ_2026_ITEM))
+
+    assert record.title == "Zákon občanský zákoník"
+
+
 def test_record_carries_the_citation_of_the_act() -> None:
     record = version_record_from_item(recorded_item("esel-esb:eli/cz/sm/2000/1/0000-00-00"))
 
