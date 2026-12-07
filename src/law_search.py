@@ -12,11 +12,22 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any, Protocol
 
-from chunk_table import DISPLAY_COLUMNS, SEARCH_TEXT_COLUMN, sql_string
+from chunk_table import (
+    DISPLAY_COLUMNS,
+    SEARCH_TEXT_COLUMN,
+    VECTOR_COLUMN,
+    VECTOR_METRIC,
+    sql_string,
+)
 from embedding import QueryEmbedder
 from fulltext_analysis import ANALYZER, search_terms
 
 type QueryEmbedderProvider = Callable[[], QueryEmbedder]
+
+# Kolikrát víc kandidátů z ANN indexu se přepočítá s plnými vektory. Kvantizace pořadí
+# blízkých kandidátů trochu zamíchá; s pětinásobkem bylo prvních 20 chunků stejných jako
+# při přesném hledání (měřeno 7. 12. 2026 na 180 tisících řádků).
+REFINE_FACTOR = 5
 
 # Kolik výsledků si hybridní hledání vezme od každého způsobu, než je sloučí
 HYBRID_CANDIDATES = 50
@@ -71,8 +82,9 @@ class VectorSearch:
     def search(self, query: str, scope: SearchScope, limit: int) -> list[Hit]:
         vector = self._embedder().embed_query(query)
         rows: list[dict[str, Any]] = (
-            self._table.search(vector, vector_column_name="vector")
-            .metric("cosine")
+            self._table.search(vector, vector_column_name=VECTOR_COLUMN)
+            .metric(VECTOR_METRIC)
+            .refine_factor(REFINE_FACTOR)
             .where(scope_filter(scope))
             .limit(limit)
             .select(DISPLAY_COLUMNS)

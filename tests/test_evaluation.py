@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from chunk_table import ChunkTable
 from conftest import TOPIC_PROFILE, TopicEncoder, corpus_chunk, write_corpus
 from embedding import EmbeddingModel, PrefixingEmbedder
 from evaluation import Benchmark, UnknownUnitError, evaluate, evaluate_index
@@ -230,10 +231,28 @@ def test_indexed_evaluation_names_the_method_and_the_text_analysis(
     )
 
 
-def test_indexed_evaluation_of_vector_search_without_ann_index_is_exact(
+def test_indexed_evaluation_of_vector_search_names_the_ann_index(
     topic_model: EmbeddingModel, tmp_path: Path
 ) -> None:
-    """Pár chunků na ANN index nestačí; LanceDB pak porovná dotaz se všemi."""
+    evaluation = evaluate_index(
+        topic_model, benchmark(tmp_path, LEASE_QUERY), "vector", tmp_path / "db"
+    )
+
+    assert evaluation.search == SearchMethod(
+        strategy="vector", similarity="cosine", exact=False, ann_index="IvfSq"
+    )
+
+
+def test_indexed_evaluation_without_ann_index_is_exact(
+    topic_model: EmbeddingModel, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Když se ANN index postavit nepodaří, LanceDB porovná dotaz se všemi chunky."""
+
+    def refuse(table: ChunkTable) -> None:
+        raise RuntimeError("málo řádků")
+
+    monkeypatch.setattr(ChunkTable, "build_vector_index", refuse)
+
     evaluation = evaluate_index(
         topic_model, benchmark(tmp_path, LEASE_QUERY), "vector", tmp_path / "db"
     )

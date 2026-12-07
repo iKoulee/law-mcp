@@ -239,3 +239,15 @@ def test_full_text_methods_refuse_an_index_built_with_another_analysis(
 
     with pytest.raises(IncompatibleIndexError, match="cs-light-0"):
         SEARCH_METHODS[name](resources)
+
+
+def test_vector_search_over_the_ann_index_gives_the_exact_similarity(
+    lance_table: Any, vector_search: VectorSearch
+) -> None:
+    lance_table.add([chunk_row(str(number), text=f"text {number}") for number in range(300)])
+    ChunkTable(lance_table).build_vector_index()
+
+    hits = vector_search.search("text 7", SearchScope(day=DAY), limit=1)
+
+    assert hits[0].row["id"] == "7"
+    assert hits[0].similarity == pytest.approx(1.0, abs=1e-6)

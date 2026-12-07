@@ -63,6 +63,7 @@ import embedding_sentence_transformers
 from act_aliases import DEFAULT_ALIASES_FILE, AliasError, Aliases, read_aliases
 from chunk_file import ChunkFile, ChunkFileError, read_chunk_file
 from chunk_table import (
+    VECTOR_INDEX_TYPE,
     ChunkTable,
     RowFingerprint,
     VersionFingerprint,
@@ -392,10 +393,12 @@ def index(
         print("   Nic nového k indexování.")
         return summary
 
-    print("\n4) Slučuji soubory tabulky a vytvářím fulltextový a ANN index (IVF_PQ)...")
+    print(
+        f"\n4) Slučuji soubory tabulky a vytvářím fulltextový a ANN index ({VECTOR_INDEX_TYPE})..."
+    )
     chunk_table.compact()
     chunk_table.build_fulltext_index()
-    _create_ann_index(table, model.profile.dimensions)
+    _build_vector_index(chunk_table)
 
     print(f"\n✓ Hotovo! DB: {db_path}, tabulka: {TABLE_NAME}, záznamy: {table.count_rows()}")
     return summary
@@ -647,13 +650,10 @@ def _report_truncated(model: EmbeddingModel, chunk_ids: list[str]) -> None:
         print(f"     {chunk_id}")
 
 
-def _create_ann_index(table: Any, ndims: int) -> None:
+def _build_vector_index(chunk_table: ChunkTable) -> None:
+    """ANN index; bez něj server hledá přesně, jen pomaleji (malá tabulka na index nestačí)."""
     try:
-        table.create_index(
-            metric="cosine",
-            num_partitions=64,  # Pro ~3000 chunků stačí 64; pro 50k+ použij 256
-            num_sub_vectors=ndims // 16,
-        )
+        chunk_table.build_vector_index()
         print("   Index vytvořen.")
     except Exception as e:
         print(f"   Varování: index se nepodařilo vytvořit ({e}). Vyhledávání bude pomalejší.")

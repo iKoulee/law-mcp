@@ -172,3 +172,11 @@ def test_vector_index_type_names_the_ann_index_of_the_vectors(
     lance_table.create_index(metric="cosine", num_partitions=2, num_sub_vectors=2)
 
     assert table.vector_index_type() == "IvfPq"
+
+
+def test_vector_index_quantizes_the_vectors_by_scalars(table: ChunkTable, lance_table: Any) -> None:
+    lance_table.add([chunk_row(str(number), text=str(number)) for number in range(300)])
+
+    table.build_vector_index()
+
+    assert table.vector_index_type() == "IvfSq"

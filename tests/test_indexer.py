@@ -21,6 +21,7 @@ import chunker_esbirka
 import indexer
 from act_aliases import DEFAULT_ALIASES_FILE, read_aliases
 from chunk_file import ChunkFile, ChunkFileError, write_chunk_file
+from chunk_table import ChunkTable
 from conftest import (
     CHUNK_FIXTURES,
     FAKE_DIMENSIONS,
@@ -555,9 +556,23 @@ def test_index_builds_a_full_text_index_over_the_search_terms(
     assert [row["id"] for row in found] == ["test_§_2"]
 
 
+def test_index_builds_an_ann_index_over_the_vectors(model: EmbeddingModel, db_path: Path) -> None:
+    index([OZ_EXCERPT], db_path, model)
+
+    assert ChunkTable(open_table(db_path)).vector_index_type() == "IvfSq"
+
+
 def test_index_reports_ann_index_failure_as_warning_and_keeps_rows(
-    model: EmbeddingModel, db_path: Path, capsys: pytest.CaptureFixture[str]
+    model: EmbeddingModel,
+    db_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    def refuse(table: ChunkTable) -> None:
+        raise RuntimeError("málo řádků")
+
+    monkeypatch.setattr(ChunkTable, "build_vector_index", refuse)
+
     index([OZ_EXCERPT], db_path, model)
 
     assert "Varování: index se nepodařilo vytvořit" in capsys.readouterr().out

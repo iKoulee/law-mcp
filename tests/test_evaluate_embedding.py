@@ -126,7 +126,7 @@ def test_cli_prints_how_the_units_were_searched(
 ) -> None:
     run_cli(workspace, "--model", "bge-m3", "--search", "hybrid")
 
-    assert "Hledání: hybrid (rrf, analýza cs-light-1, přesně)" in capsys.readouterr().out
+    assert "Hledání: hybrid (rrf, analýza cs-light-1, ANN index IvfSq)" in capsys.readouterr().out
 
 
 def test_cli_reaches_ollama_at_the_given_host(
