@@ -149,14 +149,21 @@ class LawLibrary:
 
     def find_acts(self, query: str, day: date) -> FoundActs:
         """Akty, které dotaz jmenuje: akty databáze se zněním účinným ke dni, pak ostatní."""
-        acts = self._catalog.acts()
+        database_acts = {act.act_id: act for act in self._catalog.acts()}
+        found_in_database = ActFinder(list(database_acts.values()), self._catalog.aliases()).find(
+            query
+        )
+        outside: list[Act] = []
+        # Katalog najde i akt databáze, jehož název databáze nemá (znění ze SPARQL).
+        for act in self._catalog_finder().find(query):
+            if act.act_id in database_acts:
+                found_in_database.append(database_acts[act.act_id])
+            else:
+                outside.append(act)
         in_database = [
             ActOnDay(act, effective_version(self._catalog.versions(act.act_id), day))
-            for act in ActFinder(acts, self._catalog.aliases()).find(query)
+            for act in dict.fromkeys(found_in_database)
         ]
-        # Akt databáze může katalog najít i tam, kde ho databáze nenašla: její název bývá prázdný.
-        known = {act.act_id for act in acts}
-        outside = [act for act in self._catalog_finder().find(query) if act.act_id not in known]
         return FoundActs(in_database=in_database, outside=outside)
 
     def provision(self, act_reference: str, unit_label: str, day: date) -> Provision:

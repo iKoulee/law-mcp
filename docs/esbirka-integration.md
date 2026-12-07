@@ -28,7 +28,7 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Historie v indexu | Znění, které vypadne z rozsahu (novela ukončila jeho účinnost, akt byl zrušen), v indexu zůstává s platností podle e-Sbírky. Smaže se jen znění, které e-Sbírka přestala vést jako vyhlášené. Rozhodnuto 4. 12. 2026; filtr podle účinnosti patří serveru (fáze 6). |
 | Fáze 6 ve dvou částech | První část: bezpečné filtry, akt podle citace, účinnost k datu, výpis podle jednotek e-Sbírky, nástroje pro dohledání aktu, členění a změny, hledání za abstrakcí (zatím jen vektorové). Druhá část: fulltext, hybrid, způsob hledání ve vyhodnocení, reranker, ANN a katalog všech aktů. Rozhodnuto 6. 12. 2026. |
 | Stará databáze | Server čte jen databázi s manifestem v aktuálním schématu. Databázi bez manifestu (stávající `law_db` z docx) odmítne a poradí ji postavit znovu; obsluhuje ji větev `legacy` (`v0.1.0`). Rozhodnuto 6. 12. 2026. |
-| Názvy aktů a členění | Akt nese název z dumpu 001 (`akt-název-vyhlášený`) a zkratky z `aliases.toml`, které indexer přenese do metadat. Členění každého znění (části, hlavy, díly… s rozsahem jednotek) je v metadatech. Katalog všech aktů včetně novel (varianta C) přijde ve druhé části fáze 6. Rozhodnuto 6. 12. 2026. |
+| Názvy aktů a členění | Akt nese název z dumpu 001 (`akt-název-vyhlášený`) a zkratky z `aliases.toml`, které indexer přenese do metadat. Členění každého znění (části, hlavy, díly… s rozsahem jednotek) je v metadatech. Katalog všech aktů včetně novel (varianta C) je od 7. 12. 2026 v metadatech (viz Katalog všech aktů). Rozhodnuto 6. 12. 2026. |
 
 ## Návrhy, které ještě nejsou potvrzené
 
@@ -544,7 +544,7 @@ Zavedeno 6. 12. 2026 (fáze 6, první část). Server odpovídá přes `LawLibra
 - `Act` nese název (`title`). Dump 001 ho má v `akt-název-vyhlášený`. SPARQL endpoint predikát pro název nemá (ověřeno 6. 12. 2026), takže `chunker_esbirka.py` píše prázdný název. Formát 2 se dál čte, název je v něm prázdný.
 - Chunk nese své členění (`divisions`: cesta uzlu, označení a nadpis každého strukturního předka). Indexer z něj složí strom znění (`outline.py`) a uloží ho do tabulky `division` v `metadata.sqlite`.
 - `metadata.sqlite` má i tabulku `alias`. Indexer do ní přenese `aliases.toml` (`--aliases`). Alias patří jedinému aktu, i když se nebere ohled na velikost písmen a diakritiku.
-- Schéma 5 (7. 12. 2026) přidalo sloupec `search_text` s termy pro fulltextový index a jméno analýzy textu v manifestu (viz Způsoby hledání). Databáze ve starším schématu se musí postavit znovu (`--recreate`).
+- Schéma 5 (7. 12. 2026) přidalo sloupec `search_text` s termy pro fulltextový index, jméno analýzy textu v manifestu (viz Způsoby hledání) a tabulky katalogu všech aktů `catalog_act` a `amendment` (viz Katalog všech aktů). Databáze ve starším schématu se musí postavit znovu (`--recreate`).
 - Úložiště fragmentů bez názvů aktů krok `chunk` odmítne, `import` ho postaví znovu.
 
 **Nástroje.**
@@ -553,9 +553,9 @@ Zavedeno 6. 12. 2026 (fáze 6, první část). Server odpovídá přes `LawLibra
 |---|---|
 | `search_law(query, top_k, act, date)` | Hledá ve zněních účinných ke dni (výchozí dnes), volitelně v jednom aktu. Výsledek nese citaci, označení jednotky, platnost a u rozdělené jednotky číslo části. |
 | `get_provision(act, unit, date)` | Celá jednotka („§ 2079“, „2079“, „čl. 5“, „příloha č. 2“, „preambule“) ve znění účinném ke dni, se všemi částmi a poznámkami pod čarou. |
-| `find_act(query, date)` | Akty podle citace, identifikátoru, aliasu nebo slov z názvu (skloňování se toleruje, diakritika nerozhoduje), u každého znění účinné ke dni. |
+| `find_act(query, date)` | Akty podle citace, identifikátoru, aliasu nebo slov z názvu (skloňování se toleruje, diakritika nerozhoduje), u každého znění účinné ke dni. Zvlášť nejvýš deset aktů Sbírky z katalogu, jejichž text databáze nemá. |
 | `act_structure(act, date, heading)` | Členění znění s rozsahem jednotek, volitelně jen prvky s nadpisem obsahujícím daná slova i s jejich předky. |
-| `changes_since(since, act, until)` | S aktem: jeho znění, která mezi dny nabyla účinnosti, a jednotky změněné, nové a zrušené mezi zněními účinnými k oběma dnům (podle otisku obsahu). Bez aktu: všechna taková znění v databázi. |
+| `changes_since(since, act, until)` | S aktem: jeho znění, která mezi dny nabyla účinnosti, u každého novely, ze kterých vzniklo, a jednotky změněné, nové a zrušené mezi zněními účinnými k oběma dnům (podle otisku obsahu). Bez aktu: všechna taková znění v databázi. |
 | `database_info()` | Počet aktů a znění, den, ke kterému jsou data jistě aktuální, a způsob hledání. |
 
 - **Akt** se jmenuje citací, identifikátorem nebo aliasem. Pro nástroje, které čtou jeden akt, se akt podle slov z názvu nevybírá: shoda slov je jen přibližná, takže server odpoví nabídkou aktů a požádá o citaci.
@@ -567,9 +567,37 @@ Zavedeno 6. 12. 2026 (fáze 6, první část). Server odpovídá přes `LawLibra
 
 - **Historie je jen to, co databáze má.** Znění účinné k minulému dni server najde, jen když ho indexer kdysi zaindexoval. Výběr rozsahu bere znění účinné ke dni importu a budoucí znění, starší historie tedy začíná dnem prvního naplnění.
 - **Srovnání jednotek** v `changes_since` potřebuje obě znění. Když jedno chybí, server vypíše jen seznam znění a řekne, proč jednotky nesrovnal.
-- **Akty mimo databázi** (novely, zrušené předpisy) server nezná, ani jejich názvy. To řeší katalog všech aktů ve druhé části.
-- **Názvy aktů ze SPARQL** jsou prázdné. Akt, jehož soubor chunků vznikl přes `chunker_esbirka.py`, se dá najít jen citací, identifikátorem nebo aliasem.
+- **Akty mimo databázi** (novely, zrušené předpisy, úřední list) server zná jen z katalogu: název, citaci a vazby novel. Jejich text nemá.
+- **Názvy aktů ze SPARQL** jsou prázdné. Akt, jehož soubor chunků vznikl přes `chunker_esbirka.py`, najde `find_act` podle slov jen s katalogem (`--acts`); jinak jen citací, identifikátorem nebo aliasem.
 - **Zkratky** jsou ruční seznam asi dvaceti aktů v `aliases.toml`.
+
+## Katalog všech aktů
+
+Zavedeno 7. 12. 2026 (fáze 6, druhá část, varianta C). Index nese jen akty v rozsahu; katalog zná všechny akty, které e-Sbírka vede, aby server uměl říct, co je akt mimo databázi, který akt mění a kterými novelami vzniklo znění.
+
+```bash
+# Dumpy 002 (akty, 5 MB) a 007 (konsolidační vazby, 20 MB) ve stejném adresáři jako ostatní
+uv run python src/esbirka_load.py acts dumps --output esbirka/acts.json
+uv run python src/indexer.py esbirka/chunks/*.json --db ./law_db --catalog esbirka/catalog.json \
+  --acts esbirka/acts.json
+```
+
+- **Akty** z dumpu 002 (`PravniAkt`): citace a název (`akt-název-vyhlášený`) každého aktu. K 7. 12. 2026 je jich 46 130 a všechny mají název: Sbírka zákonů 31 245, úřední list 12 621 (`ul1` 9 898, `ul0` 2 723) a Sbírka mezinárodních smluv 2 264.
+- **Novely** z dumpu 007 (`PravniAktKonsolidacniVazba`, 726 169 vazeb mezi fragmenty novely a měněného aktu). Měněný akt je akt cílového fragmentu, u vazby bez cíle akt zdrojového fragmentu; vazba aktu na sebe sama se vynechá. Z vazeb zbude 38 158 trojic (novela, měněný akt, den účinnosti změny).
+- **Znění a novela se párují podle dne:** znění vzniklo z novel, jejichž změny nabyly účinnosti dnem, kdy znění začalo platit. Ověřeno 7. 12. 2026 na korpusu v1: všech 11 konsolidovaných znění začíná dnem, který dump 007 uvádí u některé novely jejich aktu.
+- `esbirka_load.py acts` zapíše katalog jako JSON (`act_catalog.py`, `format_version` 1). Indexer ho s `--acts` přenese do tabulek `catalog_act` a `amendment` v `metadata.sqlite` a celý tím nahradí předchozí; bez `--acts` katalog nechá být.
+
+**Co z něj server odpoví.**
+
+- `find_act` vypíše za akty databáze zvlášť akty katalogu, jejichž text databáze nemá, nejvýš deset (podle slov najde katalog stovky aktů, kratší názvy jsou první).
+- Akt databáze s prázdným názvem (soubor chunků ze SPARQL) najde `find_act` podle názvu z katalogu a vypíše ho mezi akty databáze.
+- Nástroj, který čte jeden akt (`get_provision`, `act_structure`, `search_law` s aktem, `changes_since`), na akt, který databáze nemá, ale katalog ho jmenuje přesně (citací, identifikátorem nebo aliasem), odpoví, co je to za akt a které akty mění (`ActOutsideDatabaseError`). Podle slov z názvu ho nevybírá, stejně jako akty databáze.
+- `changes_since` s aktem uvede u každého znění novely, které tím dnem nabyly účinnosti.
+- Hledání podle slov prochází názvy všech aktů katalogu, trvá asi 0,4 s na dotaz (skládání názvů bez diakritiky; zrychlené 7. 12. 2026 ze 0,8 s tabulkou pro `str.translate`).
+
+**Omezení.**
+
+- Katalog neví, které akty jsou zrušené: dump 002 datum zrušení nevede a server zrušený akt od novely nerozliší.
 
 ## Způsoby hledání
 
@@ -776,7 +804,8 @@ Druhá část:
 - [ ] Reranker: změřit přínos a čas na dotaz při přeřazení prvních 50 kandidátů, potom rozhodnout, jestli ho zavést jako volitelný druhý krok.
 - [x] ANN index pro velký objem: `IVF_SQ` s přepočtem kandidátů, ověřený na tabulce velikosti Sbírky.
 - [x] Opravit kvalitu vyhledávání přes ANN index: příčinou byla produktová kvantizace `IVF_PQ` (viz Způsoby hledání).
-- [ ] Katalog všech aktů včetně novel a zrušených předpisů (varianta C): názvy a citace všech vyhlášených aktů z dumpu 001 a vazby novel na akty, které mění (sada 007), aby server znal i akty, které nevektorizuje, a uměl říct, kterou novelou se znění změnilo.
+- [x] Katalog všech aktů včetně novel a zrušených předpisů (varianta C): názvy a citace všech aktů z dumpu 002 a vazby novel na akty, které mění (sada 007). Server zná i akty, které nevektorizuje, a říká, kterou novelou znění vzniklo (viz Katalog všech aktů).
+- [ ] Rozhodnout, jestli katalog povede i datum zrušení aktu (dump 002 ho nemá, dump 001 u znění ano).
 
 **Způsoby hledání** (zadáno 1. 12. 2026). Hybridní a fulltextové hledání je rozhodnuté, přepínání a reranker jsou návrhy. Pořadí: nejdřív výběr embedding modelu (fáze 3), protože rozdíl mezi modely je řádově větší než to, co může přidat reranker. Východiska z měření `bge-m3` na sadě v1 (čísla odpovídají uloženému záznamu z Ollamy, viz Výsledky měření):
 
@@ -803,5 +832,5 @@ Zjištěno 30. 11. 2026: vyhledávání přes ANN index (IVF_PQ, 64 oddílů, 48
 ### 9. Později
 
 - [ ] Evropské právo z EUR-Lex. `chunker_html.py` píše starý formát, takže eIDAS do nového indexu nejde.
-- [ ] Odkazy mezi ustanoveními (sada 008) a historie novelizací (sada 007).
+- [ ] Odkazy mezi ustanoveními (sada 008) a historie novelizací po jednotlivých ustanoveních (sada 007; po aktech ji vede katalog).
 - [ ] Historie znění, pokud o ní rozhodneme.

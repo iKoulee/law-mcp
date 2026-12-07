@@ -123,6 +123,18 @@ def test_find_acts_never_gives_an_act_of_the_database_as_outside_it(
     assert found.outside == []
 
 
+def test_find_acts_finds_an_act_of_the_database_by_the_title_the_catalog_knows(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    untitled = replace(OZ_ACT, title="")
+    store.register(untitled, OZ_2026)
+    store.replace_act_catalog(catalog_of([OZ_ACT], []))
+
+    found = library.find_acts("občanský zákoník", DAY_2026)
+
+    assert found.in_database == [ActOnDay(untitled, OZ_2026)]
+
+
 def test_provision_gives_every_part_of_the_unit_in_the_effective_version(
     library: LawLibrary, lance_table: Any
 ) -> None:
