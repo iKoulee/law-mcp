@@ -36,8 +36,7 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 - **Účinnost řešit filtrem při dotazu:** chunk nese platnost od/do a server filtruje k dnešnímu datu. Budoucí znění jsou v datech předem, takže denní přepínání účinnosti není potřeba a měsíční synchronizace stačí.
 - **Image obsahuje kód a model, databáze žije ve volume.** Dlouho běžící kontejner s HTTP transportem místo stdio.
 - **Snímek databáze jako samostatný artefakt** s manifestem (model, dimenze, datum dat, verze schématu) pro případné sdílení.
-- **Reranker** (viz níže) jako další způsob v přepínání. Přepínání samo je od 6. 12. 2026 zavedené (`--search`, `LAW_SEARCH`).
-- **Reranker** jako druhý krok hledání: model, který čte dotaz a ustanovení pohromadě a přeřadí kandidáty z prvního kroku. Zavede se, jen když jeho přínos obhájí měření (viz fáze 6).
+- **Reranker** jako druhý krok hledání: model, který čte dotaz a ustanovení pohromadě a přeřadí kandidáty z prvního kroku. Zavede se, jen když jeho přínos obhájí měření. Změřeno 7. 12. 2026: přínos malý, cena na CPU neúnosná, doporučeno zatím nezavádět (viz Způsoby hledání).
 - **Filtry podle typu aktu.**
 - **Úřední list** (`ul0`, `ul1`) ve výchozím stavu nevektorizovat.
 
@@ -656,6 +655,22 @@ Pokus na tabulce o velikosti Sbírky (179 512 řádků: vektory korpusu v1 a 37 
 - Počet oddílů volí LanceDB podle počtu řádků; indexer ho už nenastavuje.
 - Index se staví i nad tabulkou o pár řádcích. Když se postavit nepodaří, indexer to vypíše jako varování a server hledá přesně.
 
+**Reranker.** Změřeno 7. 12. 2026 pokusem nad databází korpusu v1 (přesné vektory, uložené vektory dotazů `bge-m3`, dotazy v1), bez záznamu v `evaluation/results/`, protože vyhodnocovací nástroj reranker nezná. Model `BAAI/bge-reranker-v2-m3` (revize `953dc6f6…`) přes `CrossEncoder` ze sentence-transformers čte dvojici dotaz a embed text chunku (záhlaví, cesta členěním a text), okno 1 024 tokenů. Kandidáty dává první krok, přeřazené chunky se pak jako vždy sloučí do jednotek. Čas je jen přeřazení, na RTX 4070 v float16 a dávkách po 16.
+
+| První krok | Kandidátů | nDCG@10 | R@1 | R@5 | R@10 | R@20 | MRR@10 | Přeřazení (medián / max) |
+|---|---|---|---|---|---|---|---|---|
+| vector bez rerankeru | – | 0,756 | 0,575 | 0,858 | 0,904 | 0,950 | 0,713 | – |
+| vector | 40 | **0,786** | 0,604 | 0,863 | 0,942 | 0,950 | 0,741 | 313 / 600 ms |
+| vector | 50 | 0,779 | 0,596 | 0,863 | 0,933 | 0,958 | 0,734 | 351 / 739 ms |
+| vector | 100 | 0,776 | 0,596 | 0,842 | 0,933 | 0,958 | 0,731 | 517 / 1 240 ms |
+| hybrid | 50 | 0,785 | 0,604 | 0,875 | 0,933 | 0,950 | 0,742 | 350 / 738 ms |
+
+(Hodnotitel chce na 20 jednotek 40 chunků, proto nejmenší počet kandidátů je 40.)
+
+- **Přínos je malý:** +0,02 až +0,03 nDCG@10, tedy 3 až 4 %. Nejvíc získají hesla (0,69 → 0,79), parafráze (0,41 → 0,47) a dotazy bez diakritiky (0,82 → 0,88); dotazy napříč akty ztratí (1,00 → 0,94). Na 120 dotazech je to rozdíl několika dotazů. Víc kandidátů nepomáhá, reranker pak víc chybuje.
+- **Cena je vysoká:** další model (2,3 GB), na GPU třetina sekundy na dotaz (vektorové hledání trvá 11 ms) a na CPU (16 vláken) asi 17 s na dotaz při 50 kandidátech, což pro server nepřipadá v úvahu. Kontejner (fáze 7) počítá s torch jen pro CPU.
+- **Doporučení:** reranker zatím nezavádět. Vrátit se k němu, pokud server poběží na GPU, nebo s větší sadou dotazů, na které by přínos šel prokázat.
+
 ## Otevřené otázky
 
 1. **Historie znění:** server od fáze 6 odpovídá k zadanému dni nad zněními, která databáze má (viz Server). Otevřené zůstává, jestli dotahovat i znění starší než první naplnění.
@@ -801,7 +816,8 @@ Druhá část:
 - [x] Fulltextový index v LanceDB. Indexer ho staví vždy, manifest nese jméno analýzy textu (schéma 5). Skloňování a hledání bez diakritiky řeší vlastní analýza s lehkým českým stemmerem (viz Způsoby hledání).
 - [x] Hybridní hledání (fulltext + vektory, RRF) jako další `SearchMethod`. Výchozí zůstává vektorové podle měření ze 7. 12. 2026.
 - [x] Rozšířit vyhodnocovací nástroj o způsob hledání (`--search`): měří způsob serveru nad korpusem zaindexovaným indexerem. Záznam nese způsob, analýzu textu a ANN index.
-- [ ] Reranker: změřit přínos a čas na dotaz při přeřazení prvních 50 kandidátů, potom rozhodnout, jestli ho zavést jako volitelný druhý krok.
+- [x] Reranker: změřit přínos a čas na dotaz při přeřazení prvních 50 kandidátů (7. 12. 2026, viz Způsoby hledání: +0,02 až +0,03 nDCG@10, 0,35 s na GPU, 17 s na CPU).
+- [ ] Rozhodnout, jestli reranker zavést jako volitelný druhý krok. Doporučení z měření: zatím ne.
 - [x] ANN index pro velký objem: `IVF_SQ` s přepočtem kandidátů, ověřený na tabulce velikosti Sbírky.
 - [x] Opravit kvalitu vyhledávání přes ANN index: příčinou byla produktová kvantizace `IVF_PQ` (viz Způsoby hledání).
 - [x] Katalog všech aktů včetně novel a zrušených předpisů (varianta C): názvy a citace všech aktů z dumpu 002 a vazby novel na akty, které mění (sada 007). Server zná i akty, které nevektorizuje, a říká, kterou novelou znění vzniklo (viz Katalog všech aktů).
