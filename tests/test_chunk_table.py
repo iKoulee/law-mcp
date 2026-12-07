@@ -157,3 +157,18 @@ def test_version_parts_give_label_part_and_content_hash_in_document_order(
         {"label": "§ 1", "part": 1, "content_hash": "otisk a"},
         {"label": "§ 2", "part": 1, "content_hash": "otisk b"},
     ]
+
+
+def test_table_without_a_vector_index_has_no_vector_index_type(table: ChunkTable) -> None:
+    table.build_fulltext_index()
+
+    assert table.vector_index_type() is None
+
+
+def test_vector_index_type_names_the_ann_index_of_the_vectors(
+    table: ChunkTable, lance_table: Any
+) -> None:
+    lance_table.add([chunk_row(str(number), text=str(number)) for number in range(300)])
+    lance_table.create_index(metric="cosine", num_partitions=2, num_sub_vectors=2)
+
+    assert table.vector_index_type() == "IvfPq"

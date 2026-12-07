@@ -17,6 +17,7 @@ import hashlib
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from chunk_file import ChunkFile, ChunkFileError, ChunkRecord, read_chunk_file
@@ -57,9 +58,16 @@ class Corpus:
     max_chars: int
     files: tuple[CorpusFile, ...]
     documents: tuple[Document, ...]
+    paths: tuple[Path, ...]  # soubory chunků, jak je dostane indexer
+    skipped: frozenset[UnitRef]  # jednotky, které nejsou mezi dokumenty
 
     def units(self) -> frozenset[UnitRef]:
         return frozenset(document.unit for document in self.documents)
+
+    @property
+    def retrieved_on(self) -> date:
+        """Den, kdy byl stažen nejnovější soubor; znění korpusu jsou účinná k němu."""
+        return max(date.fromisoformat(file.retrieved_on) for file in self.files)
 
 
 @dataclass(frozen=True)
@@ -73,7 +81,8 @@ def read_corpus(directory: Path) -> Corpus:
     description = _read_description(directory / DESCRIPTION_FILE)
     files: list[CorpusFile] = []
     documents: list[Document] = []
-    for path in sorted(directory.glob(_CHUNK_FILE_PATTERN)):
+    paths = sorted(directory.glob(_CHUNK_FILE_PATTERN))
+    for path in paths:
         chunk_file = _read_chunk_file(path)
         files.append(_corpus_file(path, chunk_file))
         documents.extend(
@@ -86,6 +95,8 @@ def read_corpus(directory: Path) -> Corpus:
         max_chars=description.max_chars,
         files=tuple(files),
         documents=tuple(documents),
+        paths=tuple(paths),
+        skipped=description.skip,
     )
 
 

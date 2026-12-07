@@ -8,6 +8,11 @@ Použití (moduly ze `src/` musí být na cestě):
         --query-prefix "search_query: " --document-prefix "search_document: " \\
         --license Apache-2.0 --hardware "RTX 4070 12 GB, Ryzen 9 7950X3D"
 
+Způsob hledání serveru (vektorový přes LanceDB, fulltextový, hybridní) se měří
+s --search; korpus se pak zaindexuje indexerem do dočasné databáze:
+    PYTHONPATH=src uv run python tools/evaluate_embedding.py --backend sentence-transformers \
+        --model BAAI/bge-m3 --device cuda --search hybrid --license MIT --hardware "RTX 4070"
+
 Záznam se zapíše do evaluation/results/<model>/ jako nový soubor.
 """
 
@@ -15,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import tempfile
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -23,17 +29,29 @@ import embedding_backends
 from chunk_file import ChunkFileError
 from embedding import EmbeddingBackendError, EmbeddingModel, Prefixes
 from embedding_backends import BackendSettings, ModelChoice
-from evaluation import Benchmark, Evaluation, QueryResult, UnknownUnitError, evaluate, mean_of
+from evaluation import (
+    Benchmark,
+    Evaluation,
+    QueryResult,
+    UnknownUnitError,
+    evaluate,
+    evaluate_index,
+    mean_of,
+)
 from evaluation_corpus import CorpusError, read_corpus
 from evaluation_metrics import Metrics
 from evaluation_queries import QuerySetError, read_query_set
+from evaluation_ranking import SearchMethod
 from evaluation_record import Circumstances, Measurement, RecordExistsError, write_record
+from law_search import SEARCH_METHODS
 
 EVALUATION_ROOT = Path(__file__).resolve().parent.parent / "evaluation"
 DEFAULT_CORPUS = EVALUATION_ROOT / "corpus" / "v1"
 DEFAULT_QUERIES = EVALUATION_ROOT / "queries" / "v1.toml"
 DEFAULT_RESULTS = EVALUATION_ROOT / "results"
 DEFAULT_BACKEND = "ollama"
+# Přesné vektorové hledání v paměti, bez databáze; tak se porovnávají modely.
+EXACT_SEARCH = "exact"
 
 _OVERALL_LABEL = "celkem"
 _LABEL_WIDTH = 24
@@ -56,7 +74,7 @@ def main(argv: Sequence[str] | None = None, now: datetime | None = None) -> None
         measurement = Measurement(
             profile=model.profile,
             benchmark=benchmark,
-            evaluation=evaluate(model.embedder, benchmark),
+            evaluation=_evaluate(model, benchmark, args.search),
             circumstances=Circumstances(
                 measured_at=now or datetime.now(UTC),
                 runtime_version=runtime_version,
@@ -80,6 +98,13 @@ def main(argv: Sequence[str] | None = None, now: datetime | None = None) -> None
     print(f"Záznam: {record_path}")
 
 
+def _evaluate(model: EmbeddingModel, benchmark: Benchmark, search: str) -> Evaluation:
+    if search == EXACT_SEARCH:
+        return evaluate(model.embedder, benchmark)
+    with tempfile.TemporaryDirectory(prefix="law-evaluation-") as database:
+        return evaluate_index(model, benchmark, search, Path(database))
+
+
 def _parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Změř embedding model nad korpusem a sadou dotazů a zapiš záznam měření."
@@ -90,6 +115,12 @@ def _parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
         choices=sorted(embedding_backends.BACKENDS),
         default=DEFAULT_BACKEND,
         help=f"Běhové prostředí modelu (výchozí: {DEFAULT_BACKEND})",
+    )
+    parser.add_argument(
+        "--search",
+        choices=[EXACT_SEARCH, *SEARCH_METHODS],
+        default=EXACT_SEARCH,
+        help="Přesně v paměti (výchozí), nebo způsobem hledání serveru nad dočasnou databází",
     )
     parser.add_argument("--query-prefix", default="", help="Co model čeká před dotazem")
     parser.add_argument("--document-prefix", default="", help="Co model čeká před dokumentem")
@@ -131,6 +162,7 @@ def _report_model(model: EmbeddingModel, runtime_version: str) -> None:
 
 def _report_evaluation(measurement: Measurement) -> None:
     evaluation = measurement.evaluation
+    _report_search(evaluation.search)
     _report_speed(evaluation, chunk_count=len(measurement.benchmark.corpus.documents))
     print()
     print(f"{'':{_LABEL_WIDTH}}dotazů  nDCG@10    R@1    R@5   R@10   R@20  MRR@10")
@@ -138,6 +170,14 @@ def _report_evaluation(measurement: Measurement) -> None:
     for category, results in evaluation.by_category().items():
         _report_metrics(category.value, results)
     print()
+
+
+def _report_search(search: SearchMethod) -> None:
+    details = [search.similarity]
+    if search.analyzer is not None:
+        details.append(f"analýza {search.analyzer}")
+    details.append(f"ANN index {search.ann_index}" if search.ann_index else "přesně")
+    print(f"Hledání: {search.strategy} ({', '.join(details)})")
 
 
 def _report_speed(evaluation: Evaluation, chunk_count: int) -> None:

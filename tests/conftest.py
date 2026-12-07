@@ -738,6 +738,10 @@ def corpus_chunk(number: str, text: str, **fields: Any) -> ChunkRecord:
         "embed_text": f"§ {number}\n{text}",
         "part": 1,
         "part_count": 1,
+        "eli": f"/eli/cz/sb/2012/89/2026-01-01/par_{number}",
+        "content_hash": hashlib.sha256(f"§ {number}\n{text}".encode()).hexdigest(),
+        "source": "e-Sbírka sb/2012/89/2026-01-01",
+        "char_count": len(text),
     }
     return base | fields
 
@@ -758,6 +762,13 @@ def write_corpus(
 TOPICS = ("nájem", "kup", "děd")
 # Bez stálé složky by text bez tématu dal nulový vektor, který nemá směr.
 TOPIC_BIAS = 0.01
+TOPIC_PROFILE = EmbeddingProfile(
+    backend="fake",
+    model="topics",
+    revision="1",
+    dimensions=len(TOPICS) + 1,
+    context_tokens=512,
+)
 
 
 class TopicEncoder:

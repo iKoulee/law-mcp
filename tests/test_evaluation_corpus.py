@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -49,6 +50,31 @@ def test_corpus_describes_each_file_by_its_hash_and_version(tmp_path: Path) -> N
             chunk_count=2,
         ),
     )
+
+
+def test_corpus_gives_the_paths_of_its_files_for_indexing(tmp_path: Path) -> None:
+    directory = write_corpus(tmp_path, [LEASE])
+
+    assert read_corpus(directory).paths == (directory / CORPUS_OZ_FILE,)
+
+
+def test_corpus_gives_the_units_it_skips(tmp_path: Path) -> None:
+    description = 'max_chars = 8000\nskip = ["cz/sb/2012/89:paragraf:2079"]\n'
+
+    corpus = read_corpus(write_corpus(tmp_path, [LEASE, PURCHASE], description))
+
+    assert corpus.skipped == frozenset({UnitRef("cz/sb/2012/89", UnitKind.PARAGRAPH, "2079")})
+
+
+def test_corpus_was_retrieved_on_the_day_of_its_newest_file(tmp_path: Path) -> None:
+    directory = write_corpus(tmp_path, [LEASE])
+    newer = replace(OZ_ACT_VERSION, retrieved_on="2026-12-01")
+    write_chunk_file(
+        directory / "sb_1993_1.json",
+        ChunkFile(act=replace(OZ_ACT, act_id="cz/sb/1993/1"), version=newer, chunks=[PURCHASE]),
+    )
+
+    assert read_corpus(directory).retrieved_on == date(2026, 12, 1)
 
 
 def test_corpus_reads_its_files_in_the_order_of_their_names(tmp_path: Path) -> None:

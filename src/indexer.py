@@ -125,6 +125,7 @@ class IndexSummary:
     withdrawn: list[str]  # znění mimo vstup, která katalog nevede, smazaná
     embedded: int  # spočítané vektory
     reused: int  # chunky, které dostaly vektor uložený v databázi
+    truncated: list[str]  # chunky, jejichž text model zkrátil na svůj kontext
 
     @property
     def changes_anything(self) -> bool:
@@ -384,6 +385,7 @@ def index(
         withdrawn=[version.version_id for version in review.withdrawn],
         embedded=writer.embedded,
         reused=writer.reused,
+        truncated=writer.truncated,
     )
     _report(summary)
     if not summary.changes_anything:
@@ -579,6 +581,7 @@ class _VersionWriter:
         }
         self.embedded = 0  # spočítané vektory
         self.reused = 0  # chunky, které dostaly uložený vektor
+        self.truncated: list[str] = []  # chunky, jejichž text model zkrátil
 
     def write(self, version_id: str, chunks: list[dict[str, Any]]) -> None:
         hashes = {chunk["content_hash"] for chunk in chunks}
@@ -596,14 +599,21 @@ class _VersionWriter:
             by_text.setdefault(chunk["content_hash"], []).append(chunk)
         if not by_text:
             return {}
-        vectors = _embed(self._model, list(by_text.values()), self._batch_size)
+        embedding = _embed(self._model, list(by_text.values()), self._batch_size)
         self.embedded += len(by_text)
-        return dict(zip(by_text, vectors, strict=True))
+        self.truncated.extend(embedding.truncated_chunk_ids)
+        return dict(zip(by_text, embedding.vectors, strict=True))
+
+
+@dataclass(frozen=True)
+class _GroupEmbedding:
+    vectors: list[list[float]]  # vektor každé skupiny chunků se stejným textem
+    truncated_chunk_ids: list[str]  # chunky všech skupin, jejichž text model zkrátil
 
 
 def _embed(
     model: EmbeddingModel, same_text_groups: list[list[dict[str, Any]]], batch_size: int
-) -> list[list[float]]:
+) -> _GroupEmbedding:
     """Vektor pro každou skupinu chunků se stejným embed textem.
 
     Co model zkrátil na svůj kontext, vypíše u všech chunků skupiny (v DB zůstává text celý).
@@ -612,20 +622,18 @@ def _embed(
     embed_texts = [group[0].get("embed_text") or group[0]["text"] for group in same_text_groups]
 
     encoding = embed_batch(model.embedder, embed_texts, batch_size)
-    _report_truncated(
-        model,
-        [
-            chunk["id"]
-            for position in sorted(encoding.truncated)
-            for chunk in same_text_groups[position]
-        ],
-    )
+    truncated = [
+        chunk["id"]
+        for position in sorted(encoding.truncated)
+        for chunk in same_text_groups[position]
+    ]
+    _report_truncated(model, truncated)
 
     t_embed = time.time() - t_start
     # Hodiny s hrubým rozlišením naměří u malého znění nulu.
     speed = len(embed_texts) / t_embed if t_embed > 0 else 0
     print(f"   Hotovo za {t_embed:.1f}s ({speed:.1f} chunků/s)")
-    return encoding.vectors
+    return _GroupEmbedding(vectors=encoding.vectors, truncated_chunk_ids=truncated)
 
 
 def _report_truncated(model: EmbeddingModel, chunk_ids: list[str]) -> None:

@@ -102,6 +102,33 @@ def test_cli_measures_the_model_with_the_given_prefixes(
     assert ollama_server.embedded_batches[-2][0] == f"search_document: {LEASE['embed_text']}"
 
 
+def test_cli_searches_exactly_in_memory_by_default(
+    ollama_server: FakeOllamaServer, workspace: Path
+) -> None:
+    run_cli(workspace, "--model", "bge-m3")
+
+    (record,) = records(workspace)
+    assert (record["search"]["strategy"], record["search"]["exact"]) == ("vector", True)
+
+
+def test_cli_measures_the_given_search_method_of_the_server(
+    ollama_server: FakeOllamaServer, workspace: Path
+) -> None:
+    run_cli(workspace, "--model", "bge-m3", "--search", "fulltext")
+
+    (record,) = records(workspace)
+    assert record["search"]["strategy"] == "fulltext"
+    assert record["results"][0]["top"][0]["unit"] == "cz/sb/2012/89:paragraf:2235"
+
+
+def test_cli_prints_how_the_units_were_searched(
+    ollama_server: FakeOllamaServer, workspace: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run_cli(workspace, "--model", "bge-m3", "--search", "hybrid")
+
+    assert "Hledání: hybrid (rrf, analýza cs-light-1, přesně)" in capsys.readouterr().out
+
+
 def test_cli_reaches_ollama_at_the_given_host(
     ollama_server: FakeOllamaServer, workspace: Path
 ) -> None:

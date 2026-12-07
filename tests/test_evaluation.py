@@ -7,13 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from conftest import TopicEncoder, corpus_chunk, write_corpus
-from embedding import PrefixingEmbedder
-from evaluation import Benchmark, UnknownUnitError, evaluate
+from conftest import TOPIC_PROFILE, TopicEncoder, corpus_chunk, write_corpus
+from embedding import EmbeddingModel, PrefixingEmbedder
+from evaluation import Benchmark, UnknownUnitError, evaluate, evaluate_index
 from evaluation_corpus import read_corpus
 from evaluation_metrics import RANKING_DEPTH
 from evaluation_queries import Query, QueryCategory, QuerySet
 from evaluation_ranking import SearchMethod
+from fulltext_analysis import ANALYZER
 from law_model import UnitKind, UnitRef
 
 LEASE = corpus_chunk("2235", "Nájemní smlouvou se pronajímatel zavazuje přenechat byt k nájmu.")
@@ -157,3 +158,98 @@ def test_evaluation_names_how_the_units_were_searched(
     evaluation = evaluate(embedder, benchmark(tmp_path, LEASE_QUERY))
 
     assert evaluation.search == SearchMethod(strategy="vector", similarity="cosine", exact=True)
+
+
+# ---------------------------------------------------------------------------
+# Vyhodnocení způsobu hledání nad databází, jak ji staví indexer
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def topic_model(encoder: TopicEncoder) -> EmbeddingModel:
+    return EmbeddingModel(TOPIC_PROFILE, PrefixingEmbedder(encoder))
+
+
+def test_indexed_evaluation_ranks_the_units_the_search_method_finds(
+    topic_model: EmbeddingModel, tmp_path: Path
+) -> None:
+    evaluation = evaluate_index(
+        topic_model, benchmark(tmp_path, PURCHASE_QUERY), "fulltext", tmp_path / "db"
+    )
+
+    (result,) = evaluation.results
+    assert result.ranking[0].unit == unit("2079")
+    assert result.metrics.recall_at_1 == 1.0
+
+
+def test_indexed_evaluation_ranks_a_split_unit_once(
+    topic_model: EmbeddingModel, tmp_path: Path
+) -> None:
+    parts = [
+        corpus_chunk("2235", "Nájem bytu.", id=f"par_2235#{part}", part=part, part_count=2)
+        for part in (1, 2)
+    ]
+
+    evaluation = evaluate_index(
+        topic_model,
+        benchmark(tmp_path, LEASE_QUERY, chunks=[*parts, PURCHASE]),
+        "fulltext",
+        tmp_path / "db",
+    )
+
+    assert [ranked.unit for ranked in evaluation.results[0].ranking] == [unit("2235")]
+
+
+def test_indexed_evaluation_leaves_out_the_units_the_corpus_skips(
+    topic_model: EmbeddingModel, tmp_path: Path
+) -> None:
+    directory = write_corpus(
+        tmp_path / "corpus",
+        [LEASE, PURCHASE],
+        'max_chars = 8000\nskip = ["cz/sb/2012/89:paragraf:2079"]\n',
+    )
+    corpus = read_corpus(directory)
+    lease_only = Benchmark(
+        corpus=corpus, query_set=QuerySet(version="v1", sha256="otisk", queries=(LEASE_QUERY,))
+    )
+
+    evaluation = evaluate_index(topic_model, lease_only, "vector", tmp_path / "db")
+
+    assert unit("2079") not in [ranked.unit for ranked in evaluation.results[0].ranking]
+
+
+def test_indexed_evaluation_names_the_method_and_the_text_analysis(
+    topic_model: EmbeddingModel, tmp_path: Path
+) -> None:
+    evaluation = evaluate_index(
+        topic_model, benchmark(tmp_path, LEASE_QUERY), "fulltext", tmp_path / "db"
+    )
+
+    assert evaluation.search == SearchMethod(
+        strategy="fulltext", similarity="bm25", exact=True, analyzer=ANALYZER
+    )
+
+
+def test_indexed_evaluation_of_vector_search_without_ann_index_is_exact(
+    topic_model: EmbeddingModel, tmp_path: Path
+) -> None:
+    """Pár chunků na ANN index nestačí; LanceDB pak porovná dotaz se všemi."""
+    evaluation = evaluate_index(
+        topic_model, benchmark(tmp_path, LEASE_QUERY), "vector", tmp_path / "db"
+    )
+
+    assert evaluation.search == SearchMethod(strategy="vector", similarity="cosine", exact=True)
+
+
+def test_indexed_evaluation_names_the_chunks_the_model_truncated(tmp_path: Path) -> None:
+    long_chunk = corpus_chunk("3080", "Nájem. " * 50)
+    model = EmbeddingModel(TOPIC_PROFILE, PrefixingEmbedder(TopicEncoder(context_chars=100)))
+
+    evaluation = evaluate_index(
+        model,
+        benchmark(tmp_path, LEASE_QUERY, chunks=[LEASE, long_chunk]),
+        "hybrid",
+        tmp_path / "db",
+    )
+
+    assert evaluation.truncated_chunk_ids == (long_chunk["id"],)

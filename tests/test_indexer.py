@@ -498,6 +498,17 @@ def test_index_names_every_truncated_chunk_that_shares_its_text(
     assert "test_§_2" in printed
 
 
+def test_index_summary_names_the_chunks_the_model_truncated(
+    db_path: Path, chunks_file: Path
+) -> None:
+    truncating = EmbeddingModel(FAKE_PROFILE, PrefixingEmbedder(FakeEncoder(context_chars=10)))
+    write_chunks(chunks_file, [chunk("1", "krátký"), chunk("2", "a" * 11)])
+
+    summary = index([chunks_file], db_path, truncating)
+
+    assert summary.truncated == ["test_§_2"]
+
+
 def test_index_embeds_chunks_in_batches_of_given_size(
     encoder: FakeEncoder, model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:

@@ -19,6 +19,7 @@ LOOKUP_BATCH_SIZE = 500
 
 # Sloupec s termy embed textu, nad kterým stojí fulltextový index
 SEARCH_TEXT_COLUMN = "search_text"
+VECTOR_COLUMN = "vector"
 
 type Row = Mapping[str, Any]
 
@@ -179,6 +180,13 @@ class ChunkTable:
             remove_stop_words=False,
             ascii_folding=False,
         )
+
+    def vector_index_type(self) -> str | None:
+        """Druh ANN indexu nad vektory („IvfPq“), nebo None: hledání pak porovná všechny řádky."""
+        for index in self._table.list_indices():
+            if index.columns == [VECTOR_COLUMN]:
+                return str(index.index_type)
+        return None
 
     def _select(self, columns: list[str], where: str | None = None) -> list[dict[str, Any]]:
         query = self._table.search()
