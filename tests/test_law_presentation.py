@@ -1,0 +1,287 @@
+"""Testy výstupu nástrojů serveru: jak se akty, ustanovení, členění a změny ukážou čtenáři."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import date
+
+from act_lookup import AmbiguousActError, UnknownActError
+from conftest import OZ_ACT, OZ_ACT_VERSION, chunk_row
+from law_library import (
+    ActChanges,
+    ActOnDay,
+    NoEffectiveVersionError,
+    Overview,
+    Provision,
+    SearchResult,
+    Structure,
+)
+from law_model import Division, OutlineEntry
+from law_presentation import (
+    czech_date,
+    describe_version,
+    format_act_changes,
+    format_acts,
+    format_ambiguous_act,
+    format_missing_version,
+    format_new_versions,
+    format_overview,
+    format_provision,
+    format_search,
+    format_structure,
+    format_unknown_act,
+    unit_count,
+)
+from law_search import Hit
+from version_changes import UnitChanges
+
+OZ_2026 = OZ_ACT_VERSION  # účinné 2026-01-01 až 2026-12-31
+OZ_2027 = replace(
+    OZ_ACT_VERSION, version_id="cz/sb/2012/89/2027-01-01", valid_from="2027-01-01", valid_to=None
+)
+PROMULGATED = replace(
+    OZ_ACT_VERSION,
+    version_id="cz/sb/2012/89/0000-00-00",
+    valid_from="0000-00-00",
+    valid_to=None,
+    is_promulgated=True,
+)
+PURCHASE_ROW = chunk_row(
+    "a",
+    text="(1) Kupní smlouvou se prodávající zavazuje…",
+    number="2079",
+    label="§ 2079",
+    heading="Základní ustanovení",
+    breadcrumb="ČÁST ČTVRTÁ > HLAVA II > Koupě",
+    eli="/eli/test",
+)
+
+
+def test_czech_date_writes_day_and_month_without_leading_zeros() -> None:
+    assert czech_date("2026-01-01") == "1. 1. 2026"
+
+
+def test_version_is_described_by_its_validity() -> None:
+    assert describe_version(OZ_2026) == "znění účinné od 1. 1. 2026 do 31. 12. 2026"
+    assert describe_version(OZ_2027) == "znění účinné od 1. 1. 2027"
+    assert describe_version(PROMULGATED) == "vyhlášené znění"
+
+
+def test_unit_count_declines_the_noun() -> None:
+    assert [unit_count(count) for count in (1, 3, 5)] == ["1 jednotka", "3 jednotky", "5 jednotek"]
+
+
+def test_search_result_names_the_act_label_heading_and_validity() -> None:
+    result = SearchResult(act=None, hits=[Hit(row=PURCHASE_ROW, similarity=0.76)])
+
+    output = format_search("kupní smlouva", date(2026, 6, 1), result)
+
+    assert output == (
+        "# Výsledky hledání: „kupní smlouva“ (účinné k 1. 6. 2026)\n"
+        "\n"
+        "### [1] 89/2012 Sb., § 2079 – Základní ustanovení\n"
+        "*ČÁST ČTVRTÁ > HLAVA II > Koupě*\n"
+        "\n"
+        "(1) Kupní smlouvou se prodávající zavazuje…\n"
+        "\n"
+        "*účinné od 1. 1. 2026 | relevance: 76.00%*\n"
+        "\n---\n"
+    )
+
+
+def test_search_result_shows_the_group_heading_and_the_part_of_a_split_unit() -> None:
+    row = PURCHASE_ROW | {"group_heading": "Koupě", "part": 2, "part_count": 3}
+
+    output = format_search("koupě", date(2026, 6, 1), SearchResult(None, [Hit(row, 0.5)]))
+
+    assert "\n**Koupě**\n" in output
+    assert "| část 2 ze 3 (celé ustanovení vrátí get_provision) |" in output
+
+
+def test_empty_search_result_says_where_it_searched() -> None:
+    output = format_search("koupě", date(2026, 6, 1), SearchResult(act=OZ_ACT, hits=[]))
+
+    assert output == "Žádné výsledky pro „koupě“ v 89/2012 Sb. (účinné k 1. 6. 2026)."
+
+
+def test_provision_joins_its_parts_and_appends_footnotes_once() -> None:
+    rows = [
+        PURCHASE_ROW | {"text": "(1) První.", "part": 1, "footnotes": ["1) Poznámka."]},
+        PURCHASE_ROW | {"text": "(2) Druhý.", "part": 2, "footnotes": ["1) Poznámka."]},
+    ]
+
+    output = format_provision(Provision(act=OZ_ACT, version=OZ_2026, rows=rows), "§ 2079")
+
+    assert output == (
+        "# 89/2012 Sb., § 2079 – Základní ustanovení\n"
+        "Zákon občanský zákoník\n"
+        "*ČÁST ČTVRTÁ > HLAVA II > Koupě*\n"
+        "\n"
+        "(1) První.\n"
+        "(2) Druhý.\n"
+        "\n"
+        "Poznámky pod čarou:\n"
+        "1) Poznámka.\n"
+        "\n"
+        "*znění účinné od 1. 1. 2026 do 31. 12. 2026 | ELI: /eli/test*"
+    )
+
+
+def test_missing_provision_says_which_version_lacks_it() -> None:
+    output = format_provision(Provision(act=OZ_ACT, version=OZ_2026, rows=[]), "§ 9999")
+
+    assert output == (
+        "89/2012 Sb. nemá ve znění účinném od 1. 1. 2026 do 31. 12. 2026 jednotku „§ 9999“."
+    )
+
+
+def test_acts_are_listed_with_title_identifier_and_effective_version() -> None:
+    acts = [ActOnDay(OZ_ACT, OZ_2026), ActOnDay(replace(OZ_ACT, title=""), None)]
+
+    output = format_acts("OZ", date(2026, 6, 1), acts)
+
+    assert output == (
+        "# Akty pro „OZ“ (k 1. 6. 2026)\n"
+        "\n"
+        "- **89/2012 Sb.** – Zákon občanský zákoník (cz/sb/2012/89); "
+        "znění účinné od 1. 1. 2026 do 31. 12. 2026\n"
+        "- **89/2012 Sb.** (cz/sb/2012/89); k tomuto dni nemá v databázi účinné znění"
+    )
+
+
+def test_no_act_found_advises_citation() -> None:
+    assert format_acts("xyz", date(2026, 6, 1), []).startswith("Žádný akt neodpovídá „xyz“.")
+
+
+PART_FOUR = Division("/dokument/norma/cast_4", "ČÁST ČTVRTÁ", "RELATIVNÍ MAJETKOVÁ PRÁVA")
+PURCHASE = Division("/dokument/norma/cast_4/dil_1", "Díl 1", "Koupě")
+
+
+def test_structure_indents_divisions_by_depth_with_their_unit_ranges() -> None:
+    entries = [
+        OutlineEntry(PART_FOUR, 1, "§ 1721", "§ 3014", 1290),
+        OutlineEntry(PURCHASE, 2, "§ 2079", "§ 2079", 1),
+    ]
+
+    output = format_structure(Structure(act=OZ_ACT, version=OZ_2026, entries=entries))
+
+    assert output == (
+        "# Členění: 89/2012 Sb. – Zákon občanský zákoník\n"
+        "*znění účinné od 1. 1. 2026 do 31. 12. 2026*\n"
+        "\n"
+        "- ČÁST ČTVRTÁ RELATIVNÍ MAJETKOVÁ PRÁVA (§ 1721 – § 3014, 1290 jednotek)\n"
+        "  - Díl 1 Koupě (§ 2079, 1 jednotka)"
+    )
+
+
+def test_structure_without_divisions_says_so() -> None:
+    output = format_structure(Structure(act=OZ_ACT, version=OZ_2026, entries=[]))
+
+    assert output.endswith(
+        "\n\nZnění nemá členění na části, hlavy ani díly (nebo jim nadpis neodpovídá)."
+    )
+
+
+def test_act_changes_list_new_versions_and_changed_units() -> None:
+    changes = ActChanges(
+        act=OZ_ACT,
+        old=OZ_2026,
+        new=OZ_2027,
+        versions=[OZ_2027],
+        units=UnitChanges(added=["§ 2a"], removed=[], changed=["§ 1", "§ 2"]),
+    )
+
+    output = format_act_changes(changes, date(2026, 6, 1), date(2027, 6, 1))
+
+    assert output == (
+        "# Změny 89/2012 Sb. od 1. 6. 2026 do 1. 6. 2027\n"
+        "Zákon občanský zákoník\n"
+        "\n"
+        "Znění, která mezitím nabyla účinnosti:\n"
+        "- znění účinné od 1. 1. 2027\n"
+        "\n"
+        "Srovnání znění účinného k 1. 6. 2026 a k 1. 6. 2027:\n"
+        "- změněné (2): § 1, § 2\n"
+        "- nové (1): § 2a\n"
+        "- zrušené (0)"
+    )
+
+
+def test_act_changes_without_the_old_version_explain_why_units_are_not_compared() -> None:
+    changes = ActChanges(act=OZ_ACT, old=None, new=OZ_2027, versions=[OZ_2027], units=None)
+
+    output = format_act_changes(changes, date(2020, 1, 1), date(2027, 6, 1))
+
+    assert output.endswith("Jednotky nejde srovnat: databáze nemá znění účinné k 1. 1. 2020.")
+
+
+def test_new_versions_are_listed_by_the_day_they_took_effect() -> None:
+    output = format_new_versions([ActOnDay(OZ_ACT, OZ_2027)], date(2026, 6, 1), date(2027, 6, 1))
+
+    assert output == (
+        "# Znění, která nabyla účinnosti od 1. 6. 2026 do 1. 6. 2027 (1)\n"
+        "\n"
+        "- 1. 1. 2027: **89/2012 Sb.** – Zákon občanský zákoník"
+    )
+
+
+ZOK_ACT = replace(
+    OZ_ACT,
+    act_id="cz/sb/2012/90",
+    source_key="sb/2012/90",
+    number="90",
+    citation="90/2012 Sb.",
+    title="Zákon o obchodních společnostech a družstvech (zákon o obchodních korporacích)",
+)
+
+
+def test_unknown_act_offers_acts_whose_title_matches() -> None:
+    output = format_unknown_act(UnknownActError("občanský", [OZ_ACT]))
+
+    assert output == (
+        "Akt „občanský“ v databázi není. Podle názvu by mohlo jít o:\n"
+        "- **89/2012 Sb.** – Zákon občanský zákoník (cz/sb/2012/89)\n"
+        "Zopakuj dotaz s citací aktu."
+    )
+
+
+def test_unknown_act_without_suggestions_advises_find_act() -> None:
+    output = format_unknown_act(UnknownActError("xyz", []))
+
+    assert output == "Akt „xyz“ v databázi není. Najdi ho nástrojem find_act."
+
+
+def test_ambiguous_act_lists_the_candidates() -> None:
+    output = format_ambiguous_act(AmbiguousActError("ZOK", [OZ_ACT, ZOK_ACT]))
+
+    assert output.startswith("„ZOK“ odpovídá víc aktům:\n- **89/2012 Sb.**")
+    assert output.endswith("Zopakuj dotaz s citací aktu.")
+
+
+def test_missing_version_lists_the_versions_the_database_has() -> None:
+    error = NoEffectiveVersionError(OZ_ACT, date(2020, 1, 1), [OZ_2026, OZ_2027])
+
+    assert format_missing_version(error) == (
+        "89/2012 Sb. nemá v databázi znění účinné k 1. 1. 2020. Databáze má:\n"
+        "- znění účinné od 1. 1. 2026 do 31. 12. 2026\n"
+        "- znění účinné od 1. 1. 2027"
+    )
+
+
+def test_overview_counts_acts_and_versions_and_names_the_data_date() -> None:
+    output = format_overview(Overview(acts=2, versions=5, data_date="2026-11-27"), "vector")
+
+    assert output == (
+        "# Databáze zákonů\n"
+        "\n"
+        "- akty: 2\n"
+        "- znění: 5\n"
+        "- data e-Sbírky k: 27. 11. 2026\n"
+        "- způsob hledání: vector"
+    )
+
+
+def test_overview_of_a_database_without_data_date_says_it_is_unknown() -> None:
+    output = format_overview(Overview(acts=0, versions=0, data_date=None), "vector")
+
+    assert "- data e-Sbírky k: neznámo" in output

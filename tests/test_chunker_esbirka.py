@@ -9,6 +9,7 @@ SPARQL klient z conftest.py s odpověďmi nahranými ze skutečného endpointu.
 from __future__ import annotations
 
 import hashlib
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -34,6 +35,7 @@ from conftest import (
 from esbirka_catalog import EsbirkaCatalog
 from esbirka_corrections import Correction, Expectation, Operation
 from esbirka_model import EsbirkaChunk, Fragment, Version
+from law_model import Division
 
 OZ_BREADCRUMB_ODDIL_1 = (
     "ČÁST PRVNÍ OBECNÁ ČÁST > HLAVA II OSOBY > Díl 2 Fyzické osoby > Oddíl 1 Obecná ustanovení"
@@ -266,6 +268,23 @@ def test_breadcrumb_uses_bare_label_for_unnamed_structural_element() -> None:
     )
 
     assert chunks["1"].breadcrumb == "ČÁST PRVNÍ > HLAVA I Úvod"
+
+
+def test_chunk_lists_its_structural_ancestors_as_divisions() -> None:
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Cast", "ČÁST PRVNÍ"),
+            fragment("/1/1/", "Hlava", "HLAVA I"),
+            fragment("/1/1/1/", "Nadpis_pod", "Úvod"),
+            fragment("/1/1/2/", "Odstavec_Dc", "Mimo paragraf."),
+            fragment("/1/1/3/", "Paragraf", "§ 1"),
+        ]
+    )
+
+    assert chunks["1"].divisions == [
+        Division(path="/uzel/1", label="ČÁST PRVNÍ", heading=""),
+        Division(path="/uzel/1/1", label="HLAVA I", heading="Úvod"),
+    ]
 
 
 def test_structural_element_is_named_by_its_first_heading() -> None:
@@ -720,6 +739,7 @@ def test_cli_writes_chunks_with_embed_text(oz_client: FakeSparqlClient, tmp_path
         "act",
         "citation",
         "group_heading",
+        "divisions",
         "valid_from",
         "valid_to",
         "fragment_ids",
@@ -742,7 +762,8 @@ def test_cli_writes_the_act_the_version_and_the_day_of_retrieval(
     run_cli(oz_client, OZ, "--date", "2026-11-27", "--output", str(output), today=TODAY)
 
     chunk_file = read_chunk_file(output)
-    assert chunk_file.act == OZ_ACT
+    # SPARQL endpoint název aktu nevede.
+    assert chunk_file.act == replace(OZ_ACT, title="")
     assert chunk_file.version == OZ_ACT_VERSION
     assert chunk_file.version.retrieved_on == TODAY.isoformat()
 

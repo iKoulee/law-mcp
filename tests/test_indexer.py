@@ -19,6 +19,7 @@ import pytest
 
 import chunker_esbirka
 import indexer
+from act_aliases import DEFAULT_ALIASES_FILE, read_aliases
 from chunk_file import ChunkFile, ChunkFileError, write_chunk_file
 from conftest import (
     CHUNK_FIXTURES,
@@ -834,6 +835,32 @@ def test_index_writes_the_manifest_of_a_new_database(model: EmbeddingModel, db_p
     assert metadata(db_path).manifest() == MANIFEST
 
 
+def test_index_registers_the_outline_of_each_version(model: EmbeddingModel, db_path: Path) -> None:
+    index([OZ_EXCERPT], db_path, model)
+
+    outline = metadata(db_path).outline(OZ_ACT_VERSION.version_id)
+    assert [(entry.division.title, entry.unit_count) for entry in outline[:4]] == [
+        ("ČÁST PRVNÍ OBECNÁ ČÁST", 2),
+        ("HLAVA I PŘEDMĚT ÚPRAVY A JEJÍ ZÁKLADNÍ ZÁSADY", 2),
+        ("Díl 1 Soukromé právo", 2),
+        ("ČÁST ČTVRTÁ RELATIVNÍ MAJETKOVÁ PRÁVA", 1),
+    ]
+
+
+def test_index_stores_the_given_aliases(model: EmbeddingModel, db_path: Path) -> None:
+    index([OZ_EXCERPT], db_path, model, aliases={OZ_ACT.act_id: ["OZ"]})
+
+    assert metadata(db_path).aliases() == {OZ_ACT.act_id: ["OZ"]}
+
+
+def test_index_without_aliases_keeps_the_stored_ones(model: EmbeddingModel, db_path: Path) -> None:
+    index([OZ_EXCERPT], db_path, model, aliases={OZ_ACT.act_id: ["OZ"]})
+
+    index([OZ_EXCERPT], db_path, model)
+
+    assert metadata(db_path).aliases() == {OZ_ACT.act_id: ["OZ"]}
+
+
 def test_index_registers_the_act_and_version_of_each_file(
     model: EmbeddingModel, db_path: Path, tmp_path: Path
 ) -> None:
@@ -898,8 +925,9 @@ def test_index_names_both_models_when_refusing_the_database(
     with pytest.raises(IncompatibleDatabaseError) as error:
         index([OZ_EXCERPT], db_path, model_with(model="bge-m3", revision="sha256:bge"))
 
-    assert "schéma 3, model fake-hash (fake, verze 1), 8 dimenzí" in str(error.value)
-    assert "schéma 3, model bge-m3 (fake, verze sha256:bge), 8 dimenzí" in str(error.value)
+    message = str(error.value)
+    assert f"schéma {SCHEMA_VERSION}, model fake-hash (fake, verze 1), 8 dimenzí" in message
+    assert f"schéma {SCHEMA_VERSION}, model bge-m3 (fake, verze sha256:bge), 8 dimenzí" in message
 
 
 def test_index_names_the_schema_of_an_older_database_when_refusing_it(
@@ -908,7 +936,9 @@ def test_index_names_the_schema_of_an_older_database_when_refusing_it(
     index([OZ_EXCERPT], db_path, model)
     metadata(db_path).reset(replace(MANIFEST, schema_version=2))
 
-    with pytest.raises(IncompatibleDatabaseError, match=r"schématu 2.*schématem 3.*--recreate"):
+    with pytest.raises(
+        IncompatibleDatabaseError, match=rf"schématu 2.*schématem {SCHEMA_VERSION}.*--recreate"
+    ):
         index([OZ_EXCERPT], db_path, model)
 
 
@@ -1058,6 +1088,7 @@ def test_main_passes_defaults_to_index(
             "skip_units": {OZ_PARAGRAPH_3080},
             "catalog": None,
             "allowed_withdrawals": 0,
+            "aliases": read_aliases(DEFAULT_ALIASES_FILE),
         }
     ]
 
@@ -1087,6 +1118,7 @@ def test_main_passes_options_to_index(
             },
             "catalog": None,
             "allowed_withdrawals": 0,
+            "aliases": read_aliases(DEFAULT_ALIASES_FILE),
         }
     ]
 
@@ -1109,6 +1141,34 @@ def test_main_passes_the_allowed_number_of_withdrawals_to_index(
     run_cli(monkeypatch, str(OZ_EXCERPT), "--allow-withdrawals", "25")
 
     assert [call["allowed_withdrawals"] for call in index_calls] == [25]
+
+
+def test_main_passes_the_aliases_read_from_the_given_file_to_index(
+    monkeypatch: pytest.MonkeyPatch, index_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    aliases_path = tmp_path / "aliases.toml"
+    aliases_path.write_text('"cz/sb/2012/89" = ["OZ"]', encoding="utf-8")
+
+    run_cli(monkeypatch, str(OZ_EXCERPT), "--aliases", str(aliases_path))
+
+    assert [call["aliases"] for call in index_calls] == [{"cz/sb/2012/89": ["OZ"]}]
+
+
+def test_main_reports_an_invalid_aliases_file_and_exits_with_status_1(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    aliases_path = tmp_path / "aliases.toml"
+    aliases_path.write_text('"cz/sb/2012/89" = "OZ"', encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, str(OZ_EXCERPT), "--aliases", str(aliases_path))
+
+    assert exit_info.value.code == 1
+    assert "Chyba: aliases.toml: cz/sb/2012/89" in capsys.readouterr().err
+    assert index_calls == []
 
 
 def test_main_reports_an_unreadable_catalog_and_exits_with_status_1(

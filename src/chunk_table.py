@@ -19,6 +19,29 @@ LOOKUP_BATCH_SIZE = 500
 
 type Row = Mapping[str, Any]
 
+# Sloupce řádku, které se ukazují čtenáři: všechny kromě vektoru a embed textu.
+DISPLAY_COLUMNS = [
+    "id",
+    "act_id",
+    "version_id",
+    "act_citation",
+    "unit",
+    "number",
+    "label",
+    "part",
+    "part_count",
+    "ordinal",
+    "heading",
+    "group_heading",
+    "breadcrumb",
+    "text",
+    "footnotes",
+    "eli",
+    "valid_from",
+    "valid_to",
+]
+_PART_COLUMNS = ["label", "part", "content_hash"]
+
 
 @dataclass(frozen=True)
 class RowFingerprint:
@@ -115,6 +138,21 @@ class ChunkTable:
     def remove_version(self, version_id: str) -> None:
         self._table.delete(f"version_id = {sql_string(version_id)}")
 
+    def unit_rows(self, version_id: str, unit: str, number: str) -> list[dict[str, Any]]:
+        """Všechny části jednotky znění v pořadí dokumentu; víc jednotek téhož čísla za sebou."""
+        where = (
+            f"version_id = {sql_string(version_id)} AND unit = {sql_string(unit)} "
+            f"AND number = {sql_string(number)}"
+        )
+        return _in_document_order(self._select([*DISPLAY_COLUMNS], where))
+
+    def version_parts(self, version_id: str) -> list[dict[str, Any]]:
+        """Označení, pořadí části a otisk obsahu každého chunku znění v pořadí dokumentu."""
+        rows = _in_document_order(
+            self._select([*_PART_COLUMNS, "ordinal"], f"version_id = {sql_string(version_id)}")
+        )
+        return [{column: row[column] for column in _PART_COLUMNS} for row in rows]
+
     def compact(self) -> None:
         """Sloučí soubory, které po sobě nechaly zápisy jednotlivých znění.
 
@@ -131,6 +169,10 @@ class ChunkTable:
             query.select(columns).limit(max(self.count_rows(), 1)).to_list()
         )
         return rows
+
+
+def _in_document_order(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(rows, key=lambda row: row["ordinal"])
 
 
 def sql_string(value: str) -> str:

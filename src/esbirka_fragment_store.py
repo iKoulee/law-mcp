@@ -36,7 +36,8 @@ _SCHEMA = """
         valid_from  TEXT    NOT NULL,
         valid_to    TEXT,
         act         TEXT    NOT NULL,
-        citation    TEXT    NOT NULL
+        citation    TEXT    NOT NULL,
+        title       TEXT    NOT NULL
     ) STRICT;
 
     CREATE TABLE node (
@@ -66,6 +67,8 @@ _SCHEMA = """
 
 
 _PUBLISHED_TABLE = "published_version"
+_VERSION_TABLE = "version"
+_TITLE_COLUMN = "title"
 
 
 class MissingStoreError(LookupError):
@@ -78,6 +81,7 @@ class SelectedVersion:
 
     act: str  # "sb/2012/89"
     citation: str  # "89/2012 Sb."
+    title: str  # "Zákon občanský zákoník"
     version: Version
 
 
@@ -97,7 +101,7 @@ class SqliteFragmentStore:
         """Zapíše vybraná znění; jen jejich uzly pak úložiště přijme."""
         with self._transaction() as connection:
             connection.executemany(
-                "INSERT INTO version VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO version VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (
                     (
                         record.document_id,
@@ -106,6 +110,7 @@ class SqliteFragmentStore:
                         record.version.valid_to,
                         record.act,
                         record.citation,
+                        record.title,
                     )
                     for record in records
                 ),
@@ -160,17 +165,22 @@ class SqliteFragmentStore:
         """Vybraná znění po aktech, u každého aktu od nejstaršího."""
         self._require_existing()
         with self._transaction() as connection:
+            if not _has_column(connection, _VERSION_TABLE, _TITLE_COLUMN):
+                raise MissingStoreError(
+                    f"Úložiště fragmentů {self._path} vzniklo starší verzí a nemá názvy aktů."
+                )
             rows = connection.execute(
-                "SELECT act, citation, iri, valid_from, valid_to FROM version "
+                "SELECT act, citation, title, iri, valid_from, valid_to FROM version "
                 "ORDER BY act, valid_from"
             ).fetchall()
         return [
             SelectedVersion(
                 act=act,
                 citation=citation,
+                title=title,
                 version=Version(iri=iri, valid_from=valid_from, valid_to=valid_to),
             )
-            for act, citation, iri, valid_from, valid_to in rows
+            for act, citation, title, iri, valid_from, valid_to in rows
         ]
 
     def published(self) -> list[Version]:
@@ -221,3 +231,8 @@ def _has_table(connection: sqlite3.Connection, name: str) -> bool:
         "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)
     ).fetchone()
     return row is not None
+
+
+def _has_column(connection: sqlite3.Connection, table: str, column: str) -> bool:
+    rows = connection.execute("SELECT name FROM pragma_table_info(?)", (table,)).fetchall()
+    return (column,) in rows

@@ -51,7 +51,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["chunker", "chunker_html", "chunker_esbirka", "esbirka_catalog", "esbirka_corrections", "esbirka_dump", "esbirka_markup", "esbirka_model", "esbirka_sparql", "esbirka_scope", "esbirka_splitting", "esbirka_version_dump", "law_model", "chunk_file", "metadata_store", "embedding", "embedding_backends", "embedding_batching", "embedding_hub", "embedding_libraries", "embedding_ollama", "embedding_onnx", "embedding_sentence_transformers", "compare_chunks", "evaluate_embedding", "evaluation", "evaluation_corpus", "evaluation_metrics", "evaluation_queries", "evaluation_ranking", "evaluation_record", "indexer", "mcp_law_server", "conftest"]
+known-first-party = ["act_aliases", "act_lookup", "unit_label", "version_changes", "law_search", "law_library", "law_presentation", "chunk_table", "version_catalog", "czech_text", "outline", "chunker", "chunker_html", "chunker_esbirka", "esbirka_catalog", "esbirka_corrections", "esbirka_dump", "esbirka_markup", "esbirka_model", "esbirka_sparql", "esbirka_scope", "esbirka_splitting", "esbirka_version_dump", "law_model", "chunk_file", "metadata_store", "embedding", "embedding_backends", "embedding_batching", "embedding_hub", "embedding_libraries", "embedding_ollama", "embedding_onnx", "embedding_sentence_transformers", "compare_chunks", "evaluate_embedding", "evaluation", "evaluation_corpus", "evaluation_metrics", "evaluation_queries", "evaluation_ranking", "evaluation_record", "indexer", "mcp_law_server", "conftest"]
 
 [tool.mypy]
 python_version = "3.14"

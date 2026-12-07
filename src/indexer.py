@@ -60,6 +60,7 @@ from lancedb.pydantic import LanceModel, Vector
 
 import embedding_backends
 import embedding_sentence_transformers
+from act_aliases import DEFAULT_ALIASES_FILE, AliasError, Aliases, read_aliases
 from chunk_file import ChunkFile, ChunkFileError, read_chunk_file
 from chunk_table import (
     ChunkTable,
@@ -80,6 +81,7 @@ from metadata_store import (
     SqliteMetadataStore,
     VersionRegistry,
 )
+from outline import outline_of
 from version_catalog import (
     CatalogFileError,
     CatalogReview,
@@ -317,6 +319,7 @@ def index(
     skip_units: set[UnitRef] | None = None,
     catalog: VersionCatalog | None = None,
     allowed_withdrawals: int = 0,
+    aliases: Aliases | None = None,
 ) -> IndexSummary:
     """
     Zaindexuje chunky do LanceDB a vrátí souhrn toho, co se změnilo.
@@ -337,6 +340,7 @@ def index(
         catalog: Znění, která zdroj vyhlašuje, s jejich platností.
         allowed_withdrawals: Kolik znění smí katalog smazat i nad meze, podle kterých
             se pozná neúplný katalog.
+        aliases: Zkratky a ustálené názvy aktů; nahradí uložené. Bez nich uložené zůstanou.
     """
     print("\n1) Načítám chunky...")
     chunk_files = _read_chunk_files(chunk_paths)
@@ -357,6 +361,8 @@ def index(
 
     # Akt a znění se zapisují před chunky, aby žádný chunk nezůstal bez svého znění.
     _register_versions(store, chunk_files.values())
+    if aliases is not None:
+        store.replace_aliases(aliases)
     chunk_table = ChunkTable(table)
     print(f"   Tabulka má {chunk_table.count_rows()} záznamů.")
     stored = chunk_table.fingerprints()
@@ -514,7 +520,7 @@ def _describe(manifest: Manifest) -> str:
 
 def _register_versions(registry: VersionRegistry, chunk_files: Iterable[ChunkFile]) -> None:
     for chunk_file in chunk_files:
-        registry.register(chunk_file.act, chunk_file.version)
+        registry.register(chunk_file.act, chunk_file.version, outline_of(chunk_file.chunks))
 
 
 def _changed_versions(
@@ -745,6 +751,12 @@ def main() -> None:
             "katalog (výchozí: 0, platí jen meze)"
         ),
     )
+    ap.add_argument(
+        "--aliases",
+        type=Path,
+        default=DEFAULT_ALIASES_FILE,
+        help="Soubor se zkratkami a ustálenými názvy aktů (výchozí: aliases.toml v repozitáři)",
+    )
     ap.add_argument("--dry-run", action="store_true", help="Ověř chunky bez připojení modelu")
     args = ap.parse_args()
 
@@ -760,6 +772,7 @@ def main() -> None:
             return
 
         catalog = read_catalog(args.catalog) if args.catalog else None
+        aliases = read_aliases(args.aliases)
         print(f"Připojuji model {args.model} ({args.backend})...")
         settings = BackendSettings(ollama_host=args.ollama_host, device=args.device)
         choice = ModelChoice(
@@ -777,8 +790,10 @@ def main() -> None:
             skip_units=set(args.skip) if args.skip else None,
             catalog=catalog,
             allowed_withdrawals=args.allow_withdrawals,
+            aliases=aliases,
         )
     except (
+        AliasError,
         ChunkFileError,
         CatalogFileError,
         ImplausibleCatalogError,

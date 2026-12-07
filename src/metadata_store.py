@@ -8,22 +8,24 @@ a znění, a manifest, podle kterého se pozná, čím databáze vznikla.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import astuple
 from pathlib import Path
 from typing import Protocol
 
 from embedding import EmbeddingProfile
-from law_model import SCHEMA_VERSION, Act, ActVersion, Manifest
+from law_model import SCHEMA_VERSION, Act, ActVersion, Division, Manifest, OutlineEntry
 
 METADATA_FILE_NAME = "metadata.sqlite"
 
 _MANIFEST_TABLE = "manifest"
 
-# Pořadí sloupců odpovídá pořadí polí v Manifest (s rozepsaným EmbeddingProfile), Act
-# a ActVersion.
+# Pořadí sloupců odpovídá pořadí polí v Manifest (s rozepsaným EmbeddingProfile), Act,
+# ActVersion a OutlineEntry (s rozepsaným Division).
 _SCHEMA = """
+    DROP TABLE IF EXISTS alias;
+    DROP TABLE IF EXISTS division;
     DROP TABLE IF EXISTS version;
     DROP TABLE IF EXISTS act;
     DROP TABLE IF EXISTS manifest;
@@ -50,6 +52,7 @@ _SCHEMA = """
         year          INTEGER,
         number        TEXT,
         citation      TEXT NOT NULL,
+        title         TEXT NOT NULL,
         UNIQUE (source_system, source_key)
     ) STRICT, WITHOUT ROWID;
     CREATE INDEX act_citation ON act (citation);
@@ -64,6 +67,27 @@ _SCHEMA = """
         retrieved_on   TEXT NOT NULL
     ) STRICT, WITHOUT ROWID;
     CREATE INDEX version_act ON version (act_id, valid_from);
+
+    CREATE TABLE division (
+        version_id TEXT    NOT NULL REFERENCES version (version_id),
+        position   INTEGER NOT NULL,
+        path       TEXT    NOT NULL,
+        label      TEXT    NOT NULL,
+        heading    TEXT    NOT NULL,
+        depth      INTEGER NOT NULL,
+        first_unit TEXT    NOT NULL,
+        last_unit  TEXT    NOT NULL,
+        unit_count INTEGER NOT NULL,
+        PRIMARY KEY (version_id, position)
+    ) STRICT, WITHOUT ROWID;
+
+    -- Aliasy mohou jmenovat i akt, který databáze (zatím) nemá, proto bez cizího klíče.
+    CREATE TABLE alias (
+        act_id   TEXT    NOT NULL,
+        position INTEGER NOT NULL,
+        alias    TEXT    NOT NULL,
+        PRIMARY KEY (act_id, position)
+    ) STRICT, WITHOUT ROWID;
 """
 _MANIFEST_COLUMNS = (
     "schema_version, embedding_backend, embedding_model, embedding_revision, "
@@ -71,12 +95,13 @@ _MANIFEST_COLUMNS = (
 )
 _ACT_COLUMNS = (
     "act_id, source_system, source_key, source_iri, jurisdiction, collection, year, number, "
-    "citation"
+    "citation, title"
 )
 _ACT_UPDATE = ", ".join(f"{column} = excluded.{column}" for column in _ACT_COLUMNS.split(", ")[1:])
 _VERSION_COLUMNS = (
     "version_id, act_id, valid_from, valid_to, is_promulgated, source_iri, retrieved_on"
 )
+_DIVISION_COLUMNS = "path, label, heading, depth, first_unit, last_unit, unit_count"
 
 
 class MissingManifestError(LookupError):
@@ -105,7 +130,9 @@ class ManifestStore(Protocol):
 class VersionRegistry(Protocol):
     """Co potřebuje ten, kdo do databáze přidává chunky nějakého znění."""
 
-    def register(self, act: Act, version: ActVersion) -> None: ...
+    def register(
+        self, act: Act, version: ActVersion, outline: Sequence[OutlineEntry] = ()
+    ) -> None: ...
 
 
 class KnownVersions(Protocol):
@@ -148,18 +175,28 @@ class SqliteMetadataStore:
                 (manifest.schema_version, *astuple(manifest.embedding)),
             )
 
-    def register(self, act: Act, version: ActVersion) -> None:
-        """Zapíše akt a znění; údaje aktu a znění, které databáze už zná, nahradí."""
+    def register(self, act: Act, version: ActVersion, outline: Sequence[OutlineEntry] = ()) -> None:
+        """Zapíše akt, znění a jeho členění; co databáze o aktu a znění ví, nahradí."""
         with self._transaction() as connection:
+            # Členění odkazuje na znění, které INSERT OR REPLACE nejdřív smaže.
+            _delete_outline(connection, version.version_id)
             # INSERT OR REPLACE by akt nejdřív smazal, a to cizí klíč jeho znění nedovolí.
             connection.execute(
-                f"INSERT INTO act ({_ACT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                f"INSERT INTO act ({_ACT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
                 f"ON CONFLICT (act_id) DO UPDATE SET {_ACT_UPDATE}",
                 astuple(act),
             )
             connection.execute(
                 f"INSERT OR REPLACE INTO version ({_VERSION_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 astuple(version),
+            )
+            connection.executemany(
+                f"INSERT INTO division (version_id, position, {_DIVISION_COLUMNS}) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    (version.version_id, position, *_division_row(entry))
+                    for position, entry in enumerate(outline)
+                ),
             )
 
     def update(self, version: ActVersion) -> None:
@@ -174,11 +211,36 @@ class SqliteMetadataStore:
     def remove(self, version_id: str) -> None:
         """Zapomene znění; akt, kterému tím nezůstane žádné znění, zapomene také."""
         with self._transaction() as connection:
+            _delete_outline(connection, version_id)
             connection.execute("DELETE FROM version WHERE version_id = ?", (version_id,))
             connection.execute(
                 "DELETE FROM act WHERE NOT EXISTS "
                 "(SELECT 1 FROM version WHERE version.act_id = act.act_id)"
             )
+
+    def replace_aliases(self, aliases: Mapping[str, Sequence[str]]) -> None:
+        """Nahradí všechny aliasy aktů danými."""
+        with self._transaction() as connection:
+            connection.execute("DELETE FROM alias")
+            connection.executemany(
+                "INSERT INTO alias (act_id, position, alias) VALUES (?, ?, ?)",
+                (
+                    (act_id, position, alias)
+                    for act_id, names in aliases.items()
+                    for position, alias in enumerate(names)
+                ),
+            )
+
+    def aliases(self) -> dict[str, list[str]]:
+        """Aliasy po aktech, v pořadí, v jakém byly zapsány."""
+        with self._transaction() as connection:
+            rows = connection.execute(
+                "SELECT act_id, alias FROM alias ORDER BY act_id, position"
+            ).fetchall()
+        by_act: dict[str, list[str]] = {}
+        for act_id, alias in rows:
+            by_act.setdefault(act_id, []).append(alias)
+        return by_act
 
     def acts(self) -> list[Act]:
         with self._transaction() as connection:
@@ -194,6 +256,15 @@ class SqliteMetadataStore:
             ).fetchall()
         return [_version(row) for row in rows]
 
+    def outline(self, version_id: str) -> list[OutlineEntry]:
+        """Členění znění v pořadí dokumentu; znění bez členění nebo neznámé má prázdné."""
+        with self._transaction() as connection:
+            rows = connection.execute(
+                f"SELECT {_DIVISION_COLUMNS} FROM division WHERE version_id = ? ORDER BY position",
+                (version_id,),
+            ).fetchall()
+        return [_outline_entry(row) for row in rows]
+
     def versions_from(self, source_system: str) -> list[ActVersion]:
         """Známá znění aktů z daného zdroje, po aktech od nejstaršího."""
         columns = ", ".join(f"version.{column}" for column in _VERSION_COLUMNS.split(", "))
@@ -204,6 +275,32 @@ class SqliteMetadataStore:
                 (source_system,),
             ).fetchall()
         return [_version(row) for row in rows]
+
+    def versions_starting_between(self, after: str, until: str) -> list[ActVersion]:
+        """Znění, jejichž účinnost začíná po dni `after` a nejpozději dnem `until` (ISO data)."""
+        with self._transaction() as connection:
+            rows = connection.execute(
+                f"SELECT {_VERSION_COLUMNS} FROM version "
+                "WHERE valid_from > ? AND valid_from <= ? ORDER BY valid_from, act_id",
+                (after, until),
+            ).fetchall()
+        return [_version(row) for row in rows]
+
+    def versions_effective_on(self, day: str) -> list[ActVersion]:
+        """Znění všech aktů, jejichž účinnost zahrnuje den (ISO datum), po aktech."""
+        with self._transaction() as connection:
+            rows = connection.execute(
+                f"SELECT {_VERSION_COLUMNS} FROM version "
+                "WHERE valid_from <= ? AND (valid_to IS NULL OR valid_to >= ?) "
+                "ORDER BY act_id, valid_from",
+                (day, day),
+            ).fetchall()
+        return [_version(row) for row in rows]
+
+    def version_count(self) -> int:
+        with self._transaction() as connection:
+            (count,) = connection.execute("SELECT COUNT(*) FROM version").fetchone()
+        return int(count)
 
     def data_date(self) -> str | None:
         """Den, ke kterému jsou data jistě aktuální: nejstarší stažení znění. None bez znění."""
@@ -230,6 +327,34 @@ def _has_table(connection: sqlite3.Connection, name: str) -> bool:
         "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)
     ).fetchone()
     return row is not None
+
+
+def _delete_outline(connection: sqlite3.Connection, version_id: str) -> None:
+    connection.execute("DELETE FROM division WHERE version_id = ?", (version_id,))
+
+
+def _division_row(entry: OutlineEntry) -> tuple[str, str, str, int, str, str, int]:
+    division = entry.division
+    return (
+        division.path,
+        division.label,
+        division.heading,
+        entry.depth,
+        entry.first_unit,
+        entry.last_unit,
+        entry.unit_count,
+    )
+
+
+def _outline_entry(row: tuple[str, str, str, int, str, str, int]) -> OutlineEntry:
+    path, label, heading, depth, first_unit, last_unit, unit_count = row
+    return OutlineEntry(
+        division=Division(path=path, label=label, heading=heading),
+        depth=depth,
+        first_unit=first_unit,
+        last_unit=last_unit,
+        unit_count=unit_count,
+    )
 
 
 def _version(row: tuple[str, str, str, str | None, int, str, str]) -> ActVersion:

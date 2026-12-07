@@ -1,5 +1,5 @@
 {
-  "format_version": 2,
+  "format_version": 3,
   "act": {
     "act_id": "cz/sb/2012/89",
     "source_system": "esbirka",
@@ -9,7 +9,8 @@
     "collection": "sb",
     "year": 2012,
     "number": "89",
-    "citation": "89/2012 Sb."
+    "citation": "89/2012 Sb.",
+    "title": "Zákon občanský zákoník"
   },
   "version": {
     "version_id": "cz/sb/2012/89/2026-01-01",
@@ -33,6 +34,23 @@
       "act": "sb/2012/89",
       "citation": "§ 1",
       "group_heading": "",
+      "divisions": [
+        {
+          "path": "/dokument/norma/cast_1",
+          "label": "ČÁST PRVNÍ",
+          "heading": "OBECNÁ ČÁST"
+        },
+        {
+          "path": "/dokument/norma/cast_1/hlava_1",
+          "label": "HLAVA I",
+          "heading": "PŘEDMĚT ÚPRAVY A JEJÍ ZÁKLADNÍ ZÁSADY"
+        },
+        {
+          "path": "/dokument/norma/cast_1/hlava_1/dil_1",
+          "label": "Díl 1",
+          "heading": "Soukromé právo"
+        }
+      ],
       "valid_from": "2026-01-01",
       "valid_to": "2026-12-31",
       "fragment_ids": [
@@ -61,6 +79,23 @@
       "act": "sb/2012/89",
       "citation": "§ 2",
       "group_heading": "",
+      "divisions": [
+        {
+          "path": "/dokument/norma/cast_1",
+          "label": "ČÁST PRVNÍ",
+          "heading": "OBECNÁ ČÁST"
+        },
+        {
+          "path": "/dokument/norma/cast_1/hlava_1",
+          "label": "HLAVA I",
+          "heading": "PŘEDMĚT ÚPRAVY A JEJÍ ZÁKLADNÍ ZÁSADY"
+        },
+        {
+          "path": "/dokument/norma/cast_1/hlava_1/dil_1",
+          "label": "Díl 1",
+          "heading": "Soukromé právo"
+        }
+      ],
       "valid_from": "2026-01-01",
       "valid_to": "2026-12-31",
       "fragment_ids": [
@@ -90,6 +125,33 @@
       "act": "sb/2012/89",
       "citation": "§ 2079",
       "group_heading": "",
+      "divisions": [
+        {
+          "path": "/dokument/norma/cast_4",
+          "label": "ČÁST ČTVRTÁ",
+          "heading": "RELATIVNÍ MAJETKOVÁ PRÁVA"
+        },
+        {
+          "path": "/dokument/norma/cast_4/hlava_2",
+          "label": "HLAVA II",
+          "heading": "ZÁVAZKY Z PRÁVNÍCH JEDNÁNÍ"
+        },
+        {
+          "path": "/dokument/norma/cast_4/hlava_2/dil_1",
+          "label": "Díl 1",
+          "heading": "Převedení věci do vlastnictví jiného"
+        },
+        {
+          "path": "/dokument/norma/cast_4/hlava_2/dil_1/oddil_2",
+          "label": "Oddíl 2",
+          "heading": "Koupě"
+        },
+        {
+          "path": "/dokument/norma/cast_4/hlava_2/dil_1/oddil_2/pododdil_1",
+          "label": "Pododdíl 1",
+          "heading": "Obecná ustanovení"
+        }
+      ],
       "valid_from": "2026-01-01",
       "valid_to": "2026-12-31",
       "fragment_ids": [
@@ -118,6 +180,23 @@
       "act": "sb/2012/89",
       "citation": "§ 3081",
       "group_heading": "",
+      "divisions": [
+        {
+          "path": "/dokument/norma/cast_5",
+          "label": "ČÁST PÁTÁ",
+          "heading": "USTANOVENÍ SPOLEČNÁ, PŘECHODNÁ A ZÁVĚREČNÁ"
+        },
+        {
+          "path": "/dokument/norma/cast_5/hlava_2",
+          "label": "HLAVA II",
+          "heading": "USTANOVENÍ PŘECHODNÁ A ZÁVĚREČNÁ"
+        },
+        {
+          "path": "/dokument/norma/cast_5/hlava_2/dil_2",
+          "label": "Díl 2",
+          "heading": "Závěrečná ustanovení"
+        }
+      ],
       "valid_from": "2026-01-01",
       "valid_to": "2026-12-31",
       "fragment_ids": [

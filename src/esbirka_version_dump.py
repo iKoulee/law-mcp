@@ -51,6 +51,7 @@ class VersionRecord:
     document_id: int  # dokument se stromem znění; uzly v dumpu 003 na něj odkazují
     act: str  # "sb/2012/89"
     citation: str  # citace aktu: "89/2012 Sb."
+    title: str  # název aktu, jak byl vyhlášen: "Zákon občanský zákoník"
     collection: str  # kód sbírky: sb, sm, ul0, ul1
     subtype: str  # podtyp aktu z číselníku 017: ZAKON, VYHLASKA, MSSMLOUVA…
     act_kind: str  # druh právního aktu: NOPRAKT, CISTNOV (čistá novela), SMISNOV (smíšená)
@@ -69,6 +70,7 @@ def version_record_from_item(item: DumpItem) -> VersionRecord:
         document_id=item["znění-dokument-id"],
         act=item["akt-iri"].removeprefix(ACT_IRI_PREFIX),
         citation=item["akt-citace"],
+        title=item["akt-název-vyhlášený"],
         collection=item["cis-esb-sbírka-položka"],
         subtype=_code(item["cis-esb-podtyp-právní-akt"]),
         act_kind=_code(item["cis-esb-druh-právního-aktu"]),

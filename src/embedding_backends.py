@@ -137,14 +137,6 @@ def reopen(profile: EmbeddingProfile, settings: BackendSettings) -> PrefixingEmb
     )
 
 
-def open_unverified(backend: str, model: str, settings: BackendSettings) -> PrefixingEmbedder:
-    """Embedder modelu, o kterém databáze nic neuložila (schéma 1, bez manifestu).
-
-    Nejde ověřit, že jde o model, kterým databáze vznikla; je to odpovědnost toho, kdo ho volí.
-    """
-    return PrefixingEmbedder(_backend(backend, model, NEWEST, settings))
-
-
 def _backend(
     backend: str, model: str, revision: str | None, settings: BackendSettings
 ) -> ModelBackend:

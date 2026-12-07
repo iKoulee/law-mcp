@@ -1,12 +1,9 @@
 """
-Charakterizační testy MCP serveru.
+Testy MCP serveru: konfigurace, líná inicializace, nástroje a překlad chyb na hranici.
 
-Zachycují chování `mcp_law_server.py` tak, jak je, než se začne měnit
-(citace aktu místo názvu souboru, filtr účinnosti, bezpečné filtry). Známé vady
-jsou v názvu testu označené `known_defect`. Ollamu nahrazuje `ollama_server`
-z conftest.py, databáze je skutečná LanceDB v `tmp_path` postavená přes
-sdílené schéma `indexer.make_schema`. Databáze bez manifestu je ta ze schématu 1,
-kterou server čte modelem z prostředí.
+Databáze je skutečná LanceDB a skutečné `metadata.sqlite` v `tmp_path`, postavené
+jako od indexeru (manifest, akty, znění, členění, aliasy). Ollamu nahrazuje
+`ollama_server` z conftest.py, dnešní den je pevný (`server.today`).
 """
 
 from __future__ import annotations
@@ -15,8 +12,9 @@ import asyncio
 import importlib
 import inspect
 import runpy
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
+from datetime import date
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -27,60 +25,46 @@ from mcp.server.fastmcp import FastMCP
 
 import indexer
 import mcp_law_server
-from conftest import FAKE_DIMENSIONS, FakeOllamaServer, FakeSentenceTransformers, fake_vector
+from conftest import (
+    FAKE_DIMENSIONS,
+    OZ_ACT,
+    OZ_ACT_VERSION,
+    FakeOllamaServer,
+    FakeSentenceTransformers,
+    chunk_row,
+)
 from embedding import EmbeddingProfile
-from law_model import SCHEMA_VERSION, Manifest
+from law_model import SCHEMA_VERSION, Division, Manifest, OutlineEntry
 from metadata_store import METADATA_FILE_NAME, SqliteMetadataStore
 
 SERVER_SCRIPT = Path(mcp_law_server.__file__)
-OZ_SOURCE = "Sb_2012_89_2026-01-01_IZ.docx"
-ZOK_SOURCE = "Sb_2012_90_2024-07-19_IZ.docx"
 INITIALIZATION_ERROR = "Chyba inicializace: "
-RESULT_SEPARATOR = "\n---\n"
-PARAGRAPH_SEPARATOR = "\n\n---\n\n"
-
-
-# ---------------------------------------------------------------------------
-# Pomocné konstrukce
-# ---------------------------------------------------------------------------
-
-
-def row(
-    number: str,
-    source: str = OZ_SOURCE,
-    *,
-    heading: str = "",
-    breadcrumb: str = "",
-    text: str = "",
-) -> dict[str, Any]:
-    paragraph_text = text or f"Text § {number} ze {source}."
-    embed_text = f"{breadcrumb}\n{heading}\n{paragraph_text}"
-    return {
-        "vector": fake_vector(embed_text),
-        "embed_text": embed_text,
-        "id": f"{source}_§_{number}",
-        "act_id": source,
-        "version_id": source,
-        "act_citation": "",
-        "unit": "paragraf",
-        "number": number,
-        "label": f"§ {number}",
-        "part": 1,
-        "part_count": 1,
-        "ordinal": 1,
-        "heading": heading,
-        "group_heading": "",
-        "breadcrumb": breadcrumb,
-        "text": paragraph_text,
-        "footnotes": [],
-        "eli": "",
-        "valid_from": "2026-01-01",
-        "valid_to": None,
-        "content_hash": "",
-        "source": source,
-        "char_count": len(paragraph_text),
-    }
-
+TODAY = date(2026, 6, 1)
+OZ_2026 = OZ_ACT_VERSION  # účinné 2026-01-01 až 2026-12-31
+OZ_2027 = replace(
+    OZ_ACT_VERSION, version_id="cz/sb/2012/89/2027-01-01", valid_from="2027-01-01", valid_to=None
+)
+ZOK_ACT = replace(
+    OZ_ACT,
+    act_id="cz/sb/2012/90",
+    source_key="sb/2012/90",
+    number="90",
+    citation="90/2012 Sb.",
+    title="Zákon o obchodních společnostech a družstvech (zákon o obchodních korporacích)",
+)
+ZOK_2026 = replace(
+    OZ_ACT_VERSION, version_id="cz/sb/2012/90/2026-01-01", act_id=ZOK_ACT.act_id, valid_to=None
+)
+PURCHASE_TEXT = "(1) Kupní smlouvou se prodávající zavazuje…"
+OZ_OUTLINE = [
+    OutlineEntry(
+        Division("/dokument/norma/cast_4", "ČÁST ČTVRTÁ", "RELATIVNÍ MAJETKOVÁ PRÁVA"),
+        1,
+        "§ 1721",
+        "§ 3014",
+        1290,
+    )
+]
 
 BGE_PROFILE = EmbeddingProfile(
     backend="ollama",
@@ -91,32 +75,62 @@ BGE_PROFILE = EmbeddingProfile(
 )
 
 
-def write_manifest(db_path: Path, profile: EmbeddingProfile) -> None:
-    """Udělá z databáze tu, kterou indexer postavil daným modelem."""
-    manifest = Manifest(schema_version=SCHEMA_VERSION, embedding=profile)
-    SqliteMetadataStore(db_path / METADATA_FILE_NAME).reset(manifest)
+def oz_row(chunk_id: str, number: str, text: str, **fields: Any) -> dict[str, Any]:
+    """Řádek občanského zákoníku, ve výchozím stavu ze znění účinného v roce 2026."""
+    validity = {"valid_from": OZ_2026.valid_from, "valid_to": OZ_2026.valid_to}
+    return chunk_row(chunk_id, text=text, number=number, label=f"§ {number}", **(validity | fields))
 
 
-def create_law_db(db_path: Path, rows: list[dict[str, Any]]) -> None:
+LAW_DB_ROWS = [
+    oz_row("oz26/par_1", "1", "Soukromé právo chrání důstojnost.", heading="Předmět úpravy"),
+    oz_row("oz26/par_2", "2", "Každé ustanovení se vykládá podle smyslu."),
+    oz_row(
+        "oz26/par_2079",
+        "2079",
+        PURCHASE_TEXT,
+        heading="Základní ustanovení",
+        breadcrumb="ČÁST ČTVRTÁ > HLAVA II > Koupě",
+    ),
+    oz_row("oz26/par_3", "3", "Soukromé právo spočívá na zásadách."),
+    oz_row(
+        "oz27/par_2079",
+        "2079",
+        "(1) Kupní smlouvou se prodávající zavazuje, nově…",
+        version_id=OZ_2027.version_id,
+        valid_from=OZ_2027.valid_from,
+        valid_to=OZ_2027.valid_to,
+    ),
+    chunk_row(
+        "zok26/par_1",
+        ZOK_2026.version_id,
+        "Tento zákon upravuje obchodní korporace.",
+        act_id=ZOK_ACT.act_id,
+        act_citation=ZOK_ACT.citation,
+    ),
+]
+
+
+def build_metadata(db_path: Path, profile: EmbeddingProfile = BGE_PROFILE) -> SqliteMetadataStore:
+    """Metadata databáze, jak je zapíše indexer daným modelem."""
+    store = SqliteMetadataStore(db_path / METADATA_FILE_NAME)
+    store.reset(Manifest(schema_version=SCHEMA_VERSION, embedding=profile))
+    store.register(OZ_ACT, OZ_2026, OZ_OUTLINE)
+    store.register(OZ_ACT, OZ_2027)
+    store.register(ZOK_ACT, ZOK_2026)
+    store.replace_aliases({OZ_ACT.act_id: ["OZ"], ZOK_ACT.act_id: ["ZOK"]})
+    return store
+
+
+def create_table(db_path: Path, rows: list[dict[str, Any]]) -> None:
     schema = indexer.make_schema(FAKE_DIMENSIONS)
     table = lancedb.connect(str(db_path)).create_table(indexer.TABLE_NAME, schema=schema)
     if rows:
         table.add(rows)
 
 
-PURCHASE = row(
-    "2079",
-    heading="Základní ustanovení",
-    breadcrumb="ČÁST ČTVRTÁ > HLAVA II > Koupě",
-    text="(1) Kupní smlouvou se prodávající zavazuje…",
-)
-LAW_DB_ROWS = [
-    row("1", heading="Předmět úpravy"),
-    row("2"),
-    PURCHASE,
-    row("20790"),
-    row("1", ZOK_SOURCE),
-]
+def create_law_db(db_path: Path, rows: list[dict[str, Any]] = LAW_DB_ROWS) -> None:
+    build_metadata(db_path)
+    create_table(db_path, rows)
 
 
 @pytest.fixture
@@ -128,16 +142,16 @@ def db_path(tmp_path: Path) -> Path:
 def server(
     monkeypatch: pytest.MonkeyPatch, ollama_server: FakeOllamaServer, db_path: Path
 ) -> ModuleType:
-    """Server s čistou lazy inicializací nad databází v `tmp_path`."""
+    """Server s čistou línou inicializací nad databází v `tmp_path` a pevným dnešním dnem."""
     monkeypatch.setattr(mcp_law_server, "DB_PATH", db_path)
-    for cached in ("_db", "_table", "_embedder"):
-        monkeypatch.setattr(mcp_law_server, cached, None)
+    monkeypatch.setattr(mcp_law_server, "_library", None)
+    monkeypatch.setattr(mcp_law_server, "today", lambda: TODAY)
     return mcp_law_server
 
 
 @pytest.fixture
 def law_db(db_path: Path) -> Path:
-    create_law_db(db_path, LAW_DB_ROWS)
+    create_law_db(db_path)
     return db_path
 
 
@@ -153,23 +167,21 @@ def result_count(output: str) -> int:
 @pytest.fixture
 def clean_environment(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.MonkeyPatch]:
     """Prostředí bez proměnných serveru; po testu se modul načte znovu s původním prostředím."""
-    for variable in ("LAW_DB_PATH", "OLLAMA_HOST", "OLLAMA_MODEL", "LAW_DEVICE"):
+    for variable in ("LAW_DB_PATH", "OLLAMA_HOST", "LAW_DEVICE", "LAW_SEARCH"):
         monkeypatch.delenv(variable, raising=False)
     yield monkeypatch
     monkeypatch.undo()
     importlib.reload(mcp_law_server)
 
 
+def configuration(module: ModuleType) -> tuple[object, ...]:
+    return (module.DB_PATH, module.OLLAMA_HOST, module.DEVICE, module.SEARCH_METHOD)
+
+
 def test_configuration_defaults_are_read_at_import(clean_environment: pytest.MonkeyPatch) -> None:
     module = importlib.reload(mcp_law_server)
 
-    configuration = (module.DB_PATH, module.OLLAMA_HOST, module.OLLAMA_MODEL, module.DEVICE)
-    assert configuration == (
-        Path("./law_db"),
-        "http://localhost:11434",
-        "nomic-embed-text",
-        None,
-    )
+    assert configuration(module) == (Path("./law_db"), "http://localhost:11434", None, "vector")
 
 
 def test_configuration_is_taken_from_environment_at_import(
@@ -177,115 +189,146 @@ def test_configuration_is_taken_from_environment_at_import(
 ) -> None:
     clean_environment.setenv("LAW_DB_PATH", "/data/law_db")
     clean_environment.setenv("OLLAMA_HOST", "http://ollama:11434")
-    clean_environment.setenv("OLLAMA_MODEL", "bge-m3")
     clean_environment.setenv("LAW_DEVICE", "cuda")
+    clean_environment.setenv("LAW_SEARCH", "fulltext")
 
     module = importlib.reload(mcp_law_server)
 
-    configuration = (module.DB_PATH, module.OLLAMA_HOST, module.OLLAMA_MODEL, module.DEVICE)
-    assert configuration == (
+    assert configuration(module) == (
         Path("/data/law_db"),
         "http://ollama:11434",
-        "bge-m3",
         "cuda",
+        "fulltext",
     )
 
 
-def test_server_exposes_three_tools_with_their_parameters() -> None:
-    tools = asyncio.run(mcp_law_server.mcp.list_tools())
-
-    assert {tool.name: tool.inputSchema["properties"] for tool in tools} == {
-        "search_law": {
-            "query": {"title": "Query", "type": "string"},
-            "top_k": {"default": 5, "title": "Top K", "type": "integer"},
-            "source_filter": {"default": "", "title": "Source Filter", "type": "string"},
-        },
-        "get_paragraph": {
-            "number": {"title": "Number", "type": "string"},
-            "source_filter": {"default": "", "title": "Source Filter", "type": "string"},
-        },
-        "list_sources": {},
-    }
-
-
-def test_server_requires_only_query_and_number() -> None:
+def test_server_exposes_its_tools_with_their_required_parameters() -> None:
     tools = asyncio.run(mcp_law_server.mcp.list_tools())
 
     assert {tool.name: tool.inputSchema.get("required", []) for tool in tools} == {
         "search_law": ["query"],
-        "get_paragraph": ["number"],
-        "list_sources": [],
+        "get_provision": ["act", "unit"],
+        "find_act": ["query"],
+        "act_structure": ["act"],
+        "changes_since": ["since"],
+        "database_info": [],
     }
 
 
-# ---------------------------------------------------------------------------
-# Lazy inicializace
-# ---------------------------------------------------------------------------
+def test_search_law_takes_act_and_date_as_optional_parameters() -> None:
+    tools = asyncio.run(mcp_law_server.mcp.list_tools())
+
+    search = next(tool for tool in tools if tool.name == "search_law")
+    assert set(search.inputSchema["properties"]) == {"query", "top_k", "act", "date"}
 
 
-@pytest.mark.parametrize(
-    "call_tool",
-    [
-        lambda server: server.search_law("koupě"),
-        lambda server: server.get_paragraph("1"),
-        lambda server: server.list_sources(),
-    ],
-    ids=["search_law", "get_paragraph", "list_sources"],
-)
-def test_every_tool_reports_missing_database(server: ModuleType, call_tool: Any) -> None:
+# ---------------------------------------------------------------------------
+# Líná inicializace
+# ---------------------------------------------------------------------------
+
+EVERY_TOOL: dict[str, Callable[[ModuleType], str]] = {
+    "search_law": lambda server: server.search_law("koupě"),
+    "get_provision": lambda server: server.get_provision("OZ", "§ 1"),
+    "find_act": lambda server: server.find_act("OZ"),
+    "act_structure": lambda server: server.act_structure("OZ"),
+    "changes_since": lambda server: server.changes_since("2026-01-01"),
+    "database_info": lambda server: server.database_info(),
+}
+
+
+@pytest.mark.parametrize("call_tool", EVERY_TOOL.values(), ids=EVERY_TOOL.keys())
+def test_every_tool_reports_missing_database(
+    server: ModuleType, call_tool: Callable[[ModuleType], str]
+) -> None:
     output = call_tool(server)
 
-    assert output.startswith(f"{INITIALIZATION_ERROR}LanceDB databáze neexistuje: ")
-    assert "Spusť nejdříve indexer.py" in output
+    assert output.startswith(f"{INITIALIZATION_ERROR}Databáze ")
+    assert "neexistuje" in output
+    assert "indexer.py" in output
+
+
+def test_database_without_manifest_is_refused_with_advice_to_rebuild(
+    server: ModuleType, db_path: Path
+) -> None:
+    create_table(db_path, LAW_DB_ROWS)
+
+    output = server.database_info()
+
+    assert output.startswith(f"{INITIALIZATION_ERROR}Databáze {db_path} nemá manifest")
+    assert "--recreate" in output
+
+
+def test_database_built_in_an_older_schema_is_refused_with_advice_to_rebuild(
+    server: ModuleType, law_db: Path
+) -> None:
+    manifest = Manifest(schema_version=SCHEMA_VERSION - 1, embedding=BGE_PROFILE)
+    SqliteMetadataStore(law_db / METADATA_FILE_NAME).reset(manifest)
+
+    output = server.database_info()
+
+    assert output.startswith(
+        f"{INITIALIZATION_ERROR}Databáze vznikla ve schématu {SCHEMA_VERSION - 1}"
+    )
+    assert "--recreate" in output
 
 
 def test_tool_reports_missing_table(server: ModuleType, db_path: Path) -> None:
-    lancedb.connect(str(db_path)).create_table("other", data=[{"id": "x"}])
+    build_metadata(db_path)
 
-    output = server.list_sources()
+    output = server.database_info()
 
-    assert output.startswith(f"{INITIALIZATION_ERROR}Tabulka 'law_chunks' neexistuje v ")
+    assert output.startswith(f"{INITIALIZATION_ERROR}Tabulka law_chunks v {db_path} neexistuje.")
+
+
+def test_unknown_search_method_is_reported(
+    server: ModuleType, law_db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(server, "SEARCH_METHOD", "hadani")
+
+    output = server.database_info()
+
+    assert output == f"{INITIALIZATION_ERROR}Neznámý způsob hledání 'hadani', známé jsou: vector."
 
 
 def test_failed_initialization_is_retried_on_next_call(server: ModuleType, db_path: Path) -> None:
-    server.list_sources()
-    create_law_db(db_path, LAW_DB_ROWS)
+    server.database_info()
+    create_law_db(db_path)
 
-    output = server.list_sources()
+    output = server.database_info()
 
-    assert output.startswith("# Zaindexované zákony")
+    assert output.startswith("# Databáze zákonů")
 
 
 def test_successful_initialization_is_reused(
     server: ModuleType, law_db: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    server.list_sources()
+    server.database_info()
     monkeypatch.setattr(server, "DB_PATH", tmp_path / "missing")
 
-    output = server.list_sources()
+    output = server.database_info()
 
-    assert output.startswith("# Zaindexované zákony")
+    assert output.startswith("# Databáze zákonů")
 
 
-def test_search_of_a_database_without_manifest_uses_the_configured_model(
-    server: ModuleType,
-    law_db: Path,
-    ollama_server: FakeOllamaServer,
-    monkeypatch: pytest.MonkeyPatch,
+def test_tools_that_do_not_search_work_without_the_model(
+    server: ModuleType, law_db: Path, ollama_server: FakeOllamaServer
 ) -> None:
-    monkeypatch.setattr(server, "OLLAMA_MODEL", "bge-m3")
-    monkeypatch.setattr(server, "OLLAMA_HOST", "http://ollama:11434")
+    ollama_server.connection_error = ConnectionError("Connection refused")
 
-    server.search_law("koupě")
+    assert server.database_info().startswith("# Databáze zákonů")
+    assert server.get_provision("OZ", "§ 2079").startswith("# 89/2012 Sb., § 2079")
 
-    assert ollama_server.hosts == ["http://ollama:11434"]
-    assert ollama_server.embedded == [("bge-m3:latest", ["koupě"])]
+
+# ---------------------------------------------------------------------------
+# search_law
+# ---------------------------------------------------------------------------
 
 
 def test_search_embeds_the_query_with_the_model_and_prefix_of_the_manifest(
-    server: ModuleType, law_db: Path, ollama_server: FakeOllamaServer
+    server: ModuleType, db_path: Path, ollama_server: FakeOllamaServer
 ) -> None:
-    write_manifest(law_db, replace(BGE_PROFILE, query_prefix="query: "))
+    build_metadata(db_path, replace(BGE_PROFILE, query_prefix="query: "))
+    create_table(db_path, LAW_DB_ROWS)
 
     server.search_law("koupě")
 
@@ -294,21 +337,20 @@ def test_search_embeds_the_query_with_the_model_and_prefix_of_the_manifest(
 
 def test_search_loads_an_in_process_model_on_the_configured_device(
     server: ModuleType,
-    law_db: Path,
+    db_path: Path,
     sentence_transformers: FakeSentenceTransformers,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(server, "DEVICE", "cpu")
-    write_manifest(
-        law_db,
-        EmbeddingProfile(
-            backend="sentence-transformers",
-            model="BAAI/bge-m3",
-            revision="5617a9f61b028005a4858fdac845db406aefb181",
-            dimensions=FAKE_DIMENSIONS,
-            context_tokens=8192,
-        ),
+    profile = EmbeddingProfile(
+        backend="sentence-transformers",
+        model="BAAI/bge-m3",
+        revision="5617a9f61b028005a4858fdac845db406aefb181",
+        dimensions=FAKE_DIMENSIONS,
+        context_tokens=8192,
     )
+    build_metadata(db_path, profile)
+    create_table(db_path, LAW_DB_ROWS)
 
     server.search_law("koupě")
 
@@ -316,114 +358,14 @@ def test_search_loads_an_in_process_model_on_the_configured_device(
 
 
 def test_search_refuses_a_model_that_changed_since_the_database_was_built(
-    server: ModuleType, law_db: Path
+    server: ModuleType, db_path: Path
 ) -> None:
-    write_manifest(law_db, replace(BGE_PROFILE, revision="sha256:starsi"))
+    build_metadata(db_path, replace(BGE_PROFILE, revision="sha256:starsi"))
+    create_table(db_path, LAW_DB_ROWS)
 
     output = server.search_law("koupě")
 
-    assert output.startswith(f"{INITIALIZATION_ERROR}Model bge-m3:latest se od vzniku databáze")
-
-
-def test_search_reports_a_database_built_in_an_older_schema(
-    server: ModuleType, law_db: Path
-) -> None:
-    manifest = Manifest(schema_version=SCHEMA_VERSION - 1, embedding=BGE_PROFILE)
-    SqliteMetadataStore(law_db / METADATA_FILE_NAME).reset(manifest)
-
-    output = server.search_law("koupě")
-
-    assert output.startswith(f"{INITIALIZATION_ERROR}Databáze vznikla ve schématu 2")
-    assert "--recreate" in output
-
-
-def test_tools_that_do_not_search_work_without_the_model(
-    server: ModuleType, law_db: Path, ollama_server: FakeOllamaServer
-) -> None:
-    write_manifest(law_db, BGE_PROFILE)
-    ollama_server.connection_error = ConnectionError("Connection refused")
-
-    assert server.list_sources().startswith("# Zaindexované zákony")
-    assert server.get_paragraph("2079").startswith("### [1] § 2079")
-
-
-# ---------------------------------------------------------------------------
-# search_law
-# ---------------------------------------------------------------------------
-
-
-def test_search_ranks_paragraph_with_identical_embed_text_first(
-    server: ModuleType, law_db: Path
-) -> None:
-    output = server.search_law(PURCHASE["embed_text"])
-
-    first_result = output.split(RESULT_SEPARATOR)[0]
-    assert "### [1] § 2079 – Základní ustanovení" in first_result
-    assert "relevance: 100.00%" in first_result
-
-
-def test_search_formats_result_with_heading_breadcrumb_text_and_source(
-    server: ModuleType, law_db: Path
-) -> None:
-    output = server.search_law(PURCHASE["embed_text"], top_k=1)
-
-    assert output == (
-        f"# Výsledky vyhledávání: '{PURCHASE['embed_text']}'\n"
-        "\n"
-        "### [1] § 2079 – Základní ustanovení\n"
-        "*ČÁST ČTVRTÁ > HLAVA II > Koupě*\n"
-        "\n"
-        "(1) Kupní smlouvou se prodávající zavazuje…\n"
-        "\n"
-        f"*zdroj: {OZ_SOURCE} | relevance: 100.00%*\n"
-        f"{RESULT_SEPARATOR}"
-    )
-
-
-def test_search_omits_heading_dash_and_breadcrumb_line_when_empty(
-    server: ModuleType, law_db: Path
-) -> None:
-    paragraph_2 = row("2")
-
-    output = server.search_law(paragraph_2["embed_text"], top_k=1)
-
-    assert "### [1] § 2\n\nText § 2 ze" in output
-
-
-def test_search_returns_five_results_by_default(server: ModuleType, law_db: Path) -> None:
-    assert result_count(server.search_law("koupě")) == 5
-
-
-@pytest.mark.parametrize(("top_k", "expected"), [(0, 1), (-3, 1), (50, 20)])
-def test_search_clamps_top_k_between_1_and_20(
-    server: ModuleType, db_path: Path, top_k: int, expected: int
-) -> None:
-    create_law_db(db_path, [row(str(number)) for number in range(1, 26)])
-
-    assert result_count(server.search_law("koupě", top_k=top_k)) == expected
-
-
-def test_search_source_filter_matches_substring_of_source(server: ModuleType, law_db: Path) -> None:
-    output = server.search_law("koupě", top_k=20, source_filter="2012_90")
-
-    assert result_count(output) == 1
-    assert f"zdroj: {ZOK_SOURCE}" in output
-
-
-def test_known_defect_search_source_filter_by_law_abbreviation_finds_nothing(
-    server: ModuleType, law_db: Path
-) -> None:
-    output = server.search_law("koupě", source_filter="oz")
-
-    assert output == "Žádné výsledky pro dotaz: 'koupě'"
-
-
-def test_known_defect_search_source_filter_with_apostrophe_breaks_the_query(
-    server: ModuleType, law_db: Path
-) -> None:
-    output = server.search_law("koupě", source_filter="o'z")
-
-    assert output.startswith("Chyba vyhledávání: ")
+    assert output.startswith("Chyba vyhledávání: Model bge-m3:latest se od vzniku databáze")
 
 
 def test_search_reports_embedding_failure(
@@ -436,95 +378,174 @@ def test_search_reports_embedding_failure(
     assert output.startswith("Chyba vyhledávání: Ollama neodpovídá: Connection refused")
 
 
-# ---------------------------------------------------------------------------
-# get_paragraph
-# ---------------------------------------------------------------------------
-
-
-def test_get_paragraph_matches_number_exactly(server: ModuleType, law_db: Path) -> None:
-    output = server.get_paragraph("2079")
-
-    assert result_count(output) == 1
-    assert "### [1] § 2079 – Základní ustanovení" in output
-
-
-def test_get_paragraph_returns_paragraph_from_every_source(
+def test_search_ranks_the_unit_with_identical_text_first_and_names_its_act(
     server: ModuleType, law_db: Path
 ) -> None:
-    output = server.get_paragraph("1")
+    output = server.search_law(PURCHASE_TEXT)
 
-    assert output.count(PARAGRAPH_SEPARATOR) == 1
-    assert f"zdroj: {OZ_SOURCE}" in output
-    assert f"zdroj: {ZOK_SOURCE}" in output
-
-
-def test_get_paragraph_shows_no_relevance(server: ModuleType, law_db: Path) -> None:
-    assert "relevance" not in server.get_paragraph("2079")
+    first_result = output.split(mcp_law_server.RESULT_SEPARATOR)[0]
+    assert "### [1] 89/2012 Sb., § 2079 – Základní ustanovení" in first_result
+    assert "relevance: 100.00%" in first_result
 
 
-def test_get_paragraph_returns_at_most_five_results(server: ModuleType, db_path: Path) -> None:
-    create_law_db(db_path, [row("1", f"zakon_{number}.docx") for number in range(7)])
+def test_search_finds_only_versions_effective_today(server: ModuleType, law_db: Path) -> None:
+    output = server.search_law("koupě", top_k=20)
 
-    assert result_count(server.get_paragraph("1")) == 5
-
-
-def test_get_paragraph_narrows_result_by_source_filter(server: ModuleType, law_db: Path) -> None:
-    output = server.get_paragraph("1", source_filter="2012_90")
-
-    assert result_count(output) == 1
-    assert f"zdroj: {ZOK_SOURCE}" in output
+    assert result_count(output) == 5
+    assert "nově" not in output
 
 
-def test_get_paragraph_reports_missing_paragraph(server: ModuleType, law_db: Path) -> None:
-    assert server.get_paragraph("9999") == "§ 9999 nebyl nalezen"
-
-
-def test_get_paragraph_reports_missing_paragraph_in_filtered_source(
+def test_search_on_a_given_date_finds_the_version_effective_then(
     server: ModuleType, law_db: Path
 ) -> None:
-    assert server.get_paragraph("2079", source_filter="2012_90") == (
-        "§ 2079 nebyl nalezen v '2012_90'"
+    output = server.search_law("koupě", top_k=20, date="2027-06-01")
+
+    assert result_count(output) == 2
+    assert "nově" in output
+
+
+def test_search_in_an_act_named_by_its_alias_finds_only_that_act(
+    server: ModuleType, law_db: Path
+) -> None:
+    output = server.search_law("koupě", top_k=20, act="ZOK")
+
+    assert result_count(output) == 1
+    assert "### [1] 90/2012 Sb., § 1" in output
+
+
+def test_search_returns_five_results_by_default(server: ModuleType, law_db: Path) -> None:
+    assert result_count(server.search_law("koupě")) == 5
+
+
+@pytest.mark.parametrize(("top_k", "expected"), [(0, 1), (-3, 1), (50, 20)])
+def test_search_clamps_top_k_between_1_and_20(
+    server: ModuleType, db_path: Path, top_k: int, expected: int
+) -> None:
+    rows = [oz_row(f"oz26/par_{number}", str(number), f"text {number}") for number in range(25)]
+    create_law_db(db_path, rows)
+
+    assert result_count(server.search_law("koupě", top_k=top_k)) == expected
+
+
+def test_search_in_an_act_with_an_apostrophe_reports_unknown_act(
+    server: ModuleType, law_db: Path
+) -> None:
+    output = server.search_law("koupě", act="o'z")
+
+    assert output == "Akt „o'z“ v databázi není. Najdi ho nástrojem find_act."
+
+
+def test_search_on_an_invalid_date_explains_the_format(server: ModuleType, law_db: Path) -> None:
+    output = server.search_law("koupě", date="1. 6. 2026")
+
+    assert output == "Neplatné datum „1. 6. 2026“: zadej ho jako RRRR-MM-DD, např. 2026-06-01."
+
+
+# ---------------------------------------------------------------------------
+# get_provision
+# ---------------------------------------------------------------------------
+
+
+def test_get_provision_returns_the_unit_in_the_version_effective_today(
+    server: ModuleType, law_db: Path
+) -> None:
+    output = server.get_provision("89/2012 Sb.", "§ 2079")
+
+    assert output.startswith("# 89/2012 Sb., § 2079 – Základní ustanovení\nZákon občanský zákoník")
+    assert PURCHASE_TEXT in output
+    assert output.endswith("*znění účinné od 1. 1. 2026 do 31. 12. 2026*")
+
+
+def test_get_provision_on_a_given_date_returns_that_version(
+    server: ModuleType, law_db: Path
+) -> None:
+    output = server.get_provision("OZ", "2079", date="2027-01-01")
+
+    assert "nově" in output
+
+
+def test_get_provision_reports_a_unit_the_version_lacks(server: ModuleType, law_db: Path) -> None:
+    output = server.get_provision("OZ", "§ 9999")
+
+    assert output == (
+        "89/2012 Sb. nemá ve znění účinném od 1. 1. 2026 do 31. 12. 2026 jednotku „§ 9999“."
     )
 
 
-def test_known_defect_get_paragraph_number_with_apostrophe_breaks_the_query(
+def test_get_provision_explains_an_unknown_unit_label(server: ModuleType, law_db: Path) -> None:
+    output = server.get_provision("OZ", "odstavec 2")
+
+    assert output.startswith("Označení „odstavec 2“ nejmenuje paragraf")
+
+
+def test_get_provision_lists_the_versions_when_none_is_effective(
     server: ModuleType, law_db: Path
 ) -> None:
-    assert server.get_paragraph("1'").startswith("Chyba dotazu: ")
+    output = server.get_provision("OZ", "§ 1", date="2020-01-01")
+
+    assert output.startswith("89/2012 Sb. nemá v databázi znění účinné k 1. 1. 2020.")
+
+
+def test_get_provision_of_an_act_named_by_title_words_offers_the_act(
+    server: ModuleType, law_db: Path
+) -> None:
+    output = server.get_provision("občanský zákoník", "§ 1")
+
+    assert output.startswith("Akt „občanský zákoník“ v databázi není. Podle názvu")
+    assert "**89/2012 Sb.**" in output
 
 
 # ---------------------------------------------------------------------------
-# list_sources
+# find_act, act_structure, changes_since, database_info
 # ---------------------------------------------------------------------------
 
 
-def test_list_sources_counts_paragraphs_per_source_sorted_by_name(
-    server: ModuleType, db_path: Path
+def test_find_act_lists_acts_matching_title_words(server: ModuleType, law_db: Path) -> None:
+    output = server.find_act("obchodních korporacích")
+
+    assert "- **90/2012 Sb.** – Zákon o obchodních" in output
+    assert "89/2012" not in output
+
+
+def test_find_act_on_an_invalid_date_explains_the_format(server: ModuleType, law_db: Path) -> None:
+    assert server.find_act("OZ", date="zítra").startswith("Neplatné datum „zítra“")
+
+
+def test_act_structure_shows_the_outline_of_the_version_effective_today(
+    server: ModuleType, law_db: Path
 ) -> None:
-    create_law_db(db_path, list(reversed(LAW_DB_ROWS)))
+    output = server.act_structure("OZ")
 
-    assert server.list_sources() == (
-        "# Zaindexované zákony (5 paragrafů celkem)\n"
-        "\n"
-        f"- **{OZ_SOURCE}**: 4 paragrafů\n"
-        f"- **{ZOK_SOURCE}**: 1 paragrafů"
-    )
+    assert output.startswith("# Členění: 89/2012 Sb. – Zákon občanský zákoník")
+    assert "- ČÁST ČTVRTÁ RELATIVNÍ MAJETKOVÁ PRÁVA (§ 1721 – § 3014" in output
 
 
-def test_list_sources_counts_more_rows_than_default_search_limit(
-    server: ModuleType, db_path: Path
+def test_changes_since_in_an_act_compares_its_units(server: ModuleType, law_db: Path) -> None:
+    output = server.changes_since("2026-06-01", act="OZ", until="2027-06-01")
+
+    assert output.startswith("# Změny 89/2012 Sb. od 1. 6. 2026 do 1. 6. 2027")
+    assert "- změněné (1): § 2079" in output
+
+
+def test_changes_since_without_an_act_lists_versions_that_took_effect_until_today(
+    server: ModuleType, law_db: Path
 ) -> None:
-    create_law_db(db_path, [row(str(number)) for number in range(1, 26)])
+    output = server.changes_since("2025-12-31")
 
-    assert f"- **{OZ_SOURCE}**: 25 paragrafů" in server.list_sources()
+    assert output.startswith("# Znění, která nabyla účinnosti od 31. 12. 2025 do 1. 6. 2026 (2)")
 
 
-def test_list_sources_of_empty_table_reports_zero_paragraphs(
-    server: ModuleType, db_path: Path
-) -> None:
-    create_law_db(db_path, [])
+def test_changes_since_refuses_a_start_after_the_end(server: ModuleType, law_db: Path) -> None:
+    output = server.changes_since("2027-01-01", until="2026-01-01")
 
-    assert server.list_sources() == "# Zaindexované zákony (0 paragrafů celkem)\n"
+    assert output == "Počáteční den 1. 1. 2027 je po konečném dni 1. 1. 2026."
+
+
+def test_database_info_counts_acts_and_versions(server: ModuleType, law_db: Path) -> None:
+    output = server.database_info()
+
+    assert "- akty: 2\n- znění: 3\n" in output
+    assert output.endswith("- způsob hledání: vector")
 
 
 # ---------------------------------------------------------------------------
@@ -588,3 +609,18 @@ def test_main_serves_over_sse_on_port_8765_by_default(
     mcp_law_server.main(["--transport", "sse"])
 
     assert server_runs == [ServerRun("sse", 8765)]
+
+
+def test_main_takes_the_search_method_from_the_command_line(
+    monkeypatch: pytest.MonkeyPatch, server_runs: list[ServerRun]
+) -> None:
+    monkeypatch.setattr(mcp_law_server, "SEARCH_METHOD", "jiny")
+
+    mcp_law_server.main(["--search", "vector"])
+
+    assert mcp_law_server.SEARCH_METHOD == "vector"
+
+
+def test_main_refuses_an_unknown_search_method(server_runs: list[ServerRun]) -> None:
+    with pytest.raises(SystemExit):
+        mcp_law_server.main(["--search", "hadani"])

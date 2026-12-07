@@ -10,7 +10,7 @@ import pytest
 
 from conftest import OZ_ACT, OZ_ACT_VERSION
 from embedding import EmbeddingProfile
-from law_model import SCHEMA_VERSION, Act, ActVersion, Manifest
+from law_model import SCHEMA_VERSION, Act, ActVersion, Division, Manifest, OutlineEntry
 from metadata_store import MissingManifestError, OutdatedManifestError, SqliteMetadataStore
 
 E5_PROFILE = EmbeddingProfile(
@@ -50,6 +50,7 @@ EIDAS = Act(
     year=2014,
     number="910",
     citation="nařízení (EU) č. 910/2014",
+    title="Nařízení o elektronické identifikaci a službách vytvářejících důvěru",
 )
 EIDAS_VERSION = ActVersion(
     version_id="eu/32014R0910/oj",
@@ -175,6 +176,27 @@ def test_register_stores_an_act_of_a_source_without_collections(
     assert store.versions(EIDAS.act_id) == [EIDAS_VERSION]
 
 
+PART_ONE = Division(path="/dokument/norma/cast_1", label="ČÁST PRVNÍ", heading="OBECNÁ ČÁST")
+OZ_OUTLINE = [
+    OutlineEntry(division=PART_ONE, depth=1, first_unit="§ 1", last_unit="§ 654", unit_count=700)
+]
+
+
+def test_register_stores_the_outline_of_the_version(store: SqliteMetadataStore) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION, OZ_OUTLINE)
+
+    assert store.outline(OZ_ACT_VERSION.version_id) == OZ_OUTLINE
+
+
+def test_register_replaces_the_outline_of_a_known_version(store: SqliteMetadataStore) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION, OZ_OUTLINE)
+    renamed = [replace(OZ_OUTLINE[0], division=replace(PART_ONE, heading="Obecná část"))]
+
+    store.register(OZ_ACT, OZ_ACT_VERSION, renamed)
+
+    assert store.outline(OZ_ACT_VERSION.version_id) == renamed
+
+
 def test_update_replaces_the_record_of_a_known_version(store: SqliteMetadataStore) -> None:
     store.register(OZ_ACT, OZ_ACT_VERSION)
     ended = replace(OZ_ACT_VERSION, valid_to="2026-06-30")
@@ -194,6 +216,14 @@ def test_remove_forgets_the_version_and_keeps_other_versions_of_the_act(
 
     assert store.acts() == [OZ_ACT]
     assert store.versions(OZ_ACT.act_id) == [OZ_ACT_VERSION]
+
+
+def test_remove_forgets_the_outline_of_the_version(store: SqliteMetadataStore) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION, OZ_OUTLINE)
+
+    store.remove(OZ_ACT_VERSION.version_id)
+
+    assert store.outline(OZ_ACT_VERSION.version_id) == []
 
 
 def test_remove_forgets_the_act_with_its_last_version(store: SqliteMetadataStore) -> None:
@@ -238,3 +268,60 @@ def test_data_date_is_the_oldest_day_of_retrieval(store: SqliteMetadataStore) ->
 
 def test_data_date_of_a_database_without_versions_is_unknown(store: SqliteMetadataStore) -> None:
     assert store.data_date() is None
+
+
+# ---------------------------------------------------------------------------
+# Aliasy aktů
+# ---------------------------------------------------------------------------
+
+
+def test_replace_aliases_stores_them_by_act(store: SqliteMetadataStore) -> None:
+    store.replace_aliases({"cz/sb/2012/89": ["OZ", "NOZ"], "cz/sb/2012/90": ["ZOK"]})
+
+    assert store.aliases() == {"cz/sb/2012/89": ["OZ", "NOZ"], "cz/sb/2012/90": ["ZOK"]}
+
+
+def test_replace_aliases_forgets_the_previous_ones(store: SqliteMetadataStore) -> None:
+    store.replace_aliases({"cz/sb/2012/89": ["OZ", "NOZ"]})
+
+    store.replace_aliases({"cz/sb/2012/90": ["ZOK"]})
+
+    assert store.aliases() == {"cz/sb/2012/90": ["ZOK"]}
+
+
+# ---------------------------------------------------------------------------
+# Čtení pro server
+# ---------------------------------------------------------------------------
+
+
+def test_versions_starting_between_lists_versions_effective_from_inside_the_range(
+    store: SqliteMetadataStore,
+) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION)
+    store.register(OZ_ACT, OZ_VERSION_2027)
+    store.register(EIDAS, EIDAS_VERSION)
+
+    assert store.versions_starting_between("2026-01-01", "2027-01-01") == [OZ_VERSION_2027]
+    assert store.versions_starting_between("2014-01-01", "2026-01-01") == [
+        EIDAS_VERSION,
+        OZ_ACT_VERSION,
+    ]
+
+
+def test_versions_effective_on_lists_versions_of_every_act_in_force_on_the_day(
+    store: SqliteMetadataStore,
+) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION)
+    store.register(OZ_ACT, OZ_VERSION_2027)
+    store.register(EIDAS, EIDAS_VERSION)
+
+    assert store.versions_effective_on("2026-12-31") == [OZ_ACT_VERSION, EIDAS_VERSION]
+    assert store.versions_effective_on("2027-01-01") == [OZ_VERSION_2027, EIDAS_VERSION]
+
+
+def test_version_count_counts_the_versions_of_every_act(store: SqliteMetadataStore) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION)
+    store.register(OZ_ACT, OZ_VERSION_2027)
+    store.register(EIDAS, EIDAS_VERSION)
+
+    assert store.version_count() == 3

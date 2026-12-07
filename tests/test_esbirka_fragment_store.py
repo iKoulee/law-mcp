@@ -21,6 +21,7 @@ TREATY = Version(
     iri=f"{IRI_BASE}eli/cz/sm/2000/1/0000-00-00", valid_from="0000-00-00", valid_to=None
 )
 TREATY_DOCUMENT = 219539
+TREATY_TITLE = "Sdělení Ministerstva zahraničních věcí o sjednání Dohody"
 
 
 def selected(version: Version = TREATY, document_id: int = TREATY_DOCUMENT) -> VersionRecord:
@@ -30,6 +31,7 @@ def selected(version: Version = TREATY, document_id: int = TREATY_DOCUMENT) -> V
         document_id=document_id,
         act="sm/2000/1",
         citation="1/2000 Sb. m. s.",
+        title=TREATY_TITLE,
         collection="sm",
         subtype="MSSMLOUVA",
         act_kind="NOPRAKT",
@@ -148,8 +150,21 @@ def test_nodes_of_another_document_of_the_same_version_iri_do_not_mix_in(
 
 def test_versions_lists_the_selected_versions_with_their_acts(store: SqliteFragmentStore) -> None:
     assert store.versions() == [
-        SelectedVersion(act="sm/2000/1", citation="1/2000 Sb. m. s.", version=TREATY)
+        SelectedVersion(
+            act="sm/2000/1", citation="1/2000 Sb. m. s.", title=TREATY_TITLE, version=TREATY
+        )
     ]
+
+
+def test_versions_of_a_store_built_without_act_titles_raise(
+    store: SqliteFragmentStore, tmp_path: Path
+) -> None:
+    """Úložiště z doby před názvy aktů nemá ve znění sloupec title."""
+    with sqlite3.connect(tmp_path / "fragments.sqlite") as connection:
+        connection.execute("ALTER TABLE version DROP COLUMN title")
+
+    with pytest.raises(MissingStoreError, match="názvy aktů"):
+        store.versions()
 
 
 def test_store_that_was_never_filled_raises(tmp_path: Path) -> None:

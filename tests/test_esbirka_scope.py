@@ -27,6 +27,7 @@ def record(valid_from: str, valid_to: str | None = None, *, act: str = ACT) -> V
         document_id=1,
         act=act,
         citation="1/2000 Sb.",
+        title="Zákon",
         collection=act.split("/")[0],
         subtype="ZAKON",
         act_kind="NOPRAKT",

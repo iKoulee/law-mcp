@@ -6,14 +6,17 @@ s nimi zachází jako s neprůhlednými řetězci.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import date
 from enum import StrEnum
 
 from embedding import EmbeddingProfile
 
 # Verze schématu databáze, tedy tabulky chunků a metadat. Verze 1 je tabulka bez manifestu,
-# verze 2 má manifest jen se jménem modelu a dimenzí, verze 3 s celým profilem modelu.
-SCHEMA_VERSION = 3
+# verze 2 má manifest jen se jménem modelu a dimenzí, verze 3 s celým profilem modelu,
+# verze 4 název aktu, aliasy aktů a členění znění.
+SCHEMA_VERSION = 4
 
 _UNIT_REF_SEPARATOR = ":"
 _UNIT_REF_PARTS = 3
@@ -41,6 +44,7 @@ class Act:
     year: int | None
     number: str | None
     citation: str  # "89/2012 Sb."
+    title: str  # "Zákon občanský zákoník"; prázdný, když ho zdroj nevede
 
 
 @dataclass(frozen=True)
@@ -54,6 +58,46 @@ class ActVersion:
     is_promulgated: bool  # text, jak byl vyhlášen, ne konsolidované znění
     source_iri: str
     retrieved_on: str  # ISO datum
+
+    def is_effective_on(self, day: date) -> bool:
+        iso = day.isoformat()
+        return self.valid_from <= iso and (self.valid_to is None or iso <= self.valid_to)
+
+
+def effective_version(versions: Iterable[ActVersion], day: date) -> ActVersion | None:
+    """Znění účinné k danému dni; None, když žádné není.
+
+    Vyhlášený text platí, jen když není účinné žádné konsolidované znění.
+    """
+    effective = [version for version in versions if version.is_effective_on(day)]
+    if not effective:
+        return None
+    return max(effective, key=lambda version: (not version.is_promulgated, version.valid_from))
+
+
+@dataclass(frozen=True)
+class Division:
+    """Prvek členění znění, pod kterým jednotky leží: část, hlava, díl, oddíl…"""
+
+    path: str  # cesta uzlu ve znění: "/dokument/norma/cast_1"; ve znění jedinečná
+    label: str  # "ČÁST PRVNÍ"; prázdné u prvku bez označení (text smlouvy v příloze)
+    heading: str  # "OBECNÁ ČÁST"; prázdný u prvku bez názvu
+
+    @property
+    def title(self) -> str:
+        """Označení s názvem, jak je prvek uveden v textu: 'ČÁST PRVNÍ OBECNÁ ČÁST'."""
+        return f"{self.label} {self.heading}".strip()
+
+
+@dataclass(frozen=True)
+class OutlineEntry:
+    """Prvek členění jednoho znění a rozsah jednotek, které pod něj patří."""
+
+    division: Division
+    depth: int  # 1 = nejvyšší úroveň členění
+    first_unit: str  # označení první jednotky: "§ 1721"
+    last_unit: str  # označení poslední jednotky: "§ 3014"
+    unit_count: int  # počet jednotek; části rozdělené jednotky se počítají jednou
 
 
 @dataclass(frozen=True)
