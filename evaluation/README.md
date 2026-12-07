@@ -2,6 +2,14 @@
 
 Podklady pro výběr embedding modelu měřením (fáze 3 v `docs/esbirka-integration.md`). Každý kandidát se měří nad stejnými chunky a stejnými dotazy, přesným hledáním bez ANN indexu.
 
+Od 7. 12. 2026 se měří i způsoby hledání serveru (fáze 6): s `--search vector`, `fulltext` nebo `hybrid` nástroj zaindexuje korpus indexerem do dočasné databáze, i s fulltextovým a ANN indexem, a dotazy položí stejně jako server. Výsledky jsou v `docs/esbirka-integration.md`, Způsoby hledání.
+
+```bash
+PYTHONPATH=src uv run python tools/evaluate_embedding.py --backend sentence-transformers \
+  --model BAAI/bge-m3 --device cuda --search hybrid \
+  --license MIT --hardware "RTX 4070 12 GB, Ryzen 9 7950X3D"
+```
+
 | Co | Kde |
 |---|---|
 | Korpus (neměnný) | `corpus/v1/`; pro volbu limitu `--max-chars` ještě `corpus/v2/` až `v4/` |

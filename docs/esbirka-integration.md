@@ -1,6 +1,6 @@
 # Rozšíření na celou Sbírku zákonů přes e-Sbírku
 
-Stav k 4. 12. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
+Stav k 7. 12. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
 
 ## Cíl
 
@@ -23,7 +23,8 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Kvalita | Vývoj podle TDD, kód podle SOLID a Clean Code. |
 | Úložiště | Dvě úložiště v jednom adresáři: SQLite (`metadata.sqlite`, stdlib `sqlite3`) pro manifest, akty a znění, LanceDB pro chunky s vektory a se sloupci pro filtr. Rozhodnuto 30. 11. 2026; SQLite dostalo přednost před DuckDB, protože je ve standardní knihovně. |
 | Rozsah indexu | Nový index přijímá jen chunky z e-Sbírky. Výstupy `chunker.py` a `chunker_html.py` indexer odmítne, dokud nepřijde migrace (fáze 8) a EUR-Lex (fáze 9). Rozhodnuto 30. 11. 2026. |
-| Vyhledávání | Vedle vektorového hledání bude server umět fulltextové a hybridní (fulltext + vektory). Rozhodnuto 1. 12. 2026, úkoly jsou u fáze 6. |
+| Vyhledávání | Vedle vektorového hledání umí server fulltextové a hybridní (fulltext + vektory). Rozhodnuto 1. 12. 2026, zavedeno 7. 12. 2026. Výchozí zůstává vektorové: na sadě v1 je nejlepší (rozhodnuto 7. 12. 2026 podle měření, viz Způsoby hledání). |
+| ANN index | `IVF_SQ` (skalární kvantizace) s přepočtem pětinásobku kandidátů plnými vektory. Na tabulce velikosti Sbírky najde stejných prvních 20 chunků jako přesné hledání za 12 ms místo 730 ms. Rozhodnuto 7. 12. 2026, `IVF_PQ` ztrácel třetinu až dvě třetiny výsledků. |
 | Historie v indexu | Znění, které vypadne z rozsahu (novela ukončila jeho účinnost, akt byl zrušen), v indexu zůstává s platností podle e-Sbírky. Smaže se jen znění, které e-Sbírka přestala vést jako vyhlášené. Rozhodnuto 4. 12. 2026; filtr podle účinnosti patří serveru (fáze 6). |
 | Fáze 6 ve dvou částech | První část: bezpečné filtry, akt podle citace, účinnost k datu, výpis podle jednotek e-Sbírky, nástroje pro dohledání aktu, členění a změny, hledání za abstrakcí (zatím jen vektorové). Druhá část: fulltext, hybrid, způsob hledání ve vyhodnocení, reranker, ANN a katalog všech aktů. Rozhodnuto 6. 12. 2026. |
 | Stará databáze | Server čte jen databázi s manifestem v aktuálním schématu. Databázi bez manifestu (stávající `law_db` z docx) odmítne a poradí ji postavit znovu; obsluhuje ji větev `legacy` (`v0.1.0`). Rozhodnuto 6. 12. 2026. |
@@ -35,7 +36,7 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 - **Účinnost řešit filtrem při dotazu:** chunk nese platnost od/do a server filtruje k dnešnímu datu. Budoucí znění jsou v datech předem, takže denní přepínání účinnosti není potřeba a měsíční synchronizace stačí.
 - **Image obsahuje kód a model, databáze žije ve volume.** Dlouho běžící kontejner s HTTP transportem místo stdio.
 - **Snímek databáze jako samostatný artefakt** s manifestem (model, dimenze, datum dat, verze schématu) pro případné sdílení.
-- **Přepínatelný způsob hledání:** server nabídne všechny způsoby (vektorový, fulltextový, hybridní, případně s rerankerem) a jeden se vybere při spuštění argumentem nebo konfigurací. Navrženo 1. 12. 2026.
+- **Reranker** (viz níže) jako další způsob v přepínání. Přepínání samo je od 6. 12. 2026 zavedené (`--search`, `LAW_SEARCH`).
 - **Reranker** jako druhý krok hledání: model, který čte dotaz a ustanovení pohromadě a přeřadí kandidáty z prvního kroku. Zavede se, jen když jeho přínos obhájí měření (viz fáze 6).
 - **Filtry podle typu aktu.**
 - **Úřední list** (`ul0`, `ul1`) ve výchozím stavu nevektorizovat.
@@ -242,7 +243,7 @@ Zavedeno 1. 12. 2026 (fáze 3, druhá část). Podrobnosti a příkazy jsou v `e
 - **Dotazy `evaluation/queries/v1.toml`:** 120 dotazů, 15 v každé z osmi kategorií. Správné jednotky jsou `AKT:JEDNOTKA:ČÍSLO`; test hlídá, že je korpus obsahuje.
 - **`tools/evaluate_embedding.py`** připojí model přes `embedding_backends`, embeduje korpus a dotazy, hledá přesným kosinem v paměti (numpy) a zapíše záznam do `evaluation/results/<model>/`. Existující záznam nepřepíše.
 - **Záznam** nese vše z požadavků na výběr modelu a u každého dotazu prvních 20 jednotek s podobností. Verzi běhového prostředí dodává `embedding_backends.runtime_version`; do profilu modelu nepatří, protože databázi neurčuje.
-- **Způsob hledání** je v záznamu od prvního uloženého měření (`search`: vektorové, kosinus, přesné), aby se pozdější měření fulltextu a hybridního hledání nedala zaměnit s vektorovým.
+- **Způsob hledání** je v záznamu od prvního uloženého měření (`search`: vektorové, kosinus, přesné), aby se pozdější měření fulltextu a hybridního hledání nedala zaměnit s vektorovým. Od 7. 12. 2026 měří nástroj s `--search` i způsoby hledání serveru a záznam nese i analýzu textu a ANN index (viz Způsoby hledání).
 - **Ověřeno 1. 12. 2026 s Ollamou 0.33.2:** nástroj doběhl s `nomic-embed-text` (s prefixy i bez nich) a s `bge-m3`, korpus embeduje za 30 až 60 s a sada modely zřetelně rozlišuje. Uložená měření jsou níže ve Výsledcích měření.
 
 Zjištěno při ověření:
@@ -543,7 +544,8 @@ Zavedeno 6. 12. 2026 (fáze 6, první část). Server odpovídá přes `LawLibra
 - `Act` nese název (`title`). Dump 001 ho má v `akt-název-vyhlášený`. SPARQL endpoint predikát pro název nemá (ověřeno 6. 12. 2026), takže `chunker_esbirka.py` píše prázdný název. Formát 2 se dál čte, název je v něm prázdný.
 - Chunk nese své členění (`divisions`: cesta uzlu, označení a nadpis každého strukturního předka). Indexer z něj složí strom znění (`outline.py`) a uloží ho do tabulky `division` v `metadata.sqlite`.
 - `metadata.sqlite` má i tabulku `alias`. Indexer do ní přenese `aliases.toml` (`--aliases`). Alias patří jedinému aktu, i když se nebere ohled na velikost písmen a diakritiku.
-- Databáze ve schématu 3 se musí postavit znovu (`--recreate`). Úložiště fragmentů bez názvů aktů krok `chunk` odmítne, `import` ho postaví znovu.
+- Schéma 5 (7. 12. 2026) přidalo sloupec `search_text` s termy pro fulltextový index a jméno analýzy textu v manifestu (viz Způsoby hledání). Databáze ve starším schématu se musí postavit znovu (`--recreate`).
+- Úložiště fragmentů bez názvů aktů krok `chunk` odmítne, `import` ho postaví znovu.
 
 **Nástroje.**
 
@@ -559,7 +561,7 @@ Zavedeno 6. 12. 2026 (fáze 6, první část). Server odpovídá přes `LawLibra
 - **Akt** se jmenuje citací, identifikátorem nebo aliasem. Pro nástroje, které čtou jeden akt, se akt podle slov z názvu nevybírá: shoda slov je jen přibližná, takže server odpoví nabídkou aktů a požádá o citaci.
 - **Účinné znění** vybírají všechny nástroje stejně (`effective_version`): vyhlášený text platí, jen když žádné konsolidované znění není účinné. Vyhlášený text nemá konec účinnosti, takže když akt dostane první konsolidované znění a vyhlášený text zůstane v indexu jako historie, podle dat by ke dni platila obě. Hledání proto z rozsahu vyřadí znění, před kterými má ke dni přednost jiné znění téhož aktu (`SearchScope.superseded`); bez aktu je vybere z účinných znění všech aktů (`versions_effective_on`).
 - **Filtry** skládá server z hodnot z databáze (`act_id`, den) a uzavírá je jako literály. Text volajícího se do nich nedostane, takže apostrof nic nerozbije.
-- **Způsob hledání** se volí při spuštění (`--search`, `LAW_SEARCH`) ze seznamu `SEARCH_METHODS` v `src/law_search.py`. Zatím je v něm jen `vector`.
+- **Způsob hledání** se volí při spuštění (`--search`, `LAW_SEARCH`) ze seznamu `SEARCH_METHODS` v `src/law_search.py`: `vector` (výchozí), `fulltext` a `hybrid` (viz Způsoby hledání).
 
 **Omezení.**
 
@@ -568,6 +570,63 @@ Zavedeno 6. 12. 2026 (fáze 6, první část). Server odpovídá přes `LawLibra
 - **Akty mimo databázi** (novely, zrušené předpisy) server nezná, ani jejich názvy. To řeší katalog všech aktů ve druhé části.
 - **Názvy aktů ze SPARQL** jsou prázdné. Akt, jehož soubor chunků vznikl přes `chunker_esbirka.py`, se dá najít jen citací, identifikátorem nebo aliasem.
 - **Zkratky** jsou ruční seznam asi dvaceti aktů v `aliases.toml`.
+
+## Způsoby hledání
+
+Zavedeno 7. 12. 2026 (fáze 6, druhá část).
+
+**Fulltext.** Tokenizéry LanceDB češtinu neskloňují (stemmery tantivy češtinu nemají), proto se text analyzuje v Pythonu (`src/fulltext_analysis.py`): slova malými písmeny projdou lehkým českým stemmerem (`src/czech_stemmer.py`, light stemmer Dolamic a Savoy, jaký má i Lucene) a pak ztratí diakritiku. Stemmer zná pádové koncovky i bez diakritiky, takže dotaz „vlastnickeho“ dostane stejný kmen jako text „vlastnického“; přivlastňovací „ův“ bez diakritiky ne, protože „uv“ by ze „smlouv“ udělalo „smlo“.
+
+- Indexer uloží termy embed textu do sloupce `search_text` a LanceDB nad ním staví fulltextový index, který termy jen dělí mezerou (`ChunkTable.build_fulltext_index`). Server stejně analyzuje dotaz a řadí podle BM25.
+- **Databáze nese jméno analýzy** v manifestu (`analyzer`, nyní `cs-light-1`; schéma 5). Indexer databázi s jinou analýzou nedoplní, server nad ní fulltextové ani hybridní hledání nespustí a poradí ji postavit znovu. Změna analýzy je nové jméno.
+- **Ověřeno na češtině:** testy hledají „kupni smlouvy“ v textu „Kupní smlouva“. Na sadě v1 má kategorie dotazů bez diakritiky ve fulltextu nDCG@10 0,754, skoro jako vektorové hledání (0,825).
+- Známé slabiny stemmeru: vkladné e se pozná jen na konci kmene, takže „nájem“ a „nájmu“ dají různé kmeny („naj“, „najm“); stop slova se nevynechávají, BM25 je jen podle IDF tlumí.
+
+**Hybridní hledání** (`HybridSearch`) vezme od vektorového a fulltextového hledání po 50 kandidátech a sloučí je reciproční fúzí pořadí (RRF, k = 60, obě pořadí se stejnou vahou). Podobnost výsledku je z vektorového hledání, BM25 se jako podobnost neukazuje.
+
+**Vyhodnocení způsobu hledání.** `tools/evaluate_embedding.py --search vector|fulltext|hybrid` zaindexuje korpus indexerem do dočasné databáze (i s fulltextovým a ANN indexem) a dotazy položí způsobem ze `SEARCH_METHODS`, takže měří přesně to, co dělá server. Bez `--search` (`exact`) hledá jako dřív přesně v paměti; tak se dál porovnávají modely. Záznam nese v `search` způsob, podobnost, analýzu textu a druh ANN indexu.
+
+Změřeno 7. 12. 2026, `bge-m3` (revize `5617a9f6…`) přes sentence-transformers na RTX 4070, korpus v1, dotazy v1. Záznamy jsou v `evaluation/results/BAAI-bge-m3/`.
+
+| Způsob | ANN index | nDCG@10 | R@1 | R@5 | R@10 | R@20 | MRR@10 | Dotaz | Záznam |
+|---|---|---|---|---|---|---|---|---|---|
+| přesně v paměti | – | 0,756 | 0,575 | 0,858 | 0,904 | 0,950 | 0,713 | | `20261201T201138Z…` |
+| vector | IVF_PQ | 0,701 | 0,533 | 0,800 | 0,842 | 0,887 | 0,657 | 11 ms | `20261207T024116Z…` |
+| vector | IVF_SQ + refine 5 | **0,756** | 0,575 | 0,858 | 0,904 | 0,950 | 0,713 | 11 ms | `20261207T030419Z…` |
+| fulltext | – | 0,451 | 0,321 | 0,512 | 0,583 | 0,637 | 0,410 | 3 ms | `20261207T024325Z…` |
+| hybrid | IVF_PQ | 0,643 | 0,458 | 0,742 | 0,812 | 0,892 | 0,594 | 15 ms | `20261207T024535Z…` |
+| hybrid | IVF_SQ + refine 5 | 0,667 | 0,458 | 0,742 | 0,883 | 0,921 | 0,605 | 15 ms | `20261207T030629Z…` |
+
+nDCG@10 po kategoriích (IVF_SQ):
+
+| Způsob | lay | legal_term | paraphrase | keyword | no_diacritics | english | cross_act | article_or_attachment |
+|---|---|---|---|---|---|---|---|---|
+| vector | **0,69** | 0,74 | **0,41** | **0,69** | 0,83 | **0,75** | **1,00** | **0,95** |
+| fulltext | 0,20 | 0,66 | 0,07 | 0,31 | 0,75 | 0,00 | 0,91 | 0,71 |
+| hybrid | 0,42 | **0,77** | 0,31 | 0,52 | **0,85** | 0,64 | 0,98 | 0,86 |
+
+- **Výchozí zůstává vektorové hledání** (rozhodnuto 7. 12. 2026). Hybrid pomůže jen u právních termínů a dotazů bez diakritiky, u laických dotazů, hesel a parafrází ztrácí víc. Fulltext sám neodpovídá na parafráze a anglické dotazy vůbec.
+- **Menší váha fulltextu hybrid nezachrání.** Pokus nad toutéž databází (přesné vektory, bez záznamu): váha fulltextu 1 dává nDCG@10 0,667–0,673, 0,5 dává 0,699, 0,3 dává 0,723 a 0,2 dává 0,744. S klesající vahou se hybrid jen blíží vektorovému hledání (0,756), nepředběhne ho; počet kandidátů (20, nebo 50) nerozhoduje. Váhu laděnou na téže sadě by navíc nešlo věřit, proto hybrid zůstává s rovnými vahami jako volba.
+- Sada v1 je psaná pro výběr modelu, hesel a přesných termínů má málo. Kde by fulltext pomohl nejvíc (číslo jednotky, vzácné slovo, citace), sada nezkouší. Výsledek může změnit jiná sada dotazů.
+
+**ANN index.** Zjištěno 30. 11. 2026, že hledání přes `IVF_PQ` vrací slabé výsledky. Příčina (dohledáno 7. 12. 2026) je produktová kvantizace: 64 podvektorů po 16 dimenzích s 8 bity zkreslí vzdálenosti vektorů `bge-m3` tak, že pořadí blízkých kandidátů neodpovídá. Větší `nprobes` nepomohl, přepočet kandidátů (`refine_factor`) ano. Metrika za tím nebyla: index i dotaz byly kosinové (index s jinou metrikou LanceDB nepoužije a hledá přesně).
+
+Pokus na tabulce o velikosti Sbírky (179 512 řádků: vektory korpusu v1 a 37 kopií se šumem, 120 dotazů sady v1, filtr podle účinnosti; recall = podíl přesných prvních 20 chunků, které index najde):
+
+| Index | recall@20 | nejhorší dotaz | Stavba | Dotaz |
+|---|---|---|---|---|
+| bez indexu (přesně) | 1,000 | 1,00 | – | 728 ms |
+| IVF_PQ 256 oddílů, 64 podvektorů | 0,333 | 0,00 | 22 s | 8 ms |
+| IVF_PQ + refine 10 | 0,645 | 0,00 | 22 s | 9 ms |
+| IVF_PQ + nprobes 40 + refine 10 | 0,661 | 0,00 | 22 s | 11 ms |
+| IVF_HNSW_SQ | 0,658 | 0,00 | 7 s | 9 ms |
+| IVF_HNSW_SQ + refine 5 | 0,904 | 0,00 | 7 s | 10 ms |
+| IVF_SQ | 0,982 | 0,90 | 4 s | 11 ms |
+| **IVF_SQ + refine 5** | **1,000** | **1,00** | 4 s | 12 ms |
+
+- Kopie se šumem tvoří shluky blízkých vektorů, takže pokus je na ANN přísnější než skutečná Sbírka. Na korpusu v1 (4 724 řádků) dává IVF_SQ s přepočtem stejné metriky jako přesné hledání.
+- Počet oddílů volí LanceDB podle počtu řádků; indexer ho už nenastavuje.
+- Index se staví i nad tabulkou o pár řádcích. Když se postavit nepodaří, indexer to vypíše jako varování a server hledá přesně.
 
 ## Otevřené otázky
 
@@ -640,7 +699,7 @@ Popis výsledku je v oddílu Datový model.
 
 **Požadavky na výběr modelu** (zadáno 30. 11. 2026). Finální model se vybírá měřením a výběr musí jít zpětně doložit:
 
-- **Stejné podmínky pro všechny kandidáty.** Každý model se vyhodnotí nad stejnými chunky a stejnou sadou dotazů, přesným hledáním bez ANN indexu (jeho vada je zapsaná u fáze 6).
+- **Stejné podmínky pro všechny kandidáty.** Každý model se vyhodnotí nad stejnými chunky a stejnou sadou dotazů, přesným hledáním bez ANN indexu.
 - **Výsledky se ukládají pro každý model a jeho verzi zvlášť**, ve strojově čitelném tvaru v repozitáři. Nové měření starší výsledky nepřepisuje, aby šly modely i jejich verze porovnat později.
 - **Záznam jednoho měření nese:**
   - model a jeho přesnou verzi (digest v Ollamě, revizi na Hugging Face),
@@ -711,12 +770,12 @@ První část (hotová 6. 12. 2026, viz Server):
 
 Druhá část:
 
-- [ ] Fulltextový index v LanceDB. Vzniká při indexaci, takže o něm rozhoduje indexer a databáze musí nést, jestli ho má. Ověřit na češtině skloňování a hledání bez diakritiky.
-- [ ] Hybridní hledání (fulltext + vektory) jako další `SearchMethod`. Výchozí způsob určí měření.
-- [ ] Rozšířit vyhodnocovací nástroj o způsob hledání: dnes hledá jen přesným kosinem v paměti. Způsob hledání bude další údaj záznamu měření, aby šly varianty porovnat na stejné sadě dotazů.
+- [x] Fulltextový index v LanceDB. Indexer ho staví vždy, manifest nese jméno analýzy textu (schéma 5). Skloňování a hledání bez diakritiky řeší vlastní analýza s lehkým českým stemmerem (viz Způsoby hledání).
+- [x] Hybridní hledání (fulltext + vektory, RRF) jako další `SearchMethod`. Výchozí zůstává vektorové podle měření ze 7. 12. 2026.
+- [x] Rozšířit vyhodnocovací nástroj o způsob hledání (`--search`): měří způsob serveru nad korpusem zaindexovaným indexerem. Záznam nese způsob, analýzu textu a ANN index.
 - [ ] Reranker: změřit přínos a čas na dotaz při přeřazení prvních 50 kandidátů, potom rozhodnout, jestli ho zavést jako volitelný druhý krok.
-- [ ] ANN index pro velký objem.
-- [ ] Opravit kvalitu vyhledávání přes ANN index (viz zjištění níže).
+- [x] ANN index pro velký objem: `IVF_SQ` s přepočtem kandidátů, ověřený na tabulce velikosti Sbírky.
+- [x] Opravit kvalitu vyhledávání přes ANN index: příčinou byla produktová kvantizace `IVF_PQ` (viz Způsoby hledání).
 - [ ] Katalog všech aktů včetně novel a zrušených předpisů (varianta C): názvy a citace všech vyhlášených aktů z dumpu 001 a vazby novel na akty, které mění (sada 007), aby server znal i akty, které nevektorizuje, a uměl říct, kterou novelou se znění změnilo.
 
 **Způsoby hledání** (zadáno 1. 12. 2026). Hybridní a fulltextové hledání je rozhodnuté, přepínání a reranker jsou návrhy. Pořadí: nejdřív výběr embedding modelu (fáze 3), protože rozdíl mezi modely je řádově větší než to, co může přidat reranker. Východiska z měření `bge-m3` na sadě v1 (čísla odpovídají uloženému záznamu z Ollamy, viz Výsledky měření):
@@ -727,7 +786,7 @@ Druhá část:
 - **Podobnost není míra jistoty.** První výsledek má podobnost 0,50 až 0,78, když je správný, a 0,46 až 0,75, když není. Pevný práh podobnosti proto špatné výsledky neodfiltruje.
 - **Cena rerankeru:** další model (například `bge-reranker-v2-m3`), desítky průchodů modelem na dotaz a běh v procesu, tedy až s backendy z fáze 3. Dlouhá ustanovení se do jeho okna nemusí vejít celá.
 
-Zjištěno 30. 11. 2026: vyhledávání přes ANN index (IVF_PQ, 64 oddílů, 48 podvektorů) vrací slabé výsledky. Na dotaz „kupní smlouva převod vlastnického práva“ nad OZ dá § 1085, § 6 a § 981 s podobností 0,51, přesné hledání bez indexu § 2133, § 2132 a § 1388 s podobností 0,76. Uložené vektory jsou správné, parametry indexu jsou stejné jako před fází 2 a stávající `law_db` se chová stejně. Příčina není dohledaná.
+Zjištěno 30. 11. 2026: vyhledávání přes ANN index (IVF_PQ, 64 oddílů, 48 podvektorů) vrací slabé výsledky. Na dotaz „kupní smlouva převod vlastnického práva“ nad OZ dá § 1085, § 6 a § 981 s podobností 0,51, přesné hledání bez indexu § 2133, § 2132 a § 1388 s podobností 0,76. Příčina dohledaná a opravená 7. 12. 2026 (viz Způsoby hledání, ANN index).
 
 ### 7. Kontejner
 
