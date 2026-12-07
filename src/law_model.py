@@ -15,7 +15,8 @@ from embedding import EmbeddingProfile
 
 # Verze schématu databáze, tedy tabulky chunků a metadat. Verze 1 je tabulka bez manifestu,
 # verze 2 má manifest jen se jménem modelu a dimenzí, verze 3 s celým profilem modelu,
-# verze 4 název aktu, aliasy aktů a členění znění, verze 5 termy pro fulltextový index.
+# verze 4 název aktu, aliasy aktů a členění znění, verze 5 termy pro fulltextový index
+# a katalog všech aktů zdroje s jejich novelami.
 SCHEMA_VERSION = 5
 
 _UNIT_REF_SEPARATOR = ":"
@@ -122,6 +123,18 @@ class UnitRef:
 
     def __str__(self) -> str:
         return _UNIT_REF_SEPARATOR.join((self.act_id, self.unit, self.number))
+
+
+@dataclass(frozen=True)
+class Amendment:
+    """Akt, který změnil jiný akt; jeho změna nabyla účinnosti v daný den.
+
+    Den je začátek účinnosti znění, které změnou vzniklo.
+    """
+
+    amending_act_id: str
+    amended_act_id: str
+    effective_from: str  # ISO datum
 
 
 @dataclass(frozen=True)

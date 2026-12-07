@@ -5,11 +5,13 @@ Krok `import` vybere z dumpu 001 znění v rozsahu (`esbirka_scope`) a do
 úložiště fragmentů uloží jejich uzly z dumpu 003 a texty z dumpu 004.
 Krok `chunk` složí z každého uloženého znění soubor chunků ve formátu 2,
 stejný, jaký píše `chunker_esbirka.py` ze SPARQL endpointu; indexuje se
-pak `indexer.py`.
+pak `indexer.py`. Krok `acts` zapíše z dumpů 002 a 007 katalog všech aktů
+a jejich novel, který indexer přenese do metadat (`--acts`).
 
 Použití:
   uv run python src/esbirka_load.py import DUMPS --store esbirka/fragments.sqlite
   uv run python src/esbirka_load.py chunk --store esbirka/fragments.sqlite --output esbirka/chunks
+  uv run python src/esbirka_load.py acts DUMPS --output esbirka/acts.json
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from datetime import date
 from pathlib import Path
 from typing import NoReturn, Protocol
 
+from act_catalog import write_act_catalog
 from chunk_file import write_chunk_file
 from chunker_esbirka import (
     DEFAULT_CORRECTIONS_DIR,
@@ -33,6 +36,7 @@ from chunker_esbirka import (
     report_corrections,
     version_source,
 )
+from esbirka_act_dump import ACTS_DUMP, AMENDMENT_LINKS_DUMP, act_catalog_from_dumps
 from esbirka_corrections import (
     Correction,
     CorrectionError,
@@ -286,16 +290,18 @@ def chunk_file_name(version: Version) -> str:
 DEFAULT_STORE = Path("esbirka/fragments.sqlite")
 DEFAULT_OUTPUT = Path("esbirka/chunks")
 DEFAULT_CATALOG = Path("esbirka/catalog.json")
+DEFAULT_ACTS = Path("esbirka/acts.json")
 
 
 def main(argv: Sequence[str] | None = None, today: date | None = None) -> None:
     today = today or date.today()
     args = _parser(today).parse_args(argv)
-    store = SqliteFragmentStore(args.store)
-    if args.command == "import":
-        _run_import(store, args)
+    if args.command == "acts":
+        _run_acts(args)
+    elif args.command == "import":
+        _run_import(SqliteFragmentStore(args.store), args)
     else:
-        _run_chunk(store, args, today)
+        _run_chunk(SqliteFragmentStore(args.store), args, today)
 
 
 def _parser(today: date) -> argparse.ArgumentParser:
@@ -344,6 +350,17 @@ def _parser(today: date) -> argparse.ArgumentParser:
         default=DEFAULT_CORRECTIONS_DIR,
         help="Adresář se soubory oprav dat <akt>.toml (výchozí: corrections/ v repozitáři)",
     )
+    acts = commands.add_parser(
+        "acts",
+        help=f"Zapiš katalog všech aktů a jejich novel z dumpů {ACTS_DUMP} a {AMENDMENT_LINKS_DUMP}.",
+    )
+    acts.add_argument("dumps", type=Path, help="Adresář se staženými dumpy")
+    acts.add_argument(
+        "--output",
+        type=Path,
+        default=DEFAULT_ACTS,
+        help=f"Katalog aktů pro indexer.py --acts (výchozí: {DEFAULT_ACTS})",
+    )
     return ap
 
 
@@ -354,6 +371,18 @@ def _add_store_argument(parser: argparse.ArgumentParser, help_suffix: str = "") 
         default=DEFAULT_STORE,
         help=f"Úložiště fragmentů{help_suffix} (výchozí: {DEFAULT_STORE})",
     )
+
+
+def _run_acts(args: argparse.Namespace) -> None:
+    missing = [
+        name for name in (ACTS_DUMP, AMENDMENT_LINKS_DUMP) if not (args.dumps / name).is_file()
+    ]
+    if missing:
+        _fail(f"V {args.dumps} chybí {', '.join(missing)}.")
+    catalog = act_catalog_from_dumps(args.dumps)
+    write_act_catalog(args.output, catalog)
+    print(f"Akty: {len(catalog.acts)}, novely: {len(catalog.amendments)}")
+    print(f"Katalog aktů: {args.output}")
 
 
 def _run_import(store: SqliteFragmentStore, args: argparse.Namespace) -> None:
