@@ -70,6 +70,23 @@ def test_search_of_an_act_finds_only_its_rows(lance_table: Any, search: VectorSe
     assert [hit.row["id"] for hit in hits] == ["zok"]
 
 
+def test_search_leaves_out_superseded_versions_effective_on_the_day(
+    lance_table: Any, search: VectorSearch
+) -> None:
+    promulgated = "cz/sb/2012/89/0000-00-00"
+    lance_table.add(
+        [
+            chunk_row("promulgated", promulgated, text="a", valid_from="2014-01-01"),
+            chunk_row("consolidated", text="a"),
+        ]
+    )
+
+    scope = SearchScope(day=DAY, superseded=frozenset({promulgated}))
+    hits = search.search("a", scope, limit=10)
+
+    assert [hit.row["id"] for hit in hits] == ["consolidated"]
+
+
 def test_search_gives_at_most_the_limit(lance_table: Any, search: VectorSearch) -> None:
     lance_table.add([chunk_row(str(number), text=str(number)) for number in range(5)])
 

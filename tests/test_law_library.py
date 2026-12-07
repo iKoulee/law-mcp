@@ -30,6 +30,14 @@ OZ_2026 = OZ_ACT_VERSION  # účinné 2026-01-01 až 2026-12-31
 OZ_2027 = replace(
     OZ_ACT_VERSION, version_id="cz/sb/2012/89/2027-01-01", valid_from="2027-01-01", valid_to=None
 )
+# Vyhlášený text nemá konec platnosti, takže ke dni platí vedle konsolidovaného znění.
+OZ_PROMULGATED = replace(
+    OZ_ACT_VERSION,
+    version_id="cz/sb/2012/89/0000-00-00",
+    valid_from="2012-03-22",
+    valid_to=None,
+    is_promulgated=True,
+)
 
 
 @pytest.fixture
@@ -141,6 +149,42 @@ def test_search_in_an_act_finds_only_its_effective_version(
     result = library.search("koupě", DAY_2026, limit=5, act_reference="89/2012 Sb.")
 
     assert result.act == OZ_ACT
+    assert [hit.row["id"] for hit in result.hits] == ["2026"]
+
+
+def test_search_in_an_act_leaves_out_the_promulgated_text_of_a_consolidated_act(
+    library: LawLibrary, store: SqliteMetadataStore, lance_table: Any
+) -> None:
+    store.register(OZ_ACT, OZ_PROMULGATED)
+    lance_table.add(
+        [
+            chunk_row(
+                "promulgated", OZ_PROMULGATED.version_id, text="koupě", valid_from="2012-03-22"
+            ),
+            chunk_row("2026", OZ_2026.version_id, text="koupě"),
+        ]
+    )
+
+    result = library.search("koupě", DAY_2026, limit=5, act_reference="89/2012 Sb.")
+
+    assert [hit.row["id"] for hit in result.hits] == ["2026"]
+
+
+def test_search_without_an_act_leaves_out_the_promulgated_text_of_a_consolidated_act(
+    library: LawLibrary, store: SqliteMetadataStore, lance_table: Any
+) -> None:
+    store.register(OZ_ACT, OZ_PROMULGATED)
+    lance_table.add(
+        [
+            chunk_row(
+                "promulgated", OZ_PROMULGATED.version_id, text="koupě", valid_from="2012-03-22"
+            ),
+            chunk_row("2026", OZ_2026.version_id, text="koupě"),
+        ]
+    )
+
+    result = library.search("koupě", DAY_2026, limit=5)
+
     assert [hit.row["id"] for hit in result.hits] == ["2026"]
 
 

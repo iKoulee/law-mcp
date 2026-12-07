@@ -20,10 +20,16 @@ type QueryEmbedderProvider = Callable[[], QueryEmbedder]
 
 @dataclass(frozen=True)
 class SearchScope:
-    """Které řádky hledání bere v úvahu: znění účinná ke dni, případně jen jednoho aktu."""
+    """Které řádky hledání bere v úvahu: znění účinná ke dni, případně jen jednoho aktu.
+
+    `superseded` jsou znění, která sice ke dni platí, ale přednost má jiné znění téhož
+    aktu: vyhlášený text vedle konsolidovaného znění (`effective_version`). Řádky si to
+    samy nepoznají, vyhlášený text nemá konec platnosti.
+    """
 
     day: date
     act_id: str | None = None
+    superseded: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -71,6 +77,9 @@ def scope_filter(scope: SearchScope) -> str:
     conditions = [f"valid_from <= {day}", f"(valid_to IS NULL OR valid_to >= {day})"]
     if scope.act_id is not None:
         conditions.append(f"act_id = {sql_string(scope.act_id)}")
+    if scope.superseded:
+        excluded = ", ".join(sql_string(version_id) for version_id in sorted(scope.superseded))
+        conditions.append(f"version_id NOT IN ({excluded})")
     return " AND ".join(conditions)
 
 

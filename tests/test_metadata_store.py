@@ -308,6 +308,17 @@ def test_versions_starting_between_lists_versions_effective_from_inside_the_rang
     ]
 
 
+def test_versions_effective_on_lists_versions_of_every_act_in_force_on_the_day(
+    store: SqliteMetadataStore,
+) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION)
+    store.register(OZ_ACT, OZ_VERSION_2027)
+    store.register(EIDAS, EIDAS_VERSION)
+
+    assert store.versions_effective_on("2026-12-31") == [OZ_ACT_VERSION, EIDAS_VERSION]
+    assert store.versions_effective_on("2027-01-01") == [OZ_VERSION_2027, EIDAS_VERSION]
+
+
 def test_version_count_counts_the_versions_of_every_act(store: SqliteMetadataStore) -> None:
     store.register(OZ_ACT, OZ_ACT_VERSION)
     store.register(OZ_ACT, OZ_VERSION_2027)

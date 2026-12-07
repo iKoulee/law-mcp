@@ -34,6 +34,8 @@ class LibraryCatalog(Protocol):
 
     def versions_starting_between(self, after: str, until: str) -> list[ActVersion]: ...
 
+    def versions_effective_on(self, day: str) -> list[ActVersion]: ...
+
     def version_count(self) -> int: ...
 
     def data_date(self) -> str | None: ...
@@ -148,7 +150,8 @@ class LawLibrary:
     ) -> SearchResult:
         """Nejlepší chunky ve zněních účinných ke dni, případně jen v jednom aktu."""
         act = self._finder().resolve(act_reference) if act_reference else None
-        scope = SearchScope(day=day, act_id=act.act_id if act else None)
+        act_id = act.act_id if act else None
+        scope = SearchScope(day=day, act_id=act_id, superseded=self._superseded(day, act_id))
         return SearchResult(act=act, hits=self._search.search(query, scope, limit))
 
     def act_changes(self, act_reference: str, since: date, until: date) -> ActChanges:
@@ -197,8 +200,29 @@ class LawLibrary:
             raise NoEffectiveVersionError(act, day, versions)
         return act, version
 
+    def _superseded(self, day: date, act_id: str | None) -> frozenset[str]:
+        """Znění účinná ke dni, před kterými má přednost jiné znění téhož aktu."""
+        candidates = (
+            self._catalog.versions(act_id)
+            if act_id
+            else self._catalog.versions_effective_on(day.isoformat())
+        )
+        return _superseded_on(candidates, day)
+
     def _finder(self) -> ActFinder:
         return ActFinder(self._catalog.acts(), self._catalog.aliases())
+
+
+def _superseded_on(versions: Sequence[ActVersion], day: date) -> frozenset[str]:
+    by_act: dict[str, list[ActVersion]] = {}
+    for version in versions:
+        if version.is_effective_on(day):
+            by_act.setdefault(version.act_id, []).append(version)
+    superseded: set[str] = set()
+    for effective in by_act.values():
+        chosen = effective_version(effective, day)
+        superseded.update(version.version_id for version in effective if version != chosen)
+    return frozenset(superseded)
 
 
 def _starts_between(version: ActVersion, since: date, until: date) -> bool:

@@ -557,6 +557,7 @@ Zavedeno 6. 12. 2026 (fáze 6, první část). Server odpovídá přes `LawLibra
 | `database_info()` | Počet aktů a znění, den, ke kterému jsou data jistě aktuální, a způsob hledání. |
 
 - **Akt** se jmenuje citací, identifikátorem nebo aliasem. Pro nástroje, které čtou jeden akt, se akt podle slov z názvu nevybírá: shoda slov je jen přibližná, takže server odpoví nabídkou aktů a požádá o citaci.
+- **Účinné znění** vybírají všechny nástroje stejně (`effective_version`): vyhlášený text platí, jen když žádné konsolidované znění není účinné. Vyhlášený text nemá konec účinnosti, takže když akt dostane první konsolidované znění a vyhlášený text zůstane v indexu jako historie, podle dat by ke dni platila obě. Hledání proto z rozsahu vyřadí znění, před kterými má ke dni přednost jiné znění téhož aktu (`SearchScope.superseded`); bez aktu je vybere z účinných znění všech aktů (`versions_effective_on`).
 - **Filtry** skládá server z hodnot z databáze (`act_id`, den) a uzavírá je jako literály. Text volajícího se do nich nedostane, takže apostrof nic nerozbije.
 - **Způsob hledání** se volí při spuštění (`--search`, `LAW_SEARCH`) ze seznamu `SEARCH_METHODS` v `src/law_search.py`. Zatím je v něm jen `vector`.
 
@@ -705,6 +706,7 @@ První část (hotová 6. 12. 2026, viz Server):
 - [x] Způsob hledání za abstrakcí (`SearchMethod`), server o konkrétním neví. Nový způsob je nová položka v `SEARCH_METHODS`, ne větev v nástroji `search_law`.
 - [x] Volba způsobu hledání při spuštění serveru (`--search`, `LAW_SEARCH`).
 - [x] Výpis podle jednotek z e-Sbírky: označení z `label`, citace aktu, všechny části rozdělené jednotky v `get_provision`, jedno znění aktu.
+- [x] Hledání vynechá vyhlášený text aktu, který má ke dni účinné konsolidované znění, stejně jako `get_provision` (připomínka z revize PR 15).
 - [x] Databázi bez manifestu server odmítne s radou ji postavit znovu; `OLLAMA_MODEL` a `embedding_backends.open_unverified` zanikly.
 
 Druhá část:

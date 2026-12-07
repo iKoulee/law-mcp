@@ -286,6 +286,17 @@ class SqliteMetadataStore:
             ).fetchall()
         return [_version(row) for row in rows]
 
+    def versions_effective_on(self, day: str) -> list[ActVersion]:
+        """Znění všech aktů, jejichž účinnost zahrnuje den (ISO datum), po aktech."""
+        with self._transaction() as connection:
+            rows = connection.execute(
+                f"SELECT {_VERSION_COLUMNS} FROM version "
+                "WHERE valid_from <= ? AND (valid_to IS NULL OR valid_to >= ?) "
+                "ORDER BY act_id, valid_from",
+                (day, day),
+            ).fetchall()
+        return [_version(row) for row in rows]
+
     def version_count(self) -> int:
         with self._transaction() as connection:
             (count,) = connection.execute("SELECT COUNT(*) FROM version").fetchone()
