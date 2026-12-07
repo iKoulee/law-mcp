@@ -20,6 +20,7 @@ import pytest
 import chunker_esbirka
 import indexer
 from act_aliases import DEFAULT_ALIASES_FILE, read_aliases
+from act_catalog import ActCatalog, write_act_catalog
 from chunk_file import ChunkFile, ChunkFileError, write_chunk_file
 from chunk_table import ChunkTable
 from conftest import (
@@ -47,7 +48,7 @@ from indexer import (
     index,
     load_chunks,
 )
-from law_model import SCHEMA_VERSION, Manifest, UnitKind, UnitRef
+from law_model import SCHEMA_VERSION, Amendment, Manifest, UnitKind, UnitRef
 from metadata_store import SqliteMetadataStore
 from version_catalog import (
     WITHDRAWAL_ALLOWANCE,
@@ -71,6 +72,11 @@ OTHER_ACT_FILE = ChunkFile(
     act=replace(OZ_ACT, act_id="cz/sb/2099/1", source_key="sb/2099/1", citation="1/2099 Sb."),
     version=replace(OZ_ACT_VERSION, act_id="cz/sb/2099/1", version_id="cz/sb/2099/1/2099-01-01"),
     chunks=[],
+)
+ACT_CATALOG = ActCatalog(
+    source_system="esbirka",
+    acts=[OZ_ACT, OTHER_ACT_FILE.act],
+    amendments=[Amendment(OTHER_ACT_FILE.act.act_id, OZ_ACT.act_id, "2026-01-01")],
 )
 MANIFEST = Manifest(schema_version=SCHEMA_VERSION, embedding=FAKE_PROFILE, analyzer=ANALYZER)
 MEASURED_BGE_COMMIT = "5617a9f61b028005a4858fdac845db406aefb181"
@@ -905,6 +911,14 @@ def test_index_stores_the_given_aliases(model: EmbeddingModel, db_path: Path) ->
     assert metadata(db_path).aliases() == {OZ_ACT.act_id: ["OZ"]}
 
 
+def test_index_stores_the_given_catalog_of_all_acts(model: EmbeddingModel, db_path: Path) -> None:
+    index([OZ_EXCERPT], db_path, model, act_catalog=ACT_CATALOG)
+
+    store = metadata(db_path)
+    assert store.catalog_acts() == ACT_CATALOG.acts
+    assert store.amendments_of(OZ_ACT.act_id) == ACT_CATALOG.amendments
+
+
 def test_index_without_aliases_keeps_the_stored_ones(model: EmbeddingModel, db_path: Path) -> None:
     index([OZ_EXCERPT], db_path, model, aliases={OZ_ACT.act_id: ["OZ"]})
 
@@ -1155,6 +1169,7 @@ def test_main_passes_defaults_to_index(
             "catalog": None,
             "allowed_withdrawals": 0,
             "aliases": read_aliases(DEFAULT_ALIASES_FILE),
+            "act_catalog": None,
         }
     ]
 
@@ -1185,6 +1200,7 @@ def test_main_passes_options_to_index(
             "catalog": None,
             "allowed_withdrawals": 0,
             "aliases": read_aliases(DEFAULT_ALIASES_FILE),
+            "act_catalog": None,
         }
     ]
 
@@ -1218,6 +1234,34 @@ def test_main_passes_the_aliases_read_from_the_given_file_to_index(
     run_cli(monkeypatch, str(OZ_EXCERPT), "--aliases", str(aliases_path))
 
     assert [call["aliases"] for call in index_calls] == [{"cz/sb/2012/89": ["OZ"]}]
+
+
+def test_main_passes_the_act_catalog_read_from_its_file_to_index(
+    monkeypatch: pytest.MonkeyPatch, index_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    acts_path = tmp_path / "acts.json"
+    write_act_catalog(acts_path, ACT_CATALOG)
+
+    run_cli(monkeypatch, str(OZ_EXCERPT), "--acts", str(acts_path))
+
+    assert [call["act_catalog"] for call in index_calls] == [ACT_CATALOG]
+
+
+def test_main_reports_an_unreadable_act_catalog_and_exits_with_status_1(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    acts_path = tmp_path / "acts.json"
+    acts_path.write_text("{}", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, str(OZ_EXCERPT), "--acts", str(acts_path))
+
+    assert exit_info.value.code == 1
+    assert "Chyba: acts.json není katalog aktů" in capsys.readouterr().err
+    assert index_calls == []
 
 
 def test_main_reports_an_invalid_aliases_file_and_exits_with_status_1(

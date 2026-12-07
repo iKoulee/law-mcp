@@ -61,6 +61,7 @@ from lancedb.pydantic import LanceModel, Vector
 import embedding_backends
 import embedding_sentence_transformers
 from act_aliases import DEFAULT_ALIASES_FILE, AliasError, Aliases, read_aliases
+from act_catalog import ActCatalog, ActCatalogFileError, read_act_catalog
 from chunk_file import ChunkFile, ChunkFileError, read_chunk_file
 from chunk_table import (
     VECTOR_INDEX_TYPE,
@@ -328,6 +329,7 @@ def index(
     catalog: VersionCatalog | None = None,
     allowed_withdrawals: int = 0,
     aliases: Aliases | None = None,
+    act_catalog: ActCatalog | None = None,
 ) -> IndexSummary:
     """
     Zaindexuje chunky do LanceDB a vrátí souhrn toho, co se změnilo.
@@ -349,6 +351,7 @@ def index(
         allowed_withdrawals: Kolik znění smí katalog smazat i nad meze, podle kterých
             se pozná neúplný katalog.
         aliases: Zkratky a ustálené názvy aktů; nahradí uložené. Bez nich uložené zůstanou.
+        act_catalog: Všechny akty zdroje a jejich novely; nahradí uložené. Bez něj uložený zůstane.
     """
     print("\n1) Načítám chunky...")
     chunk_files = _read_chunk_files(chunk_paths)
@@ -371,6 +374,8 @@ def index(
     _register_versions(store, chunk_files.values())
     if aliases is not None:
         store.replace_aliases(aliases)
+    if act_catalog is not None:
+        store.replace_act_catalog(act_catalog)
     chunk_table = ChunkTable(table)
     print(f"   Tabulka má {chunk_table.count_rows()} záznamů.")
     stored = chunk_table.fingerprints()
@@ -772,11 +777,19 @@ def main() -> None:
         default=DEFAULT_ALIASES_FILE,
         help="Soubor se zkratkami a ustálenými názvy aktů (výchozí: aliases.toml v repozitáři)",
     )
+    ap.add_argument(
+        "--acts",
+        type=Path,
+        help=(
+            "Katalog všech aktů a jejich novel (z esbirka_load.py acts); nahradí uložený, "
+            "bez něj uložený zůstane"
+        ),
+    )
     ap.add_argument("--dry-run", action="store_true", help="Ověř chunky bez připojení modelu")
     args = ap.parse_args()
 
     # Ověř vstupní soubory
-    for path in [*args.inputs, *([args.catalog] if args.catalog else [])]:
+    for path in [*args.inputs, *(path for path in (args.catalog, args.acts) if path)]:
         if not path.exists():
             print(f"Chyba: {path} neexistuje.", file=sys.stderr)
             sys.exit(1)
@@ -788,6 +801,7 @@ def main() -> None:
 
         catalog = read_catalog(args.catalog) if args.catalog else None
         aliases = read_aliases(args.aliases)
+        act_catalog = read_act_catalog(args.acts) if args.acts else None
         print(f"Připojuji model {args.model} ({args.backend})...")
         settings = BackendSettings(ollama_host=args.ollama_host, device=args.device)
         choice = ModelChoice(
@@ -806,9 +820,11 @@ def main() -> None:
             catalog=catalog,
             allowed_withdrawals=args.allow_withdrawals,
             aliases=aliases,
+            act_catalog=act_catalog,
         )
     except (
         AliasError,
+        ActCatalogFileError,
         ChunkFileError,
         CatalogFileError,
         ImplausibleCatalogError,

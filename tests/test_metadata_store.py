@@ -8,9 +8,18 @@ from pathlib import Path
 
 import pytest
 
+from act_catalog import ActCatalog
 from conftest import OZ_ACT, OZ_ACT_VERSION
 from embedding import EmbeddingProfile
-from law_model import SCHEMA_VERSION, Act, ActVersion, Division, Manifest, OutlineEntry
+from law_model import (
+    SCHEMA_VERSION,
+    Act,
+    ActVersion,
+    Amendment,
+    Division,
+    Manifest,
+    OutlineEntry,
+)
 from metadata_store import MissingManifestError, OutdatedManifestError, SqliteMetadataStore
 
 E5_PROFILE = EmbeddingProfile(
@@ -325,3 +334,57 @@ def test_version_count_counts_the_versions_of_every_act(store: SqliteMetadataSto
     store.register(EIDAS, EIDAS_VERSION)
 
     assert store.version_count() == 3
+
+
+# ---------------------------------------------------------------------------
+# Katalog všech aktů
+
+
+AMENDING_ACT = replace(
+    OZ_ACT,
+    act_id="cz/sb/2025/270",
+    source_key="sb/2025/270",
+    year=2025,
+    number="270",
+    citation="270/2025 Sb.",
+    title="Zákon, kterým se mění občanský zákoník",
+)
+OZ_AMENDMENT = Amendment("cz/sb/2025/270", OZ_ACT.act_id, "2026-01-01")
+OTHER_AMENDMENT = Amendment("cz/sb/2025/270", "cz/sb/2012/90", "2026-01-01")
+
+
+def act_catalog(*amendments: Amendment) -> ActCatalog:
+    return ActCatalog(
+        source_system="esbirka", acts=[OZ_ACT, AMENDING_ACT], amendments=list(amendments)
+    )
+
+
+def test_catalog_acts_are_every_act_of_the_stored_catalog(store: SqliteMetadataStore) -> None:
+    store.replace_act_catalog(act_catalog())
+
+    assert store.catalog_acts() == [OZ_ACT, AMENDING_ACT]
+
+
+def test_new_catalog_replaces_the_stored_one(store: SqliteMetadataStore) -> None:
+    store.replace_act_catalog(act_catalog(OZ_AMENDMENT))
+
+    store.replace_act_catalog(ActCatalog("esbirka", acts=[OZ_ACT], amendments=[]))
+
+    assert store.catalog_acts() == [OZ_ACT]
+    assert store.amendments_of(OZ_ACT.act_id) == []
+
+
+def test_amendments_of_an_act_are_the_changes_made_to_it(store: SqliteMetadataStore) -> None:
+    store.replace_act_catalog(act_catalog(OZ_AMENDMENT, OTHER_AMENDMENT))
+
+    assert store.amendments_of(OZ_ACT.act_id) == [OZ_AMENDMENT]
+
+
+def test_amendments_by_an_act_are_the_changes_it_made(store: SqliteMetadataStore) -> None:
+    store.replace_act_catalog(act_catalog(OTHER_AMENDMENT, OZ_AMENDMENT))
+
+    assert store.amendments_by("cz/sb/2025/270") == [OZ_AMENDMENT, OTHER_AMENDMENT]
+
+
+def test_database_without_a_catalog_has_no_catalog_acts(store: SqliteMetadataStore) -> None:
+    assert store.catalog_acts() == []

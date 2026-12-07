@@ -14,8 +14,17 @@ from dataclasses import astuple
 from pathlib import Path
 from typing import Protocol
 
+from act_catalog import ActCatalog
 from embedding import EmbeddingProfile
-from law_model import SCHEMA_VERSION, Act, ActVersion, Division, Manifest, OutlineEntry
+from law_model import (
+    SCHEMA_VERSION,
+    Act,
+    ActVersion,
+    Amendment,
+    Division,
+    Manifest,
+    OutlineEntry,
+)
 
 METADATA_FILE_NAME = "metadata.sqlite"
 
@@ -24,6 +33,8 @@ _MANIFEST_TABLE = "manifest"
 # Pořadí sloupců odpovídá pořadí polí v Manifest (s rozepsaným EmbeddingProfile), Act,
 # ActVersion a OutlineEntry (s rozepsaným Division).
 _SCHEMA = """
+    DROP TABLE IF EXISTS amendment;
+    DROP TABLE IF EXISTS catalog_act;
     DROP TABLE IF EXISTS alias;
     DROP TABLE IF EXISTS division;
     DROP TABLE IF EXISTS version;
@@ -89,6 +100,28 @@ _SCHEMA = """
         alias    TEXT    NOT NULL,
         PRIMARY KEY (act_id, position)
     ) STRICT, WITHOUT ROWID;
+
+    -- Katalog všech aktů zdroje, i těch, které index nemá (novely, zrušené předpisy).
+    CREATE TABLE catalog_act (
+        act_id        TEXT PRIMARY KEY,
+        source_system TEXT NOT NULL,
+        source_key    TEXT NOT NULL,
+        source_iri    TEXT NOT NULL,
+        jurisdiction  TEXT NOT NULL,
+        collection    TEXT,
+        year          INTEGER,
+        number        TEXT,
+        citation      TEXT NOT NULL,
+        title         TEXT NOT NULL
+    ) STRICT, WITHOUT ROWID;
+
+    CREATE TABLE amendment (
+        amending_act_id TEXT NOT NULL,
+        amended_act_id  TEXT NOT NULL,
+        effective_from  TEXT NOT NULL,
+        PRIMARY KEY (amended_act_id, effective_from, amending_act_id)
+    ) STRICT, WITHOUT ROWID;
+    CREATE INDEX amendment_by ON amendment (amending_act_id);
 """
 _MANIFEST_COLUMNS = (
     "schema_version, embedding_backend, embedding_model, embedding_revision, "
@@ -102,6 +135,7 @@ _ACT_UPDATE = ", ".join(f"{column} = excluded.{column}" for column in _ACT_COLUM
 _VERSION_COLUMNS = (
     "version_id, act_id, valid_from, valid_to, is_promulgated, source_iri, retrieved_on"
 )
+_AMENDMENT_COLUMNS = "amending_act_id, amended_act_id, effective_from"
 _DIVISION_COLUMNS = "path, label, heading, depth, first_unit, last_unit, unit_count"
 
 
@@ -245,6 +279,45 @@ class SqliteMetadataStore:
         for act_id, alias in rows:
             by_act.setdefault(act_id, []).append(alias)
         return by_act
+
+    def replace_act_catalog(self, catalog: ActCatalog) -> None:
+        """Nahradí katalog všech aktů a jejich novel daným."""
+        with self._transaction() as connection:
+            connection.execute("DELETE FROM catalog_act")
+            connection.execute("DELETE FROM amendment")
+            connection.executemany(
+                f"INSERT INTO catalog_act ({_ACT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (astuple(act) for act in catalog.acts),
+            )
+            connection.executemany(
+                f"INSERT INTO amendment ({_AMENDMENT_COLUMNS}) VALUES (?, ?, ?)",
+                (astuple(amendment) for amendment in catalog.amendments),
+            )
+
+    def catalog_acts(self) -> list[Act]:
+        """Všechny akty katalogu; bez katalogu žádné."""
+        with self._transaction() as connection:
+            rows = connection.execute(
+                f"SELECT {_ACT_COLUMNS} FROM catalog_act ORDER BY act_id"
+            ).fetchall()
+        return [Act(*row) for row in rows]
+
+    def amendments_of(self, act_id: str) -> list[Amendment]:
+        """Novely, které akt změnily, podle dne účinnosti."""
+        return self._amendments("amended_act_id = ?", act_id)
+
+    def amendments_by(self, act_id: str) -> list[Amendment]:
+        """Změny, které akt jako novela provedl, podle dne účinnosti."""
+        return self._amendments("amending_act_id = ?", act_id)
+
+    def _amendments(self, condition: str, act_id: str) -> list[Amendment]:
+        with self._transaction() as connection:
+            rows = connection.execute(
+                f"SELECT {_AMENDMENT_COLUMNS} FROM amendment WHERE {condition} "
+                "ORDER BY effective_from, amended_act_id, amending_act_id",
+                (act_id,),
+            ).fetchall()
+        return [Amendment(*row) for row in rows]
 
     def acts(self) -> list[Act]:
         with self._transaction() as connection:
