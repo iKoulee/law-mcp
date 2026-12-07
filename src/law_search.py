@@ -1,21 +1,32 @@
 """Způsoby hledání v tabulce chunků.
 
-Server zná jen `SearchMethod`; vektorové hledání je jeho první implementace,
-fulltextové a hybridní přibudou jako další (fáze 6, druhá část). Který způsob
-server použije, se volí při spuštění podle jména z `SEARCH_METHODS`.
+Server zná jen `SearchMethod`: vektorové hledání podle podobnosti s dotazem,
+fulltextové podle termů dotazu (BM25) a hybridní, které jejich pořadí sloučí.
+Který způsob server použije, se volí při spuštění podle jména z `SEARCH_METHODS`.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Any, Protocol
 
-from chunk_table import DISPLAY_COLUMNS, sql_string
+from chunk_table import DISPLAY_COLUMNS, SEARCH_TEXT_COLUMN, sql_string
 from embedding import QueryEmbedder
+from fulltext_analysis import ANALYZER, search_terms
 
 type QueryEmbedderProvider = Callable[[], QueryEmbedder]
+
+# Kolik výsledků si hybridní hledání vezme od každého způsobu, než je sloučí
+HYBRID_CANDIDATES = 50
+# Konstanta reciproční fúze pořadí (Cormack a kol., 2009): tlumí váhu prvních míst,
+# takže výsledek, který oba způsoby řadí vysoko, předběhne první místo jen jednoho z nich.
+RRF_RANK_CONSTANT = 60
+
+
+class IncompatibleIndexError(RuntimeError):
+    """Fulltextový index databáze vznikl jinou analýzou textu, než jakou má tento kód."""
 
 
 @dataclass(frozen=True)
@@ -71,6 +82,65 @@ class VectorSearch:
         return [Hit(row=row, similarity=1 - row.pop("_distance")) for row in rows]
 
 
+class FulltextSearch:
+    """Termy dotazu v termech chunků, seřazené podle BM25 fulltextového indexu LanceDB.
+
+    Dotaz projde stejnou analýzou jako text při indexaci, takže najde i jiný tvar
+    slova a dotaz psaný bez diakritiky. Skóre BM25 není podobnost, `Hit` ji nenese.
+    """
+
+    def __init__(self, table: Any) -> None:
+        self._table = table
+
+    def search(self, query: str, scope: SearchScope, limit: int) -> list[Hit]:
+        terms = search_terms(query)
+        if not terms:
+            return []
+        rows: list[dict[str, Any]] = (
+            self._table.search(" ".join(terms), query_type="fts", fts_columns=SEARCH_TEXT_COLUMN)
+            .where(scope_filter(scope), prefilter=True)
+            .limit(limit)
+            .select([*DISPLAY_COLUMNS, "_score"])
+            .to_list()
+        )
+        for row in rows:
+            del row["_score"]
+        return [Hit(row=row, similarity=None) for row in rows]
+
+
+class HybridSearch:
+    """Pořadí vektorového a fulltextového hledání sloučená reciproční fúzí.
+
+    Každý způsob dodá víc kandidátů, než se vrátí, aby se do výsledku dostal
+    i chunk, který jeden způsob řadí hlouběji a druhý vysoko.
+    """
+
+    def __init__(
+        self, vector: SearchMethod, fulltext: SearchMethod, candidates: int = HYBRID_CANDIDATES
+    ) -> None:
+        self._methods = (vector, fulltext)
+        self._candidates = candidates
+
+    def search(self, query: str, scope: SearchScope, limit: int) -> list[Hit]:
+        depth = max(limit, self._candidates)
+        rankings = [method.search(query, scope, depth) for method in self._methods]
+        return reciprocal_rank_fusion(rankings, limit)
+
+
+def reciprocal_rank_fusion(rankings: Sequence[Sequence[Hit]], limit: int) -> list[Hit]:
+    """Chunky podle součtu 1 / (k + pořadí) ze všech pořadí; podobnost ze způsobu, který ji zná."""
+    scores: dict[str, float] = {}
+    hits: dict[str, Hit] = {}
+    for ranking in rankings:
+        for rank, found in enumerate(ranking, start=1):
+            chunk_id = found.row["id"]
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1 / (RRF_RANK_CONSTANT + rank)
+            if chunk_id not in hits or hits[chunk_id].similarity is None:
+                hits[chunk_id] = found
+    best = sorted(scores, key=lambda chunk_id: -scores[chunk_id])[:limit]
+    return [hits[chunk_id] for chunk_id in best]
+
+
 def scope_filter(scope: SearchScope) -> str:
     """SQL filtr řádků v rozsahu; hodnoty jsou literály, takže apostrof filtr nerozbije."""
     day = sql_string(scope.day.isoformat())
@@ -85,18 +155,43 @@ def scope_filter(scope: SearchScope) -> str:
 
 @dataclass(frozen=True)
 class SearchResources:
-    """Z čeho si způsob hledání vezme, co potřebuje: tabulku chunků a model pro dotazy."""
+    """Z čeho si způsob hledání vezme, co potřebuje.
+
+    Tabulka chunků, model pro dotazy a jméno analýzy textu, kterou vznikl
+    fulltextový index tabulky (z manifestu databáze).
+    """
 
     table: Any
     embedder: QueryEmbedderProvider
+    analyzer: str
 
 
 def _vector_search(resources: SearchResources) -> SearchMethod:
     return VectorSearch(resources.table, resources.embedder)
 
 
+def _fulltext_search(resources: SearchResources) -> SearchMethod:
+    _require_analyzer(resources.analyzer)
+    return FulltextSearch(resources.table)
+
+
+def _hybrid_search(resources: SearchResources) -> SearchMethod:
+    return HybridSearch(_vector_search(resources), _fulltext_search(resources))
+
+
+def _require_analyzer(analyzer: str) -> None:
+    """Dotaz se analyzuje touto analýzou; termy indexu z jiné by mu neodpovídaly."""
+    if analyzer != ANALYZER:
+        raise IncompatibleIndexError(
+            f"Fulltextový index vznikl analýzou textu {analyzer}, tento kód analyzuje "
+            f"dotazy analýzou {ANALYZER}."
+        )
+
+
 # Jediné místo, které zná způsoby hledání; nový způsob je nová položka, ne větev v serveru.
 SEARCH_METHODS: dict[str, Callable[[SearchResources], SearchMethod]] = {
     "vector": _vector_search,
+    "fulltext": _fulltext_search,
+    "hybrid": _hybrid_search,
 }
 DEFAULT_SEARCH_METHOD = "vector"

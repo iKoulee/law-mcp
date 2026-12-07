@@ -25,6 +25,7 @@ from mcp.server.fastmcp import FastMCP
 
 import indexer
 import mcp_law_server
+from chunk_table import ChunkTable
 from conftest import (
     FAKE_DIMENSIONS,
     OZ_ACT,
@@ -127,6 +128,11 @@ def create_table(db_path: Path, rows: list[dict[str, Any]]) -> None:
     table = lancedb.connect(str(db_path)).create_table(indexer.TABLE_NAME, schema=schema)
     if rows:
         table.add(rows)
+
+
+def build_fulltext_index(db_path: Path) -> None:
+    table = lancedb.connect(str(db_path)).open_table(indexer.TABLE_NAME)
+    ChunkTable(table).build_fulltext_index()
 
 
 def create_law_db(db_path: Path, rows: list[dict[str, Any]] = LAW_DB_ROWS) -> None:
@@ -288,7 +294,35 @@ def test_unknown_search_method_is_reported(
 
     output = server.database_info()
 
-    assert output == f"{INITIALIZATION_ERROR}Neznámý způsob hledání 'hadani', známé jsou: vector."
+    assert output == (
+        f"{INITIALIZATION_ERROR}Neznámý způsob hledání 'hadani', "
+        "známé jsou: vector, fulltext, hybrid."
+    )
+
+
+def test_full_text_search_over_an_index_of_another_analysis_is_refused_with_advice_to_rebuild(
+    server: ModuleType, db_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = build_metadata(db_path)
+    store.reset(Manifest(SCHEMA_VERSION, embedding=BGE_PROFILE, analyzer="cs-light-0"))
+    create_table(db_path, [])
+    monkeypatch.setattr(server, "SEARCH_METHOD", "fulltext")
+
+    output = server.database_info()
+
+    assert output.startswith(f"{INITIALIZATION_ERROR}Fulltextový index vznikl analýzou textu")
+    assert "--recreate" in output
+
+
+def test_search_law_finds_inflected_words_with_the_full_text_search(
+    server: ModuleType, law_db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    build_fulltext_index(law_db)
+    monkeypatch.setattr(server, "SEARCH_METHOD", "fulltext")
+
+    output = server.search_law("kupni smlouvy", act="OZ")
+
+    assert "§ 2079" in output
 
 
 def test_failed_initialization_is_retried_on_next_call(server: ModuleType, db_path: Path) -> None:

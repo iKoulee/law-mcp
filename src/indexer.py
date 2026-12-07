@@ -392,7 +392,7 @@ def index(
 
     print("\n4) Slučuji soubory tabulky a vytvářím fulltextový a ANN index (IVF_PQ)...")
     chunk_table.compact()
-    _create_fulltext_index(table)
+    chunk_table.build_fulltext_index()
     _create_ann_index(table, model.profile.dimensions)
 
     print(f"\n✓ Hotovo! DB: {db_path}, tabulka: {TABLE_NAME}, záznamy: {table.count_rows()}")
@@ -637,19 +637,6 @@ def _report_truncated(model: EmbeddingModel, chunk_ids: list[str]) -> None:
     )
     for chunk_id in chunk_ids:
         print(f"     {chunk_id}")
-
-
-def _create_fulltext_index(table: Any) -> None:
-    """Index nad termy, které už analyzoval `fulltext_analysis`; LanceDB je jen dělí mezerou."""
-    table.create_fts_index(
-        "search_text",
-        replace=True,
-        base_tokenizer="whitespace",
-        lower_case=False,
-        stem=False,
-        remove_stop_words=False,
-        ascii_folding=False,
-    )
 
 
 def _create_ann_index(table: Any, ndims: int) -> None:

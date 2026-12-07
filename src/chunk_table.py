@@ -17,6 +17,9 @@ STORE_BATCH_SIZE = 500
 # Počet otisků v jednom dotazu na uložené vektory, aby filtr nebyl neúnosně dlouhý
 LOOKUP_BATCH_SIZE = 500
 
+# Sloupec s termy embed textu, nad kterým stojí fulltextový index
+SEARCH_TEXT_COLUMN = "search_text"
+
 type Row = Mapping[str, Any]
 
 # Sloupce řádku, které se ukazují čtenáři: všechny kromě vektoru a embed textu.
@@ -160,6 +163,22 @@ class ChunkTable:
         zpomalí dotazy indexeru i serveru o řád.
         """
         self._table.optimize()
+
+    def build_fulltext_index(self) -> None:
+        """Postaví fulltextový index znovu, nad termy všech řádků.
+
+        Termy už analyzoval `fulltext_analysis`, LanceDB je jen dělí mezerou: její
+        tokenizéry češtinu neskloňují.
+        """
+        self._table.create_fts_index(
+            SEARCH_TEXT_COLUMN,
+            replace=True,
+            base_tokenizer="whitespace",
+            lower_case=False,
+            stem=False,
+            remove_stop_words=False,
+            ascii_folding=False,
+        )
 
     def _select(self, columns: list[str], where: str | None = None) -> list[dict[str, Any]]:
         query = self._table.search()

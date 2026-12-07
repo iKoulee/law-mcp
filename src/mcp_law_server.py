@@ -50,9 +50,10 @@ from mcp.server.fastmcp import FastMCP
 import embedding_backends
 from act_lookup import AmbiguousActError, UnknownActError
 from chunk_table import ChunkTable
-from embedding import EmbeddingBackendError, EmbeddingProfile, QueryEmbedder
+from embedding import EmbeddingBackendError, QueryEmbedder
 from embedding_backends import BackendSettings
 from law_library import LawLibrary, NoEffectiveVersionError
+from law_model import Manifest
 from law_presentation import (
     RESULT_SEPARATOR,
     czech_date,
@@ -67,7 +68,13 @@ from law_presentation import (
     format_structure,
     format_unknown_act,
 )
-from law_search import DEFAULT_SEARCH_METHOD, SEARCH_METHODS, SearchMethod, SearchResources
+from law_search import (
+    DEFAULT_SEARCH_METHOD,
+    SEARCH_METHODS,
+    IncompatibleIndexError,
+    SearchMethod,
+    SearchResources,
+)
 from metadata_store import (
     METADATA_FILE_NAME,
     MissingManifestError,
@@ -129,17 +136,18 @@ def open_library(db_path: Path, settings: BackendSettings, search_method: str) -
             f"--db {db_path}"
         )
     store = SqliteMetadataStore(db_path / METADATA_FILE_NAME)
-    profile = _embedding_profile(store, db_path)
+    manifest = _manifest(store, db_path)
     table = _open_table(db_path)
-    embedder = _LazyEmbedder(lambda: embedding_backends.reopen(profile, settings))
-    search = _search_method(search_method, SearchResources(table=table, embedder=embedder))
+    embedder = _LazyEmbedder(lambda: embedding_backends.reopen(manifest.embedding, settings))
+    resources = SearchResources(table=table, embedder=embedder, analyzer=manifest.analyzer)
+    search = _search_method(search_method, resources, db_path)
     return LawLibrary(catalog=store, chunks=ChunkTable(table), search=search)
 
 
-def _embedding_profile(store: SqliteMetadataStore, db_path: Path) -> EmbeddingProfile:
+def _manifest(store: SqliteMetadataStore, db_path: Path) -> Manifest:
     rebuild = _REBUILD_ADVICE.format(path=db_path)
     try:
-        return store.manifest().embedding
+        return store.manifest()
     except MissingManifestError as error:
         raise UnavailableDatabaseError(
             f"Databáze {db_path} nemá manifest: vznikla starším indexerem, který neukládal "
@@ -158,11 +166,14 @@ def _open_table(db_path: Path) -> Any:
     return database.open_table(TABLE_NAME)
 
 
-def _search_method(name: str, resources: SearchResources) -> SearchMethod:
+def _search_method(name: str, resources: SearchResources, db_path: Path) -> SearchMethod:
     if name not in SEARCH_METHODS:
         known = ", ".join(SEARCH_METHODS)
         raise UnavailableDatabaseError(f"Neznámý způsob hledání {name!r}, známé jsou: {known}.")
-    return SEARCH_METHODS[name](resources)
+    try:
+        return SEARCH_METHODS[name](resources)
+    except IncompatibleIndexError as error:
+        raise UnavailableDatabaseError(f"{error} {_REBUILD_ADVICE.format(path=db_path)}") from error
 
 
 class _LazyEmbedder:
