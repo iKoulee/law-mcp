@@ -17,6 +17,7 @@ from act_lookup import UnknownActError
 from chunk_table import ChunkTable
 from conftest import FAKE_DIMENSIONS, FAKE_PROFILE, OZ_ACT, OZ_ACT_VERSION, chunk_row
 from embedding import EmbeddingModel
+from fulltext_analysis import ANALYZER
 from indexer import TABLE_NAME, make_schema
 from law_library import ActOnDay, LawLibrary, NoEffectiveVersionError, Overview
 from law_model import SCHEMA_VERSION, Division, Manifest, OutlineEntry
@@ -43,7 +44,7 @@ OZ_PROMULGATED = replace(
 @pytest.fixture
 def store(tmp_path: Path) -> SqliteMetadataStore:
     store = SqliteMetadataStore(tmp_path / "metadata.sqlite")
-    store.reset(Manifest(schema_version=SCHEMA_VERSION, embedding=FAKE_PROFILE))
+    store.reset(Manifest(schema_version=SCHEMA_VERSION, embedding=FAKE_PROFILE, analyzer=ANALYZER))
     store.register(OZ_ACT, OZ_2026)
     store.register(OZ_ACT, OZ_2027)
     return store

@@ -39,7 +39,8 @@ _SCHEMA = """
         embedding_dimensions     INTEGER NOT NULL CHECK (embedding_dimensions > 0),
         embedding_context_tokens INTEGER NOT NULL,
         query_prefix             TEXT    NOT NULL,
-        document_prefix          TEXT    NOT NULL
+        document_prefix          TEXT    NOT NULL,
+        analyzer                 TEXT    NOT NULL
     ) STRICT;
 
     CREATE TABLE act (
@@ -91,7 +92,7 @@ _SCHEMA = """
 """
 _MANIFEST_COLUMNS = (
     "schema_version, embedding_backend, embedding_model, embedding_revision, "
-    "embedding_dimensions, embedding_context_tokens, query_prefix, document_prefix"
+    "embedding_dimensions, embedding_context_tokens, query_prefix, document_prefix, analyzer"
 )
 _ACT_COLUMNS = (
     "act_id, source_system, source_key, source_iri, jurisdiction, collection, year, number, "
@@ -162,8 +163,10 @@ class SqliteMetadataStore:
             if stored_version != SCHEMA_VERSION:
                 raise OutdatedManifestError(stored_version)
             row = connection.execute(f"SELECT {_MANIFEST_COLUMNS} FROM manifest").fetchone()
-        schema_version, *profile = row
-        return Manifest(schema_version=schema_version, embedding=EmbeddingProfile(*profile))
+        schema_version, *profile, analyzer = row
+        return Manifest(
+            schema_version=schema_version, embedding=EmbeddingProfile(*profile), analyzer=analyzer
+        )
 
     def reset(self, manifest: Manifest) -> None:
         """Založí prázdnou databázi metadat s daným manifestem; dosavadní obsah zahodí."""
@@ -171,8 +174,9 @@ class SqliteMetadataStore:
         with self._transaction() as connection:
             connection.executescript(_SCHEMA)
             connection.execute(
-                f"INSERT INTO manifest (id, {_MANIFEST_COLUMNS}) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (manifest.schema_version, *astuple(manifest.embedding)),
+                f"INSERT INTO manifest (id, {_MANIFEST_COLUMNS}) "
+                "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (manifest.schema_version, *astuple(manifest.embedding), manifest.analyzer),
             )
 
     def register(self, act: Act, version: ActVersion, outline: Sequence[OutlineEntry] = ()) -> None:

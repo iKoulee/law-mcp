@@ -34,6 +34,7 @@ from conftest import (
     chunk_row,
 )
 from embedding import EmbeddingProfile
+from fulltext_analysis import ANALYZER
 from law_model import SCHEMA_VERSION, Division, Manifest, OutlineEntry
 from metadata_store import METADATA_FILE_NAME, SqliteMetadataStore
 
@@ -113,7 +114,7 @@ LAW_DB_ROWS = [
 def build_metadata(db_path: Path, profile: EmbeddingProfile = BGE_PROFILE) -> SqliteMetadataStore:
     """Metadata databáze, jak je zapíše indexer daným modelem."""
     store = SqliteMetadataStore(db_path / METADATA_FILE_NAME)
-    store.reset(Manifest(schema_version=SCHEMA_VERSION, embedding=profile))
+    store.reset(Manifest(schema_version=SCHEMA_VERSION, embedding=profile, analyzer=ANALYZER))
     store.register(OZ_ACT, OZ_2026, OZ_OUTLINE)
     store.register(OZ_ACT, OZ_2027)
     store.register(ZOK_ACT, ZOK_2026)
@@ -261,7 +262,7 @@ def test_database_without_manifest_is_refused_with_advice_to_rebuild(
 def test_database_built_in_an_older_schema_is_refused_with_advice_to_rebuild(
     server: ModuleType, law_db: Path
 ) -> None:
-    manifest = Manifest(schema_version=SCHEMA_VERSION - 1, embedding=BGE_PROFILE)
+    manifest = Manifest(schema_version=SCHEMA_VERSION - 1, embedding=BGE_PROFILE, analyzer=ANALYZER)
     SqliteMetadataStore(law_db / METADATA_FILE_NAME).reset(manifest)
 
     output = server.database_info()

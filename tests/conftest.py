@@ -27,6 +27,7 @@ from embedding import EmbeddingModel, EmbeddingProfile, Encoding, PrefixingEmbed
 from esbirka_catalog import EsbirkaCatalog
 from esbirka_model import Fragment, HierKey, Version, act_version
 from esbirka_sparql import Row, rows_from_results
+from fulltext_analysis import search_terms
 from law_model import Act, ActVersion
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -190,7 +191,10 @@ def oz_catalog(oz_client: FakeSparqlClient) -> EsbirkaCatalog:
 def chunk_row(
     chunk_id: str, version_id: str = OZ_ACT_VERSION.version_id, text: str = "text", **fields: Any
 ) -> dict[str, Any]:
-    """Řádek tabulky chunků se všemi sloupci; vektor je z otisku textu jako u `FakeEncoder`."""
+    """Řádek tabulky chunků se všemi sloupci.
+
+    Vektor je z otisku textu jako u `FakeEncoder` a termy fulltextu z textu jako u indexeru.
+    """
     base = {
         "vector": fake_vector(text),
         "embed_text": text,
@@ -215,6 +219,7 @@ def chunk_row(
         "content_hash": f"otisk {text}",
         "source": "test",
         "char_count": len(text),
+        "search_text": " ".join(search_terms(text)),
     }
     return base | fields
 

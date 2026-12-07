@@ -15,8 +15,8 @@ from embedding import EmbeddingProfile
 
 # Verze schématu databáze, tedy tabulky chunků a metadat. Verze 1 je tabulka bez manifestu,
 # verze 2 má manifest jen se jménem modelu a dimenzí, verze 3 s celým profilem modelu,
-# verze 4 název aktu, aliasy aktů a členění znění.
-SCHEMA_VERSION = 4
+# verze 4 název aktu, aliasy aktů a členění znění, verze 5 termy pro fulltextový index.
+SCHEMA_VERSION = 5
 
 _UNIT_REF_SEPARATOR = ":"
 _UNIT_REF_PARTS = 3
@@ -130,3 +130,4 @@ class Manifest:
 
     schema_version: int
     embedding: EmbeddingProfile
+    analyzer: str  # analýza textu, ze které vznikly termy fulltextového indexu

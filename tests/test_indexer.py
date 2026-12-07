@@ -38,6 +38,7 @@ from conftest import (
 )
 from embedding import EmbeddingModel, EmbeddingProfile, PrefixingEmbedder
 from esbirka_catalog import EsbirkaCatalog
+from fulltext_analysis import ANALYZER, search_terms
 from indexer import (
     TABLE_NAME,
     IncompatibleDatabaseError,
@@ -70,7 +71,7 @@ OTHER_ACT_FILE = ChunkFile(
     version=replace(OZ_ACT_VERSION, act_id="cz/sb/2099/1", version_id="cz/sb/2099/1/2099-01-01"),
     chunks=[],
 )
-MANIFEST = Manifest(schema_version=SCHEMA_VERSION, embedding=FAKE_PROFILE)
+MANIFEST = Manifest(schema_version=SCHEMA_VERSION, embedding=FAKE_PROFILE, analyzer=ANALYZER)
 MEASURED_BGE_COMMIT = "5617a9f61b028005a4858fdac845db406aefb181"
 NEWER_BGE_COMMIT = "fedcba9876543210fedcba9876543210fedcba98"
 DEFAULT_PROFILE = EmbeddingProfile(
@@ -111,6 +112,7 @@ STORED_COLUMNS = [
     "content_hash",
     "source",
     "char_count",
+    "search_text",
 ]
 
 
@@ -518,6 +520,30 @@ def test_index_embeds_a_version_faster_than_the_clock_ticks(
     assert sorted(stored_rows(db_path)) == ["test_§_1"]
 
 
+def test_index_stores_the_search_terms_of_the_embed_text(
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
+) -> None:
+    write_chunks(chunks_file, [chunk("1", embed_text="Kupní smlouvou se prodávající zavazuje")])
+
+    index([chunks_file], db_path, model)
+
+    assert stored_rows(db_path)["test_§_1"]["search_text"] == " ".join(
+        search_terms("Kupní smlouvou se prodávající zavazuje")
+    )
+
+
+def test_index_builds_a_full_text_index_over_the_search_terms(
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
+) -> None:
+    write_chunks(chunks_file, [chunk("1", text="Kupní smlouva"), chunk("2", text="Nájem bytu")])
+
+    index([chunks_file], db_path, model)
+
+    query = " ".join(search_terms("nájem"))
+    found = open_table(db_path).search(query, query_type="fts").select(["id"]).to_list()
+    assert [row["id"] for row in found] == ["test_§_2"]
+
+
 def test_index_reports_ann_index_failure_as_warning_and_keeps_rows(
     model: EmbeddingModel, db_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -902,8 +928,9 @@ def test_index_refuses_a_database_without_manifest(model: EmbeddingModel, db_pat
         replace(MANIFEST, embedding=replace(FAKE_PROFILE, revision="2")),
         replace(MANIFEST, embedding=replace(FAKE_PROFILE, dimensions=1024)),
         replace(MANIFEST, embedding=replace(FAKE_PROFILE, document_prefix="passage: ")),
+        replace(MANIFEST, analyzer="cs-light-0"),
     ],
-    ids=["schema", "backend", "model", "revision", "dimensions", "prefix"],
+    ids=["schema", "backend", "model", "revision", "dimensions", "prefix", "analyzer"],
 )
 def test_index_refuses_a_database_built_with_another_schema_or_model(
     model: EmbeddingModel, db_path: Path, tmp_path: Path, built_with: Manifest
@@ -928,6 +955,19 @@ def test_index_names_both_models_when_refusing_the_database(
     message = str(error.value)
     assert f"schéma {SCHEMA_VERSION}, model fake-hash (fake, verze 1), 8 dimenzí" in message
     assert f"schéma {SCHEMA_VERSION}, model bge-m3 (fake, verze sha256:bge), 8 dimenzí" in message
+
+
+def test_index_names_the_text_analysis_of_a_database_it_refuses(
+    model: EmbeddingModel, db_path: Path
+) -> None:
+    index([OZ_EXCERPT], db_path, model)
+    metadata(db_path).reset(replace(MANIFEST, analyzer="cs-light-0"))
+
+    with pytest.raises(IncompatibleDatabaseError) as error:
+        index([OZ_EXCERPT], db_path, model)
+
+    assert "analýza textu cs-light-0" in str(error.value)
+    assert f"analýza textu {ANALYZER}" in str(error.value)
 
 
 def test_index_names_the_schema_of_an_older_database_when_refusing_it(

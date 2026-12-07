@@ -22,7 +22,7 @@ E5_PROFILE = EmbeddingProfile(
     query_prefix="query: ",
     document_prefix="passage: ",
 )
-MANIFEST = Manifest(schema_version=SCHEMA_VERSION, embedding=E5_PROFILE)
+MANIFEST = Manifest(schema_version=SCHEMA_VERSION, embedding=E5_PROFILE, analyzer="cs-light-1")
 # Manifest, jak ho zapisovalo schéma 2: bez backendu, revize, kontextu a prefixů.
 SCHEMA_2_MANIFEST = """
     CREATE TABLE manifest (

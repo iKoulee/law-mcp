@@ -71,6 +71,7 @@ from chunk_table import (
 )
 from embedding import DocumentEmbedder, EmbeddingBackendError, EmbeddingModel, Encoding
 from embedding_backends import DEFAULT_OLLAMA_HOST, BackendSettings, ModelChoice
+from fulltext_analysis import ANALYZER, search_terms
 from law_model import SCHEMA_VERSION, Manifest, UnitKind, UnitRef
 from metadata_store import (
     METADATA_FILE_NAME,
@@ -175,6 +176,9 @@ def make_schema(dimensions: int) -> type[LanceModel]:
         content_hash: str  # otisk embed textu — mění se jen při změně obsahu
         source: str  # "e-Sbírka sb/2012/89/2026-01-01"
         char_count: int
+
+        # Termy embed textu pro fulltextový index (fulltext_analysis), oddělené mezerou
+        search_text: str
 
     return LawChunk
 
@@ -283,8 +287,9 @@ def _row(chunk: dict[str, Any], vector: list[float]) -> dict[str, Any]:
 
 def _columns(chunk: dict[str, Any]) -> dict[str, Any]:
     """Sloupce řádku chunku kromě vektoru, jak se uloží do tabulky."""
+    embed_text = chunk.get("embed_text") or chunk["text"]
     return {
-        "embed_text": chunk.get("embed_text") or chunk["text"],
+        "embed_text": embed_text,
         "id": chunk["id"],
         "act_id": chunk["act_id"],
         "version_id": chunk["version_id"],
@@ -306,6 +311,7 @@ def _columns(chunk: dict[str, Any]) -> dict[str, Any]:
         "content_hash": chunk["content_hash"],
         "source": chunk["source"],
         "char_count": chunk["char_count"],
+        "search_text": " ".join(search_terms(embed_text)),
     }
 
 
@@ -350,7 +356,7 @@ def index(
     print(f"\n2) Připojuji LanceDB ({db_path})...")
     store = SqliteMetadataStore(db_path / METADATA_FILE_NAME)
     db = lancedb.connect(str(db_path))
-    manifest = Manifest(schema_version=SCHEMA_VERSION, embedding=model.profile)
+    manifest = Manifest(schema_version=SCHEMA_VERSION, embedding=model.profile, analyzer=ANALYZER)
     if TABLE_NAME in db.table_names() and not recreate:
         table = _open_existing_table(db, store, manifest, db_path)
     else:
@@ -384,8 +390,9 @@ def index(
         print("   Nic nového k indexování.")
         return summary
 
-    print("\n4) Slučuji soubory tabulky a vytvářím ANN index (IVF_PQ)...")
+    print("\n4) Slučuji soubory tabulky a vytvářím fulltextový a ANN index (IVF_PQ)...")
     chunk_table.compact()
+    _create_fulltext_index(table)
     _create_ann_index(table, model.profile.dimensions)
 
     print(f"\n✓ Hotovo! DB: {db_path}, tabulka: {TABLE_NAME}, záznamy: {table.count_rows()}")
@@ -508,7 +515,7 @@ def _describe(manifest: Manifest) -> str:
     description = (
         f"schéma {manifest.schema_version}, "
         f"model {profile.model} ({profile.backend}, verze {profile.revision}), "
-        f"{profile.dimensions} dimenzí"
+        f"{profile.dimensions} dimenzí, analýza textu {manifest.analyzer}"
     )
     if not profile.query_prefix and not profile.document_prefix:
         return description
@@ -630,6 +637,19 @@ def _report_truncated(model: EmbeddingModel, chunk_ids: list[str]) -> None:
     )
     for chunk_id in chunk_ids:
         print(f"     {chunk_id}")
+
+
+def _create_fulltext_index(table: Any) -> None:
+    """Index nad termy, které už analyzoval `fulltext_analysis`; LanceDB je jen dělí mezerou."""
+    table.create_fts_index(
+        "search_text",
+        replace=True,
+        base_tokenizer="whitespace",
+        lower_case=False,
+        stem=False,
+        remove_stop_words=False,
+        ascii_folding=False,
+    )
 
 
 def _create_ann_index(table: Any, ndims: int) -> None:
