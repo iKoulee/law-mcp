@@ -25,6 +25,7 @@ from mcp.server.fastmcp import FastMCP
 
 import indexer
 import mcp_law_server
+from act_catalog import ActCatalog
 from chunk_table import ChunkTable
 from conftest import (
     FAKE_DIMENSIONS,
@@ -36,7 +37,7 @@ from conftest import (
 )
 from embedding import EmbeddingProfile
 from fulltext_analysis import ANALYZER
-from law_model import SCHEMA_VERSION, Division, Manifest, OutlineEntry
+from law_model import SCHEMA_VERSION, Amendment, Division, Manifest, OutlineEntry
 from metadata_store import METADATA_FILE_NAME, SqliteMetadataStore
 
 SERVER_SCRIPT = Path(mcp_law_server.__file__)
@@ -56,6 +57,21 @@ ZOK_ACT = replace(
 )
 ZOK_2026 = replace(
     OZ_ACT_VERSION, version_id="cz/sb/2012/90/2026-01-01", act_id=ZOK_ACT.act_id, valid_to=None
+)
+# Novela, kterou zná jen katalog: znění OZ od 1. 1. 2027 vzniklo z ní.
+AMENDING_ACT = replace(
+    OZ_ACT,
+    act_id="cz/sb/2026/270",
+    source_key="sb/2026/270",
+    year=2026,
+    number="270",
+    citation="270/2026 Sb.",
+    title="Zákon, kterým se mění zákon č. 89/2012 Sb., občanský zákoník",
+)
+ACT_CATALOG = ActCatalog(
+    source_system="esbirka",
+    acts=[OZ_ACT, ZOK_ACT, AMENDING_ACT],
+    amendments=[Amendment(AMENDING_ACT.act_id, OZ_ACT.act_id, effective_from="2027-01-01")],
 )
 PURCHASE_TEXT = "(1) Kupní smlouvou se prodávající zavazuje…"
 OZ_OUTLINE = [
@@ -120,6 +136,7 @@ def build_metadata(db_path: Path, profile: EmbeddingProfile = BGE_PROFILE) -> Sq
     store.register(OZ_ACT, OZ_2027)
     store.register(ZOK_ACT, ZOK_2026)
     store.replace_aliases({OZ_ACT.act_id: ["OZ"], ZOK_ACT.act_id: ["ZOK"]})
+    store.replace_act_catalog(ACT_CATALOG)
     return store
 
 
@@ -530,6 +547,15 @@ def test_get_provision_of_an_act_named_by_title_words_offers_the_act(
     assert "**89/2012 Sb.**" in output
 
 
+def test_get_provision_of_an_amendment_names_the_acts_it_amends(
+    server: ModuleType, law_db: Path
+) -> None:
+    output = server.get_provision("270/2026 Sb.", "§ 1")
+
+    assert output.startswith("Text aktu 270/2026 Sb. databáze nemá:")
+    assert output.endswith("- **89/2012 Sb.** – Zákon občanský zákoník (cz/sb/2012/89)")
+
+
 # ---------------------------------------------------------------------------
 # find_act, act_structure, changes_since, database_info
 # ---------------------------------------------------------------------------
@@ -540,6 +566,15 @@ def test_find_act_lists_acts_matching_title_words(server: ModuleType, law_db: Pa
 
     assert "- **90/2012 Sb.** – Zákon o obchodních" in output
     assert "89/2012" not in output
+
+
+def test_find_act_lists_acts_of_the_catalog_outside_the_database(
+    server: ModuleType, law_db: Path
+) -> None:
+    output = server.find_act("občanský zákoník")
+
+    assert "Akty Sbírky, jejichž text databáze nemá" in output
+    assert "- **270/2026 Sb.**" in output
 
 
 def test_find_act_on_an_invalid_date_explains_the_format(server: ModuleType, law_db: Path) -> None:
@@ -560,6 +595,14 @@ def test_changes_since_in_an_act_compares_its_units(server: ModuleType, law_db: 
 
     assert output.startswith("# Změny 89/2012 Sb. od 1. 6. 2026 do 1. 6. 2027")
     assert "- změněné (1): § 2079" in output
+
+
+def test_changes_since_in_an_act_names_the_amendments_of_each_version(
+    server: ModuleType, law_db: Path
+) -> None:
+    output = server.changes_since("2026-06-01", act="OZ", until="2027-06-01")
+
+    assert "- znění účinné od 1. 1. 2027, novely:\n  - **270/2026 Sb.**" in output
 
 
 def test_changes_since_without_an_act_lists_versions_that_took_effect_until_today(

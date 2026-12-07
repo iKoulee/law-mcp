@@ -52,12 +52,13 @@ from act_lookup import AmbiguousActError, UnknownActError
 from chunk_table import ChunkTable
 from embedding import EmbeddingBackendError, QueryEmbedder
 from embedding_backends import BackendSettings
-from law_library import LawLibrary, NoEffectiveVersionError
+from law_library import ActOutsideDatabaseError, LawLibrary, NoEffectiveVersionError
 from law_model import Manifest
 from law_presentation import (
     RESULT_SEPARATOR,
     czech_date,
     format_act_changes,
+    format_act_outside_database,
     format_acts,
     format_ambiguous_act,
     format_missing_version,
@@ -206,6 +207,8 @@ def _answer(compute: Callable[[], str]) -> str:
         return format_unknown_act(error)
     except AmbiguousActError as error:
         return format_ambiguous_act(error)
+    except ActOutsideDatabaseError as error:
+        return format_act_outside_database(error)
     except NoEffectiveVersionError as error:
         return format_missing_version(error)
     except EmbeddingBackendError as error:
@@ -295,7 +298,8 @@ def find_act(query: str, date: str = "") -> str:
     """
     Najdi akty podle citace, zkratky nebo slov z názvu.
 
-    Ke každému aktu uvede znění účinné k danému dni.
+    Ke každému aktu v databázi uvede znění účinné k danému dni. Zvlášť vypíše akty
+    Sbírky, jejichž text databáze nemá (novely, zrušené a jiné akty).
 
     Args:
         query: Např. "89/2012 Sb.", "OZ", "zákoník práce", "obchodních korporacích".
@@ -332,8 +336,8 @@ def changes_since(since: str, act: str = "", until: str = "") -> str:
     """
     Co se změnilo mezi dvěma dny.
 
-    S aktem vypíše jeho znění, která mezitím nabyla účinnosti, a ustanovení, která se
-    mezi zněními účinnými k oběma dnům liší. Bez aktu vypíše všechna znění v databázi,
+    S aktem vypíše jeho znění, která mezitím nabyla účinnosti, s novelami, ze kterých
+    vznikla, a ustanovení, která se mezi zněními účinnými k oběma dnům liší. Bez aktu vypíše všechna znění v databázi,
     která v tom období nabyla účinnosti.
 
     Args:
