@@ -107,3 +107,8 @@ def test_resolve_does_not_guess_from_words_of_the_title_and_suggests_them() -> N
 def test_resolve_refuses_an_act_the_database_does_not_have() -> None:
     with pytest.raises(UnknownActError, match=r"„1/2099 Sb\.“"):
         finder().resolve("1/2099 Sb.")
+
+
+def test_named_gives_only_acts_named_exactly_and_never_by_words_of_the_title() -> None:
+    assert finder().named("89/2012") == [CIVIL_CODE, TREATY_89]
+    assert finder().named("obchodních korporacích") == []

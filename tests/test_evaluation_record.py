@@ -170,4 +170,6 @@ def test_record_names_how_the_units_were_searched(tmp_path: Path) -> None:
         "strategy": "vector",
         "similarity": "cosine",
         "exact": True,
+        "analyzer": None,
+        "ann_index": None,
     }

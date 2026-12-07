@@ -14,6 +14,8 @@ from act_lookup import AmbiguousActError, UnknownActError
 from law_library import (
     ActChanges,
     ActOnDay,
+    ActOutsideDatabaseError,
+    FoundActs,
     NoEffectiveVersionError,
     Overview,
     Provision,
@@ -26,6 +28,8 @@ RESULT_SEPARATOR = "\n---\n"
 FOOTNOTES_HEADING = "Poznámky pod čarou:"
 # Víc položek seznamu změn by čtenáře zahltilo; zbytek se jen spočítá.
 MAX_LISTED_VERSIONS = 100
+# Podle slov z názvu najde katalog celé Sbírky stovky aktů; čtenáři stačí ty nejkratší.
+MAX_LISTED_OUTSIDE_ACTS = 10
 _INDENT = "  "
 _RETRY_WITH_CITATION = "Zopakuj dotaz s citací aktu."
 
@@ -70,15 +74,17 @@ def format_provision(provision: Provision, unit_label: str) -> str:
     return RESULT_SEPARATOR.join(_format_unit(act, version, rows) for rows in units)
 
 
-def format_acts(query: str, day: date, acts: Sequence[ActOnDay]) -> str:
-    if not acts:
+def format_acts(query: str, day: date, found: FoundActs) -> str:
+    if not found.in_database and not found.outside:
         return (
             f"Žádný akt neodpovídá „{query}“. Zkus citaci (89/2012 Sb.), zkratku (OZ) "
             "nebo slova z názvu aktu."
         )
-    lines = [f"# Akty pro „{query}“ (k {czech_date(day.isoformat())})", ""]
-    lines.extend(f"- {_act_line(found)}" for found in acts)
-    return "\n".join(lines)
+    sections = [[f"- {_act_line(act_on_day)}" for act_on_day in found.in_database]]
+    if found.outside:
+        sections.append(_outside_act_lines(found.outside))
+    heading = f"# Akty pro „{query}“ (k {czech_date(day.isoformat())})\n\n"
+    return heading + "\n\n".join("\n".join(section) for section in sections if section)
 
 
 def format_structure(structure: Structure) -> str:
@@ -102,7 +108,8 @@ def format_act_changes(changes: ActChanges, since: date, until: date) -> str:
     if act.title:
         lines.append(act.title)
     lines.extend(["", "Znění, která mezitím nabyla účinnosti:"])
-    lines.extend(f"- {describe_version(version)}" for version in changes.versions)
+    for version in changes.versions:
+        lines.extend(_version_lines(version, changes.amendments.get(version.version_id, [])))
     if not changes.versions:
         lines.append("- žádné")
     lines.append("")
@@ -161,6 +168,17 @@ def format_ambiguous_act(error: AmbiguousActError) -> str:
             _RETRY_WITH_CITATION,
         ]
     )
+
+
+def format_act_outside_database(error: ActOutsideDatabaseError) -> str:
+    lines = [
+        f"Text aktu {error.act.citation} databáze nemá: {_act_reference(error.act)} je ve Sbírce, ale databáze vede jen platné "
+        "předpisy, ne novely, zrušené a jiné akty."
+    ]
+    if error.amended:
+        lines.append("Akt mění tyto akty; ptej se na jejich znění:")
+        lines.extend(f"- {_act_reference(act)}" for act in error.amended)
+    return "\n".join(lines)
 
 
 def format_missing_version(error: NoEffectiveVersionError) -> str:
@@ -239,6 +257,14 @@ def _act_line(found: ActOnDay) -> str:
     return f"{line}; {describe_version(found.version)}"
 
 
+def _outside_act_lines(acts: Sequence[Act]) -> list[str]:
+    lines = ["Akty Sbírky, jejichž text databáze nemá (novely, zrušené a jiné akty):"]
+    lines.extend(f"- {_act_reference(act)}" for act in acts[:MAX_LISTED_OUTSIDE_ACTS])
+    if len(acts) > MAX_LISTED_OUTSIDE_ACTS:
+        lines.append(f"- … a dalších {len(acts) - MAX_LISTED_OUTSIDE_ACTS}")
+    return lines
+
+
 def _act_name(act: Act) -> str:
     return f"{act.citation}{_title_suffix(act)}"
 
@@ -253,6 +279,15 @@ def _entry_line(entry: OutlineEntry) -> str:
     if entry.last_unit != entry.first_unit:
         units = f"{entry.first_unit} – {entry.last_unit}"
     return f"{indent}- {entry.division.title} ({units}, {unit_count(entry.unit_count)})"
+
+
+def _version_lines(version: ActVersion, amendments: Sequence[Act]) -> list[str]:
+    if not amendments:
+        return [f"- {describe_version(version)}"]
+    return [
+        f"- {describe_version(version)}, novely:",
+        *(f"{_INDENT}- {_act_reference(act)}" for act in amendments),
+    ]
 
 
 def _unit_change_lines(changes: ActChanges, since: date, until: date) -> list[str]:

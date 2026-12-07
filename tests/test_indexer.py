@@ -20,7 +20,9 @@ import pytest
 import chunker_esbirka
 import indexer
 from act_aliases import DEFAULT_ALIASES_FILE, read_aliases
+from act_catalog import ActCatalog, write_act_catalog
 from chunk_file import ChunkFile, ChunkFileError, write_chunk_file
+from chunk_table import ChunkTable
 from conftest import (
     CHUNK_FIXTURES,
     FAKE_DIMENSIONS,
@@ -38,6 +40,7 @@ from conftest import (
 )
 from embedding import EmbeddingModel, EmbeddingProfile, PrefixingEmbedder
 from esbirka_catalog import EsbirkaCatalog
+from fulltext_analysis import ANALYZER, search_terms
 from indexer import (
     TABLE_NAME,
     IncompatibleDatabaseError,
@@ -45,7 +48,7 @@ from indexer import (
     index,
     load_chunks,
 )
-from law_model import SCHEMA_VERSION, Manifest, UnitKind, UnitRef
+from law_model import SCHEMA_VERSION, Amendment, Manifest, UnitKind, UnitRef
 from metadata_store import SqliteMetadataStore
 from version_catalog import (
     WITHDRAWAL_ALLOWANCE,
@@ -70,7 +73,12 @@ OTHER_ACT_FILE = ChunkFile(
     version=replace(OZ_ACT_VERSION, act_id="cz/sb/2099/1", version_id="cz/sb/2099/1/2099-01-01"),
     chunks=[],
 )
-MANIFEST = Manifest(schema_version=SCHEMA_VERSION, embedding=FAKE_PROFILE)
+ACT_CATALOG = ActCatalog(
+    source_system="esbirka",
+    acts=[OZ_ACT, OTHER_ACT_FILE.act],
+    amendments=[Amendment(OTHER_ACT_FILE.act.act_id, OZ_ACT.act_id, "2026-01-01")],
+)
+MANIFEST = Manifest(schema_version=SCHEMA_VERSION, embedding=FAKE_PROFILE, analyzer=ANALYZER)
 MEASURED_BGE_COMMIT = "5617a9f61b028005a4858fdac845db406aefb181"
 NEWER_BGE_COMMIT = "fedcba9876543210fedcba9876543210fedcba98"
 DEFAULT_PROFILE = EmbeddingProfile(
@@ -111,6 +119,7 @@ STORED_COLUMNS = [
     "content_hash",
     "source",
     "char_count",
+    "search_text",
 ]
 
 
@@ -496,6 +505,17 @@ def test_index_names_every_truncated_chunk_that_shares_its_text(
     assert "test_§_2" in printed
 
 
+def test_index_summary_names_the_chunks_the_model_truncated(
+    db_path: Path, chunks_file: Path
+) -> None:
+    truncating = EmbeddingModel(FAKE_PROFILE, PrefixingEmbedder(FakeEncoder(context_chars=10)))
+    write_chunks(chunks_file, [chunk("1", "krátký"), chunk("2", "a" * 11)])
+
+    summary = index([chunks_file], db_path, truncating)
+
+    assert summary.truncated == ["test_§_2"]
+
+
 def test_index_embeds_chunks_in_batches_of_given_size(
     encoder: FakeEncoder, model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
@@ -518,9 +538,47 @@ def test_index_embeds_a_version_faster_than_the_clock_ticks(
     assert sorted(stored_rows(db_path)) == ["test_§_1"]
 
 
-def test_index_reports_ann_index_failure_as_warning_and_keeps_rows(
-    model: EmbeddingModel, db_path: Path, capsys: pytest.CaptureFixture[str]
+def test_index_stores_the_search_terms_of_the_embed_text(
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
 ) -> None:
+    write_chunks(chunks_file, [chunk("1", embed_text="Kupní smlouvou se prodávající zavazuje")])
+
+    index([chunks_file], db_path, model)
+
+    assert stored_rows(db_path)["test_§_1"]["search_text"] == " ".join(
+        search_terms("Kupní smlouvou se prodávající zavazuje")
+    )
+
+
+def test_index_builds_a_full_text_index_over_the_search_terms(
+    model: EmbeddingModel, db_path: Path, chunks_file: Path
+) -> None:
+    write_chunks(chunks_file, [chunk("1", text="Kupní smlouva"), chunk("2", text="Nájem bytu")])
+
+    index([chunks_file], db_path, model)
+
+    query = " ".join(search_terms("nájem"))
+    found = open_table(db_path).search(query, query_type="fts").select(["id"]).to_list()
+    assert [row["id"] for row in found] == ["test_§_2"]
+
+
+def test_index_builds_an_ann_index_over_the_vectors(model: EmbeddingModel, db_path: Path) -> None:
+    index([OZ_EXCERPT], db_path, model)
+
+    assert ChunkTable(open_table(db_path)).vector_index_type() == "IvfSq"
+
+
+def test_index_reports_ann_index_failure_as_warning_and_keeps_rows(
+    model: EmbeddingModel,
+    db_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def refuse(table: ChunkTable) -> None:
+        raise RuntimeError("málo řádků")
+
+    monkeypatch.setattr(ChunkTable, "build_vector_index", refuse)
+
     index([OZ_EXCERPT], db_path, model)
 
     assert "Varování: index se nepodařilo vytvořit" in capsys.readouterr().out
@@ -853,6 +911,14 @@ def test_index_stores_the_given_aliases(model: EmbeddingModel, db_path: Path) ->
     assert metadata(db_path).aliases() == {OZ_ACT.act_id: ["OZ"]}
 
 
+def test_index_stores_the_given_catalog_of_all_acts(model: EmbeddingModel, db_path: Path) -> None:
+    index([OZ_EXCERPT], db_path, model, act_catalog=ACT_CATALOG)
+
+    store = metadata(db_path)
+    assert store.catalog_acts() == ACT_CATALOG.acts
+    assert store.amendments_of(OZ_ACT.act_id) == ACT_CATALOG.amendments
+
+
 def test_index_without_aliases_keeps_the_stored_ones(model: EmbeddingModel, db_path: Path) -> None:
     index([OZ_EXCERPT], db_path, model, aliases={OZ_ACT.act_id: ["OZ"]})
 
@@ -902,8 +968,9 @@ def test_index_refuses_a_database_without_manifest(model: EmbeddingModel, db_pat
         replace(MANIFEST, embedding=replace(FAKE_PROFILE, revision="2")),
         replace(MANIFEST, embedding=replace(FAKE_PROFILE, dimensions=1024)),
         replace(MANIFEST, embedding=replace(FAKE_PROFILE, document_prefix="passage: ")),
+        replace(MANIFEST, analyzer="cs-light-0"),
     ],
-    ids=["schema", "backend", "model", "revision", "dimensions", "prefix"],
+    ids=["schema", "backend", "model", "revision", "dimensions", "prefix", "analyzer"],
 )
 def test_index_refuses_a_database_built_with_another_schema_or_model(
     model: EmbeddingModel, db_path: Path, tmp_path: Path, built_with: Manifest
@@ -928,6 +995,19 @@ def test_index_names_both_models_when_refusing_the_database(
     message = str(error.value)
     assert f"schéma {SCHEMA_VERSION}, model fake-hash (fake, verze 1), 8 dimenzí" in message
     assert f"schéma {SCHEMA_VERSION}, model bge-m3 (fake, verze sha256:bge), 8 dimenzí" in message
+
+
+def test_index_names_the_text_analysis_of_a_database_it_refuses(
+    model: EmbeddingModel, db_path: Path
+) -> None:
+    index([OZ_EXCERPT], db_path, model)
+    metadata(db_path).reset(replace(MANIFEST, analyzer="cs-light-0"))
+
+    with pytest.raises(IncompatibleDatabaseError) as error:
+        index([OZ_EXCERPT], db_path, model)
+
+    assert "analýza textu cs-light-0" in str(error.value)
+    assert f"analýza textu {ANALYZER}" in str(error.value)
 
 
 def test_index_names_the_schema_of_an_older_database_when_refusing_it(
@@ -1089,6 +1169,7 @@ def test_main_passes_defaults_to_index(
             "catalog": None,
             "allowed_withdrawals": 0,
             "aliases": read_aliases(DEFAULT_ALIASES_FILE),
+            "act_catalog": None,
         }
     ]
 
@@ -1119,6 +1200,7 @@ def test_main_passes_options_to_index(
             "catalog": None,
             "allowed_withdrawals": 0,
             "aliases": read_aliases(DEFAULT_ALIASES_FILE),
+            "act_catalog": None,
         }
     ]
 
@@ -1152,6 +1234,34 @@ def test_main_passes_the_aliases_read_from_the_given_file_to_index(
     run_cli(monkeypatch, str(OZ_EXCERPT), "--aliases", str(aliases_path))
 
     assert [call["aliases"] for call in index_calls] == [{"cz/sb/2012/89": ["OZ"]}]
+
+
+def test_main_passes_the_act_catalog_read_from_its_file_to_index(
+    monkeypatch: pytest.MonkeyPatch, index_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    acts_path = tmp_path / "acts.json"
+    write_act_catalog(acts_path, ACT_CATALOG)
+
+    run_cli(monkeypatch, str(OZ_EXCERPT), "--acts", str(acts_path))
+
+    assert [call["act_catalog"] for call in index_calls] == [ACT_CATALOG]
+
+
+def test_main_reports_an_unreadable_act_catalog_and_exits_with_status_1(
+    monkeypatch: pytest.MonkeyPatch,
+    index_calls: list[dict[str, Any]],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    acts_path = tmp_path / "acts.json"
+    acts_path.write_text("{}", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, str(OZ_EXCERPT), "--acts", str(acts_path))
+
+    assert exit_info.value.code == 1
+    assert "Chyba: acts.json není katalog aktů" in capsys.readouterr().err
+    assert index_calls == []
 
 
 def test_main_reports_an_invalid_aliases_file_and_exits_with_status_1(

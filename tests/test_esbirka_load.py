@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+import json
 import sqlite3
 from dataclasses import replace
 from datetime import date
@@ -11,6 +12,7 @@ from pathlib import Path
 import pytest
 
 import chunker_esbirka
+from act_catalog import read_act_catalog
 from chunk_file import read_chunk_file
 from conftest import (
     CITATION_QUERY,
@@ -435,3 +437,45 @@ def test_cli_chunk_refuses_a_store_without_published_versions_before_writing(
     assert exit_info.value.code == 1
     assert "Spusť nejdřív krok import." in capsys.readouterr().err
     assert not output.exists()
+
+
+def test_cli_acts_writes_the_catalog_of_all_acts_and_their_amendments(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_act_dumps(tmp_path / "dumps")
+    output = tmp_path / "acts.json"
+
+    main(["acts", str(tmp_path / "dumps"), "--output", str(output)])
+
+    catalog = read_act_catalog(output)
+    assert [act.citation for act in catalog.acts] == ["89/2012 Sb."]
+    assert "Akty: 1, novely: 0" in capsys.readouterr().out
+
+
+def test_cli_acts_exits_with_error_when_a_dump_is_missing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_act_dumps(tmp_path / "dumps")
+    (tmp_path / "dumps" / "007PravniAktKonsolidacniVazba.json.gz").unlink()
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["acts", str(tmp_path / "dumps"), "--output", str(tmp_path / "acts.json")])
+
+    assert exit_info.value.code == 1
+    assert "007PravniAktKonsolidacniVazba.json.gz" in capsys.readouterr().err
+    assert not (tmp_path / "acts.json").exists()
+
+
+def write_act_dumps(directory: Path) -> None:
+    directory.mkdir()
+    act = {
+        "iri": "esel-esb:eli/cz/sb/2012/89",
+        "akt-citace": "89/2012 Sb.",
+        "akt-název-vyhlášený": "Zákon občanský zákoník",
+    }
+    for name, items in (
+        ("002PravniAkt.json.gz", [act]),
+        ("007PravniAktKonsolidacniVazba.json.gz", []),
+    ):
+        document = json.dumps({"položky": items}, ensure_ascii=False)
+        (directory / name).write_bytes(gzip.compress(document.encode()))

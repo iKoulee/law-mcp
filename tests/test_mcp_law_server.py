@@ -25,6 +25,8 @@ from mcp.server.fastmcp import FastMCP
 
 import indexer
 import mcp_law_server
+from act_catalog import ActCatalog
+from chunk_table import ChunkTable
 from conftest import (
     FAKE_DIMENSIONS,
     OZ_ACT,
@@ -34,7 +36,8 @@ from conftest import (
     chunk_row,
 )
 from embedding import EmbeddingProfile
-from law_model import SCHEMA_VERSION, Division, Manifest, OutlineEntry
+from fulltext_analysis import ANALYZER
+from law_model import SCHEMA_VERSION, Amendment, Division, Manifest, OutlineEntry
 from metadata_store import METADATA_FILE_NAME, SqliteMetadataStore
 
 SERVER_SCRIPT = Path(mcp_law_server.__file__)
@@ -54,6 +57,21 @@ ZOK_ACT = replace(
 )
 ZOK_2026 = replace(
     OZ_ACT_VERSION, version_id="cz/sb/2012/90/2026-01-01", act_id=ZOK_ACT.act_id, valid_to=None
+)
+# Novela, kterou zná jen katalog: znění OZ od 1. 1. 2027 vzniklo z ní.
+AMENDING_ACT = replace(
+    OZ_ACT,
+    act_id="cz/sb/2026/270",
+    source_key="sb/2026/270",
+    year=2026,
+    number="270",
+    citation="270/2026 Sb.",
+    title="Zákon, kterým se mění zákon č. 89/2012 Sb., občanský zákoník",
+)
+ACT_CATALOG = ActCatalog(
+    source_system="esbirka",
+    acts=[OZ_ACT, ZOK_ACT, AMENDING_ACT],
+    amendments=[Amendment(AMENDING_ACT.act_id, OZ_ACT.act_id, effective_from="2027-01-01")],
 )
 PURCHASE_TEXT = "(1) Kupní smlouvou se prodávající zavazuje…"
 OZ_OUTLINE = [
@@ -113,11 +131,12 @@ LAW_DB_ROWS = [
 def build_metadata(db_path: Path, profile: EmbeddingProfile = BGE_PROFILE) -> SqliteMetadataStore:
     """Metadata databáze, jak je zapíše indexer daným modelem."""
     store = SqliteMetadataStore(db_path / METADATA_FILE_NAME)
-    store.reset(Manifest(schema_version=SCHEMA_VERSION, embedding=profile))
+    store.reset(Manifest(schema_version=SCHEMA_VERSION, embedding=profile, analyzer=ANALYZER))
     store.register(OZ_ACT, OZ_2026, OZ_OUTLINE)
     store.register(OZ_ACT, OZ_2027)
     store.register(ZOK_ACT, ZOK_2026)
     store.replace_aliases({OZ_ACT.act_id: ["OZ"], ZOK_ACT.act_id: ["ZOK"]})
+    store.replace_act_catalog(ACT_CATALOG)
     return store
 
 
@@ -126,6 +145,11 @@ def create_table(db_path: Path, rows: list[dict[str, Any]]) -> None:
     table = lancedb.connect(str(db_path)).create_table(indexer.TABLE_NAME, schema=schema)
     if rows:
         table.add(rows)
+
+
+def build_fulltext_index(db_path: Path) -> None:
+    table = lancedb.connect(str(db_path)).open_table(indexer.TABLE_NAME)
+    ChunkTable(table).build_fulltext_index()
 
 
 def create_law_db(db_path: Path, rows: list[dict[str, Any]] = LAW_DB_ROWS) -> None:
@@ -261,7 +285,7 @@ def test_database_without_manifest_is_refused_with_advice_to_rebuild(
 def test_database_built_in_an_older_schema_is_refused_with_advice_to_rebuild(
     server: ModuleType, law_db: Path
 ) -> None:
-    manifest = Manifest(schema_version=SCHEMA_VERSION - 1, embedding=BGE_PROFILE)
+    manifest = Manifest(schema_version=SCHEMA_VERSION - 1, embedding=BGE_PROFILE, analyzer=ANALYZER)
     SqliteMetadataStore(law_db / METADATA_FILE_NAME).reset(manifest)
 
     output = server.database_info()
@@ -287,7 +311,35 @@ def test_unknown_search_method_is_reported(
 
     output = server.database_info()
 
-    assert output == f"{INITIALIZATION_ERROR}Neznámý způsob hledání 'hadani', známé jsou: vector."
+    assert output == (
+        f"{INITIALIZATION_ERROR}Neznámý způsob hledání 'hadani', "
+        "známé jsou: vector, fulltext, hybrid."
+    )
+
+
+def test_full_text_search_over_an_index_of_another_analysis_is_refused_with_advice_to_rebuild(
+    server: ModuleType, db_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = build_metadata(db_path)
+    store.reset(Manifest(SCHEMA_VERSION, embedding=BGE_PROFILE, analyzer="cs-light-0"))
+    create_table(db_path, [])
+    monkeypatch.setattr(server, "SEARCH_METHOD", "fulltext")
+
+    output = server.database_info()
+
+    assert output.startswith(f"{INITIALIZATION_ERROR}Fulltextový index vznikl analýzou textu")
+    assert "--recreate" in output
+
+
+def test_search_law_finds_inflected_words_with_the_full_text_search(
+    server: ModuleType, law_db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    build_fulltext_index(law_db)
+    monkeypatch.setattr(server, "SEARCH_METHOD", "fulltext")
+
+    output = server.search_law("kupni smlouvy", act="OZ")
+
+    assert "§ 2079" in output
 
 
 def test_failed_initialization_is_retried_on_next_call(server: ModuleType, db_path: Path) -> None:
@@ -495,6 +547,15 @@ def test_get_provision_of_an_act_named_by_title_words_offers_the_act(
     assert "**89/2012 Sb.**" in output
 
 
+def test_get_provision_of_an_amendment_names_the_acts_it_amends(
+    server: ModuleType, law_db: Path
+) -> None:
+    output = server.get_provision("270/2026 Sb.", "§ 1")
+
+    assert output.startswith("Text aktu 270/2026 Sb. databáze nemá:")
+    assert output.endswith("- **89/2012 Sb.** – Zákon občanský zákoník (cz/sb/2012/89)")
+
+
 # ---------------------------------------------------------------------------
 # find_act, act_structure, changes_since, database_info
 # ---------------------------------------------------------------------------
@@ -505,6 +566,15 @@ def test_find_act_lists_acts_matching_title_words(server: ModuleType, law_db: Pa
 
     assert "- **90/2012 Sb.** – Zákon o obchodních" in output
     assert "89/2012" not in output
+
+
+def test_find_act_lists_acts_of_the_catalog_outside_the_database(
+    server: ModuleType, law_db: Path
+) -> None:
+    output = server.find_act("občanský zákoník")
+
+    assert "Akty Sbírky, jejichž text databáze nemá" in output
+    assert "- **270/2026 Sb.**" in output
 
 
 def test_find_act_on_an_invalid_date_explains_the_format(server: ModuleType, law_db: Path) -> None:
@@ -525,6 +595,14 @@ def test_changes_since_in_an_act_compares_its_units(server: ModuleType, law_db: 
 
     assert output.startswith("# Změny 89/2012 Sb. od 1. 6. 2026 do 1. 6. 2027")
     assert "- změněné (1): § 2079" in output
+
+
+def test_changes_since_in_an_act_names_the_amendments_of_each_version(
+    server: ModuleType, law_db: Path
+) -> None:
+    output = server.changes_since("2026-06-01", act="OZ", until="2027-06-01")
+
+    assert "- znění účinné od 1. 1. 2027, novely:\n  - **270/2026 Sb.**" in output
 
 
 def test_changes_since_without_an_act_lists_versions_that_took_effect_until_today(

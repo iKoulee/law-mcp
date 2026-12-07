@@ -17,6 +17,17 @@ STORE_BATCH_SIZE = 500
 # Počet otisků v jednom dotazu na uložené vektory, aby filtr nebyl neúnosně dlouhý
 LOOKUP_BATCH_SIZE = 500
 
+# ANN index nad vektory. Skalární kvantizace drží každou složku vektoru v jednom bajtu,
+# takže pořadí kandidátů skoro nezkreslí; produktová (IVF_PQ, 64 podvektorů) ho na
+# vektorech bge-m3 zkreslila tak, že z přesných prvních 20 chunků našla třetinu až dvě
+# třetiny (měřeno 7. 12. 2026, viz docs/esbirka-integration.md, Způsoby hledání).
+VECTOR_INDEX_TYPE = "IVF_SQ"
+VECTOR_METRIC = "cosine"
+
+# Sloupec s termy embed textu, nad kterým stojí fulltextový index
+SEARCH_TEXT_COLUMN = "search_text"
+VECTOR_COLUMN = "vector"
+
 type Row = Mapping[str, Any]
 
 # Sloupce řádku, které se ukazují čtenáři: všechny kromě vektoru a embed textu.
@@ -160,6 +171,38 @@ class ChunkTable:
         zpomalí dotazy indexeru i serveru o řád.
         """
         self._table.optimize()
+
+    def build_fulltext_index(self) -> None:
+        """Postaví fulltextový index znovu, nad termy všech řádků.
+
+        Termy už analyzoval `fulltext_analysis`, LanceDB je jen dělí mezerou: její
+        tokenizéry češtinu neskloňují.
+        """
+        self._table.create_fts_index(
+            SEARCH_TEXT_COLUMN,
+            replace=True,
+            base_tokenizer="whitespace",
+            lower_case=False,
+            stem=False,
+            remove_stop_words=False,
+            ascii_folding=False,
+        )
+
+    def build_vector_index(self) -> None:
+        """Postaví ANN index nad vektory znovu; počet oddílů zvolí LanceDB podle počtu řádků.
+
+        Metrika musí být stejná jako při hledání: s jinou by LanceDB index nepoužila.
+        """
+        self._table.create_index(
+            metric=VECTOR_METRIC, vector_column_name=VECTOR_COLUMN, index_type=VECTOR_INDEX_TYPE
+        )
+
+    def vector_index_type(self) -> str | None:
+        """Druh ANN indexu nad vektory („IvfSq“), nebo None: hledání pak porovná všechny řádky."""
+        for index in self._table.list_indices():
+            if index.columns == [VECTOR_COLUMN]:
+                return str(index.index_type)
+        return None
 
     def _select(self, columns: list[str], where: str | None = None) -> list[dict[str, Any]]:
         query = self._table.search()

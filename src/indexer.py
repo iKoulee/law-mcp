@@ -61,8 +61,10 @@ from lancedb.pydantic import LanceModel, Vector
 import embedding_backends
 import embedding_sentence_transformers
 from act_aliases import DEFAULT_ALIASES_FILE, AliasError, Aliases, read_aliases
+from act_catalog import ActCatalog, ActCatalogFileError, read_act_catalog
 from chunk_file import ChunkFile, ChunkFileError, read_chunk_file
 from chunk_table import (
+    VECTOR_INDEX_TYPE,
     ChunkTable,
     RowFingerprint,
     VersionFingerprint,
@@ -71,6 +73,7 @@ from chunk_table import (
 )
 from embedding import DocumentEmbedder, EmbeddingBackendError, EmbeddingModel, Encoding
 from embedding_backends import DEFAULT_OLLAMA_HOST, BackendSettings, ModelChoice
+from fulltext_analysis import ANALYZER, search_terms
 from law_model import SCHEMA_VERSION, Manifest, UnitKind, UnitRef
 from metadata_store import (
     METADATA_FILE_NAME,
@@ -124,6 +127,7 @@ class IndexSummary:
     withdrawn: list[str]  # znění mimo vstup, která katalog nevede, smazaná
     embedded: int  # spočítané vektory
     reused: int  # chunky, které dostaly vektor uložený v databázi
+    truncated: list[str]  # chunky, jejichž text model zkrátil na svůj kontext
 
     @property
     def changes_anything(self) -> bool:
@@ -175,6 +179,9 @@ def make_schema(dimensions: int) -> type[LanceModel]:
         content_hash: str  # otisk embed textu — mění se jen při změně obsahu
         source: str  # "e-Sbírka sb/2012/89/2026-01-01"
         char_count: int
+
+        # Termy embed textu pro fulltextový index (fulltext_analysis), oddělené mezerou
+        search_text: str
 
     return LawChunk
 
@@ -283,8 +290,9 @@ def _row(chunk: dict[str, Any], vector: list[float]) -> dict[str, Any]:
 
 def _columns(chunk: dict[str, Any]) -> dict[str, Any]:
     """Sloupce řádku chunku kromě vektoru, jak se uloží do tabulky."""
+    embed_text = chunk.get("embed_text") or chunk["text"]
     return {
-        "embed_text": chunk.get("embed_text") or chunk["text"],
+        "embed_text": embed_text,
         "id": chunk["id"],
         "act_id": chunk["act_id"],
         "version_id": chunk["version_id"],
@@ -306,6 +314,7 @@ def _columns(chunk: dict[str, Any]) -> dict[str, Any]:
         "content_hash": chunk["content_hash"],
         "source": chunk["source"],
         "char_count": chunk["char_count"],
+        "search_text": " ".join(search_terms(embed_text)),
     }
 
 
@@ -320,6 +329,7 @@ def index(
     catalog: VersionCatalog | None = None,
     allowed_withdrawals: int = 0,
     aliases: Aliases | None = None,
+    act_catalog: ActCatalog | None = None,
 ) -> IndexSummary:
     """
     Zaindexuje chunky do LanceDB a vrátí souhrn toho, co se změnilo.
@@ -341,6 +351,7 @@ def index(
         allowed_withdrawals: Kolik znění smí katalog smazat i nad meze, podle kterých
             se pozná neúplný katalog.
         aliases: Zkratky a ustálené názvy aktů; nahradí uložené. Bez nich uložené zůstanou.
+        act_catalog: Všechny akty zdroje a jejich novely; nahradí uložené. Bez něj uložený zůstane.
     """
     print("\n1) Načítám chunky...")
     chunk_files = _read_chunk_files(chunk_paths)
@@ -350,7 +361,7 @@ def index(
     print(f"\n2) Připojuji LanceDB ({db_path})...")
     store = SqliteMetadataStore(db_path / METADATA_FILE_NAME)
     db = lancedb.connect(str(db_path))
-    manifest = Manifest(schema_version=SCHEMA_VERSION, embedding=model.profile)
+    manifest = Manifest(schema_version=SCHEMA_VERSION, embedding=model.profile, analyzer=ANALYZER)
     if TABLE_NAME in db.table_names() and not recreate:
         table = _open_existing_table(db, store, manifest, db_path)
     else:
@@ -363,6 +374,8 @@ def index(
     _register_versions(store, chunk_files.values())
     if aliases is not None:
         store.replace_aliases(aliases)
+    if act_catalog is not None:
+        store.replace_act_catalog(act_catalog)
     chunk_table = ChunkTable(table)
     print(f"   Tabulka má {chunk_table.count_rows()} záznamů.")
     stored = chunk_table.fingerprints()
@@ -378,15 +391,19 @@ def index(
         withdrawn=[version.version_id for version in review.withdrawn],
         embedded=writer.embedded,
         reused=writer.reused,
+        truncated=writer.truncated,
     )
     _report(summary)
     if not summary.changes_anything:
         print("   Nic nového k indexování.")
         return summary
 
-    print("\n4) Slučuji soubory tabulky a vytvářím ANN index (IVF_PQ)...")
+    print(
+        f"\n4) Slučuji soubory tabulky a vytvářím fulltextový a ANN index ({VECTOR_INDEX_TYPE})..."
+    )
     chunk_table.compact()
-    _create_ann_index(table, model.profile.dimensions)
+    chunk_table.build_fulltext_index()
+    _build_vector_index(chunk_table)
 
     print(f"\n✓ Hotovo! DB: {db_path}, tabulka: {TABLE_NAME}, záznamy: {table.count_rows()}")
     return summary
@@ -508,7 +525,7 @@ def _describe(manifest: Manifest) -> str:
     description = (
         f"schéma {manifest.schema_version}, "
         f"model {profile.model} ({profile.backend}, verze {profile.revision}), "
-        f"{profile.dimensions} dimenzí"
+        f"{profile.dimensions} dimenzí, analýza textu {manifest.analyzer}"
     )
     if not profile.query_prefix and not profile.document_prefix:
         return description
@@ -572,6 +589,7 @@ class _VersionWriter:
         }
         self.embedded = 0  # spočítané vektory
         self.reused = 0  # chunky, které dostaly uložený vektor
+        self.truncated: list[str] = []  # chunky, jejichž text model zkrátil
 
     def write(self, version_id: str, chunks: list[dict[str, Any]]) -> None:
         hashes = {chunk["content_hash"] for chunk in chunks}
@@ -589,14 +607,21 @@ class _VersionWriter:
             by_text.setdefault(chunk["content_hash"], []).append(chunk)
         if not by_text:
             return {}
-        vectors = _embed(self._model, list(by_text.values()), self._batch_size)
+        embedding = _embed(self._model, list(by_text.values()), self._batch_size)
         self.embedded += len(by_text)
-        return dict(zip(by_text, vectors, strict=True))
+        self.truncated.extend(embedding.truncated_chunk_ids)
+        return dict(zip(by_text, embedding.vectors, strict=True))
+
+
+@dataclass(frozen=True)
+class _GroupEmbedding:
+    vectors: list[list[float]]  # vektor každé skupiny chunků se stejným textem
+    truncated_chunk_ids: list[str]  # chunky všech skupin, jejichž text model zkrátil
 
 
 def _embed(
     model: EmbeddingModel, same_text_groups: list[list[dict[str, Any]]], batch_size: int
-) -> list[list[float]]:
+) -> _GroupEmbedding:
     """Vektor pro každou skupinu chunků se stejným embed textem.
 
     Co model zkrátil na svůj kontext, vypíše u všech chunků skupiny (v DB zůstává text celý).
@@ -605,20 +630,18 @@ def _embed(
     embed_texts = [group[0].get("embed_text") or group[0]["text"] for group in same_text_groups]
 
     encoding = embed_batch(model.embedder, embed_texts, batch_size)
-    _report_truncated(
-        model,
-        [
-            chunk["id"]
-            for position in sorted(encoding.truncated)
-            for chunk in same_text_groups[position]
-        ],
-    )
+    truncated = [
+        chunk["id"]
+        for position in sorted(encoding.truncated)
+        for chunk in same_text_groups[position]
+    ]
+    _report_truncated(model, truncated)
 
     t_embed = time.time() - t_start
     # Hodiny s hrubým rozlišením naměří u malého znění nulu.
     speed = len(embed_texts) / t_embed if t_embed > 0 else 0
     print(f"   Hotovo za {t_embed:.1f}s ({speed:.1f} chunků/s)")
-    return encoding.vectors
+    return _GroupEmbedding(vectors=encoding.vectors, truncated_chunk_ids=truncated)
 
 
 def _report_truncated(model: EmbeddingModel, chunk_ids: list[str]) -> None:
@@ -632,13 +655,10 @@ def _report_truncated(model: EmbeddingModel, chunk_ids: list[str]) -> None:
         print(f"     {chunk_id}")
 
 
-def _create_ann_index(table: Any, ndims: int) -> None:
+def _build_vector_index(chunk_table: ChunkTable) -> None:
+    """ANN index; bez něj server hledá přesně, jen pomaleji (malá tabulka na index nestačí)."""
     try:
-        table.create_index(
-            metric="cosine",
-            num_partitions=64,  # Pro ~3000 chunků stačí 64; pro 50k+ použij 256
-            num_sub_vectors=ndims // 16,
-        )
+        chunk_table.build_vector_index()
         print("   Index vytvořen.")
     except Exception as e:
         print(f"   Varování: index se nepodařilo vytvořit ({e}). Vyhledávání bude pomalejší.")
@@ -757,11 +777,19 @@ def main() -> None:
         default=DEFAULT_ALIASES_FILE,
         help="Soubor se zkratkami a ustálenými názvy aktů (výchozí: aliases.toml v repozitáři)",
     )
+    ap.add_argument(
+        "--acts",
+        type=Path,
+        help=(
+            "Katalog všech aktů a jejich novel (z esbirka_load.py acts); nahradí uložený, "
+            "bez něj uložený zůstane"
+        ),
+    )
     ap.add_argument("--dry-run", action="store_true", help="Ověř chunky bez připojení modelu")
     args = ap.parse_args()
 
     # Ověř vstupní soubory
-    for path in [*args.inputs, *([args.catalog] if args.catalog else [])]:
+    for path in [*args.inputs, *(path for path in (args.catalog, args.acts) if path)]:
         if not path.exists():
             print(f"Chyba: {path} neexistuje.", file=sys.stderr)
             sys.exit(1)
@@ -773,6 +801,7 @@ def main() -> None:
 
         catalog = read_catalog(args.catalog) if args.catalog else None
         aliases = read_aliases(args.aliases)
+        act_catalog = read_act_catalog(args.acts) if args.acts else None
         print(f"Připojuji model {args.model} ({args.backend})...")
         settings = BackendSettings(ollama_host=args.ollama_host, device=args.device)
         choice = ModelChoice(
@@ -791,9 +820,11 @@ def main() -> None:
             catalog=catalog,
             allowed_withdrawals=args.allow_withdrawals,
             aliases=aliases,
+            act_catalog=act_catalog,
         )
     except (
         AliasError,
+        ActCatalogFileError,
         ChunkFileError,
         CatalogFileError,
         ImplausibleCatalogError,

@@ -47,12 +47,16 @@ class ActFinder:
         Podle slov z názvu akt nevybírá, protože se slova shodují jen přibližně;
         akty, které by se jimi našly, nabídne ve výjimce.
         """
-        exact = _unique(self._exact(reference))
+        exact = self.named(reference)
         if not exact:
             raise UnknownActError(reference, suggestions=self._by_words(reference))
         if len(exact) > 1:
             raise AmbiguousActError(reference, exact)
         return exact[0]
+
+    def named(self, reference: str) -> list[Act]:
+        """Akty, které odkaz jmenuje přesně: citací, identifikátorem nebo aliasem."""
+        return _unique(self._exact(reference))
 
     def _exact(self, query: str) -> list[Act]:
         return [*self._by_citation(query), *self._by_identifier(query), *self._by_alias(query)]

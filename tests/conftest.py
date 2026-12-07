@@ -27,6 +27,7 @@ from embedding import EmbeddingModel, EmbeddingProfile, Encoding, PrefixingEmbed
 from esbirka_catalog import EsbirkaCatalog
 from esbirka_model import Fragment, HierKey, Version, act_version
 from esbirka_sparql import Row, rows_from_results
+from fulltext_analysis import search_terms
 from law_model import Act, ActVersion
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -190,7 +191,10 @@ def oz_catalog(oz_client: FakeSparqlClient) -> EsbirkaCatalog:
 def chunk_row(
     chunk_id: str, version_id: str = OZ_ACT_VERSION.version_id, text: str = "text", **fields: Any
 ) -> dict[str, Any]:
-    """Řádek tabulky chunků se všemi sloupci; vektor je z otisku textu jako u `FakeEncoder`."""
+    """Řádek tabulky chunků se všemi sloupci.
+
+    Vektor je z otisku textu jako u `FakeEncoder` a termy fulltextu z textu jako u indexeru.
+    """
     base = {
         "vector": fake_vector(text),
         "embed_text": text,
@@ -215,6 +219,7 @@ def chunk_row(
         "content_hash": f"otisk {text}",
         "source": "test",
         "char_count": len(text),
+        "search_text": " ".join(search_terms(text)),
     }
     return base | fields
 
@@ -733,6 +738,10 @@ def corpus_chunk(number: str, text: str, **fields: Any) -> ChunkRecord:
         "embed_text": f"§ {number}\n{text}",
         "part": 1,
         "part_count": 1,
+        "eli": f"/eli/cz/sb/2012/89/2026-01-01/par_{number}",
+        "content_hash": hashlib.sha256(f"§ {number}\n{text}".encode()).hexdigest(),
+        "source": "e-Sbírka sb/2012/89/2026-01-01",
+        "char_count": len(text),
     }
     return base | fields
 
@@ -753,6 +762,13 @@ def write_corpus(
 TOPICS = ("nájem", "kup", "děd")
 # Bez stálé složky by text bez tématu dal nulový vektor, který nemá směr.
 TOPIC_BIAS = 0.01
+TOPIC_PROFILE = EmbeddingProfile(
+    backend="fake",
+    model="topics",
+    revision="1",
+    dimensions=len(TOPICS) + 1,
+    context_tokens=512,
+)
 
 
 class TopicEncoder:

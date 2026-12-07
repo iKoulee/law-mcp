@@ -10,6 +10,8 @@ from conftest import OZ_ACT, OZ_ACT_VERSION, chunk_row
 from law_library import (
     ActChanges,
     ActOnDay,
+    ActOutsideDatabaseError,
+    FoundActs,
     NoEffectiveVersionError,
     Overview,
     Provision,
@@ -18,9 +20,11 @@ from law_library import (
 )
 from law_model import Division, OutlineEntry
 from law_presentation import (
+    MAX_LISTED_OUTSIDE_ACTS,
     czech_date,
     describe_version,
     format_act_changes,
+    format_act_outside_database,
     format_acts,
     format_ambiguous_act,
     format_missing_version,
@@ -138,7 +142,7 @@ def test_missing_provision_says_which_version_lacks_it() -> None:
 def test_acts_are_listed_with_title_identifier_and_effective_version() -> None:
     acts = [ActOnDay(OZ_ACT, OZ_2026), ActOnDay(replace(OZ_ACT, title=""), None)]
 
-    output = format_acts("OZ", date(2026, 6, 1), acts)
+    output = format_acts("OZ", date(2026, 6, 1), FoundActs(in_database=acts, outside=[]))
 
     assert output == (
         "# Akty pro „OZ“ (k 1. 6. 2026)\n"
@@ -150,7 +154,34 @@ def test_acts_are_listed_with_title_identifier_and_effective_version() -> None:
 
 
 def test_no_act_found_advises_citation() -> None:
-    assert format_acts("xyz", date(2026, 6, 1), []).startswith("Žádný akt neodpovídá „xyz“.")
+    output = format_acts("xyz", date(2026, 6, 1), FoundActs(in_database=[], outside=[]))
+
+    assert output.startswith("Žádný akt neodpovídá „xyz“.")
+
+
+AMENDING_ACT = replace(
+    OZ_ACT,
+    act_id="cz/sb/2026/270",
+    citation="270/2026 Sb.",
+    title="Zákon, kterým se mění zákon č. 89/2012 Sb., občanský zákoník",
+)
+
+
+def test_acts_outside_the_database_are_listed_apart_and_capped() -> None:
+    outside = [AMENDING_ACT] * (MAX_LISTED_OUTSIDE_ACTS + 2)
+
+    output = format_acts("OZ", date(2026, 6, 1), FoundActs(in_database=[], outside=outside))
+
+    assert output.splitlines()[:4] == [
+        "# Akty pro „OZ“ (k 1. 6. 2026)",
+        "",
+        "Akty Sbírky, jejichž text databáze nemá (novely, zrušené a jiné akty):",
+        "- **270/2026 Sb.** – Zákon, kterým se mění zákon č. 89/2012 Sb., občanský zákoník "
+        "(cz/sb/2026/270)",
+    ]
+    assert output.endswith(
+        f"\n- **270/2026 Sb.** – {AMENDING_ACT.title} (cz/sb/2026/270)\n- … a dalších 2"
+    )
 
 
 PART_FOUR = Division("/dokument/norma/cast_4", "ČÁST ČTVRTÁ", "RELATIVNÍ MAJETKOVÁ PRÁVA")
@@ -189,6 +220,7 @@ def test_act_changes_list_new_versions_and_changed_units() -> None:
         new=OZ_2027,
         versions=[OZ_2027],
         units=UnitChanges(added=["§ 2a"], removed=[], changed=["§ 1", "§ 2"]),
+        amendments={},
     )
 
     output = format_act_changes(changes, date(2026, 6, 1), date(2027, 6, 1))
@@ -208,11 +240,39 @@ def test_act_changes_list_new_versions_and_changed_units() -> None:
 
 
 def test_act_changes_without_the_old_version_explain_why_units_are_not_compared() -> None:
-    changes = ActChanges(act=OZ_ACT, old=None, new=OZ_2027, versions=[OZ_2027], units=None)
+    changes = ActChanges(
+        act=OZ_ACT, old=None, new=OZ_2027, versions=[OZ_2027], units=None, amendments={}
+    )
 
     output = format_act_changes(changes, date(2020, 1, 1), date(2027, 6, 1))
 
     assert output.endswith("Jednotky nejde srovnat: databáze nemá znění účinné k 1. 1. 2020.")
+
+
+def test_act_changes_list_the_amendments_under_the_version_they_made() -> None:
+    changes = ActChanges(
+        act=OZ_ACT,
+        old=None,
+        new=OZ_2027,
+        versions=[OZ_2027],
+        units=None,
+        amendments={OZ_2027.version_id: [AMENDING_ACT]},
+    )
+
+    output = format_act_changes(changes, date(2026, 6, 1), date(2027, 6, 1))
+
+    assert (
+        "- znění účinné od 1. 1. 2027, novely:\n"
+        f"  - **270/2026 Sb.** – {AMENDING_ACT.title} (cz/sb/2026/270)\n"
+    ) in output
+
+
+def test_acts_outside_the_database_follow_the_acts_it_has() -> None:
+    found = FoundActs(in_database=[ActOnDay(OZ_ACT, OZ_2026)], outside=[AMENDING_ACT])
+
+    output = format_acts("občanský", date(2026, 6, 1), found)
+
+    assert "1. 1. 2026 do 31. 12. 2026\n\nAkty Sbírky, jejichž text databáze nemá" in output
 
 
 def test_new_versions_are_listed_by_the_day_they_took_effect() -> None:
@@ -285,3 +345,21 @@ def test_overview_of_a_database_without_data_date_says_it_is_unknown() -> None:
     output = format_overview(Overview(acts=0, versions=0, data_date=None), "vector")
 
     assert "- data e-Sbírky k: neznámo" in output
+
+
+def test_act_outside_the_database_names_the_acts_it_amends() -> None:
+    output = format_act_outside_database(ActOutsideDatabaseError(AMENDING_ACT, [OZ_ACT]))
+
+    assert output == (
+        f"Text aktu 270/2026 Sb. databáze nemá: **270/2026 Sb.** – {AMENDING_ACT.title} "
+        "(cz/sb/2026/270) je ve Sbírce, ale databáze vede jen platné předpisy, ne novely, "
+        "zrušené a jiné akty.\n"
+        "Akt mění tyto akty; ptej se na jejich znění:\n"
+        "- **89/2012 Sb.** – Zákon občanský zákoník (cz/sb/2012/89)"
+    )
+
+
+def test_act_outside_the_database_amending_nothing_is_only_described() -> None:
+    output = format_act_outside_database(ActOutsideDatabaseError(AMENDING_ACT, []))
+
+    assert output.endswith("ne novely, zrušené a jiné akty.")

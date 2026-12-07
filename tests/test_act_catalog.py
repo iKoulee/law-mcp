@@ -1,0 +1,63 @@
+"""Testy katalogu všech aktů zdroje: soubor, který zapisuje esbirka_load.py a čte indexer."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from act_catalog import ActCatalog, ActCatalogFileError, read_act_catalog, write_act_catalog
+from conftest import OZ_ACT
+from law_model import Amendment
+
+AMENDMENT_ACT = replace(
+    OZ_ACT,
+    act_id="cz/sb/2025/270",
+    source_key="sb/2025/270",
+    source_iri="https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2025/270",
+    year=2025,
+    number="270",
+    citation="270/2025 Sb.",
+    title="Zákon, kterým se mění zákon č. 89/2012 Sb., občanský zákoník",
+)
+CATALOG = ActCatalog(
+    source_system="esbirka",
+    acts=[OZ_ACT, AMENDMENT_ACT],
+    amendments=[Amendment("cz/sb/2025/270", "cz/sb/2012/89", "2026-01-01")],
+)
+
+
+def test_catalog_file_keeps_the_acts_and_the_amendments(tmp_path: Path) -> None:
+    path = tmp_path / "acts.json"
+
+    write_act_catalog(path, CATALOG)
+
+    assert read_act_catalog(path) == CATALOG
+
+
+def test_file_of_another_shape_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "acts.json"
+    path.write_text('{"format_version": 99}', encoding="utf-8")
+
+    with pytest.raises(ActCatalogFileError, match=r"acts\.json"):
+        read_act_catalog(path)
+
+
+def test_file_without_a_field_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "acts.json"
+    path.write_text(
+        '{"format_version": 1, "source_system": "esbirka", "acts": [{}], "amendments": []}',
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ActCatalogFileError, match="chybí"):
+        read_act_catalog(path)
+
+
+def test_invalid_json_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "acts.json"
+    path.write_text("{", encoding="utf-8")
+
+    with pytest.raises(ActCatalogFileError, match="JSON"):
+        read_act_catalog(path)

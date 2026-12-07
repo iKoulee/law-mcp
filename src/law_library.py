@@ -11,9 +11,9 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any, Protocol
 
-from act_lookup import ActFinder
+from act_lookup import ActFinder, UnknownActError
 from czech_text import contains_words
-from law_model import Act, ActVersion, OutlineEntry, effective_version
+from law_model import Act, ActVersion, Amendment, OutlineEntry, effective_version
 from law_search import Hit, SearchMethod, SearchScope
 from unit_label import parse_unit_label
 from version_changes import UnitChanges, compare_units
@@ -26,7 +26,13 @@ class LibraryCatalog(Protocol):
 
     def acts(self) -> list[Act]: ...
 
+    def catalog_acts(self) -> list[Act]: ...
+
     def aliases(self) -> dict[str, list[str]]: ...
+
+    def amendments_of(self, act_id: str) -> list[Amendment]: ...
+
+    def amendments_by(self, act_id: str) -> list[Amendment]: ...
 
     def versions(self, act_id: str) -> list[ActVersion]: ...
 
@@ -59,12 +65,29 @@ class NoEffectiveVersionError(LookupError):
         self.versions = versions  # znění, která databáze má
 
 
+class ActOutsideDatabaseError(LookupError):
+    """Akt je ve Sbírce (katalog ho zná), ale databáze jeho text nemá."""
+
+    def __init__(self, act: Act, amended: list[Act]) -> None:
+        super().__init__(f"Text aktu {act.citation} databáze nemá.")
+        self.act = act
+        self.amended = amended  # akty, které akt jako novela mění
+
+
 @dataclass(frozen=True)
 class ActOnDay:
     """Akt a jeho znění účinné ke dni; None, když databáze takové znění nemá."""
 
     act: Act
     version: ActVersion | None
+
+
+@dataclass(frozen=True)
+class FoundActs:
+    """Akty, které dotaz jmenuje: ty, které databáze má, a ostatní akty katalogu."""
+
+    in_database: list[ActOnDay]
+    outside: list[Act]  # akty Sbírky, jejichž text databáze nemá (novely, zrušené předpisy…)
 
 
 @dataclass(frozen=True)
@@ -102,6 +125,7 @@ class ActChanges:
     new: ActVersion | None  # znění účinné ke konečnému dni
     versions: list[ActVersion]  # znění, jejichž účinnost začala mezi oběma dny
     units: UnitChanges | None  # None, když databáze nemá obě znění
+    amendments: dict[str, list[Act]]  # version_id → novely, které tím dnem nabyly účinnosti
 
 
 @dataclass(frozen=True)
@@ -123,12 +147,24 @@ class LawLibrary:
         self._chunks = chunks
         self._search = search
 
-    def find_acts(self, query: str, day: date) -> list[ActOnDay]:
-        """Akty, které dotaz jmenuje, každý se zněním účinným ke dni."""
-        return [
+    def find_acts(self, query: str, day: date) -> FoundActs:
+        """Akty, které dotaz jmenuje: akty databáze se zněním účinným ke dni, pak ostatní."""
+        database_acts = {act.act_id: act for act in self._catalog.acts()}
+        found_in_database = ActFinder(list(database_acts.values()), self._catalog.aliases()).find(
+            query
+        )
+        outside: list[Act] = []
+        # Katalog najde i akt databáze, jehož název databáze nemá (znění ze SPARQL).
+        for act in self._catalog_finder().find(query):
+            if act.act_id in database_acts:
+                found_in_database.append(database_acts[act.act_id])
+            else:
+                outside.append(act)
+        in_database = [
             ActOnDay(act, effective_version(self._catalog.versions(act.act_id), day))
-            for act in self._finder().find(query)
+            for act in dict.fromkeys(found_in_database)
         ]
+        return FoundActs(in_database=in_database, outside=outside)
 
     def provision(self, act_reference: str, unit_label: str, day: date) -> Provision:
         """Jednotka aktu ve znění účinném ke dni; prázdné řádky, když ji znění nemá."""
@@ -149,23 +185,25 @@ class LawLibrary:
         self, query: str, day: date, limit: int, act_reference: str | None = None
     ) -> SearchResult:
         """Nejlepší chunky ve zněních účinných ke dni, případně jen v jednom aktu."""
-        act = self._finder().resolve(act_reference) if act_reference else None
+        act = self._resolve(act_reference) if act_reference else None
         act_id = act.act_id if act else None
         scope = SearchScope(day=day, act_id=act_id, superseded=self._superseded(day, act_id))
         return SearchResult(act=act, hits=self._search.search(query, scope, limit))
 
     def act_changes(self, act_reference: str, since: date, until: date) -> ActChanges:
         """Znění aktu, která začala platit mezi dny, a jednotky, které se mezi nimi liší."""
-        act = self._finder().resolve(act_reference)
+        act = self._resolve(act_reference)
         versions = self._catalog.versions(act.act_id)
         old = effective_version(versions, since)
         new = effective_version(versions, until)
+        started = [version for version in versions if _starts_between(version, since, until)]
         return ActChanges(
             act=act,
             old=old,
             new=new,
-            versions=[version for version in versions if _starts_between(version, since, until)],
+            versions=started,
             units=self._unit_changes(old, new),
+            amendments=self._amendments_with(act, started),
         )
 
     def new_versions(self, since: date, until: date) -> list[ActOnDay]:
@@ -193,12 +231,58 @@ class LawLibrary:
         )
 
     def _effective(self, act_reference: str, day: date) -> tuple[Act, ActVersion]:
-        act = self._finder().resolve(act_reference)
+        act = self._resolve(act_reference)
         versions = self._catalog.versions(act.act_id)
         version = effective_version(versions, day)
         if version is None:
             raise NoEffectiveVersionError(act, day, versions)
         return act, version
+
+    def _resolve(self, act_reference: str) -> Act:
+        """Akt databáze, který odkaz jmenuje; akt jen z katalogu se ohlásí výjimkou."""
+        try:
+            return self._finder().resolve(act_reference)
+        except UnknownActError:
+            self._refuse_act_outside_database(act_reference)
+            raise
+
+    def _refuse_act_outside_database(self, act_reference: str) -> None:
+        catalog_acts = self._catalog.catalog_acts()
+        named = ActFinder(catalog_acts, self._catalog.aliases()).named(act_reference)
+        if len(named) != 1:
+            return
+        act = named[0]
+        amended_ids = [
+            amendment.amended_act_id for amendment in self._catalog.amendments_by(act.act_id)
+        ]
+        raise ActOutsideDatabaseError(act, self._acts_with_ids(amended_ids, catalog_acts))
+
+    def _amendments_with(self, act: Act, versions: list[ActVersion]) -> dict[str, list[Act]]:
+        """Novely, které nabyly účinnosti dnem, kdy začalo platit které znění."""
+        amending_by_day: dict[str, list[str]] = {}
+        for amendment in self._catalog.amendments_of(act.act_id):
+            amending_by_day.setdefault(amendment.effective_from, []).append(
+                amendment.amending_act_id
+            )
+        if not amending_by_day:
+            return {}
+        catalog_acts = self._catalog.catalog_acts()
+        return {
+            version.version_id: self._acts_with_ids(
+                amending_by_day[version.valid_from], catalog_acts
+            )
+            for version in versions
+            if version.valid_from in amending_by_day
+        }
+
+    def _acts_with_ids(self, act_ids: list[str], catalog_acts: list[Act]) -> list[Act]:
+        """Akty s danými identifikátory v jejich pořadí, každý jednou.
+
+        Názvy katalogu mají přednost, protože databáze z SPARQL je má prázdné. Katalog
+        i vazby novel pocházejí z týchž dumpů; akt bez záznamu by neměl co ukázat.
+        """
+        known = {act.act_id: act for act in [*self._catalog.acts(), *catalog_acts]}
+        return [known[act_id] for act_id in dict.fromkeys(act_ids) if act_id in known]
 
     def _superseded(self, day: date, act_id: str | None) -> frozenset[str]:
         """Znění účinná ke dni, před kterými má přednost jiné znění téhož aktu."""
@@ -211,6 +295,9 @@ class LawLibrary:
 
     def _finder(self) -> ActFinder:
         return ActFinder(self._catalog.acts(), self._catalog.aliases())
+
+    def _catalog_finder(self) -> ActFinder:
+        return ActFinder(self._catalog.catalog_acts(), self._catalog.aliases())
 
 
 def _superseded_on(versions: Sequence[ActVersion], day: date) -> frozenset[str]:

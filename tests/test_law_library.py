@@ -13,13 +13,22 @@ from typing import Any
 import lancedb
 import pytest
 
+from act_catalog import ActCatalog
 from act_lookup import UnknownActError
 from chunk_table import ChunkTable
 from conftest import FAKE_DIMENSIONS, FAKE_PROFILE, OZ_ACT, OZ_ACT_VERSION, chunk_row
 from embedding import EmbeddingModel
+from fulltext_analysis import ANALYZER
 from indexer import TABLE_NAME, make_schema
-from law_library import ActOnDay, LawLibrary, NoEffectiveVersionError, Overview
-from law_model import SCHEMA_VERSION, Division, Manifest, OutlineEntry
+from law_library import (
+    ActOnDay,
+    ActOutsideDatabaseError,
+    FoundActs,
+    LawLibrary,
+    NoEffectiveVersionError,
+    Overview,
+)
+from law_model import SCHEMA_VERSION, Act, Amendment, Division, Manifest, OutlineEntry
 from law_search import VectorSearch
 from metadata_store import SqliteMetadataStore
 from version_changes import UnitChanges
@@ -39,11 +48,27 @@ OZ_PROMULGATED = replace(
     is_promulgated=True,
 )
 
+# Novela občanského zákoníku: katalog ji zná, databáze její text nemá.
+AMENDING_ACT = replace(
+    OZ_ACT,
+    act_id="cz/sb/2026/270",
+    source_key="sb/2026/270",
+    source_iri="https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2026/270",
+    year=2026,
+    number="270",
+    citation="270/2026 Sb.",
+    title="Zákon, kterým se mění zákon č. 89/2012 Sb., občanský zákoník",
+)
+
+
+def catalog_of(acts: list[Act], amendments: list[Amendment]) -> ActCatalog:
+    return ActCatalog(source_system="esbirka", acts=acts, amendments=amendments)
+
 
 @pytest.fixture
 def store(tmp_path: Path) -> SqliteMetadataStore:
     store = SqliteMetadataStore(tmp_path / "metadata.sqlite")
-    store.reset(Manifest(schema_version=SCHEMA_VERSION, embedding=FAKE_PROFILE))
+    store.reset(Manifest(schema_version=SCHEMA_VERSION, embedding=FAKE_PROFILE, analyzer=ANALYZER))
     store.register(OZ_ACT, OZ_2026)
     store.register(OZ_ACT, OZ_2027)
     return store
@@ -67,11 +92,47 @@ def library(store: SqliteMetadataStore, lance_table: Any, model: EmbeddingModel)
 def test_find_acts_gives_each_act_with_its_version_effective_on_the_day(
     library: LawLibrary,
 ) -> None:
-    assert library.find_acts("89/2012 Sb.", DAY_2027) == [ActOnDay(OZ_ACT, OZ_2027)]
+    assert library.find_acts("89/2012 Sb.", DAY_2027).in_database == [ActOnDay(OZ_ACT, OZ_2027)]
 
 
 def test_find_acts_gives_an_act_without_effective_version_too(library: LawLibrary) -> None:
-    assert library.find_acts("občanský zákoník", date(2020, 1, 1)) == [ActOnDay(OZ_ACT, None)]
+    found = library.find_acts("občanský zákoník", date(2020, 1, 1))
+
+    assert found.in_database == [ActOnDay(OZ_ACT, None)]
+
+
+def test_find_acts_gives_acts_of_the_catalog_outside_the_database_apart(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    store.replace_act_catalog(catalog_of([OZ_ACT, AMENDING_ACT], []))
+
+    found = library.find_acts("občanský zákoník", DAY_2026)
+
+    assert found == FoundActs(in_database=[ActOnDay(OZ_ACT, OZ_2026)], outside=[AMENDING_ACT])
+
+
+def test_find_acts_never_gives_an_act_of_the_database_as_outside_it(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    # Znění z SPARQL nese prázdný název, takže akt podle slov najde jen katalog.
+    store.register(replace(OZ_ACT, title=""), OZ_2026)
+    store.replace_act_catalog(catalog_of([OZ_ACT], []))
+
+    found = library.find_acts("občanský zákoník", DAY_2026)
+
+    assert found.outside == []
+
+
+def test_find_acts_finds_an_act_of_the_database_by_the_title_the_catalog_knows(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    untitled = replace(OZ_ACT, title="")
+    store.register(untitled, OZ_2026)
+    store.replace_act_catalog(catalog_of([OZ_ACT], []))
+
+    found = library.find_acts("občanský zákoník", DAY_2026)
+
+    assert found.in_database == [ActOnDay(untitled, OZ_2026)]
 
 
 def test_provision_gives_every_part_of_the_unit_in_the_effective_version(
@@ -94,6 +155,18 @@ def test_provision_gives_every_part_of_the_unit_in_the_effective_version(
 def test_provision_of_an_unknown_act_raises(library: LawLibrary) -> None:
     with pytest.raises(UnknownActError):
         library.provision("1/2099 Sb.", "§ 5", DAY_2026)
+
+
+def test_provision_of_an_act_outside_the_database_names_the_acts_it_amends(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    amendment = Amendment(AMENDING_ACT.act_id, OZ_ACT.act_id, effective_from="2027-01-01")
+    store.replace_act_catalog(catalog_of([OZ_ACT, AMENDING_ACT], [amendment]))
+
+    with pytest.raises(ActOutsideDatabaseError) as error:
+        library.provision("270/2026 Sb.", "§ 1", DAY_2027)
+
+    assert (error.value.act, error.value.amended) == (AMENDING_ACT, [OZ_ACT])
 
 
 def test_provision_of_an_act_without_effective_version_raises(library: LawLibrary) -> None:
@@ -216,6 +289,22 @@ def test_act_changes_compare_the_versions_effective_on_both_days(
     assert (changes.old, changes.new) == (OZ_2026, OZ_2027)
     assert changes.versions == [OZ_2027]
     assert changes.units == UnitChanges(added=[], removed=[], changed=["§ 2"])
+
+
+def test_act_changes_name_the_amendments_that_took_effect_with_each_version(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    other_amendment = Amendment(AMENDING_ACT.act_id, OZ_ACT.act_id, effective_from="2028-01-01")
+    store.replace_act_catalog(
+        catalog_of(
+            [OZ_ACT, AMENDING_ACT],
+            [Amendment(AMENDING_ACT.act_id, OZ_ACT.act_id, "2027-01-01"), other_amendment],
+        )
+    )
+
+    changes = library.act_changes("89/2012 Sb.", since=DAY_2026, until=DAY_2027)
+
+    assert changes.amendments == {OZ_2027.version_id: [AMENDING_ACT]}
 
 
 def test_act_changes_without_the_old_version_compare_no_units(library: LawLibrary) -> None:

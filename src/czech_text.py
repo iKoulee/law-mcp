@@ -3,9 +3,21 @@
 from __future__ import annotations
 
 import re
+import sys
 import unicodedata
 
 _COMBINING_MARK = "Mn"
+# Tabulka, která z rozloženého textu odstraní diakritická znaménka; str.translate je
+# výrazně rychlejší než procházet znaky, a název se skládá u desítek tisíc aktů katalogu.
+_WITHOUT_MARKS = str.maketrans(
+    "",
+    "",
+    "".join(
+        chr(code)
+        for code in range(sys.maxunicode + 1)
+        if unicodedata.category(chr(code)) == _COMBINING_MARK
+    ),
+)
 # Slovo dotazu odpovídá slovu textu, když se shodují až na koncovku: „občanského“
 # a „občanský“. Kratší slova („o“, „a“, „č.“) se musí shodovat celá.
 _MIN_STEM = 4
@@ -16,8 +28,7 @@ _WORD = re.compile(r"\w+")
 def fold(text: str) -> str:
     """'  Občanský   ZÁKONÍK ' → 'obcansky zakonik'."""
     decomposed = unicodedata.normalize("NFD", text.casefold())
-    bare = "".join(char for char in decomposed if unicodedata.category(char) != _COMBINING_MARK)
-    return " ".join(bare.split())
+    return " ".join(decomposed.translate(_WITHOUT_MARKS).split())
 
 
 def contains_words(text: str, query: str) -> bool:
