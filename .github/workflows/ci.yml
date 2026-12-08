@@ -67,3 +67,14 @@ jobs:
       # Testy běží offline, síť blokuje autouse fixture v tests/conftest.py.
       - name: Pytest
         run: uv run --no-sync pytest -ra
+
+  image:
+    name: Image (docker build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      # Jen stage se závislostmi a kódem: hlídá Dockerfile proti uv.lock. Model (2,3 GB)
+      # se v CI nestahuje.
+      - name: Build the dependency stage
+        run: docker build --target build --build-arg TORCH_VARIANT=cpu .

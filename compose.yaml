@@ -1,0 +1,45 @@
+# Law MCP server v kontejneru; databáze a pracovní adresář aktualizace leží v ${LAW_DATA:-./data}.
+#
+#   docker compose up -d law                          # server na http://localhost:8765/mcp
+#   docker compose --profile gpu run --rm index-gpu   # prvotní naplnění na GPU (~1 h)
+#   docker compose --profile update run --rm update   # měsíční aktualizace na CPU
+#   docker compose restart law                        # po --recreate nebo změně modelu
+
+x-cpu-image: &cpu-image
+  image: legal-mcp:cpu
+  build:
+    context: .
+    args:
+      TORCH_VARIANT: cpu
+  volumes:
+    - ${LAW_DATA:-./data}:/data
+
+services:
+  law:
+    <<: *cpu-image
+    ports:
+      - "127.0.0.1:8765:8765"
+    restart: unless-stopped
+
+  update:
+    <<: *cpu-image
+    profiles: [update]
+    command: ["python", "src/law_update.py", "--work", "/data/esbirka"]
+
+  index-gpu:
+    image: legal-mcp:cuda
+    build:
+      context: .
+      args:
+        TORCH_VARIANT: cuda
+    profiles: [gpu]
+    volumes:
+      - ${LAW_DATA:-./data}:/data
+    command: ["python", "src/law_update.py", "--work", "/data/esbirka", "--device", "cuda"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
