@@ -50,7 +50,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -59,7 +59,6 @@ import lancedb
 from lancedb.pydantic import LanceModel, Vector
 
 import embedding_backends
-import embedding_sentence_transformers
 from act_aliases import DEFAULT_ALIASES_FILE, AliasError, Aliases, read_aliases
 from act_catalog import ActCatalog, ActCatalogFileError, read_act_catalog
 from chunk_file import ChunkFile, ChunkFileError, read_chunk_file
@@ -71,8 +70,9 @@ from chunk_table import (
     VersionRowHistory,
     VersionRowWriter,
 )
+from default_model import DEFAULT_BACKEND, DEFAULT_MODEL, model_choice
 from embedding import DocumentEmbedder, EmbeddingBackendError, EmbeddingModel, Encoding
-from embedding_backends import DEFAULT_OLLAMA_HOST, BackendSettings, ModelChoice
+from embedding_backends import DEFAULT_OLLAMA_HOST, BackendSettings
 from fulltext_analysis import ANALYZER, search_terms
 from law_model import SCHEMA_VERSION, Manifest, UnitKind, UnitRef
 from metadata_store import (
@@ -98,12 +98,6 @@ from version_catalog import (
 # ---------------------------------------------------------------------------
 
 TABLE_NAME = "law_chunks"
-
-# Výchozí model a běhové prostředí vybralo měření (docs/esbirka-integration.md, Výsledky měření).
-DEFAULT_BACKEND = embedding_sentence_transformers.BACKEND
-DEFAULT_MODEL = "BAAI/bge-m3"
-# Revize, ve které byl model změřen. Bez --revision se načte v ní, aby index odpovídal měření.
-MEASURED_REVISIONS: Mapping[str, str] = {DEFAULT_MODEL: "5617a9f61b028005a4858fdac845db406aefb181"}
 
 # § 3080 občanského zákoníku je seznam zrušených předpisů, ne věcný obsah.
 DEFAULT_SKIPPED_UNITS = (UnitRef("cz/sb/2012/89", UnitKind.PARAGRAPH, "3080"),)
@@ -702,7 +696,7 @@ def _skip_entry(entry: str) -> UnitRef:
         raise argparse.ArgumentTypeError(str(error)) from error
 
 
-def main() -> None:
+def main(arguments: Sequence[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Zaindexuj zákonné chunky do LanceDB.")
     ap.add_argument("inputs", nargs="+", type=Path, help="JSON soubory z chunkeru")
     ap.add_argument(
@@ -786,7 +780,7 @@ def main() -> None:
         ),
     )
     ap.add_argument("--dry-run", action="store_true", help="Ověř chunky bez připojení modelu")
-    args = ap.parse_args()
+    args = ap.parse_args(arguments)
 
     # Ověř vstupní soubory
     for path in [*args.inputs, *(path for path in (args.catalog, args.acts) if path)]:
@@ -804,11 +798,7 @@ def main() -> None:
         act_catalog = read_act_catalog(args.acts) if args.acts else None
         print(f"Připojuji model {args.model} ({args.backend})...")
         settings = BackendSettings(ollama_host=args.ollama_host, device=args.device)
-        choice = ModelChoice(
-            backend=args.backend,
-            model=args.model,
-            revision=args.revision or MEASURED_REVISIONS.get(args.model),
-        )
+        choice = model_choice(args.backend, args.model, args.revision)
         model = embedding_backends.connect(choice, settings)
         index(
             chunk_paths=args.inputs,

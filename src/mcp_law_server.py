@@ -20,6 +20,12 @@ Dotazy se vektorizují modelem, kterým databáze vznikla (podle jejího manifes
 Databázi bez manifestu (ze staršího `.docx` pipeline) server nečte; tu obsluhuje
 větev `legacy` (v0.1.0).
 
+Spuštění:
+  python mcp_law_server.py                                  # stdio (pro Claude Code)
+  python mcp_law_server.py --transport streamable-http      # HTTP na 127.0.0.1:8765/mcp
+  python mcp_law_server.py --transport streamable-http --host 0.0.0.0 --allowed-host law:8765
+                           # v kontejneru: všechna rozhraní, místní jména a law:8765
+
 Registrace v Claude Code (~/.claude.json nebo .claude/settings.json):
   {
     "mcpServers": {
@@ -46,6 +52,7 @@ from typing import Any
 
 import lancedb
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
 import embedding_backends
 from act_lookup import AmbiguousActError, UnknownActError
@@ -91,6 +98,14 @@ OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 DEVICE = os.getenv("LAW_DEVICE")
 SEARCH_METHOD = os.getenv("LAW_SEARCH", DEFAULT_SEARCH_METHOD)
 TABLE_NAME = "law_chunks"
+# Server běží dlouho a tabulku mezitím přepisuje aktualizace z jiného procesu. Bez kontroly
+# by zůstal u verze z otevření, jejíž soubory indexer při úklidu starých verzí smaže.
+READ_CONSISTENCY_INTERVAL = datetime.timedelta(0)
+
+# Transporty po HTTP; port a host čte uvicorn z nastavení serveru, `FastMCP.run()` je nepřijímá.
+HTTP_TRANSPORTS = ("sse", "streamable-http")
+DEFAULT_PORT = 8765
+DEFAULT_HOST = "127.0.0.1"
 
 DEFAULT_RESULTS = 5
 MAX_RESULTS = 20
@@ -159,7 +174,7 @@ def _manifest(store: SqliteMetadataStore, db_path: Path) -> Manifest:
 
 
 def _open_table(db_path: Path) -> Any:
-    database = lancedb.connect(str(db_path))
+    database = lancedb.connect(str(db_path), read_consistency_interval=READ_CONSISTENCY_INTERVAL)
     if TABLE_NAME not in database.table_names():
         raise UnavailableDatabaseError(
             f"Tabulka {TABLE_NAME} v {db_path} neexistuje. {_REBUILD_ADVICE.format(path=db_path)}"
@@ -379,8 +394,25 @@ def main(arguments: list[str] | None = None) -> None:
     global SEARCH_METHOD
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--transport", choices=["stdio", "sse"], default="stdio")
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--transport", choices=["stdio", *HTTP_TRANSPORTS], default="stdio")
+    parser.add_argument(
+        "--port", type=int, default=DEFAULT_PORT, help=f"Port HTTP (výchozí: {DEFAULT_PORT})"
+    )
+    parser.add_argument(
+        "--host",
+        default=DEFAULT_HOST,
+        help=f"Adresa, na které HTTP poslouchá (výchozí: {DEFAULT_HOST}; v kontejneru 0.0.0.0)",
+    )
+    parser.add_argument(
+        "--allowed-host",
+        action="append",
+        default=[],
+        metavar="HOST[:PORT]",
+        help=(
+            "Hlavička Host, kterou server přijme vedle místních jmen (opakovatelné; "
+            "PORT * přijme kterýkoli port)"
+        ),
+    )
     parser.add_argument("--search", choices=sorted(SEARCH_METHODS), default=SEARCH_METHOD)
     options = parser.parse_args(arguments)
     SEARCH_METHOD = options.search
@@ -393,12 +425,25 @@ def main(arguments: list[str] | None = None) -> None:
         file=sys.stderr,
     )
 
-    if options.transport == "sse":
-        # FastMCP.run() port nepřijímá, uvicorn ho čte z nastavení serveru.
+    if options.transport in HTTP_TRANSPORTS:
         mcp.settings.port = options.port
-        mcp.run(transport="sse")
-    else:
-        mcp.run(transport="stdio")
+        mcp.settings.host = options.host
+        mcp.settings.transport_security = _allowing(options.allowed_host)
+    mcp.run(transport=options.transport)
+
+
+def _allowing(hosts: list[str]) -> TransportSecuritySettings:
+    """Ochrana proti DNS rebinding s místními jmény (z konstrukce serveru) a s `hosts`.
+
+    FastMCP ji zapne jen pro host zadaný při konstrukci; server poslouchající na všech
+    rozhraních (v kontejneru) ji tak drží dál a přijme navíc jen jména, která dostal.
+    """
+    local = mcp.settings.transport_security or TransportSecuritySettings()
+    return TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=[*local.allowed_hosts, *hosts],
+        allowed_origins=[*local.allowed_origins, *(f"http://{host}" for host in hosts)],
+    )
 
 
 if __name__ == "__main__":

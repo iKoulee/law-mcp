@@ -524,6 +524,18 @@ def test_get_provision_reports_a_unit_the_version_lacks(server: ModuleType, law_
     )
 
 
+def test_get_provision_sees_rows_another_process_wrote_after_the_database_was_opened(
+    server: ModuleType, law_db: Path
+) -> None:
+    server.get_provision("OZ", "§ 1")
+    table = lancedb.connect(str(law_db)).open_table(indexer.TABLE_NAME)
+    table.add([oz_row("oz26/par_9999", "9999", "Ustanovení z měsíční aktualizace.")])
+
+    output = server.get_provision("OZ", "§ 9999")
+
+    assert "Ustanovení z měsíční aktualizace." in output
+
+
 def test_get_provision_explains_an_unknown_unit_label(server: ModuleType, law_db: Path) -> None:
     output = server.get_provision("OZ", "odstavec 2")
 
@@ -635,6 +647,10 @@ def test_database_info_counts_acts_and_versions(server: ModuleType, law_db: Path
 class ServerRun:
     transport: str
     port: int
+    host: str = "127.0.0.1"
+
+
+SERVER_SETTINGS = ("port", "host", "transport_security")
 
 
 @pytest.fixture
@@ -642,15 +658,21 @@ def server_runs(monkeypatch: pytest.MonkeyPatch) -> list[ServerRun]:
     """Zaznamená spuštění serveru místo skutečného `FastMCP.run`.
 
     Argumenty se ověřují proti podpisu skutečné metody, takže volání, které by
-    skutečný server odmítl, selže i tady.
+    skutečný server odmítl, selže i tady. Nastavení serveru, které `main` mění,
+    se po testu vrátí.
     """
+    settings = mcp_law_server.mcp.settings
+    for name in SERVER_SETTINGS:
+        monkeypatch.setattr(settings, name, getattr(settings, name))
     runs: list[ServerRun] = []
     real_signature = inspect.signature(FastMCP.run)
 
     def run(server: FastMCP, *args: Any, **kwargs: Any) -> None:
         arguments = real_signature.bind(server, *args, **kwargs)
         arguments.apply_defaults()
-        runs.append(ServerRun(arguments.arguments["transport"], server.settings.port))
+        runs.append(
+            ServerRun(arguments.arguments["transport"], server.settings.port, server.settings.host)
+        )
 
     monkeypatch.setattr(FastMCP, "run", run)
     return runs
@@ -669,24 +691,59 @@ def test_script_serves_over_stdio_by_default(
     assert [run.transport for run in server_runs] == ["stdio"]
 
 
-def test_main_serves_over_sse_on_given_port(
-    monkeypatch: pytest.MonkeyPatch, server_runs: list[ServerRun]
-) -> None:
-    monkeypatch.setattr(mcp_law_server.mcp.settings, "port", mcp_law_server.mcp.settings.port)
+def test_main_serves_over_sse_on_given_port(server_runs: list[ServerRun]) -> None:
+    mcp_law_server.main(["--transport", "sse", "--port", "9123"])
 
-    mcp_law_server.main(["--transport", "sse", "--port", "8765"])
-
-    assert server_runs == [ServerRun("sse", 8765)]
+    assert server_runs == [ServerRun("sse", 9123)]
 
 
-def test_main_serves_over_sse_on_port_8765_by_default(
-    monkeypatch: pytest.MonkeyPatch, server_runs: list[ServerRun]
-) -> None:
-    monkeypatch.setattr(mcp_law_server.mcp.settings, "port", mcp_law_server.mcp.settings.port)
-
+def test_main_serves_over_sse_on_port_8765_by_default(server_runs: list[ServerRun]) -> None:
     mcp_law_server.main(["--transport", "sse"])
 
     assert server_runs == [ServerRun("sse", 8765)]
+
+
+def test_main_serves_over_streamable_http(server_runs: list[ServerRun]) -> None:
+    mcp_law_server.main(["--transport", "streamable-http"])
+
+    assert server_runs == [ServerRun("streamable-http", 8765)]
+
+
+def test_main_listens_on_the_given_host(server_runs: list[ServerRun]) -> None:
+    mcp_law_server.main(["--transport", "streamable-http", "--host", "0.0.0.0"])
+
+    assert server_runs == [ServerRun("streamable-http", 8765, "0.0.0.0")]
+
+
+def allowed_hosts() -> list[str]:
+    security = mcp_law_server.mcp.settings.transport_security
+    assert security is not None and security.enable_dns_rebinding_protection
+    return security.allowed_hosts
+
+
+def allowed_origins() -> list[str]:
+    security = mcp_law_server.mcp.settings.transport_security
+    assert security is not None
+    return security.allowed_origins
+
+
+def test_main_accepts_only_local_host_names_on_any_interface_by_default(
+    server_runs: list[ServerRun],
+) -> None:
+    mcp_law_server.main(["--transport", "streamable-http", "--host", "0.0.0.0"])
+
+    assert allowed_hosts() == ["127.0.0.1:*", "localhost:*", "[::1]:*"]
+
+
+def test_main_accepts_the_allowed_hosts_besides_the_local_ones(
+    server_runs: list[ServerRun],
+) -> None:
+    mcp_law_server.main(
+        ["--transport", "streamable-http", "--allowed-host", "law:8765", "--allowed-host", "nas:*"]
+    )
+
+    assert allowed_hosts()[-2:] == ["law:8765", "nas:*"]
+    assert allowed_origins()[-2:] == ["http://law:8765", "http://nas:*"]
 
 
 def test_main_takes_the_search_method_from_the_command_line(

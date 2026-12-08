@@ -1,0 +1,8 @@
+# Image potřebuje jen pyproject.toml, uv.lock, aliases.toml, corrections/ a src/.
+*
+!pyproject.toml
+!uv.lock
+!aliases.toml
+!corrections/
+!src/
+**/__pycache__

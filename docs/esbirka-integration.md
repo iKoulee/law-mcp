@@ -1,6 +1,6 @@
 # Rozšíření na celou Sbírku zákonů přes e-Sbírku
 
-Stav k 7. 12. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
+Stav k 8. 12. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
 
 ## Cíl
 
@@ -17,7 +17,10 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Embedding model | `BAAI/bge-m3` v revizi `5617a9f61b028005a4858fdac845db406aefb181`, bez prefixů. Rozhodnuto 2. 12. 2026 podle měření (viz Výsledky měření a Rozhodnutí o modelu). |
 | Běhové prostředí modelu | Torch přes sentence-transformers pro indexování i pro server, tedy jedno prostředí pro oboje. ONNX Runtime zůstává volitelným backendem. Rozhodnuto 2. 12. 2026. |
 | Dělení dlouhých jednotek | Limit `--max-chars` zůstává 8 000 znaků. Rozhodnuto 2. 12. 2026 po měření limitů 4 000, 2 000 a 1 000 znaků, které kvalitu hledání nezměnily (viz Limit `--max-chars`). |
-| Balení | Celý projekt do vlastního kontejneru. |
+| Balení | Celý projekt do vlastního kontejneru. Image nese kód a model, databáze žije ve volume `/data`. Dvě varianty z jednoho Dockerfile: `cpu` (torch bez knihoven CUDA; server a měsíční aktualizace) a `cuda` (prvotní indexování na GPU). Rozhodnuto 8. 12. 2026 (viz Kontejner). |
+| Transport v kontejneru | Dlouho běžící server přes `streamable-http`, `sse` zůstává, stdio funguje i v kontejneru (`docker run -i`). Ochrana proti DNS rebinding zůstává zapnutá i při `--host 0.0.0.0`, další jména povolí `--allowed-host`. Rozhodnuto 8. 12. 2026. |
+| Naplnění a aktualizace | Jeden příkaz `law_update.py` (stažení dumpů, import, chunk, katalogy, indexer) pro prvotní naplnění i měsíční aktualizaci, v Pythonu pod TDD, ne shell skript. Rozhodnuto 8. 12. 2026. |
+| Knihovny backendu | Zůstávají volitelné (extra `sentence-transformers`), aby CI a testy nemusely instalovat torch; image je instaluje vždy. Variantu torch vybírá extra `cpu` nebo `cuda`. Rozhodnuto 8. 12. 2026. |
 | Provoz | Databáze běží v první řadě lokálně. Sdílení image v registru je možnost do budoucna. |
 | Python | Zůstává 3.14. Ověřeno 28. 11. 2026: všichni kandidáti na embedding v procesu mají pro cp314 binární wheely na linux x86_64 i aarch64 (viz níže). |
 | Kvalita | Vývoj podle TDD, kód podle SOLID a Clean Code. |
@@ -34,7 +37,6 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 
 - **Vektorizovat jen účinná a už vyhlášená budoucí znění**, metadata držet pro všechno. Novely samotné a zrušené předpisy nevektorizovat. Platí pro výběr nových znění; znění, které už v indexu je, tam zůstává jako historie (rozhodnuto 4. 12. 2026).
 - **Účinnost řešit filtrem při dotazu:** chunk nese platnost od/do a server filtruje k dnešnímu datu. Budoucí znění jsou v datech předem, takže denní přepínání účinnosti není potřeba a měsíční synchronizace stačí.
-- **Image obsahuje kód a model, databáze žije ve volume.** Dlouho běžící kontejner s HTTP transportem místo stdio.
 - **Snímek databáze jako samostatný artefakt** s manifestem (model, dimenze, datum dat, verze schématu) pro případné sdílení.
 - **Reranker** jako druhý krok hledání: model, který čte dotaz a ustanovení pohromadě a přeřadí kandidáty z prvního kroku. Zavede se, jen když jeho přínos obhájí měření. Změřeno 7. 12. 2026: přínos malý, cena na CPU neúnosná, doporučeno zatím nezavádět (viz Způsoby hledání).
 - **Filtry podle typu aktu.**
@@ -527,7 +529,7 @@ Ověřeno 4. 12. 2026 jen na výřezech dumpů a s falešným modelem: druhý b�
 
 Omezení:
 
-- **Měsíční běh nad skutečnými dumpy ověřený není.** Kolik znění a textu se za měsíc změní a kolik vektorů se tedy přepočítá, změřené není.
+- **Měsíční běh nad dumpy z různých dnů ověřený není.** Nad celou Sbírkou a stejnými dumpy běží 9 minut a nic nepřepočítá (8. 12. 2026, viz Kontejner). Kolik znění a textu se za měsíc změní a kolik vektorů se tedy přepočítá, změřené není.
 - **Indexer načte všechny soubory chunků naráz** (u celé Sbírky 835 MB JSON), dřív než cokoli smaže. Paměť na to změřená není.
 - **Platnost ze souboru má přednost před katalogem.** Katalog posuzuje jen znění mimo vstup; soubor i katalog vznikají ze stejného dumpu, takže se neliší.
 - **Zrušený akt** zůstává v indexu s platností, kterou má jeho poslední znění v dumpu 001. Když e-Sbírka u zrušeného aktu účinnost posledního znění neukončí, vypadá znění dál jako účinné; datum zrušení aktu katalog nenese.
@@ -671,11 +673,49 @@ Pokus na tabulce o velikosti Sbírky (179 512 řádků: vektory korpusu v1 a 37 
 - **Cena je vysoká:** další model (2,3 GB), na GPU třetina sekundy na dotaz (vektorové hledání trvá 11 ms) a na CPU (16 vláken) asi 17 s na dotaz při 50 kandidátech, což pro server nepřipadá v úvahu. Kontejner (fáze 7) počítá s torch jen pro CPU.
 - **Doporučení:** reranker zatím nezavádět. Vrátit se k němu, pokud server poběží na GPU, nebo s větší sadou dotazů, na které by přínos šel prokázat.
 
+## Kontejner
+
+Zavedeno 8. 12. 2026 (fáze 7). Image nese kód a model, databáze a pracovní adresář aktualizace leží ve volume `/data` (v `compose.yaml` adresář `${LAW_DATA:-./data}` hostitele).
+
+```bash
+docker build -t legal-mcp:cpu .                                  # server a měsíční aktualizace
+docker build --build-arg TORCH_VARIANT=cuda -t legal-mcp:cuda .  # prvotní naplnění na GPU
+docker compose --profile gpu run --rm index-gpu    # prvotní naplnění (law_update.py --device cuda)
+docker compose up -d law                           # server na http://localhost:8765/mcp
+docker compose --profile update run --rm update    # měsíční aktualizace na CPU
+```
+
+- **Dvě varianty z jednoho Dockerfile.** `TORCH_VARIANT` vybírá extra `cpu` (torch `+cpu` z indexu PyTorch, bez knihoven CUDA) nebo `cuda` (torch z PyPI). Extras jsou v `pyproject.toml` deklarované jako konfliktní, takže lock drží obě varianty s hashi a bez nich přichází torch z PyPI jako dřív. Jediné extra `cpu` bez konfliktu nestačilo: uv pak bral torch z CPU indexu i pro vývoj na GPU. Index celé Sbírky se staví na GPU (asi 52 minut proti 17–21 hodinám na CPU), server a měsíční přírůstky běží na CPU. Manifest zařízení nenese, takže databázi postavenou variantou `cuda` (nebo přes uv na hostiteli) čte server z varianty `cpu` beze změny.
+- **Model v image.** Stage `model` spustí `fetch_model.py`, který připojí výchozí model stejně jako indexer (ve změřené revizi), takže v cache (`SENTENCE_TRANSFORMERS_HOME=/opt/models`) je přesně commit z manifestu. Image běží s `HF_HUB_OFFLINE=1`; server ani aktualizace model nestahují.
+- **Server** běží jako uživatel `law` s `--transport streamable-http --host 0.0.0.0 --port 8765`. `compose.yaml` váže port jen na `127.0.0.1`. Ochrana proti DNS rebinding přijímá hlavičky Host `localhost`, `127.0.0.1` a `[::1]`; jiné jméno (jiný kontejner, počítač v síti) povolí `--allowed-host`. Server se v Claude Code registruje adresou: `claude mcp add --transport http law http://localhost:8765/mcp`.
+- **Aktualizace za běhu serveru.** Server čte tabulku se silnou konzistencí (`read_consistency_interval` 0), takže měsíční aktualizaci z jiného kontejneru vidí bez restartu. Bez toho by zůstal u verze tabulky z otevření a zhutnění indexeru by mu po týdnu smazalo soubory. Restart je potřeba po `--recreate` nebo změně modelu, protože manifest server čte jednou. Během přepisu znění jsou jeho řádky chvíli smazané (přepis není transakce, viz Aktualizace).
+- **`law_update.py`** stáhne dumpy 001, 002, 003, 004 a 007 jen tehdy, když se od minula změnily (`If-Modified-Since`), a každý nejdřív do `<název>.part`, takže přerušené stažení dosavadní dump nepoškodí. Pak spustí `esbirka_load.py import`, `chunk` a `acts` a indexer se všemi soubory chunků a oběma katalogy. Pracovní adresář (`--work`, v kontejneru `/data/esbirka`) drží dumpy, úložiště fragmentů, soubory chunků a katalogy mezi běhy.
+- **CI** staví stage `build` varianty `cpu` (bez modelu), aby se Dockerfile nerozešel s `uv.lock`.
+
+Ověřeno 8. 12. 2026 na RTX 4070 12 GB a Ryzenu 9 7950X3D:
+
+| Image | Torch | Rozbalený | Komprimovaný | Z toho model | Prostředí (`/app/.venv`) |
+|---|---|---|---|---|---|
+| `legal-mcp:cpu` | `2.15.0+cpu` | 4,3 GB | 1,8 GB | 2,3 GB | 1,8 GB |
+| `legal-mcp:cuda` | `2.15.0+cu132` | 8,4 GB | 4,5 GB | 2,3 GB | 6,1 GB |
+
+- **Model bez sítě.** Varianta `cpu` s `--network none` zaindexovala Ústavu (115 chunků za 34 s) a vektor zkušebního textu je stejný jako s převedenými vahami. Revize `5617a9f6…` nese váhy jen jako `pytorch_model.bin`. Transformers po načtení stahoval na pozadí převedenou kopii `model.safetensors` z PR větve hubu (dalších 2,2 GB v image), proto stage `model` nastavuje `DISABLE_SAFETENSORS_CONVERSION=1`.
+- **Prvotní naplnění celé Sbírky** (`docker compose --profile gpu run --rm index-gpu`, dumpy z noci 8. 12. 2026) trvalo 2 h 44 min: stažení 1,9 GB dumpů 3 min, import 5 min, chunk a katalogy 1 min, indexování 2 h 33 min, zhutnění a indexy 2 min. Výsledek: 8 494 znění v rozsahu, 1 132 přeskočených (bez textu nebo bez jednotek), 7 362 souborů chunků (883 MB) se 180 414 chunky v 7 092 aktech; 145 991 vektorů spočítaných, 34 057 převzatých (stejný text v budoucích zněních), žádný chunk zkrácený na kontext. Katalog nese 46 134 aktů a 38 160 novel. GPU bylo celou dobu vytížené na 100 % a embedovalo asi 16 textů za sekundu, ne 58 jako na korpusu v1: texty celé Sbírky jsou delší (smlouvy, přílohy s tabulkami). Odhad 52 minut z fáze 3 tedy neplatil.
+- **Server nad celou Sbírkou** (varianta `cpu`, `docker compose up -d law`, klient MCP přes `http://localhost:8765/mcp`): `database_info` 0,07 s, `find_act` podle slov 0,9 s, `get_provision` 0,06 s, `act_structure` 0,03 s, `changes_since` 0,2 s, první `search_law` 5,8 s (načtení modelu), další 0,1 s. Proces zabírá 3 GB paměti. Hlavička Host `law:8765` dostane 421, po `--allowed-host law:8765` projde, cizí jméno dál 421.
+- **Měsíční aktualizace** (`docker compose --profile update run --rm update`, varianta `cpu`) nad stejnými dumpy za běhu serveru trvala 9 min: dumpy se znovu nestahovaly (304), všech 7 362 znění zůstalo beze změny a nepřepočítal se žádný vektor. Server pak odpovídal dál bez restartu.
+
+Omezení:
+
+- **Image se nezveřejňuje** a snímek databáze také ne (úkol na později).
+- **Prvotní naplnění na GPU potřebuje NVIDIA Container Toolkit** a `--gpus` (v `compose.yaml` rezervace zařízení). Bez GPU zbývá varianta `cpu` a asi den indexování.
+- **Databáze po prvotním naplnění má 9,4 GB, z toho 6,5 GB manifesty starých verzí tabulky.** Indexer zapisuje znění po jednom, každý zápis je nová verze LanceDB (14 764 verzí) a manifest roste s počtem fragmentů. Zhutnění (`optimize`) nechává verze mladší 7 dní, takže místo se uvolní až zhutněním po týdnu. Data a indexy samy mají 2,9 GB.
+- **Pracovní adresář zabírá místo:** dumpy asi 1,9 GB, úložiště fragmentů a soubory chunků další gigabajty. Dumpy se po běhu nemažou, aby příští běh mohl stáhnout jen změněné.
+
 ## Otevřené otázky
 
 1. **Historie znění:** server od fáze 6 odpovídá k zadanému dni nad zněními, která databáze má (viz Server). Otevřené zůstává, jestli dotahovat i znění starší než první naplnění.
 2. **Embedding model:** rozhodnuto 2. 12. 2026: `BAAI/bge-m3` přes sentence-transformers (viz Rozhodnutí o modelu). Změna modelu znamená přepočítat celý index.
-3. **Ollama:** úplně vypustit, nebo přibalit do kontejneru? Výchozí je od 2. 12. 2026 embedding v procesu a Ollama zůstává volitelným backendem do migrace (fáze 8). Otevřené je, jestli ji potom vypustit úplně.
+3. **Ollama:** úplně vypustit, nebo přibalit do kontejneru? Kontejner z fáze 7 Ollamu nenese; databázi postavenou přes Ollamu obslouží jen s `OLLAMA_HOST` mířícím na Ollamu mimo něj. Výchozí je od 2. 12. 2026 embedding v procesu a Ollama zůstává volitelným backendem do migrace (fáze 8). Otevřené je, jestli ji potom vypustit úplně.
 4. **Skupinové nadpisy:** heuristika (nadpis platí do dalšího nadpisu, do paragrafu s vlastním nadpisem nebo do konce nadřazeného prvku) sedí na Ústavě přesně: prezident Čl. 54–66, vláda Čl. 67–80, Ústavní soud Čl. 83–89, soudy Čl. 90–96. Otevřených zůstává 19 míst (13 v OZ, 6 v ZOK).
    - e-Sbírka v nich vede nadpis jako vlastní nadpis paragrafu, věcně se ale zřejmě vztahuje i na další paragrafy bez nadpisu (např. OZ „Sídlo“ nad § 136 a § 137, ZOK „Převod vlastnického práva“ nad § 25 a § 26).
    - **Rozhodnuto 29. 11. 2026: vlastní nadpis se přenáší.** Paragrafy bez nadpisu, které za ním následují, ho dostanou jako skupinový nadpis (`group_heading`), a to až do dalšího nadpisu nebo do konce nadřazeného prvku. Pole `heading` zůstává jen pro nadpis, který má paragraf v e-Sbírce.
@@ -736,7 +776,7 @@ Popis výsledku je v oddílu Datový model.
 - [x] Druhé kolo pro `bge-m3`: dávkování podle délky textů (`embedding_batching.py`), backend v procesu nad ONNX (`embedding_onnx.py`) a jeho porovnání se sentence-transformers na CPU (viz Výsledky měření).
 - [x] Odhadnout dobu prvotního indexování celé Sbírky. Rychlost `bge-m3` je změřená: 58 chunků za sekundu na GPU a 2,4 až 2,9 na CPU. Rozsah k 2. 12. 2026 dává 180 380 chunků (146 646 v účinných a 33 734 v budoucích zněních, viz Složení znění z dumpů), takže indexování potrvá asi 52 minut na GPU a 17 až 21 hodin na CPU; jen účinná znění 42 minut, resp. 14 až 17 hodin.
 - [x] Rozhodnout běhové prostředí pro server a pro kontejner spolu s rozhodnutím o modelu: torch přes sentence-transformers pro indexování i server (viz Rozhodnutí o modelu).
-- [ ] Rozhodnout, jestli se knihovny výchozího backendu stanou povinnou závislostí. Zatím jsou extra `sentence-transformers`, aby CI a testy nemusely instalovat torch; výchozí model bez nich skončí zprávou s příkazem k instalaci. Rozhodne se s kontejnerem (fáze 7), kde se torch bere z indexu jen pro CPU.
+- [x] Rozhodnout, jestli se knihovny výchozího backendu stanou povinnou závislostí: zůstávají extra `sentence-transformers` (rozhodnuto 8. 12. 2026 s kontejnerem). Torch jen pro CPU přináší extra `cpu`.
 - [x] Nastavit `--max-chars` podle kontextu zvoleného modelu a rozhodnout, co s jednotkou, která se do něj nevejde: limit zůstává 8 000 znaků (viz Limit `--max-chars`). Embed text, který se do kontextu modelu nevejde, model zkrátí od konce a indexer vypíše `id` chunku, jako dosud; v korpusu takový chunk není.
 - [ ] Rozhodnout, jestli se do limitu mají počítat poznámky pod čarou. Dnes se k embed textu připojují nad limit, takže ho část s dlouhými poznámkami přesáhne.
 
@@ -779,7 +819,7 @@ Zjištěno 30. 11. 2026 při zkušebním indexování OZ:
 - [x] Spočítat paragrafy v rozsahu: 72 tisíc paragrafů, 63 tisíc článků a 10 tisíc příloh v účinných zněních 8 219 aktů.
 - [x] Zkontrolovat licenční podmínky v NKOD: bez autorských děl, databázových práv a osobních údajů (CC0).
 - [x] Složit stromy fragmentů vybraných znění z dumpů 003 a 004 (spojení přes `fragment-id`) a předat je chunkeru místo SPARQL: `esbirka_load.py import` a `chunk`, úložiště `fragments.sqlite` (viz Složení znění z dumpů). Výsledek se shoduje se SPARQL chunk po chunku. Výřezy dumpů 003 a 004 jsou v `tests/fixtures/dumps/`.
-- [ ] Naindexovat celou Sbírku ze souborů chunků (`indexer.py`) a ověřit server nad ní.
+- [x] Naindexovat celou Sbírku ze souborů chunků (`indexer.py`) a ověřit server nad ní: 8. 12. 2026 v kontejneru na GPU, 180 414 chunků za 2 h 44 min (viz Kontejner).
 - [ ] Po 15. 1. 2027 ověřit, že se identifikátory fragmentů ustálily (viz NKOD).
 
 ### 5. Detekce změn (ruční příkaz)
@@ -792,7 +832,7 @@ Popis výsledku je v oddílu Aktualizace.
 - [x] Aktualizovat platnost znění (`valid_to`) v metadatech i u chunků, když ji novela ukončí: u znění ze vstupu ze souboru chunků, u znění mimo rozsah z katalogu (`--catalog`).
 - [x] Souhrn po běhu: co přibylo, co se změnilo, co bylo odstraněno.
 - [x] Smazat ve výstupu kroku `chunk` soubory znění, která z rozsahu vypadla.
-- [ ] Ověřit měsíční aktualizaci na dvou skutečných dumpech z různých dnů a změřit, kolik vektorů se přepočítá.
+- [ ] Ověřit měsíční aktualizaci na dvou skutečných dumpech z různých dnů a změřit, kolik vektorů se přepočítá. Databáze celé Sbírky z dumpů z 8. 12. 2026 je k tomu připravená; nad stejnými dumpy aktualizace nic nepřepočítá.
 - [ ] Rozhodnout, jak u zrušeného aktu ukončit platnost jeho posledního znění, když ji e-Sbírka neukončí (viz Aktualizace, Omezení).
 - [ ] Později: timer a občasná kontrola úplnosti proti plným dumpům.
 
@@ -835,10 +875,14 @@ Zjištěno 30. 11. 2026: vyhledávání přes ANN index (IVF_PQ, 64 oddílů, 48
 
 ### 7. Kontejner
 
-- [ ] Dockerfile s kódem a modelem, databáze ve volume.
-- [ ] HTTP transport pro dlouho běžící server. `--transport sse --port …` už funguje (port se dřív předával do `FastMCP.run()`, který ho nepřijímá, a server spadl s `TypeError`). Zbývá zvážit `streamable-http`, nastavitelný host (dnes jen `127.0.0.1`) a provoz v kontejneru.
-- [ ] Příkazy pro prvotní naplnění a aktualizaci uvnitř kontejneru.
+Popis výsledku je v oddílu Kontejner.
+
+- [x] Dockerfile s kódem a modelem, databáze ve volume. Dvě varianty (`cpu`, `cuda`), model ve změřené revizi v image (`fetch_model.py`), `compose.yaml`.
+- [x] HTTP transport pro dlouho běžící server: `--transport streamable-http`, `--host`, `--allowed-host` s ochranou proti DNS rebinding; server vidí aktualizaci z jiného procesu bez restartu.
+- [x] Příkazy pro prvotní naplnění a aktualizaci uvnitř kontejneru: `law_update.py` (stažení dumpů a všechny kroky), v `compose.yaml` služby `index-gpu` a `update`.
+- [x] CI staví stage `build` image.
 - [ ] Později: zveřejnění image a snímku databáze.
+- [ ] Uklidit staré verze tabulky po zápisu (po prvotním naplnění 6,5 GB z 9,4 GB), viz Kontejner, Omezení.
 
 ### 8. Migrace stávajících předpisů
 

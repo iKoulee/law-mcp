@@ -14,3 +14,6 @@ law_db/
 
 # Pracovní adresář prvotního naplnění z dumpů (esbirka_load.py)
 esbirka/
+
+# Data kontejneru (compose.yaml: databáze a pracovní adresář aktualizace)
+data/

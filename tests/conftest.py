@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import email.message
+import email.utils
 import hashlib
 import io
 import json
 import re
 import socket
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any, Protocol, cast
@@ -123,6 +126,79 @@ class FakeEndpoint:
             if marker in query:
                 return io.BytesIO(payload)
         raise AssertionError(f"Nečekaný SPARQL dotaz: {query}")
+
+
+DUMP_PUBLISHED_AT = datetime(2026, 12, 8, 2, 30, tzinfo=UTC)
+
+
+class FakeDumpResponse(io.BytesIO):
+    """Odpověď s tělem dumpu a hlavičkami, jak ji vrací `urllib.request.urlopen`."""
+
+    def __init__(self, payload: bytes, headers: Mapping[str, str]) -> None:
+        super().__init__(payload)
+        self.headers = email.message.Message()
+        for name, value in headers.items():
+            self.headers[name] = value
+
+
+@dataclass(frozen=True)
+class PublishedDump:
+    payload: bytes
+    last_modified: datetime
+    content_length: int
+
+
+class FakeDumpServer:
+    """Náhrada serveru s hromadnými dumpy e-Sbírky.
+
+    Na podmíněný požadavek (`If-Modified-Since`) o dump, který se od té doby nezměnil,
+    odpoví 304 jako skutečný server; neznámý dump je 404.
+    """
+
+    def __init__(self) -> None:
+        self.requests: list[urllib.request.Request] = []
+        self._dumps: dict[str, PublishedDump] = {}
+
+    def publish(
+        self,
+        name: str,
+        payload: bytes,
+        last_modified: datetime = DUMP_PUBLISHED_AT,
+        content_length: int | None = None,
+    ) -> None:
+        """Vystaví dump; `content_length` jiná než délka těla napodobí přerušený přenos."""
+        length = len(payload) if content_length is None else content_length
+        self._dumps[name] = PublishedDump(payload, last_modified, length)
+
+    def urlopen(
+        self, request: urllib.request.Request, timeout: float | None = None
+    ) -> FakeDumpResponse:
+        self.requests.append(request)
+        name = request.full_url.rsplit("/", 1)[-1]
+        if name not in self._dumps:
+            raise urllib.error.HTTPError(
+                request.full_url, 404, "Not Found", email.message.Message(), None
+            )
+        dump = self._dumps[name]
+        since = request.get_header("If-modified-since")
+        if since is not None and dump.last_modified <= email.utils.parsedate_to_datetime(since):
+            raise urllib.error.HTTPError(
+                request.full_url, 304, "Not Modified", email.message.Message(), None
+            )
+        headers = {
+            "Content-Length": str(dump.content_length),
+            "Last-Modified": email.utils.format_datetime(dump.last_modified, usegmt=True),
+        }
+        return FakeDumpResponse(dump.payload, headers)
+
+    @property
+    def requested(self) -> list[str]:
+        return [request.full_url for request in self.requests]
+
+
+@pytest.fixture
+def dump_server() -> FakeDumpServer:
+    return FakeDumpServer()
 
 
 @pytest.fixture(autouse=True)
