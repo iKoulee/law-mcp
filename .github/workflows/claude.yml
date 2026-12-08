@@ -89,11 +89,12 @@ jobs:
                    | select(.type == "text") | .text] | last)
               // empty' "$EXECUTION_FILE")
           fi
-          if [ "$CONCLUSION" = "success" ]; then
-            heading="### Claude review: hotovo"
-          else
-            heading="### Claude review: selhalo"
-          fi
+          # Bez závěru akce Claude vůbec nespustila (např. workflow se liší od výchozí větve).
+          case "$CONCLUSION" in
+            success) heading="### Claude review: hotovo" ;;
+            "") heading="### Claude review: neproběhlo" ;;
+            *) heading="### Claude review: selhalo" ;;
+          esac
           body="$RUNNER_TEMP/review-comment.md"
           {
             echo "$heading"
