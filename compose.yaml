@@ -1,7 +1,7 @@
 # Law MCP server v kontejneru; databáze a pracovní adresář aktualizace leží v ${LAW_DATA:-./data}.
 #
 #   docker compose up -d law                          # server na http://localhost:8765/mcp
-#   docker compose --profile gpu run --rm index-gpu   # prvotní naplnění na GPU (~1 h)
+#   docker compose --profile gpu run --rm index-gpu   # prvotní naplnění na GPU (~3 h)
 #   docker compose --profile update run --rm update   # měsíční aktualizace na CPU
 #   docker compose restart law                        # po --recreate nebo změně modelu
 
