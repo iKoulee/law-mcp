@@ -43,7 +43,7 @@ jobs:
         with:
           enable-cache: true
 
-      # mypy čte typy z nainstalovaných závislostí (mcp, pydantic, bs4, python-docx).
+      # mypy čte typy z nainstalovaných závislostí (mcp, pydantic, bs4).
       - name: Install dependencies
         run: uv sync --locked
 

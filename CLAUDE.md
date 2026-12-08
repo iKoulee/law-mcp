@@ -15,13 +15,12 @@ An MCP (Model Context Protocol) server for semantic search over Czech law texts.
 The pipeline that feeds the index reads e-Sbírka open data and is being extended to the whole Sbírka zákonů:
 - e-Sbírka open data (SPARQL or the bulk dumps) → `esbirka_catalog.py` / `esbirka_load.py` → `chunker_esbirka.py` (+ data corrections from `corrections/`) → chunk file (format 3) → `indexer.py` → LanceDB (vectors, full-text terms) + SQLite → `mcp_law_server.py`
 
-Two older pipelines still produce chunk JSON, but the indexer no longer accepts their output (a bare list without act and version):
-- `.docx` (PSP format from psp.cz) → `chunker.py` → JSON
+An older pipeline for EU law still produces chunk JSON, but the indexer does not accept its output (a bare list without act and version) until EUR-Lex support (phase 9):
 - `.html` (EUR-Lex format) → `chunker_html.py` → JSON
 
-The server no longer reads the old `law_db` built from them (a database without a manifest); the branch `legacy` (`v0.1.0`) serves it. Re-indexing the docx acts from e-Sbírka and EUR-Lex support are later phases.
+The acts that used to come from `.docx` files are indexed from e-Sbírka with the whole Sbírka (phase 8); the `.docx` chunker, its sources and outputs were removed. The branch `legacy` (`v0.1.0`) keeps that pipeline and serves the old `law_db` built by it (a database without a manifest), which the server no longer reads.
 
-The chunker (phase 1), the data model (phase 2), the embedding abstraction, the model evaluation tool with its corpus and query set, and the in-process backends over sentence-transformers and over ONNX Runtime are done, and the default model is decided: `BAAI/bge-m3` in the process over sentence-transformers (torch), for the indexer and the server alike, and `--max-chars` stays at 8000 (phase 3). For the initial load of the whole Sbírka, the nightly bulk dumps are read instead of SPARQL (phase 4): `esbirka_dump.py` streams a dump, `esbirka_version_dump.py` parses version records of dump 001, `esbirka_scope.py` selects the versions to vectorize, and `esbirka_load.py` composes their fragment trees from dumps 003 and 004 in a SQLite store and writes a chunk file per version. The monthly update runs the same steps over fresh dumps (phase 5): the indexer rewrites only the versions whose rows differ from their chunk files, computes a vector only for text the database does not have yet, and with the catalog of published versions written by `esbirka_load.py chunk` ends the validity of versions that left the scope (they stay as history) and deletes versions e-Sbírka withdrew. The server answers on a chosen day over a read-side library, finds acts by citation, abbreviation and title, and keeps the search method behind an abstraction (phase 6, first part). Its second part added full-text search over Czech stemmed terms, hybrid search, the measurement of the server's search methods and a working ANN index (`IVF_SQ`); vector search stays the default by measurement. A catalog of all acts (dumps 002 and 007) lets the server name acts it does not index and the amendments each version came from. A reranker (`bge-reranker-v2-m3`) was measured and not introduced: +0.02 to +0.03 nDCG@10 for a third of a second per query on a GPU and about 17 s on a CPU. The project is packaged as a container (phase 7): one Dockerfile in a CPU and a CUDA variant with the model inside, the database in a volume, the server over streamable HTTP, and `law_update.py` downloads the dumps and fills or updates the database in one command. The decisions made so far, the open questions and the task list are in `docs/esbirka-integration.md` — read it before working on anything related to e-Sbírka, embeddings, updates or packaging, and keep its task list current.
+The chunker (phase 1), the data model (phase 2), the embedding abstraction, the model evaluation tool with its corpus and query set, and the in-process backends over sentence-transformers and over ONNX Runtime are done, and the default model is decided: `BAAI/bge-m3` in the process over sentence-transformers (torch), for the indexer and the server alike, and `--max-chars` stays at 8000 (phase 3). For the initial load of the whole Sbírka, the nightly bulk dumps are read instead of SPARQL (phase 4): `esbirka_dump.py` streams a dump, `esbirka_version_dump.py` parses version records of dump 001, `esbirka_scope.py` selects the versions to vectorize, and `esbirka_load.py` composes their fragment trees from dumps 003 and 004 in a SQLite store and writes a chunk file per version. The monthly update runs the same steps over fresh dumps (phase 5): the indexer rewrites only the versions whose rows differ from their chunk files, computes a vector only for text the database does not have yet, and with the catalog of published versions written by `esbirka_load.py chunk` ends the validity of versions that left the scope (they stay as history) and deletes versions e-Sbírka withdrew. The server answers on a chosen day over a read-side library, finds acts by citation, abbreviation and title, and keeps the search method behind an abstraction (phase 6, first part). Its second part added full-text search over Czech stemmed terms, hybrid search, the measurement of the server's search methods and a working ANN index (`IVF_SQ`); vector search stays the default by measurement. A catalog of all acts (dumps 002 and 007) lets the server name acts it does not index and the amendments each version came from. A reranker (`bge-reranker-v2-m3`) was measured and not introduced: +0.02 to +0.03 nDCG@10 for a third of a second per query on a GPU and about 17 s on a CPU. The project is packaged as a container (phase 7): one Dockerfile in a CPU and a CUDA variant with the model inside, the database in a volume, the server over streamable HTTP, and `law_update.py` downloads the dumps and fills or updates the database in one command. The acts that used to be indexed from `.docx` are in that database from e-Sbírka, so the `.docx` pipeline was removed and Ollama stays an optional backend (phase 8). The decisions made so far, the open questions and the task list are in `docs/esbirka-integration.md` — read it before working on anything related to e-Sbírka, embeddings, updates or packaging, and keep its task list current.
 
 ## Development rules
 
@@ -42,10 +41,10 @@ Work in red → green → refactor cycles:
 - Tests are fast, independent, repeatable, self-validating and written just before the code (F.I.R.S.T.). They must pass offline: no SPARQL endpoint, no EUR-Lex, no Ollama, no model download. An autouse fixture in `tests/conftest.py` fails any test that opens a network connection. Use small recorded responses in `tests/fixtures/` (`FakeSparqlClient` replays them in place of the SPARQL endpoint: the `oz_client` and `oz_catalog` fixtures for the civil code, `sparql_client.respond_with_recording(...)` for other recordings; the `endpoint` fixture fakes `urlopen` only for `HttpSparqlClient` tests), a fake in place of the embedding model and a real LanceDB and a real SQLite file in `tmp_path`. The model fakes: the `model` fixture is a connected `EmbeddingModel` over `FakeEncoder` (a deterministic hash-based vector; the `encoder` fixture shows what it embedded), the `ollama_server` fixture replaces `ollama.Client` and `urlopen` with `FakeOllamaServer` for code that connects to Ollama itself (the Ollama encoder, the indexer CLI, the server), and the `sentence_transformers` fixture puts `FakeSentenceTransformers` in place of the libraries `sentence_transformers`, `huggingface_hub` and `torch` (`FakeSentenceModel` is the loaded model), and the `onnx_libraries` fixture puts `FakeOnnxLibraries` in place of `onnxruntime`, `tokenizers` and `huggingface_hub` (with a snapshot of a model repository in `tmp_path`, `FakeOnnxSession` as the graph and `FakeTokenizer`), so the in-process backends are tested without their libraries being installed.
 - One concept per test, arranged as arrange → act → assert, named after the behavior (`test_group_heading_ends_at_next_structural_element`). Test code is held to the same quality standard as production code.
 
-**The docx and HTML chunkers have no tests** (`chunker.py`, `chunker_html.py`). The e-Sbírka modules (`esbirka_*.py`, `chunker_esbirka.py`) were written under TDD. `tools/compare_chunks.py` and `indexer.py` are covered by characterization tests that pin their behavior as it is; tests named `known_defect` pin behavior that is wrong and must be changed together with its fix. Treat untested code as legacy code in Feathers's sense. Before changing any of it:
+**The HTML chunker has no tests** (`chunker_html.py`). The e-Sbírka modules (`esbirka_*.py`, `chunker_esbirka.py`) were written under TDD. `tools/compare_chunks.py` and `indexer.py` are covered by characterization tests that pin their behavior as it is; tests named `known_defect` pin behavior that is wrong and must be changed together with its fix. Treat untested code as legacy code in Feathers's sense. Before changing any of it:
 
 1. Identify the change point and find or introduce a **seam** — a place where behavior can be replaced without editing the code under test (a parameter, a `Protocol`, an injected collaborator).
-2. Pin the current behavior with **characterization tests**, including behavior that looks wrong. Known defects of `chunker.py` are listed in `docs/esbirka-integration.md`.
+2. Pin the current behavior with **characterization tests**, including behavior that looks wrong.
 3. Only then make the change under TDD.
 
 ### SOLID
@@ -81,7 +80,7 @@ Uses `uv` with Python 3.14+:
 uv sync          # install dependencies
 ```
 
-Dependencies: `lancedb`, `mcp`, `ollama`, `numpy`, `python-docx`, `beautifulsoup4`.
+Dependencies: `lancedb`, `mcp`, `ollama`, `numpy`, `beautifulsoup4`.
 
 The default embedding model, `BAAI/bge-m3`, runs in the process over sentence-transformers. Its libraries are an optional dependency, so that CI and the tests do not have to install torch; indexing and serving a database built with the default model need the extra:
 ```bash
@@ -116,27 +115,20 @@ mypy runs in strict mode (`[tool.mypy]` in `pyproject.toml`). LanceDB has no typ
 
 GitHub Actions (`.github/workflows/ci.yml`) runs four jobs, `ruff check` + `ruff format --check`, `mypy`, `pytest` and a `docker build` of the image's dependency stage (`--target build`, without the model), on every pull request and on pushes to `main`.
 
-**Branches:** `main` is the development branch. `legacy` (tagged `v0.1.0`) is the last state in which the `.docx` + Ollama pipeline works as a whole; it takes fixes of that pipeline only, through pull requests.
-
-**Parse a .docx into chunks JSON:**
-```bash
-uv run python src/chunker.py docs/legal/docx/Sb_2012_89_2026-01-01_IZ.docx \
-  --prefix oz --output oz_chunks.json
-```
+**Branches:** `main` is the development branch. `legacy` (tagged `v0.1.0`) is the last state in which the `.docx` + Ollama pipeline works as a whole; it takes fixes of that pipeline only, through pull requests. `main` no longer holds the `.docx` chunker and its files (removed in phase 8).
 
 **Parse an EUR-Lex HTML regulation into chunks JSON:**
 ```bash
 # Download HTML from EUR-Lex (Czech version):
 # https://eur-lex.europa.eu/legal-content/CS/TXT/HTML/?uri=CELEX:32014R0910
 uv run python src/chunker_html.py docs/legal/html/eidas_910_2014.html \
-  --prefix eidas --output docs/legal/chunked/eidas_chunks.json
+  --prefix eidas --output eidas_chunks.json
 ```
 
 **Build chunks from e-Sbírka open data (needs network):**
 ```bash
 # Act is given as collection/year/number; --date selects the version effective on that day (default: today)
-uv run python src/chunker_esbirka.py sb/2012/89 \
-  --output docs/legal/chunked/esbirka_2012_89_chunks.json
+uv run python src/chunker_esbirka.py sb/2012/89 --output oz_chunks.json
 # Treaties (collection sm), the Constitution and acts with attachments work the same way;
 # --max-chars sets the limit above which a unit is split (default 8000); it covers
 # the heading lines and the text of the unit, not the footnotes appended to the embed text
@@ -179,8 +171,8 @@ uv run python src/law_update.py --no-download --allow-withdrawals 40      # dump
 
 **Compare two chunk files of the same act:**
 ```bash
-uv run python tools/compare_chunks.py docs/legal/chunked/2012_89_2026-01-01_chunks.json \
-  docs/legal/chunked/esbirka_2012_89_chunks.json
+uv run python tools/compare_chunks.py esbirka/chunks/sb_2012_89_2026-01-01.json \
+  esbirka/chunks/sb_2012_89_2027-01-01.json
 ```
 
 **Measure an embedding model on the evaluation corpus** (needs Ollama; writes a new record to `evaluation/results/<model>/`):
@@ -203,7 +195,7 @@ PYTHONPATH=src uv run python tools/evaluate_embedding.py --backend sentence-tran
 
 **Index chunks into LanceDB** (only format 2 and 3 files written by `chunker_esbirka.py` and `esbirka_load.py`; the default model is `BAAI/bge-m3` over sentence-transformers in the revision it was measured in):
 ```bash
-uv run python src/indexer.py docs/legal/chunked/esbirka_2012_89_chunks.json --db ./law_db
+uv run python src/indexer.py oz_chunks.json --db ./law_db
 # On the GPU (about twenty times faster than the CPU):
 uv run python src/indexer.py oz_chunks.json --db ./law_db --device cuda
 # Multiple files at once:
@@ -267,8 +259,8 @@ docker run -i --rm -v ./data:/data legal-mcp:cpu python src/mcp_law_server.py
 
 ## Architecture
 
-### chunker.py
-Parses PSP-format `.docx` files into `Chunk` objects (one per `§`). Detection is **content-based** (text pattern matching), not style-based — works across all laws without per-file configuration. Key patterns: `^§\s*\d+[a-z]*\s*$` for paragraph markers, Czech keywords (`ČÁST`, `HLAVA`, `Díl`…) for hierarchy. The `Chunk` dataclass (`id`, `number`, `heading`, `text`, `breadcrumb`, `source`) is shared with `chunker_html.py` and extended by `EsbirkaChunk`.
+### chunk.py
+The `Chunk` dataclass (`id`, `number`, `heading`, `text`, `breadcrumb`, `source`, `char_count`, `to_embed_text()`), written by `chunker_html.py` and extended by `EsbirkaChunk`. It lived in the `.docx` chunker until phase 8.
 
 ### chunker_html.py
 Parses EUR-Lex HTML regulations (Czech language) into the same `Chunk` format. Uses BeautifulSoup to find `<div class="eli-subdivision" id="art_N">` for article boundaries, `<p class="oj-ti-section-1">` for KAPITOLA/ODDÍL headers (both use the same class — distinguished by text content), and flattens EUR-Lex's 4%/96% table layout for list items.
@@ -277,7 +269,7 @@ Parses EUR-Lex HTML regulations (Czech language) into the same `Chunk` format. U
 Source-independent model: `Act`, `ActVersion` (one *znění* and the day it was retrieved), `UnitKind` (`paragraf`, `clanek`, `preambule`, `priloha`), `UnitRef` (a unit of an act regardless of version and part, parsed from `ACT:UNIT:NUMBER` and written back the same way by `str()`), `Division` (a structural element: node path, label such as `HLAVA II` and heading; `title` joins them), `OutlineEntry` (a division with its depth, first and last unit label and unit count), `Manifest` (schema version, the `EmbeddingProfile` the database was built with and the `analyzer` of its full-text terms) and `SCHEMA_VERSION` (5). `Act` carries the `title` (empty when the source has none), `ActVersion.is_effective_on(day)` says whether a version is in force on a day, and `effective_version(versions, day)` picks the one in force (a consolidated version before the promulgated text, the latest start first). The identifiers `act_id` (`cz/sb/2012/89`) and `version_id` (`cz/sb/2012/89/2026-01-01`) are assigned by the source module and are opaque everywhere else.
 
 ### chunk_file.py
-The chunk file of one version, format 3: `{"format_version": 3, "act": {…}, "version": {…}, "chunks": […]}`; format 3 added the act's `title` and the chunks' `divisions`. Format 2 is still read (the title is empty). `read_chunk_file` raises `ChunkFileError` for a bare list (the output of `chunker.py` and `chunker_html.py`) and for another format version.
+The chunk file of one version, format 3: `{"format_version": 3, "act": {…}, "version": {…}, "chunks": […]}`; format 3 added the act's `title` and the chunks' `divisions`. Format 2 is still read (the title is empty). `read_chunk_file` raises `ChunkFileError` for a bare list (the output of `chunker_html.py`, formerly also of the `.docx` chunker) and for another format version.
 
 ### metadata_store.py
 `SqliteMetadataStore` over `<db>/metadata.sqlite` with the tables `manifest` (a single row: schema version, the columns of the embedding profile and the text analyzer), `act` (with its title), `version`, `division` (the outline of each version), `alias` (abbreviations of acts), `catalog_act` (every act of the source, indexed or not) and `amendment` (amending act, amended act, day the change took effect). A manifest written by another schema version raises `OutdatedManifestError`, a missing one `MissingManifestError`. Policy code depends on the protocols `ManifestStore` (`manifest()`, `reset(manifest)`), `VersionRegistry` (`register(act, version, outline)`, which replaces the record of a known act and version together with its outline) and `KnownVersions` (`versions_from(source_system)`, `update(version)`, `remove(version_id)`, which also forgets an act left without versions); the readers `acts()`, `versions(act_id)`, `outline(version_id)`, `aliases()`, `versions_starting_between(after, until)`, `versions_effective_on(day)`, `version_count()` and `data_date()` , the catalog readers `catalog_acts()`, `amendments_of(act_id)` (the amendments that changed an act) and `amendments_by(act_id)` (what an amendment changed), and the commands `replace_aliases(aliases)` and `replace_act_catalog(catalog)` exist only on the concrete class (the server's `LawLibrary` names the readers it needs in its own protocol). The columns are ready for EUR-Lex (`source_system`, `source_key`, nullable `collection`/`year`/`number`).
@@ -352,9 +344,6 @@ One Dockerfile, two variants (`TORCH_VARIANT`, extra `cpu` or `cuda`). Stage `bu
 
 ### law_db/
 Database directory (not in git). Contains the LanceDB table `law_chunks` with vectors, full-text terms, chunk metadata, a full-text and an ANN index, and `metadata.sqlite` with the manifest, acts, versions, outlines and aliases. A database built in an older schema must be rebuilt with `--recreate`.
-
-### docs/legal/docx/
-Source `.docx` files from psp.cz. Filename format: `Sb_{year}_{number}_{date}_IZ.docx`. Currently includes OZ (89/2012), ZOK (90/2012), ZŘS (292/2013 → actually 67/2013), and others.
 
 ### docs/legal/html/
 Source HTML files downloaded from EUR-Lex. Currently: `eidas_910_2014.html` (nařízení eIDAS). Download URL format: `https://eur-lex.europa.eu/legal-content/CS/TXT/HTML/?uri=CELEX:{ID}`.

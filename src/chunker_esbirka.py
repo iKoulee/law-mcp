@@ -5,8 +5,8 @@ Zdroj: https://opendata.eselpoint.gov.cz/sparql (bez registrace).
 
 e-Sbírka ukládá každé znění aktu jako strom fragmentů (část, hlava, díl,
 paragraf, článek, odstavec, písmeno, bod…). Chunker stáhne celý strom jednoho
-znění jedním dotazem a složí z něj jeden chunk na jednotku — stejný formát jako
-chunker.py a chunker_html.py, rozšířený o identifikaci v e-Sbírce.
+znění jedním dotazem a složí z něj jeden chunk na jednotku — společný typ
+`chunk.Chunk`, rozšířený o identifikaci v e-Sbírce.
 
 Stahování obstarává `esbirka_catalog.EsbirkaCatalog`, tento modul jen skládá
 chunky a obsahuje CLI.
@@ -27,7 +27,7 @@ Pravidla skládání:
 
 Použití:
   uv run python src/chunker_esbirka.py sb/2012/89 \
-      --output docs/legal/chunked/esbirka_2012_89_chunks.json
+      --output oz_chunks.json
 """
 
 from __future__ import annotations

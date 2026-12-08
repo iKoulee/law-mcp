@@ -22,7 +22,8 @@ Strukturální prvky se liší:
     <a>▼B</a> / <a>▼M1</a>                            (markery verzí — ignorovat)
     <div class="grid-container grid-list">              (výčty místo tabulek)
 
-Výstup je JSON kompatibilní s indexer.py (stejný formát jako chunker.py pro DOCX).
+Výstup je holý seznam chunků (JSON), starý formát, který indexer.py odmítá
+do zavedení EUR-Lex (fáze 9 v docs/esbirka-integration.md).
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ if TYPE_CHECKING:
     from bs4 import BeautifulSoup as BeautifulSoupType
     from bs4 import Tag
 
-from chunker import Chunk  # reuse Chunk dataclass
+from chunk import Chunk
 
 # ---------------------------------------------------------------------------
 # Detekce formátu

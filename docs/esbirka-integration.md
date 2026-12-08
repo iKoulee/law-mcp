@@ -1,6 +1,6 @@
 # Rozšíření na celou Sbírku zákonů přes e-Sbírku
 
-Stav k 8. 12. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
+Stav k 9. 12. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
 
 ## Cíl
 
@@ -13,7 +13,7 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Zdroj dat | Jen otevřená data e-Sbírky. REST API nepoužíváme, protože vyžaduje registraci přes datovou schránku. |
 | Rozsah | Sbírka zákonů a mezinárodní smlouvy. Evropské právo z EUR-Lex až jako další krok. |
 | Aktualizace | Nejdřív ruční spuštění detekce změn, přibližně jednou měsíčně. Timer až později. Obsah změněných znění se bere z celých dumpů 001, 003 a 004, ne přes SPARQL (rozhodnuto 4. 12. 2026, viz Aktualizace). |
-| Embeddingy | Zbavit se závislosti na externím kontejneru s Ollamou. Výchozí je embedding v procesu, Ollama zůstává volitelným backendem do migrace (fáze 8); schváleno 1. 12. 2026 s plánem fáze 3. |
+| Embeddingy | Zbavit se závislosti na externím kontejneru s Ollamou. Výchozí je embedding v procesu (schváleno 1. 12. 2026 s plánem fáze 3). Ollama zůstává volitelným backendem i po migraci (rozhodnuto 9. 12. 2026 s fází 8). |
 | Embedding model | `BAAI/bge-m3` v revizi `5617a9f61b028005a4858fdac845db406aefb181`, bez prefixů. Rozhodnuto 2. 12. 2026 podle měření (viz Výsledky měření a Rozhodnutí o modelu). |
 | Běhové prostředí modelu | Torch přes sentence-transformers pro indexování i pro server, tedy jedno prostředí pro oboje. ONNX Runtime zůstává volitelným backendem. Rozhodnuto 2. 12. 2026. |
 | Dělení dlouhých jednotek | Limit `--max-chars` zůstává 8 000 znaků. Rozhodnuto 2. 12. 2026 po měření limitů 4 000, 2 000 a 1 000 znaků, které kvalitu hledání nezměnily (viz Limit `--max-chars`). |
@@ -25,7 +25,8 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Python | Zůstává 3.14. Ověřeno 28. 11. 2026: všichni kandidáti na embedding v procesu mají pro cp314 binární wheely na linux x86_64 i aarch64 (viz níže). |
 | Kvalita | Vývoj podle TDD, kód podle SOLID a Clean Code. |
 | Úložiště | Dvě úložiště v jednom adresáři: SQLite (`metadata.sqlite`, stdlib `sqlite3`) pro manifest, akty a znění, LanceDB pro chunky s vektory a se sloupci pro filtr. Rozhodnuto 30. 11. 2026; SQLite dostalo přednost před DuckDB, protože je ve standardní knihovně. |
-| Rozsah indexu | Nový index přijímá jen chunky z e-Sbírky. Výstupy `chunker.py` a `chunker_html.py` indexer odmítne, dokud nepřijde migrace (fáze 8) a EUR-Lex (fáze 9). Rozhodnuto 30. 11. 2026. |
+| Rozsah indexu | Nový index přijímá jen chunky z e-Sbírky. Výstup `chunker_html.py` indexer odmítne, dokud nepřijde EUR-Lex (fáze 9). Rozhodnuto 30. 11. 2026. |
+| Stará pipeline z docx | Odstraněna 9. 12. 2026 (fáze 8): `chunker.py`, zdrojové docx v `docs/legal/docx/`, celý `docs/legal/chunked/` a závislost `python-docx`. Předpisy, které z docx vznikaly, jsou v databázi celé Sbírky z e-Sbírky. Pipeline i starou databázi obsluhuje větev `legacy` (`v0.1.0`); typ `Chunk` přešel do `src/chunk.py`. |
 | Vyhledávání | Vedle vektorového hledání umí server fulltextové a hybridní (fulltext + vektory). Rozhodnuto 1. 12. 2026, zavedeno 7. 12. 2026. Výchozí zůstává vektorové: na sadě v1 je nejlepší (rozhodnuto 7. 12. 2026 podle měření, viz Způsoby hledání). |
 | ANN index | `IVF_SQ` (skalární kvantizace) s přepočtem pětinásobku kandidátů plnými vektory. Na tabulce velikosti Sbírky najde stejných prvních 20 chunků jako přesné hledání za 12 ms místo 730 ms. Rozhodnuto 7. 12. 2026, `IVF_PQ` ztrácel třetinu až dvě třetiny výsledků. |
 | Historie v indexu | Znění, které vypadne z rozsahu (novela ukončila jeho účinnost, akt byl zrušen), v indexu zůstává s platností podle e-Sbírky. Smaže se jen znění, které e-Sbírka přestala vést jako vyhlášené. Rozhodnuto 4. 12. 2026; filtr podle účinnosti patří serveru (fáze 6). |
@@ -103,7 +104,7 @@ V `pyproject.toml` jsou od fáze 3 jako volitelné závislosti: extra `sentence-
 
 `src/chunker_esbirka.py` skládá chunky ze SPARQL endpointu, `tools/compare_chunks.py` je porovnává se stávajícími chunky z docx. Jednotkou chunku je paragraf, článek, preambule nebo příloha. Dlouhé jednotky se dělí na části po odstavcích.
 
-Ověřeno 28. 11. 2026 na zněních ze stejného dne, jako mají soubory v `docs/legal/chunked/`:
+Ověřeno 28. 11. 2026 na zněních ze stejného dne, jako mají soubory v `docs/legal/chunked/` (od fáze 8 jen v historii gitu a ve větvi `legacy`):
 
 | Předpis | Znění | § docx / e-Sbírka | Shodný text | Shodný nadpis | Shodná hierarchie |
 |---|---|---|---|---|---|
@@ -116,7 +117,7 @@ Ověřeno 28. 11. 2026 na zněních ze stejného dne, jako mají soubory v `docs
 | 12/2020 | 2025-11-01 | 57 / 47 | 39 z 47 | 45 z 47 | 47 z 47 |
 | 269/2021 | 2026-01-01 | 72 / 72 | 66 | 72 | 71 |
 
-Všechny prověřené rozdíly jsou vady `chunker.py`, které současný index obsahuje:
+Všechny prověřené rozdíly jsou vady `chunker.py`, které obsahoval index z docx (chunker je od fáze 8 odstraněný):
 
 - **Skupinové nadpisy:**
   - Nadpis nad skupinou paragrafů se lepí na konec textu předchozího paragrafu (100 § v ZOK, dále např. § 8 a § 14b zákona 300/2008, § 9 a § 9p zákona 12/2020).
@@ -137,7 +138,7 @@ Akty mimo docx:
 | vyhláška 259/2012 | 2024-07-01 | 29 § |
 | NV 361/2007 | 2026-09-01 | 65 § + 9 příloh, 5 jednotek rozdělených |
 
-`docs/legal/chunked/esbirka_2012_89_chunks.json` je od 30. 11. 2026 ve formátu 2 (viz Datový model): 3 112 chunků, které se od souboru před změnou identity liší jen v `id`. § 3080 je rozdělený na 7 částí a 304 paragrafů má přenesený skupinový nadpis. Ostatní výstupy z tabulek výše vznikly ve starém formátu a v repozitáři nejsou. Od 1. 12. 2026 je ve formátu 2 ještě jedenáct předpisů v korpusu `evaluation/corpus/v1/` (viz Vyhodnocení modelů).
+`docs/legal/chunked/esbirka_2012_89_chunks.json` (odstraněný ve fázi 8) byl od 30. 11. 2026 ve formátu 2 (viz Datový model): 3 112 chunků, které se od souboru před změnou identity liší jen v `id`. § 3080 je rozdělený na 7 částí a 304 paragrafů má přenesený skupinový nadpis. Ostatní výstupy z tabulek výše vznikly ve starém formátu a v repozitáři nejsou. Od 1. 12. 2026 je ve formátu 2 ještě jedenáct předpisů v korpusu `evaluation/corpus/v1/` (viz Vyhodnocení modelů).
 
 Omezení:
 
@@ -151,7 +152,7 @@ Omezení:
 - Úvodní text sdělení MZV ke smlouvě (datum podpisu, vstup v platnost) není v žádném chunku, protože neleží v článku ani v preambuli.
 - Vzorce v MathML se převedou na prostý text bez struktury.
 - Paragraf vnořený v článku zůstává součástí textu článku. Ve stejných stromech se nevyskytuje.
-- S embeddingy je zkušebně zaindexovaný jen OZ, a to do dočasné databáze (viz Datový model). Databáze `law_db` na disku je pořád ta z docx.
+- S embeddingy byl zkušebně zaindexovaný jen OZ, a to do dočasné databáze (viz Datový model). Od 8. 12. 2026 je celá Sbírka v databázi z dumpů (viz Kontejner), databáze z docx zůstala jen pro větev `legacy`.
 
 ## Datový model
 
@@ -167,7 +168,7 @@ Zavedeno 30. 11. 2026 (fáze 2).
 
 `id` chunku je znění a cesta uzlu, kterým jednotka začíná. Přirozený klíč (druh jednotky a číslo) v celé Sbírce jednoznačný není (články uvnitř příloh, více preambulí), cesta uzlu ve znění ano. Když dvě jednotky cestu sdílí, chunker akt odmítne (`DuplicateChunkIdError`). `--prefix` zanikl. Každé znění má vlastní řádky, takže stejný paragraf ze dvou znění je v indexu dvakrát.
 
-**Soubor chunků, formát 2** (`src/chunk_file.py`): `{"format_version": 2, "act": {…}, "version": {…}, "chunks": […]}`. Akt a znění popisují `Act` a `ActVersion` z `src/law_model.py`, znění nese i den stažení (`retrieved_on`). Holý seznam chunků (výstup `chunker.py` a `chunker_html.py`) indexer odmítne se srozumitelnou chybou. `tools/compare_chunks.py` čte oba tvary.
+**Soubor chunků, formát 2** (`src/chunk_file.py`): `{"format_version": 2, "act": {…}, "version": {…}, "chunks": […]}`. Akt a znění popisují `Act` a `ActVersion` z `src/law_model.py`, znění nese i den stažení (`retrieved_on`). Holý seznam chunků (výstup `chunker_html.py`, do fáze 8 i `chunker.py`) indexer odmítne se srozumitelnou chybou. `tools/compare_chunks.py` čte oba tvary.
 
 **Úložiště.** V adresáři databáze je tabulka LanceDB `law_chunks` a soubor `metadata.sqlite`:
 
@@ -368,7 +369,7 @@ Co z rozhodnutí plyne:
 - **Server** se nemění: čte model z manifestu databáze. Databázi postavenou výchozím modelem tedy čte přes torch, na zařízení z `LAW_DEVICE`.
 - **Knihovny výchozího backendu zůstávají volitelnou závislostí** (`uv sync --extra sentence-transformers`), aby CI a testy nemusely instalovat torch. Jestli se stanou povinnou, se rozhodne s kontejnerem (úkol ve fázi 3).
 - **ONNX Runtime** zůstává volitelným backendem. Databázi postavenou přes torch jím server číst neumí, protože backend je součástí profilu v manifestu; s rozhodnutím pro torch to není potřeba.
-- **Stávající `law_db`** (z docx, `nomic-embed-text` přes Ollamu, bez manifestu) funguje dál beze změny až do migrace ve fázi 8.
+- **Stávající `law_db`** (z docx, `nomic-embed-text` přes Ollamu, bez manifestu) fungovala dál až do migrace. Po ní (fáze 8, 9. 12. 2026) ji obsluhuje jen větev `legacy`.
 
 ### Limit `--max-chars`
 
@@ -716,14 +717,14 @@ Omezení:
 
 1. **Historie znění:** server od fáze 6 odpovídá k zadanému dni nad zněními, která databáze má (viz Server). Otevřené zůstává, jestli dotahovat i znění starší než první naplnění.
 2. **Embedding model:** rozhodnuto 2. 12. 2026: `BAAI/bge-m3` přes sentence-transformers (viz Rozhodnutí o modelu). Změna modelu znamená přepočítat celý index.
-3. **Ollama:** úplně vypustit, nebo přibalit do kontejneru? Kontejner z fáze 7 Ollamu nenese; databázi postavenou přes Ollamu obslouží jen s `OLLAMA_HOST` mířícím na Ollamu mimo něj. Výchozí je od 2. 12. 2026 embedding v procesu a Ollama zůstává volitelným backendem do migrace (fáze 8). Otevřené je, jestli ji potom vypustit úplně.
+3. **Ollama:** rozhodnuto 9. 12. 2026 s fází 8: zůstává volitelným backendem a do kontejneru se nepřibaluje. Výchozí je od 2. 12. 2026 embedding v procesu; databázi postavenou přes Ollamu kontejner obslouží jen s `OLLAMA_HOST` mířícím na Ollamu mimo něj. Backend drží uložené záznamy měření z Ollamy opakovatelné.
 4. **Skupinové nadpisy:** heuristika (nadpis platí do dalšího nadpisu, do paragrafu s vlastním nadpisem nebo do konce nadřazeného prvku) sedí na Ústavě přesně: prezident Čl. 54–66, vláda Čl. 67–80, Ústavní soud Čl. 83–89, soudy Čl. 90–96. Otevřených zůstává 19 míst (13 v OZ, 6 v ZOK).
    - e-Sbírka v nich vede nadpis jako vlastní nadpis paragrafu, věcně se ale zřejmě vztahuje i na další paragrafy bez nadpisu (např. OZ „Sídlo“ nad § 136 a § 137, ZOK „Převod vlastnického práva“ nad § 25 a § 26).
    - **Rozhodnuto 29. 11. 2026: vlastní nadpis se přenáší.** Paragrafy bez nadpisu, které za ním následují, ho dostanou jako skupinový nadpis (`group_heading`), a to až do dalšího nadpisu nebo do konce nadřazeného prvku. Pole `heading` zůstává jen pro nadpis, který má paragraf v e-Sbírce.
    - Týká se to 363 paragrafů: 304 v OZ, 55 v ZOK, 2 v zákoně 300/2008, 1 v zákoně o DPH a 1 v zákoně 12/2020. V OZ a ZOK nadpis na vzorku sedí (např. „Základní ustanovení“ pachtu pro § 2332–2341). Umístění nadpisu pod označením paragrafu ani v docx tyto případy od vlastních nadpisů nerozliší.
    - Známé omyly: § 57 zákona o DPH (výchova a vzdělávání) dostane „Nájem nemovité věci“ z § 56a a § 9r zákona 12/2020 (přestupky) dostane „Prokazující“ z § 9q. Oba řeší opravy dat v `corrections/` (viz Opravy dat).
 5. **Dlouhé paragrafy a přílohy:** rozhodnuto dělit po odstavcích, odstavec nad limit podle písmen a bodů. Limit je 8 000 znaků (`--max-chars`) a počítá se do něj záhlaví a text jednotky, ne poznámky pod čarou. Pro zvolený `bge-m3` se měřily i nižší limity a rozdíl v kvalitě se nenašel, limit proto zůstává (rozhodnuto 2. 12. 2026, viz Limit `--max-chars`). Fragment nad limit (velká tabulka) se dělí po řádcích se zopakovaným záhlavím.
-6. **Co se stávajícím `chunker.py`:** opravit, nebo po přechodu na e-Sbírku odstranit?
+6. **Co se stávajícím `chunker.py`:** rozhodnuto 9. 12. 2026: odstraněn spolu se soubory docx a `docs/legal/chunked/` (fáze 8). Zůstává ve větvi `legacy`.
 7. **Upřesnění rozsahu:** smíšené novely jsou v rozsahu, akty mimo typy právní předpis a mezinárodní akt (sdělení, nálezy ÚS, úplná znění) ne. Potvrdit. Nálezy Ústavního soudu nemají paragrafy ani články, pro ně by byla potřeba jiná jednotka chunku.
 8. **Akty bez jednotek:** 1 525 aktů v rozsahu (hlavně sdělení ke smlouvám a nestrukturované smlouvy) nemá paragraf, článek ani přílohu. Vynechat, nebo pro ně zavést jednotku „celý text“?
 
@@ -803,7 +804,7 @@ Popis výsledku je v oddílu Datový model.
 - **Záznam měření:** `evaluation/results/<model>/<čas>__<backend>__<revize>.json`, zapisuje se jen jako nový soubor. Vedle údajů z požadavků nese licenci modelu a u každého dotazu prvních 20 výsledků, aby šlo skóre přepočítat bez nového embeddingu.
 - **Kandidáti:** `nomic-embed-text` bez prefixů i s nimi, `bge-m3`, `multilingual-e5-large` a `-small`, `qwen3-embedding:0.6b`, `embeddinggemma`.
 - **Dvě kola:** nejdřív výběr modelu (Ollama, kde model je, a sentence-transformers pro všechny), potom výběr běhového prostředí pro dva nejlepší (sentence-transformers proti ONNX na CPU). Druhé kolo se po prvním zúžilo na `bge-m3`, protože vede o 0,15 nDCG@10.
-- **Ollama** zůstává volitelným backendem do migrace (fáze 8), výchozí bude embedding v procesu.
+- **Ollama** zůstává volitelným backendem (po migraci ve fázi 8 natrvalo, viz otevřená otázka 3), výchozí bude embedding v procesu.
 - **Pořadí:** abstrakce embeddingu (hotovo), vyhodnocovací nástroj s korpusem a dotazy (hotovo), backend nad sentence-transformers a první kolo měření (hotovo), druhé kolo s backendem nad ONNX pro `bge-m3` (hotovo), rozhodnutí s výchozím modelem, běhovým prostředím a `--max-chars` (hotovo 2. 12. 2026).
 
 Zjištěno 30. 11. 2026 při zkušebním indexování OZ:
@@ -887,8 +888,8 @@ Popis výsledku je v oddílu Kontejner.
 
 ### 8. Migrace stávajících předpisů
 
-- [ ] Přeindexovat stávající české předpisy z e-Sbírky místo z docx. Do té doby jsou v novém indexu jen akty, pro které existuje soubor chunků ve formátu 2. V repozitáři je to OZ v `docs/legal/chunked/` a jedenáct předpisů v korpusu `evaluation/corpus/v1/`.
-- [ ] Rozhodnout o osudu `chunker.py` a souborů v `docs/legal/docx/`.
+- [x] Přeindexovat stávající české předpisy z e-Sbírky místo z docx: hotovo s prvotním naplněním celé Sbírky z dumpů z 8. 12. 2026 (viz Kontejner). Ověřeno 9. 12. 2026 v `metadata.sqlite` této databáze: všech osm předpisů, které vznikaly z docx, v ní je, a to 300/2008, 90/2012, 297/2016, 250/2017, 12/2020 a 269/2021 s jedním zněním, 89/2012 (OZ) a 67/2013 se zněním účinným od 1. 1. 2026 a budoucím od 1. 1. 2027.
+- [x] Rozhodnout o osudu `chunker.py` a souborů v `docs/legal/docx/`: odstraněny 9. 12. 2026 i s celým `docs/legal/chunked/` a závislostí `python-docx`, typ `Chunk` přešel do `src/chunk.py` (viz otevřená otázka 6). Ollama zůstává volitelným backendem (otevřená otázka 3).
 
 ### 9. Později
 
