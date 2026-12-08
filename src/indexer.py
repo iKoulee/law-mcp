@@ -50,7 +50,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -696,7 +696,7 @@ def _skip_entry(entry: str) -> UnitRef:
         raise argparse.ArgumentTypeError(str(error)) from error
 
 
-def main() -> None:
+def main(arguments: Sequence[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Zaindexuj zákonné chunky do LanceDB.")
     ap.add_argument("inputs", nargs="+", type=Path, help="JSON soubory z chunkeru")
     ap.add_argument(
@@ -780,7 +780,7 @@ def main() -> None:
         ),
     )
     ap.add_argument("--dry-run", action="store_true", help="Ověř chunky bez připojení modelu")
-    args = ap.parse_args()
+    args = ap.parse_args(arguments)
 
     # Ověř vstupní soubory
     for path in [*args.inputs, *(path for path in (args.catalog, args.acts) if path)]:

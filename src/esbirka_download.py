@@ -54,7 +54,7 @@ class DumpResponse(Protocol):
 class Opener(Protocol):
     """Otevře požadavek jako `urllib.request.urlopen`; neúspěšný stav vyhodí `HTTPError`."""
 
-    def __call__(self, request: urllib.request.Request, *, timeout: float) -> DumpResponse: ...
+    def __call__(self, request: urllib.request.Request, /, *, timeout: float) -> DumpResponse: ...
 
 
 def download_dumps(directory: Path, names: Sequence[str], opener: Opener) -> DownloadSummary:
