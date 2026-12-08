@@ -52,6 +52,7 @@ import sys
 import time
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -104,6 +105,10 @@ DEFAULT_SKIPPED_UNITS = (UnitRef("cz/sb/2012/89", UnitKind.PARAGRAPH, "3080"),)
 
 # Počet chunků v jedné dávce pro model — příliš velká dávka zahltí RAM
 BATCH_SIZE = 32
+
+# Jak dlouho zůstane verze tabulky, kterou zápis vystřídal. Server čte poslední verzi,
+# ale dotaz, který začal před zápisem, dočítá tu předchozí; trvá nanejvýš sekundy.
+VERSION_GRACE = timedelta(seconds=30)
 
 
 class IncompatibleDatabaseError(RuntimeError):
@@ -324,6 +329,7 @@ def index(
     allowed_withdrawals: int = 0,
     aliases: Aliases | None = None,
     act_catalog: ActCatalog | None = None,
+    version_grace: timedelta = VERSION_GRACE,
 ) -> IndexSummary:
     """
     Zaindexuje chunky do LanceDB a vrátí souhrn toho, co se změnilo.
@@ -346,6 +352,8 @@ def index(
             se pozná neúplný katalog.
         aliases: Zkratky a ustálené názvy aktů; nahradí uložené. Bez nich uložené zůstanou.
         act_catalog: Všechny akty zdroje a jejich novely; nahradí uložené. Bez něj uložený zůstane.
+        version_grace: Jak dlouho po zápisu zůstane verze tabulky, kterou zápis vystřídal,
+            aby ji mohl dočíst dotaz serveru, který začal před ním.
     """
     print("\n1) Načítám chunky...")
     chunk_files = _read_chunk_files(chunk_paths)
@@ -393,11 +401,13 @@ def index(
         return summary
 
     print(
-        f"\n4) Slučuji soubory tabulky a vytvářím fulltextový a ANN index ({VECTOR_INDEX_TYPE})..."
+        f"\n4) Slučuji soubory tabulky, vytvářím fulltextový a ANN index ({VECTOR_INDEX_TYPE}) "
+        f"a mažu verze tabulky vystřídané před víc než {version_grace.total_seconds():g} s..."
     )
     chunk_table.compact()
     chunk_table.build_fulltext_index()
     _build_vector_index(chunk_table)
+    chunk_table.remove_versions_superseded_before(datetime.now() - version_grace)
 
     print(f"\n✓ Hotovo! DB: {db_path}, tabulka: {TABLE_NAME}, záznamy: {table.count_rows()}")
     return summary

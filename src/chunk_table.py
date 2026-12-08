@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, fields
+from datetime import datetime, timedelta
 from typing import Any, Protocol
 
 # Počet řádků v jednom zápisu do LanceDB
@@ -23,6 +24,15 @@ LOOKUP_BATCH_SIZE = 500
 # třetiny (měřeno 7. 12. 2026, viz docs/esbirka-integration.md, Způsoby hledání).
 VECTOR_INDEX_TYPE = "IVF_SQ"
 VECTOR_METRIC = "cosine"
+
+# LanceDB maže verze starší než dané stáří, počítané podle jejích hodin ve chvíli, kdy
+# mazání začne, tedy o něco později, než se stáří spočítalo. O tolik starší verze
+# navíc zůstanou, aby nezmizela ta, kterou může číst dotaz.
+CLOCK_MARGIN = timedelta(seconds=1)
+
+# Slučování souborů je v LanceDB spojené s úklidem verzí (výchozí: starší sedmi dní);
+# stáří, kterého žádná verze nedosáhne, ho vypne.
+KEEP_EVERY_VERSION = timedelta(days=365 * 100)
 
 # Sloupec s termy embed textu, nad kterým stojí fulltextový index
 SEARCH_TEXT_COLUMN = "search_text"
@@ -168,9 +178,32 @@ class ChunkTable:
         """Sloučí soubory, které po sobě nechaly zápisy jednotlivých znění.
 
         Každé přepsané znění přidá do tabulky malý fragment; tisíce fragmentů
-        zpomalí dotazy indexeru i serveru o řád.
+        zpomalí dotazy indexeru i serveru o řád. Žádnou verzi tabulky nesmaže: o tom
+        rozhoduje `remove_versions_superseded_before`, které ví, co může dotaz číst.
         """
-        self._table.optimize()
+        self._table.optimize(cleanup_older_than=KEEP_EVERY_VERSION)
+
+    def remove_versions_superseded_before(self, moment: datetime) -> None:
+        """Smaže verze tabulky, které přestaly být poslední před `moment`; poslední zůstane.
+
+        Server čte vždy poslední verzi, ale dotaz, který začal před zápisem, dočítá
+        verzi, kterou zápis vystřídal; kdyby její soubory zmizely, selže. Proto zůstane
+        i verze, která byla poslední v `moment`. `moment` je místní čas bez časového
+        pásma, jak LanceDB verze označuje.
+        """
+        self._table.optimize(cleanup_older_than=self._age_of_version_in_use(moment))
+
+    def _age_of_version_in_use(self, moment: datetime) -> timedelta:
+        """Stáří nejstarší verze, kterou může číst dotaz začatý v `moment` nebo později."""
+        created: list[datetime] = sorted(
+            listed["timestamp"] for listed in self._table.list_versions()
+        )
+        in_use = max(
+            (timestamp for timestamp in created if timestamp <= moment), default=created[0]
+        )
+        if in_use == created[-1]:
+            return timedelta(0)
+        return datetime.now() - in_use + CLOCK_MARGIN
 
     def build_fulltext_index(self) -> None:
         """Postaví fulltextový index znovu, nad termy všech řádků.

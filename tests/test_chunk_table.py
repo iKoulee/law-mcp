@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +31,17 @@ def table(lance_table: Any) -> ChunkTable:
 
 def ids_of(lance_table: Any) -> list[str]:
     return sorted(stored["id"] for stored in lance_table.to_arrow().to_pylist())
+
+
+def table_versions(lance_table: Any) -> list[int]:
+    return sorted(listed["version"] for listed in lance_table.list_versions())
+
+
+def write_versions(table: ChunkTable, count: int, first: int = 0) -> None:
+    """Zapíše `count` znění, každé zvlášť, jako indexer: každý zápis je nová verze tabulky."""
+    for number in range(first, first + count):
+        version_id = f"{VERSION}/{number}"
+        table.replace_version(version_id, [chunk_row(str(number), version_id)])
 
 
 def test_fingerprints_group_the_rows_by_version(table: ChunkTable) -> None:
@@ -115,6 +127,56 @@ def test_compact_merges_the_fragments_of_many_small_writes(
 
     assert lance_table.stats()["fragment_stats"]["num_fragments"] == 1
     assert ids_of(lance_table) == ["0", "1", "2"]
+
+
+class OptimizeRecorder:
+    """Tabulka LanceDB, která jen zaznamená, s jakými argumenty ji kdo optimalizoval."""
+
+    def __init__(self) -> None:
+        self.cleanups: list[timedelta | None] = []
+
+    def optimize(self, *, cleanup_older_than: timedelta | None = None) -> None:
+        self.cleanups.append(cleanup_older_than)
+
+
+def test_compact_removes_no_version_a_running_query_may_read() -> None:
+    # Verzi starou měsíc, kterou první zápis běhu právě vystřídal, by výchozí úklid
+    # LanceDB (verze starší sedmi dní) smazal i pod rozběhnutým dotazem.
+    recorder = OptimizeRecorder()
+
+    ChunkTable(recorder).compact()
+
+    [cleanup_older_than] = recorder.cleanups
+    assert cleanup_older_than is not None
+    assert cleanup_older_than > timedelta(days=365 * 10)
+
+
+def test_remove_versions_superseded_before_keeps_only_the_latest_one(
+    table: ChunkTable, lance_table: Any
+) -> None:
+    write_versions(table, 3)
+    table.compact()
+
+    table.remove_versions_superseded_before(datetime.now())
+
+    assert table_versions(lance_table) == [lance_table.version]
+    assert ids_of(lance_table) == ["0", "1", "2"]
+
+
+def test_remove_versions_superseded_before_leaves_a_running_query_its_version(
+    table: ChunkTable, lance_table: Any, tmp_path: Path
+) -> None:
+    write_versions(table, 2)
+    moment = datetime.now()
+    running_query = lancedb.connect(str(tmp_path / "db")).open_table(TABLE_NAME)
+    running_query.checkout(lance_table.version)
+    write_versions(table, 2, first=2)
+    table.compact()
+
+    table.remove_versions_superseded_before(moment)
+
+    assert running_query.count_rows() == 2
+    assert ids_of(running_query) == ["0", "1"]
 
 
 # ---------------------------------------------------------------------------
