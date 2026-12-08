@@ -11,6 +11,7 @@ LanceDB je skutečná v `tmp_path`.
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -854,6 +855,31 @@ def test_index_compacts_the_table_after_writing_versions(
     index([oz, other], db_path, model)
 
     assert open_table(db_path).stats()["fragment_stats"]["num_fragments"] == 1
+
+
+def test_index_removes_the_table_versions_superseded_longer_than_the_grace_ago(
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    oz = write_chunks(tmp_path / "oz.json", [chunk("1")])
+    other = write_chunks_of_other_act(tmp_path / "other.json", [chunk("9", "jiný předpis")])
+
+    index([oz, other], db_path, model, version_grace=timedelta(0))
+
+    table = open_table(db_path)
+    assert [listed["version"] for listed in table.list_versions()] == [table.version]
+
+
+def test_index_keeps_the_table_versions_a_running_query_may_still_read(
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    oz = write_chunks(tmp_path / "oz.json", [chunk("1")])
+    index([oz], db_path, model)
+    before = open_table(db_path).version
+    amended = write_chunks(tmp_path / "amended.json", [chunk("1", "změněný")])
+
+    index([amended], db_path, model)
+
+    assert before in [listed["version"] for listed in open_table(db_path).list_versions()]
 
 
 def test_index_with_recreate_replaces_existing_table(
