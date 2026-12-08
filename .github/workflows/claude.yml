@@ -67,6 +67,10 @@ jobs:
           prompt: "/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
           # Bez tohoto řádku se MCP server pro inline komentáře nespustí
           claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment" --model opus --effort high'
+          # Claude Code spouští subagenty na pozadí: review své agenty jen odstartuje, ukončí tah
+          # („počkám na výsledky“) a akce s koncem tahu skončí, takže agenti nikdy nedoběhnou.
+          # Bez úloh na pozadí běží každý subagent v popředí a review čeká na jeho výsledek.
+          settings: '{"env": {"CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"}}'
 
       # Plugin píše jen inline komentáře k nálezům, takže review bez nálezů v PR nezanechá
       # žádnou stopu. Závěrečnou zprávu review proto pošle komentářem tento krok, i při selhání.
