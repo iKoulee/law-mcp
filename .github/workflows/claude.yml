@@ -6,7 +6,10 @@ name: Claude Code
 #
 # POZOR: issue_comment / pull_request_review* se vždy spouští s verzí workflow
 # z výchozí větve (main). Dokud tento soubor není v main, „@claude“ v komentáři
-# nic nespustí. Štítek (pull_request: labeled) funguje i z větve PR.
+# nic nespustí. Štítek (pull_request: labeled) sice spustí job z větve PR, ale
+# claude-code-action odmítne běžet, když se tento soubor liší od verze v main
+# („Workflow validation failed“). Změnu workflow proto nelze vyzkoušet na její
+# vlastní PR, ověří se až na jiné PR po sloučení.
 
 on:
   issue_comment:
