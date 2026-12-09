@@ -28,12 +28,16 @@ class Chunk:
     def __post_init__(self) -> None:
         self.char_count = len(self.text)
 
+    def unit_label(self) -> str:
+        """Označení jednotky v embed textu; zdroj s jiným druhem jednotek ho přepíše."""
+        return f"§ {self.number}"
+
     def to_embed_text(self) -> str:
         """Text pro embedding model — breadcrumb + nadpis + text."""
         parts: list[str] = []
         if self.breadcrumb:
             parts.append(self.breadcrumb)
-        label = f"§ {self.number}"
+        label = self.unit_label()
         if self.heading:
             label += f" – {self.heading}"
         parts.append(label)
