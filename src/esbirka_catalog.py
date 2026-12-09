@@ -11,9 +11,12 @@ from datetime import date
 
 from esbirka_fragments import CatalogError, RawFragment, fragment_tree
 from esbirka_model import Fragment, Version, act_iri, describe_act
-from esbirka_sparql import Row, SparqlClient
 from law_model import Act
+from sparql_client import Row, SparqlClient
 
+# Endpoint je veřejný a bez registrace. Hodí se na dotazy na jeden akt;
+# plošné dotazy přes celou Sbírku vyprší.
+SPARQL_ENDPOINT = "https://opendata.eselpoint.gov.cz/sparql"
 VOCAB = "https://slovník.gov.cz/datový/sbírka/pojem/"
 # Výpadek endpointu a znění, které text opravdu nemá, vypadají v odpovědi stejně.
 NO_TEXT_HINT = (

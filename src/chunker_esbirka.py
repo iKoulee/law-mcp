@@ -42,7 +42,7 @@ from datetime import date
 from pathlib import Path
 
 from chunk_file import ChunkFile, write_chunk_file
-from esbirka_catalog import EsbirkaCatalog, pick_version
+from esbirka_catalog import SPARQL_ENDPOINT, EsbirkaCatalog, pick_version
 from esbirka_corrections import (
     Correction,
     CorrectionError,
@@ -54,9 +54,9 @@ from esbirka_corrections import (
 )
 from esbirka_fragments import CatalogError
 from esbirka_model import EsbirkaChunk, Fragment, HierKey, Unit, Version, act_version, eli_id
-from esbirka_sparql import HttpSparqlClient
 from esbirka_splitting import split_into_parts
 from law_model import Act, Division, UnitKind
+from sparql_client import HttpSparqlClient
 
 # Block_Priloha_Norma je příloha s vlastní normou (text mezinárodní smlouvy ve sdělení).
 _NORM_ATTACHMENT = "Block_Priloha_Norma"
@@ -496,7 +496,7 @@ def main(
     )
     ap.add_argument("--output", "-o", type=Path, default=None)
     args = ap.parse_args(argv)
-    catalog = catalog or EsbirkaCatalog(HttpSparqlClient())
+    catalog = catalog or EsbirkaCatalog(HttpSparqlClient(SPARQL_ENDPOINT))
 
     act_key = args.act.strip("/")
     try:

@@ -29,9 +29,9 @@ from chunk_file import ChunkFile, ChunkRecord, write_chunk_file
 from embedding import EmbeddingModel, EmbeddingProfile, Encoding, PrefixingEmbedder
 from esbirka_catalog import EsbirkaCatalog
 from esbirka_model import Fragment, HierKey, Version, act_version
-from esbirka_sparql import Row, rows_from_results
 from fulltext_analysis import search_terms
 from law_model import Act, ActVersion
+from sparql_client import Row, rows_from_results
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SPARQL_FIXTURES = FIXTURES / "sparql"

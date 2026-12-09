@@ -752,7 +752,7 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 
 ### 1. Chunker e-Sbírky
 
-- [x] Oddělit SPARQL klienta od skládání chunků za abstrakci: `SparqlClient` v `esbirka_sparql.py`, dotazy v `EsbirkaCatalog` (`esbirka_catalog.py`). Testy dostávají `FakeSparqlClient`, jen testy `HttpSparqlClient` nahrazují `urlopen`.
+- [x] Oddělit SPARQL klienta od skládání chunků za abstrakci: `SparqlClient` v `esbirka_sparql.py` (od fáze 9 `sparql_client.py`), dotazy v `EsbirkaCatalog` (`esbirka_catalog.py`). Testy dostávají `FakeSparqlClient`, jen testy `HttpSparqlClient` nahrazují `urlopen`.
 - [x] Opravit výběr znění: vyhlášené znění se použije, jen když žádné konsolidované není účinné (smlouvy mají jen vyhlášené).
 - [x] Podpora aktů členěných na články (Ústava, mezinárodní smlouvy). U smlouvy je hierarchií její název.
 - [x] Zpracování příloh (tabulky zploštěné na řádky „buňka | buňka“), preambulí a poznámek pod čarou. Poznámky jsou připojené k chunku, který na ně odkazuje (`footnotes`, na konci embed textu).
@@ -913,7 +913,12 @@ Popis výsledku je v oddílu Kontejner.
 Úkoly:
 
 - [x] Zapsat plán a rozhodnutí do tohoto dokumentu.
-- [ ] Přeskládat společný kód: `esbirka_sparql.py` → `sparql_client.py` s povinným endpointem; `Opener` a bezpečný zápis z `esbirka_download.py` → `http_download.py`; `esbirka_splitting.py` → `unit_splitting.py` generický nad uzlem s hloubkou, textem a záhlavím; plánování částí jednotky (`plan_parts`) z `chunker_esbirka.py`; `UnitChunk` v `chunk.py`, ze kterého dědí `EsbirkaChunk`.
+- [ ] Přeskládat společný kód:
+  - [x] `esbirka_sparql.py` → `sparql_client.py` s povinným endpointem; adresa endpointu e-Sbírky je `esbirka_catalog.SPARQL_ENDPOINT`.
+  - [ ] `Opener` a bezpečný zápis z `esbirka_download.py` → `http_download.py`.
+  - [ ] `esbirka_splitting.py` → `unit_splitting.py` generický nad uzlem s hloubkou, textem a záhlavím.
+  - [ ] Plánování částí jednotky (`plan_parts`) z `chunker_esbirka.py`.
+  - [ ] `UnitChunk` v `chunk.py`, ze kterého dědí `EsbirkaChunk`.
 - [ ] Druh jednotky `oduvodneni` („bod 12 odůvodnění“) a římská čísla příloh („příloha I“) v `law_model.py` a `unit_label.py`.
 - [ ] Citace aktů EU v `act_lookup.py`: „(EU) 2024/1183“, „2024/1183“, „nařízení (EU) č. 910/2014“, „směrnice 2002/58/ES“, jedním pravidlem pro oba zdroje, bez větve podle jurisdikce.
 - [ ] Katalog aktů a novel nahrazovat jen v rámci zdroje (`replace_act_catalog`), bez změny schématu; předtím spočítat novely bez aktu v katalogu na databázi celé Sbírky. Datum dat po zdrojích.
