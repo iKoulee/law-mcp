@@ -22,7 +22,8 @@ Strukturální prvky se liší:
     <a>▼B</a> / <a>▼M1</a>                            (markery verzí — ignorovat)
     <div class="grid-container grid-list">              (výčty místo tabulek)
 
-Výstup je JSON kompatibilní s indexer.py (stejný formát jako chunker.py pro DOCX).
+Výstup je holý seznam chunků (JSON), starý formát, který indexer.py odmítá
+do zavedení EUR-Lex (fáze 9 v docs/esbirka-integration.md).
 """
 
 from __future__ import annotations
@@ -37,7 +38,15 @@ if TYPE_CHECKING:
     from bs4 import BeautifulSoup as BeautifulSoupType
     from bs4 import Tag
 
-from chunker import Chunk  # reuse Chunk dataclass
+from chunk import Chunk
+
+
+class ArticleChunk(Chunk):
+    """Článek nařízení EU; jednotkou není paragraf, ale článek."""
+
+    def unit_label(self) -> str:
+        return f"Článek {self.number}"
+
 
 # ---------------------------------------------------------------------------
 # Detekce formátu
@@ -199,7 +208,7 @@ def _parse_oj(soup: BeautifulSoupType, path: Path, prefix: str) -> list[Chunk]:
         text = _extract_article_text(art_div)
 
         chunks.append(
-            Chunk(
+            ArticleChunk(
                 id=f"{prefix}_čl_{art_num}",
                 number=art_num,
                 heading=heading,
@@ -274,7 +283,7 @@ def _parse_consolidated(soup: BeautifulSoupType, path: Path, prefix: str) -> lis
         text = _extract_article_text(art_div)
 
         chunks.append(
-            Chunk(
+            ArticleChunk(
                 id=f"{prefix}_čl_{art_num}",
                 number=art_num,
                 heading=heading,

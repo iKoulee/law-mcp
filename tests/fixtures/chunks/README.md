@@ -1,6 +1,6 @@
 # Výřezy chunků občanského zákoníku
 
-Chunky `sb/2012/89` převzaté z výstupů chunkerů v `docs/legal/chunked/`. Testy `indexer.py` je používají jako realistický vstup.
+Chunky `sb/2012/89` převzaté z výstupů chunkerů, které byly v `docs/legal/chunked/` do fáze 8 (zůstaly v historii gitu a ve větvi `legacy`). Testy `indexer.py` je používají jako realistický vstup.
 
 | Soubor | Zdroj | Formát | Paragrafy |
 |---|---|---|---|
@@ -9,6 +9,6 @@ Chunky `sb/2012/89` převzaté z výstupů chunkerů v `docs/legal/chunked/`. Te
 
 `oz_esbirka_excerpt.json` je vstup, který indexer přijímá. `id` chunku je znění a cesta uzlu (`cz/sb/2012/89/2026-01-01/dokument/norma/…/par_1`), datum stažení je 2026-11-29.
 
-`oz_docx_excerpt.json` slouží jako ukázka starého formátu, který indexer odmítá. § 3081 v něm obsahuje i podpisy a poznámky pod čarou (vada `chunker.py`).
+`oz_docx_excerpt.json` slouží jako ukázka starého formátu, který indexer odmítá. Vznikl chunkerem z docx (`chunker.py`, odstraněný ve fázi 8); § 3081 v něm obsahuje i podpisy a poznámky pod čarou (vada toho chunkeru).
 
 § 3080 (seznam zrušených předpisů, 48 tisíc znaků) je vynechán kvůli velikosti. Testy přeskakování a zkracování si dlouhé paragrafy skládají samy.

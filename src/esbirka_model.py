@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 
-from chunker import Chunk  # sdílený datový typ
+from chunk import Chunk
 from law_model import Act, ActVersion, Division, UnitKind
 
 IRI_BASE = "https://opendata.eselpoint.gov.cz/esel-esb/"
