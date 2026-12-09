@@ -11,7 +11,13 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Oblast | Rozhodnutí |
 |---|---|
 | Zdroj dat | Jen otevřená data e-Sbírky. REST API nepoužíváme, protože vyžaduje registraci přes datovou schránku. |
-| Rozsah | Sbírka zákonů a mezinárodní smlouvy. Evropské právo z EUR-Lex až jako další krok. |
+| Rozsah | Sbírka zákonů a mezinárodní smlouvy. Z evropského práva ručně vedený seznam aktů z EUR-Lex (`eurlex_acts.toml`) v českých konsolidovaných zněních, ne celé právo EU (rozhodnuto 9. 12. 2026 s plánem fáze 9). |
+| Zdroj práva EU | Cellar Úřadu pro publikace bez registrace: metadata přes SPARQL (`https://publications.europa.eu/webapi/rdf/sparql`, dotazy vždy ukotvené na přesný CELEX), texty jako Formex 4 (zip) přes content negotiation na `http://publications.europa.eu/resource/celex/<CELEX>`. Ne XHTML a ne stránky `eur-lex.europa.eu` (robots.txt žádá 10 s mezi požadavky). Stahuje se po jednom požadavku a do cache, datovaný CELEX se nemění. Rozhodnuto 9. 12. 2026. |
+| Znění EU | Konsolidované znění účinné ke dni a všechna pozdější; text z Úředního věstníku (`…/oj`, vyhlášené znění) jen u aktu bez konsolidovaného znění. Konsolidované znění končí den před začátkem dalšího. Autentický je jen text v Úředním věstníku, server to u aktů EU uvádí. Rozhodnuto 9. 12. 2026. |
+| Odůvodnění EU | Body odůvodnění z textu v Úředním věstníku se připojí ke každému znění aktu jako jednotka nového druhu `oduvodneni` („bod 12 odůvodnění“); konsolidovaná znění je nemají. Vektor se díky stejnému otisku spočítá jednou. Rozhodnuto 9. 12. 2026. |
+| Identita EU | `act_id` z ELI díla (`eu/reg/2014/910`, `eu/dir/2022/2555`), znění `…/2024-10-18`, text z Úředního věstníku `…/oj`; `source_system` `eurlex`, `source_key` CELEX, bez sbírky; citace z českého názvu („nařízení (EU) č. 910/2014“, „nařízení (EU) 2024/1183“). Chunk: znění + id pododdílu (`/art_5a`, `/anx_I`, `/rct_12`). Rozhodnuto 9. 12. 2026. |
+| Licence EU | Právní dokumenty podle rozhodnutí 2011/833/EU, konsolidovaná znění CC BY 4.0 (uvést zdroj a změny), metadata CC0. Server u aktů EU uvádí zdroj, licenci a převod z Formexu. Ověřeno 9. 12. 2026. |
+| Katalog po zdrojích | Katalog aktů a novel nahrazuje každý zdroj jen svůj (novela patří zdroji, jehož katalog vede měněný akt), indexer přijme víc `--catalog` a `--acts`. Bez změny schématu, aby se celá Sbírka nemusela přepočítat. Rozhodnuto 9. 12. 2026. |
 | Aktualizace | Nejdřív ruční spuštění detekce změn, přibližně jednou měsíčně. Timer až později. Obsah změněných znění se bere z celých dumpů 001, 003 a 004, ne přes SPARQL (rozhodnuto 4. 12. 2026, viz Aktualizace). |
 | Embeddingy | Zbavit se závislosti na externím kontejneru s Ollamou. Výchozí je embedding v procesu (schváleno 1. 12. 2026 s plánem fáze 3). Ollama zůstává volitelným backendem i po migraci (rozhodnuto 9. 12. 2026 s fází 8). |
 | Embedding model | `BAAI/bge-m3` v revizi `5617a9f61b028005a4858fdac845db406aefb181`, bez prefixů. Rozhodnuto 2. 12. 2026 podle měření (viz Výsledky měření a Rozhodnutí o modelu). |
@@ -25,7 +31,7 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Python | Zůstává 3.14. Ověřeno 28. 11. 2026: všichni kandidáti na embedding v procesu mají pro cp314 binární wheely na linux x86_64 i aarch64 (viz níže). |
 | Kvalita | Vývoj podle TDD, kód podle SOLID a Clean Code. |
 | Úložiště | Dvě úložiště v jednom adresáři: SQLite (`metadata.sqlite`, stdlib `sqlite3`) pro manifest, akty a znění, LanceDB pro chunky s vektory a se sloupci pro filtr. Rozhodnuto 30. 11. 2026; SQLite dostalo přednost před DuckDB, protože je ve standardní knihovně. |
-| Rozsah indexu | Nový index přijímá jen chunky z e-Sbírky. Výstup `chunker_html.py` indexer odmítne, dokud nepřijde EUR-Lex (fáze 9). Rozhodnuto 30. 11. 2026. |
+| Rozsah indexu | Nový index přijímá jen chunky z e-Sbírky. Výstup `chunker_html.py` indexer odmítne, dokud nepřijde EUR-Lex (fáze 9). Rozhodnuto 30. 11. 2026. Fáze 9 přidá chunky z Formexu (`chunker_eurlex.py`); `chunker_html.py`, `docs/legal/html/` a `beautifulsoup4` se pak odstraní (rozhodnuto 9. 12. 2026). |
 | Stará pipeline z docx | Odstraněna 9. 12. 2026 (fáze 8): `chunker.py`, zdrojové docx v `docs/legal/docx/`, celý `docs/legal/chunked/` a závislost `python-docx`. Předpisy, které z docx vznikaly, jsou v databázi celé Sbírky z e-Sbírky. Pipeline i starou databázi obsluhuje větev `legacy` (`v0.1.0`); typ `Chunk` přešel do `src/chunk.py`. |
 | Vyhledávání | Vedle vektorového hledání umí server fulltextové a hybridní (fulltext + vektory). Rozhodnuto 1. 12. 2026, zavedeno 7. 12. 2026. Výchozí zůstává vektorové: na sadě v1 je nejlepší (rozhodnuto 7. 12. 2026 podle měření, viz Způsoby hledání). |
 | ANN index | `IVF_SQ` (skalární kvantizace) s přepočtem pětinásobku kandidátů plnými vektory. Na tabulce velikosti Sbírky najde stejných prvních 20 chunků jako přesné hledání za 12 ms místo 730 ms. Rozhodnuto 7. 12. 2026, `IVF_PQ` ztrácel třetinu až dvě třetiny výsledků. |
@@ -727,6 +733,9 @@ Omezení:
 6. **Co se stávajícím `chunker.py`:** rozhodnuto 9. 12. 2026: odstraněn spolu se soubory docx a `docs/legal/chunked/` (fáze 8). Zůstává ve větvi `legacy`.
 7. **Upřesnění rozsahu:** smíšené novely jsou v rozsahu, akty mimo typy právní předpis a mezinárodní akt (sdělení, nálezy ÚS, úplná znění) ne. Potvrdit. Nálezy Ústavního soudu nemají paragrafy ani články, pro ně by byla potřeba jiná jednotka chunku.
 8. **Akty bez jednotek:** 1 525 aktů v rozsahu (hlavně sdělení ke smlouvám a nestrukturované smlouvy) nemá paragraf, článek ani přílohu. Vynechat, nebo pro ně zavést jednotku „celý text“?
+9. **Opravy aktů EU (corrigenda):** Cellar je vede jako samostatné dokumenty (`…R(01)`) bez ELI. Fáze 9 je mezi novelami vynechá a spočítá; jestli a jak je ukázat, zůstává otevřené.
+10. **Počátek platnosti textu z Úředního věstníku:** fáze 9 bere den vstupu v platnost. U aktů s odloženým použitím (AI Act) se vstup v platnost a použitelnost liší; který den má server brát za účinnost, není rozhodnuté.
+11. **Vyřazení aktu ze seznamu EU** stáhne jeho znění z databáze. Pojistka proti neúplnému katalogu (`ImplausibleCatalogError`, `--allow-withdrawals`) platí i pro EU; jestli má vyřazený akt zůstat jako historie, není rozhodnuté.
 
 ## Úkoly
 
@@ -891,8 +900,38 @@ Popis výsledku je v oddílu Kontejner.
 - [x] Přeindexovat stávající české předpisy z e-Sbírky místo z docx: hotovo s prvotním naplněním celé Sbírky z dumpů z 8. 12. 2026 (viz Kontejner). Ověřeno 9. 12. 2026 v `metadata.sqlite` této databáze: všech osm předpisů, které vznikaly z docx, v ní je, a to 300/2008, 90/2012, 297/2016, 250/2017, 12/2020 a 269/2021 s jedním zněním, 89/2012 (OZ) a 67/2013 se zněním účinným od 1. 1. 2026 a budoucím od 1. 1. 2027.
 - [x] Rozhodnout o osudu `chunker.py` a souborů v `docs/legal/docx/`: odstraněny 9. 12. 2026 i s celým `docs/legal/chunked/` a závislostí `python-docx`, typ `Chunk` přešel do `src/chunk.py` (viz otevřená otázka 6). Ollama zůstává volitelným backendem (otevřená otázka 3).
 
-### 9. Později
+### 9. Evropské právo z EUR-Lex
 
-- [ ] Evropské právo z EUR-Lex. `chunker_html.py` píše starý formát, takže eIDAS do nového indexu nejde.
+**Plán fáze 9** (schválen 9. 12. 2026). Rozhodnutí jsou v tabulce nahoře (Rozsah, Zdroj práva EU, Znění EU, Odůvodnění EU, Identita EU, Licence EU, Katalog po zdrojích, Rozsah indexu).
+
+- **Ověřeno 9. 12. 2026 na Cellaru:** akt nese ELI, typ, český název, vstup v platnost a konec platnosti. Konsolidovaná znění mají den začátku, ELI a seznam novel (`act_consolidated_consolidates_resource_legal`), konec platnosti ve SPARQL ne. Budoucí znění jsou v datech předem.
+- **Formex 4:** konsolidované znění má kořen `CONS.ACT`, platnost v `INFO.CONSLEG` (`START.DATE`, `END.DATE`), členění `DIVISION`, články `ARTICLE` (`TI.ART`, `STI.ART`, `PARAG`, `ALINEA`), přílohy `CONS.ANNEX` a prázdnou preambuli. Novely značí instrukce zpracování `<?CLG.MDFO …?>`. Text z Úředního věstníku má kořen `ACT`, odůvodnění v `PREAMBLE/GR.CONSID/CONSID` a přílohy může mít v samostatných souborech zipu. Akty z doby před rokem 2004 mají český Formex jen u konsolidovaných znění.
+- **Společný kód** se nejdřív jen přeskládá, bez změny chování, aby ho chunker EU nemusel kopírovat: klient SPARQL, stahování přes HTTP, dělení dlouhých jednotek a chunk s poli nezávislými na zdroji (`UnitChunk`). `Unit` a `Fragment` e-Sbírky zůstávají, EU má vlastní uzly Formexu.
+- **Soubory chunků EU** leží ve vlastním adresáři (`<work>/eurlex/chunks`), protože krok `chunk` e-Sbírky maže soubory, jejichž jméno odpovídá jeho vzoru.
+- **Pořadí:** úkoly níže jdou po sobě; druh jednotky `oduvodneni` musí být v `UnitKind` dřív, než indexer dostane první soubor EU.
+
+Úkoly:
+
+- [x] Zapsat plán a rozhodnutí do tohoto dokumentu.
+- [ ] Přeskládat společný kód: `esbirka_sparql.py` → `sparql_client.py` s povinným endpointem; `Opener` a bezpečný zápis z `esbirka_download.py` → `http_download.py`; `esbirka_splitting.py` → `unit_splitting.py` generický nad uzlem s hloubkou, textem a záhlavím; plánování částí jednotky (`plan_parts`) z `chunker_esbirka.py`; `UnitChunk` v `chunk.py`, ze kterého dědí `EsbirkaChunk`.
+- [ ] Druh jednotky `oduvodneni` („bod 12 odůvodnění“) a římská čísla příloh („příloha I“) v `law_model.py` a `unit_label.py`.
+- [ ] Citace aktů EU v `act_lookup.py`: „(EU) 2024/1183“, „2024/1183“, „nařízení (EU) č. 910/2014“, „směrnice 2002/58/ES“, jedním pravidlem pro oba zdroje, bez větve podle jurisdikce.
+- [ ] Katalog aktů a novel nahrazovat jen v rámci zdroje (`replace_act_catalog`), bez změny schématu; předtím spočítat novely bez aktu v katalogu na databázi celé Sbírky. Datum dat po zdrojích.
+- [ ] Indexer s opakovatelným `--catalog` a `--acts`; dva katalogy téhož zdroje odmítne.
+- [ ] Seznam aktů `eurlex_acts.toml` (eIDAS, GDPR, DSA, AI Act, NIS2, jedno prováděcí nařízení) a jeho čtení; model EU (`eurlex_model.py`: identifikátory z ELI, citace z českého názvu); zkratky aktů EU v `aliases.toml`.
+- [ ] Katalog Cellaru nad `SparqlClient` (`eurlex_catalog.py`) s nahranými odpověďmi pro eIDAS a NIS2.
+- [ ] Platnost a rozsah znění EU, katalog znění a katalog aktů s novelami (`eurlex_versions.py`).
+- [ ] Stahování Formexu do cache s pauzou mezi požadavky a limitem velikosti (`eurlex_download.py`).
+- [ ] Parser Formexu (`formex_markup.py`, `eurlex_formex.py`): články, odstavce, body, tabulky, poznámky, členění, přílohy a odůvodnění; výřezy Formexu v `tests/fixtures/formex/`.
+- [ ] Chunker EU (`chunker_eurlex.py`): odůvodnění v každém znění se stejným otiskem, dělení dlouhých jednotek, soubory chunků ve formátu 3.
+- [ ] Příkaz `eurlex_load.py`: metadata všech aktů, nebo nic; obsah znění v rozsahu; chunky a oba katalogy; offline test celé cesty eIDAS přes indexer a `LawLibrary`.
+- [ ] Krok EU v `law_update.py` (`--eurlex-acts`, `--no-eurlex`), jeden běh indexeru nad oběma zdroji; `eurlex_acts.toml` v image.
+- [ ] Server bez textů natvrdo o Sbírce; u aktů EU zdroj, licence a upozornění, že konsolidované znění není autentické; datum dat po zdrojích; příklady EU v instrukcích a nástrojích.
+- [ ] Ověřit na živém Cellaru a na kopii databáze celé Sbírky (počty článků a odůvodnění, nástroje serveru, druhý běh bez stahování a bez vektorů, `law_update` bez `--recreate`) a výsledky zapsat do nového oddílu EUR-Lex.
+- [ ] Odstranit `chunker_html.py`, jeho test, `docs/legal/html/` a `beautifulsoup4`; sloučit `UnitChunk` s `Chunk`; aktualizovat `CLAUDE.md`.
+
+### 10. Později
+
 - [ ] Odkazy mezi ustanoveními (sada 008) a historie novelizací po jednotlivých ustanoveních (sada 007; po aktech ji vede katalog).
 - [ ] Historie znění, pokud o ní rozhodneme.
+- [ ] Opravy dat (`corrections/`) pro akty EU, kdyby se ukázaly potřebné.
