@@ -346,7 +346,7 @@ One Dockerfile, two variants (`TORCH_VARIANT`, extra `cpu` or `cuda`). Stage `bu
 Database directory (not in git). Contains the LanceDB table `law_chunks` with vectors, full-text terms, chunk metadata, a full-text and an ANN index, and `metadata.sqlite` with the manifest, acts, versions, outlines and aliases. A database built in an older schema must be rebuilt with `--recreate`.
 
 ### docs/legal/html/
-Source HTML files downloaded from EUR-Lex. Currently: `eidas_910_2014.html` (nařízení eIDAS). Download URL format: `https://eur-lex.europa.eu/legal-content/CS/TXT/HTML/?uri=CELEX:{ID}`.
+Source HTML files downloaded from EUR-Lex. Currently: `eidas_910_2014.html` (nařízení eIDAS) and `eidas_2024_1183.html` (nařízení 2024/1183, which amends it). Download URL format: `https://eur-lex.europa.eu/legal-content/CS/TXT/HTML/?uri=CELEX:{ID}`.
 
 ## Environment variables
 

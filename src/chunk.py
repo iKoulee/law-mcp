@@ -10,11 +10,18 @@ from dataclasses import dataclass, field
 
 @dataclass
 class Chunk:
+    """Jednotka předpisu připravená k embeddingu.
+
+    `heading` je nadpis jednotky („Svépomoc“), `text` její text bez řádku
+    s označením („§ 14“) a `breadcrumb` hierarchie nad ní
+    („ČÁST ČTVRTÁ > HLAVA II > Koupě“).
+    """
+
     id: str
     number: str
-    heading: str  # Nadpis paragrafu ("Svépomoc", "Kupní smlouva"...)
-    text: str  # Čistý text paragrafu (bez § NNN řádku)
-    breadcrumb: str  # Hierarchický kontext ("ČÁST ČTVRTÁ > HLAVA II > Koupě")
+    heading: str
+    text: str
+    breadcrumb: str
     source: str
     char_count: int = field(init=False)
 

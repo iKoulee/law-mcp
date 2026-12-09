@@ -102,7 +102,7 @@ V `pyproject.toml` jsou od fáze 3 jako volitelné závislosti: extra `sentence-
 
 ## Výsledky chunkeru e-Sbírky
 
-`src/chunker_esbirka.py` skládá chunky ze SPARQL endpointu, `tools/compare_chunks.py` je porovnává se stávajícími chunky z docx. Jednotkou chunku je paragraf, článek, preambule nebo příloha. Dlouhé jednotky se dělí na části po odstavcích.
+`src/chunker_esbirka.py` skládá chunky ze SPARQL endpointu, `tools/compare_chunks.py` je porovnával s chunky z docx (ty jsou od fáze 8 jen v historii gitu a ve větvi `legacy`). Jednotkou chunku je paragraf, článek, preambule nebo příloha. Dlouhé jednotky se dělí na části po odstavcích.
 
 Ověřeno 28. 11. 2026 na zněních ze stejného dne, jako mají soubory v `docs/legal/chunked/` (od fáze 8 jen v historii gitu a ve větvi `legacy`):
 
@@ -798,7 +798,7 @@ Popis výsledku je v oddílu Datový model.
 
 **Plán fáze 3** (schváleno 1. 12. 2026):
 
-- **Korpus** je neměnný, v `evaluation/corpus/v1/`: osm předpisů z `docs/legal/chunked/`, Ústava, zákon o DPH a NV 361/2007 při `--max-chars 8000`. Jiné dělení je nový korpus (`v2`).
+- **Korpus** je neměnný, v `evaluation/corpus/v1/`: osm předpisů z `docs/legal/chunked/` (adresář je od fáze 8 jen v historii gitu a ve větvi `legacy`), Ústava, zákon o DPH a NV 361/2007 při `--max-chars 8000`. Jiné dělení je nový korpus (`v2`).
 - **Dotazy** jsou v `evaluation/queries/v1.toml`, asi 120. Správné jednotky se zapisují jako `AKT:JEDNOTKA:ČÍSLO`. Kategorie: laický popis, právní termín, parafráze bez shodných slov, krátké heslo, bez diakritiky, anglicky, rozlišení mezi předpisy, články a přílohy.
 - **Metriky:** hlavní je nDCG@10, vedle ní Recall@1, @5, @10, @20 a MRR@10, celkově i po kategoriích. Hodnotí se jednotky, části téže jednotky se slučují. Hledá se přesným kosinem nad vektory v paměti.
 - **Záznam měření:** `evaluation/results/<model>/<čas>__<backend>__<revize>.json`, zapisuje se jen jako nový soubor. Vedle údajů z požadavků nese licenci modelu a u každého dotazu prvních 20 výsledků, aby šlo skóre přepočítat bez nového embeddingu.
