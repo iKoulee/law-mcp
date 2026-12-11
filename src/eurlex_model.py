@@ -13,6 +13,8 @@ from law_model import Act
 
 SOURCE_SYSTEM = "eurlex"
 ELI_PREFIX = "http://data.europa.eu/eli/"
+# Dokument Cellaru podle čísla CELEX: akt, konsolidované znění i oprava.
+CELEX_RESOURCE_PREFIX = "http://publications.europa.eu/resource/celex/"
 JURISDICTION = "eu"
 # Text v Úředním věstníku nemá den znění; jmenuje se jako v ELI.
 OFFICIAL_JOURNAL_VERSION = "oj"
@@ -110,6 +112,11 @@ def _title(cellar_title: str) -> str:
     return _normalize_spaces(cellar_title).removesuffix(_EEA_RELEVANCE_NOTE).rstrip()
 
 
+def is_work_eli(eli: str) -> bool:
+    """ELI díla aktu, ne opravy, konsolidovaného znění ani jazykové verze."""
+    return _WORK_ELI.fullmatch(eli) is not None
+
+
 def act_id(eli: str) -> str:
     work = _parse_eli(eli)
     return f"{JURISDICTION}/{work.kind}/{work.year}/{work.number}"
@@ -130,6 +137,11 @@ def consolidated_version_id(act: str, valid_from: str) -> str:
 def official_journal_version_id(act: str) -> str:
     """Text aktu, jak vyšel v Úředním věstníku."""
     return f"{act}/{OFFICIAL_JOURNAL_VERSION}"
+
+
+def celex_resource(celex: str) -> str:
+    """IRI dokumentu Cellaru s daným číslem CELEX."""
+    return CELEX_RESOURCE_PREFIX + celex
 
 
 def citation_from_title(eli: str, title: str) -> str:
