@@ -112,8 +112,14 @@ def test_citation_refuses_a_title_without_the_number_of_the_act() -> None:
         citation_from_title(other_number, EIDAS_TITLE)
 
 
+def cellar_act_of(eli: str, title: str, celex: str = "32014R0910") -> CellarAct:
+    return CellarAct(
+        celex=celex, eli=eli, title=title, entered_into_force="2014-09-17", end_of_validity=None
+    )
+
+
 def test_act_is_described_by_its_eli_celex_and_czech_title() -> None:
-    cellar_act = CellarAct(celex="32014R0910", eli=EIDAS_ELI, title=EIDAS_TITLE)
+    cellar_act = cellar_act_of(EIDAS_ELI, EIDAS_TITLE, celex="32014R0910")
 
     assert describe_act(cellar_act) == Act(
         act_id="eu/reg/2014/910",
@@ -134,7 +140,7 @@ def test_act_is_described_by_its_eli_celex_and_czech_title() -> None:
 
 
 def test_title_of_the_act_leaves_out_the_note_on_eea_relevance() -> None:
-    nis2 = CellarAct("32022L2555", "http://data.europa.eu/eli/dir/2022/2555/oj", NIS2_TITLE)
+    nis2 = cellar_act_of("http://data.europa.eu/eli/dir/2022/2555/oj", NIS2_TITLE)
 
     assert describe_act(nis2).title.endswith("(směrnice NIS 2)")
 
@@ -151,7 +157,7 @@ def test_title_of_the_act_leaves_out_the_note_on_eea_relevance() -> None:
     ids=["number first", "year first", "directive", "implementing regulation", "old directive"],
 )
 def test_described_act_is_found_by_its_citation(eli: str, title: str, reference: str) -> None:
-    act = describe_act(CellarAct("3", eli, title))
+    act = describe_act(cellar_act_of(eli, title))
     finder = ActFinder([act], aliases={})
 
     assert finder.resolve(reference) == act

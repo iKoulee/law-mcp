@@ -50,11 +50,37 @@ class CellarError(ValueError):
 
 @dataclass(frozen=True)
 class CellarAct:
-    """Akt EU, jak ho vede Cellar: číslo CELEX, ELI díla a český název."""
+    """Akt EU, jak ho vede Cellar: číslo CELEX, ELI díla, český název a platnost.
+
+    `end_of_validity` je None, dokud akt platí bez určeného konce.
+    """
 
     celex: str
     eli: str
     title: str
+    entered_into_force: str
+    end_of_validity: str | None
+
+
+@dataclass(frozen=True)
+class ConsolidatedResource:
+    """Co konsolidované znění zapracovává: akt sám, novelu, opravu nebo předchozí znění."""
+
+    celex: str
+    eli: str | None
+
+
+@dataclass(frozen=True)
+class ConsolidatedVersion:
+    """Konsolidované znění aktu v Cellaru: číslo CELEX, den, od kterého platí, a co zapracovává.
+
+    Cellar vede u každého znění akt sám, jeho opravy, novely, které znění zapracovalo,
+    a někdy i předchozí konsolidované znění.
+    """
+
+    celex: str
+    valid_from: str
+    consolidates: tuple[ConsolidatedResource, ...]
 
 
 @dataclass(frozen=True)
