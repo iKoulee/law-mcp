@@ -31,6 +31,37 @@ def test_attachment_is_named_by_its_number(text: str) -> None:
     assert parse_unit_label(text) == UnitSelector(UnitKind.ATTACHMENT, "2")
 
 
+@pytest.mark.parametrize(
+    ("text", "number"), [("Příloha I", "I"), ("příloha iv", "IV"), ("příloha č. XL", "XL")]
+)
+def test_roman_annex_number_is_stored_upper_case(text: str, number: str) -> None:
+    assert parse_unit_label(text) == UnitSelector(UnitKind.ATTACHMENT, number)
+
+
+@pytest.mark.parametrize("text", ["Příloha", "priloha"])
+def test_attachment_without_number_is_the_first_one(text: str) -> None:
+    assert parse_unit_label(text) == UnitSelector(UnitKind.ATTACHMENT, "1")
+
+
+def test_abbreviation_of_number_is_not_a_roman_annex_number() -> None:
+    with pytest.raises(UnitLabelError):
+        parse_unit_label("příloha c.")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "bod 12 odůvodnění",
+        "12. bod odůvodnění",
+        "bod odůvodnění 12",
+        "odůvodnění 12",
+        "oduvodneni 12",
+    ],
+)
+def test_recital_label_names_the_recital(text: str) -> None:
+    assert parse_unit_label(text) == UnitSelector(UnitKind.RECITAL, "12")
+
+
 def test_preamble_has_no_number() -> None:
     assert parse_unit_label("Preambule") == UnitSelector(UnitKind.PREAMBLE, "preambule")
 

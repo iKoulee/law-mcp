@@ -30,6 +30,7 @@ class UnitKind(StrEnum):
     ARTICLE = "clanek"
     PREAMBLE = "preambule"
     ATTACHMENT = "priloha"
+    RECITAL = "oduvodneni"  # bod odůvodnění aktu EU
 
 
 @dataclass(frozen=True)

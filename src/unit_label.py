@@ -1,4 +1,5 @@
-"""Označení jednotky, jak ho píše člověk („§ 2079“, „čl. 5“, „příloha č. 2“), jako druh a číslo."""
+"""Označení jednotky, jak ho píše člověk („§ 2079“, „čl. 5“, „příloha č. 2“,
+„bod 12 odůvodnění“), jako druh a číslo."""
 
 from __future__ import annotations
 
@@ -13,14 +14,22 @@ _NUMBER = r"(?P<number>\d+[a-z]*|[ivxlcdm]+)"
 _PATTERNS = (
     (UnitKind.PARAGRAPH, re.compile(r"(?:§|par\.?|paragraf)?\s*(?P<number>\d+[a-z]*)")),
     (UnitKind.ARTICLE, re.compile(rf"(?:cl\.?|clanek)\s*{_NUMBER}")),
-    (UnitKind.ATTACHMENT, re.compile(r"priloha\s*(?:c\.?)?\s*(?P<number>\d+)")),
+    # Přílohy aktů EU mají římská čísla do desítek; bez C, D a M, aby „c.“ zůstalo zkratkou „č.“.
+    (UnitKind.ATTACHMENT, re.compile(r"priloha\s*(?:c\.?)?\s*(?P<number>\d+|[ivxl]+)")),
+    # „bod 12 odůvodnění“, „12. bod odůvodnění“
+    (UnitKind.RECITAL, re.compile(r"(?:bod\s*)?(?P<number>\d+)\.?\s*(?:bod\s*)?oduvodneni")),
+    # „bod odůvodnění 12“, „odůvodnění 12“
+    (UnitKind.RECITAL, re.compile(r"(?:bod\s*)?oduvodneni\s*(?P<number>\d+)")),
 )
 _PREAMBLE = UnitKind.PREAMBLE.value
+_ATTACHMENT = UnitKind.ATTACHMENT.value
+# Nečíslovanou přílohu zdroje číslují pořadím; jediná příloha aktu je tedy první.
+_UNNUMBERED_ATTACHMENT = "1"
 _ROMAN = re.compile(r"[ivxlcdm]+")
 
 
 class UnitLabelError(ValueError):
-    """Označení nejmenuje paragraf, článek, přílohu ani preambuli."""
+    """Označení nejmenuje paragraf, článek, přílohu, bod odůvodnění ani preambuli."""
 
 
 @dataclass(frozen=True)
@@ -35,18 +44,20 @@ def parse_unit_label(text: str) -> UnitSelector:
     folded = fold(text)
     if folded == _PREAMBLE:
         return UnitSelector(UnitKind.PREAMBLE, _PREAMBLE)
+    if folded == _ATTACHMENT:
+        return UnitSelector(UnitKind.ATTACHMENT, _UNNUMBERED_ATTACHMENT)
     for unit, pattern in _PATTERNS:
         match = pattern.fullmatch(folded)
         if match is not None:
             return UnitSelector(unit, _stored_number(match["number"]))
     raise UnitLabelError(
         f"Označení „{text}“ nejmenuje paragraf (§ 12), článek (čl. 5), "
-        "přílohu (příloha č. 2) ani preambuli."
+        "přílohu (příloha č. 2, příloha I), bod odůvodnění (bod 12 odůvodnění) ani preambuli."
     )
 
 
 def _stored_number(number: str) -> str:
-    """Číslo, jak ho nese chunk: římské číslo článku velkými písmeny, písmeno § malým."""
+    """Číslo, jak ho nese chunk: římské číslo velkými písmeny, písmeno § malým."""
     if _ROMAN.fullmatch(number):
         return number.upper()
     return number

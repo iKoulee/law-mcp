@@ -919,7 +919,7 @@ Popis výsledku je v oddílu Kontejner.
   - [x] `esbirka_splitting.py` → `unit_splitting.py` generický nad uzlem s hloubkou, textem a záhlavím (protokol `SplittableNode`; `Fragment` dostal `with_text`).
   - [x] Plánování částí jednotky (`plan_parts`, `part_id`) z `chunker_esbirka.py` do `unit_splitting.py`.
   - [x] `UnitChunk` v `chunk.py`, ze kterého dědí `EsbirkaChunk`; otisk embed textu dává `sealed()`. Chunky všech nahrávek e-Sbírky (limity 8000, 600 a 150 znaků) vyšly před a po přeskládání stejné; v souboru chunků se změnilo jen pořadí klíčů (`act`, `fragment_ids` a `corrections` jsou na konci).
-- [ ] Druh jednotky `oduvodneni` („bod 12 odůvodnění“) a římská čísla příloh („příloha I“) v `law_model.py` a `unit_label.py`.
+- [x] Druh jednotky `oduvodneni` („bod 12 odůvodnění“, „12. bod odůvodnění“, „odůvodnění 12“) a římská čísla příloh („příloha I“, jen z I, V, X a L) v `law_model.py` a `unit_label.py`; holá „příloha“ je příloha `1`, protože nečíslovanou přílohu zdroje číslují pořadím. Chunker EU to musí dodržet.
 - [ ] Citace aktů EU v `act_lookup.py`: „(EU) 2024/1183“, „2024/1183“, „nařízení (EU) č. 910/2014“, „směrnice 2002/58/ES“, jedním pravidlem pro oba zdroje, bez větve podle jurisdikce.
 - [ ] Katalog aktů a novel nahrazovat jen v rámci zdroje (`replace_act_catalog`), bez změny schématu; předtím spočítat novely bez aktu v katalogu na databázi celé Sbírky. Datum dat po zdrojích.
 - [ ] Indexer s opakovatelným `--catalog` a `--acts`; dva katalogy téhož zdroje odmítne.
