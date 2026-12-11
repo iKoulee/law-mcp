@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from datetime import date
 
-from chunk import Chunk
+from chunk import UnitChunk
 from law_model import Act, ActVersion, Division, UnitKind
 
 IRI_BASE = "https://opendata.eselpoint.gov.cz/esel-esb/"
@@ -15,8 +15,6 @@ JURISDICTION = "cz"
 
 # Vyhlášené znění (text, jak vyšel ve Sbírce) má v IRI místo data nuly.
 PROMULGATED_VERSION_SUFFIX = "/0000-00-00"
-
-FOOTNOTES_HEADING = "Poznámky pod čarou:"
 
 type HierKey = tuple[tuple[int, ...], ...]
 
@@ -125,41 +123,9 @@ class Unit:
 
 
 @dataclass
-class EsbirkaChunk(Chunk):
+class EsbirkaChunk(UnitChunk):
     """Chunk rozšířený o identifikaci v e-Sbírce."""
 
-    eli: str = ""  # ELI paragrafu v konkrétním znění
     act: str = ""  # "sb/2012/89"
-    citation: str = ""  # "§ 6"
-    group_heading: str = ""  # skupinový nadpis nad paragrafem
-    divisions: list[Division] = field(default_factory=list)  # strukturní předci od nejvyššího
-    valid_from: str = ""
-    valid_to: str | None = None
     fragment_ids: list[int] = field(default_factory=list)
-    content_hash: str = ""  # otisk embed textu — mění se jen při změně obsahu
-    footnotes: list[str] = field(default_factory=list)  # texty odkazovaných poznámek pod čarou
-    unit: str = ""  # druh jednotky: paragraf, clanek, preambule, priloha
-    label: str = ""  # označení jednotky v textu: "§ 6", "Čl. 5", "Příloha č. 2"
-    part: int = 1  # pořadí části dlouhé jednotky rozdělené po odstavcích
-    part_count: int = 1
     corrections: list[str] = field(default_factory=list)  # ID uplatněných oprav dat
-
-    def embed_header(self) -> str:
-        """Řádky embed textu před textem jednotky: hierarchie, skupinový nadpis, označení."""
-        lines: list[str] = []
-        if self.breadcrumb:
-            lines.append(self.breadcrumb)
-        if self.group_heading:
-            lines.append(self.group_heading)
-        label = self.label
-        if self.heading:
-            label += f" – {self.heading}"
-        lines.append(label)
-        return "\n".join(lines)
-
-    def to_embed_text(self) -> str:
-        lines = [self.embed_header(), self.text]
-        if self.footnotes:
-            lines.append(FOOTNOTES_HEADING)
-            lines.extend(self.footnotes)
-        return "\n".join(lines)

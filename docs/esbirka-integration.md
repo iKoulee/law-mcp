@@ -913,12 +913,12 @@ Popis výsledku je v oddílu Kontejner.
 Úkoly:
 
 - [x] Zapsat plán a rozhodnutí do tohoto dokumentu.
-- [ ] Přeskládat společný kód:
+- [x] Přeskládat společný kód:
   - [x] `esbirka_sparql.py` → `sparql_client.py` s povinným endpointem; adresa endpointu e-Sbírky je `esbirka_catalog.SPARQL_ENDPOINT`.
   - [x] `Opener` a bezpečný zápis z `esbirka_download.py` → `http_download.py` (`save_response`); adresa dumpů, `If-Modified-Since` a odpověď 304 zůstaly v `esbirka_download.py`.
   - [x] `esbirka_splitting.py` → `unit_splitting.py` generický nad uzlem s hloubkou, textem a záhlavím (protokol `SplittableNode`; `Fragment` dostal `with_text`).
-  - [ ] Plánování částí jednotky (`plan_parts`) z `chunker_esbirka.py`.
-  - [ ] `UnitChunk` v `chunk.py`, ze kterého dědí `EsbirkaChunk`.
+  - [x] Plánování částí jednotky (`plan_parts`, `part_id`) z `chunker_esbirka.py` do `unit_splitting.py`.
+  - [x] `UnitChunk` v `chunk.py`, ze kterého dědí `EsbirkaChunk`; otisk embed textu dává `sealed()`. Chunky všech nahrávek e-Sbírky (limity 8000, 600 a 150 znaků) vyšly před a po přeskládání stejné; v souboru chunků se změnilo jen pořadí klíčů (`act`, `fragment_ids` a `corrections` jsou na konci).
 - [ ] Druh jednotky `oduvodneni` („bod 12 odůvodnění“) a římská čísla příloh („příloha I“) v `law_model.py` a `unit_label.py`.
 - [ ] Citace aktů EU v `act_lookup.py`: „(EU) 2024/1183“, „2024/1183“, „nařízení (EU) č. 910/2014“, „směrnice 2002/58/ES“, jedním pravidlem pro oba zdroje, bez větve podle jurisdikce.
 - [ ] Katalog aktů a novel nahrazovat jen v rámci zdroje (`replace_act_catalog`), bez změny schématu; předtím spočítat novely bez aktu v katalogu na databázi celé Sbírky. Datum dat po zdrojích.

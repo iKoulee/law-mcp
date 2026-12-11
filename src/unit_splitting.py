@@ -13,9 +13,11 @@ Modul nezná žádný zdroj: dělí cokoli, co splňuje `SplittableNode`.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
 from typing import Protocol, Self
 
 _LINE_SEPARATOR = "\n"
+_PART_ID_SEPARATOR = "#"
 
 
 class SplittableNode(Protocol):
@@ -37,6 +39,50 @@ class SplittableNode(Protocol):
     def with_text(self, text: str) -> Self:
         """Týž uzel s jiným textem (kus tabulky rozdělené po řádcích)."""
         ...
+
+
+@dataclass(frozen=True)
+class PlannedPart[N]:
+    """Část jednotky, ze které vzniká jeden chunk.
+
+    `content` dává text části, `members` uzly, jejichž odkazy na poznámky pod čarou
+    část nese.
+    """
+
+    content: list[N]
+    members: list[N]
+    number: int
+    count: int
+
+
+def plan_parts[N: SplittableNode](
+    content: list[N], members: list[N], text_limit: int
+) -> list[PlannedPart[N]]:
+    """Rozvrhne jednotku na části, jejichž text nepřesáhne `text_limit` znaků.
+
+    Uzly jednotky mimo její text (nadpis, záhlaví) patří k první části.
+    """
+    pieces = split_into_parts(content, text_limit)
+    if len(pieces) == 1:
+        return [PlannedPart(content, members, number=1, count=1)]
+    in_content = set(content)
+    outside_content = [node for node in members if node not in in_content]
+    return [
+        PlannedPart(
+            content=piece,
+            members=[*outside_content, *piece] if number == 1 else piece,
+            number=number,
+            count=len(pieces),
+        )
+        for number, piece in enumerate(pieces, start=1)
+    ]
+
+
+def part_id[N](unit_id: str, part: PlannedPart[N]) -> str:
+    """ID chunku části: ID jednotky, u rozdělené jednotky s pořadím části (`…#2`)."""
+    if part.count == 1:
+        return unit_id
+    return f"{unit_id}{_PART_ID_SEPARATOR}{part.number}"
 
 
 def split_into_parts[N: SplittableNode](content: list[N], limit: int) -> list[list[N]]:

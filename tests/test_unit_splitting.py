@@ -6,7 +6,7 @@ from typing import Self
 
 from conftest import fragment
 from esbirka_model import Fragment
-from unit_splitting import split_into_parts
+from unit_splitting import PlannedPart, part_id, plan_parts, split_into_parts
 
 
 class Node:
@@ -122,3 +122,26 @@ def test_splits_any_node_with_depth_text_and_header_lines() -> None:
         ["Látka | PEL\n" + "b" * 40],
         ["Látka | PEL\n" + "c" * 40],
     ]
+
+
+def test_plan_parts_gives_part_one_the_members_outside_content() -> None:
+    heading = Node(2, "Nadpis")
+    first, second = Node(2, "a" * 40), Node(2, "b" * 40)
+
+    parts = plan_parts([first, second], members=[heading, first, second], text_limit=50)
+
+    assert [(part.number, part.count) for part in parts] == [(1, 2), (2, 2)]
+    assert [part.content for part in parts] == [[first], [second]]
+    assert [part.members for part in parts] == [[heading, first], [second]]
+
+
+def test_part_of_a_split_unit_is_identified_by_its_number() -> None:
+    part = PlannedPart[Node](content=[], members=[], number=2, count=3)
+
+    assert part_id("akt/zneni/par_5", part) == "akt/zneni/par_5#2"
+
+
+def test_unit_in_one_part_keeps_its_own_id() -> None:
+    part = PlannedPart[Node](content=[], members=[], number=1, count=1)
+
+    assert part_id("akt/zneni/par_5", part) == "akt/zneni/par_5"
