@@ -26,7 +26,47 @@ TREATY_89 = replace(
     citation="89/2012 Sb. m. s.",
     title="Sdělení Ministerstva zahraničních věcí o sjednání Dohody",
 )
-ACTS = [CIVIL_CODE, CORPORATIONS, TREATY_89]
+EIDAS_AMENDMENT = replace(
+    OZ_ACT,
+    act_id="eu/reg/2024/1183",
+    source_system="eurlex",
+    source_key="32024R1183",
+    jurisdiction="eu",
+    collection=None,
+    year=2024,
+    number="1183",
+    citation="nařízení (EU) 2024/1183",
+    title="Nařízení Evropského parlamentu a Rady (EU) 2024/1183, kterým se mění nařízení (EU) č. 910/2014",
+)
+EIDAS = replace(
+    EIDAS_AMENDMENT,
+    act_id="eu/reg/2014/910",
+    source_key="32014R0910",
+    year=2014,
+    number="910",
+    citation="nařízení (EU) č. 910/2014",
+    title="Nařízení Evropského parlamentu a Rady (EU) č. 910/2014",
+)
+EPRIVACY = replace(
+    EIDAS_AMENDMENT,
+    act_id="eu/dir/2002/58",
+    source_key="32002L0058",
+    year=2002,
+    number="58",
+    citation="směrnice 2002/58/ES",
+    title="Směrnice Evropského parlamentu a Rady 2002/58/ES",
+)
+OFFICIAL_GAZETTE = replace(
+    OZ_ACT,
+    act_id="cz/ul1/1945/n1",
+    source_key="ul1/1945/n1",
+    collection="ul1",
+    year=1945,
+    number="n1",
+    citation="n1/1945 Ú. l. I",
+    title="Oprava vyhlášky",
+)
+ACTS = [CIVIL_CODE, CORPORATIONS, TREATY_89, EIDAS_AMENDMENT, EIDAS, EPRIVACY, OFFICIAL_GAZETTE]
 
 
 def finder(aliases: dict[str, list[str]] | None = None) -> ActFinder:
@@ -43,6 +83,52 @@ def test_number_and_year_find_the_act_in_every_collection() -> None:
 
 def test_citation_of_the_treaty_collection_finds_only_the_treaty() -> None:
     assert finder().find("89/2012 Sb. m. s.") == [TREATY_89]
+
+
+def test_citation_ignores_case_and_spaces_around_the_slash() -> None:
+    assert finder().find("90 / 2012 sb") == [CORPORATIONS]
+
+
+def test_citation_with_an_unknown_collection_mark_finds_nothing_by_citation() -> None:
+    assert finder().named("90/2012 Xy.") == []
+
+
+@pytest.mark.parametrize(
+    "citation",
+    ["2024/1183", "(EU) 2024/1183", "nařízení (EU) 2024/1183", "Nařízení (EU) 2024/1183"],
+)
+def test_year_first_eu_citation_finds_the_regulation(citation: str) -> None:
+    assert finder().named(citation) == [EIDAS_AMENDMENT]
+
+
+@pytest.mark.parametrize("citation", ["910/2014", "(EU) č. 910/2014", "nařízení (EU) č. 910/2014"])
+def test_number_first_eu_citation_finds_the_regulation(citation: str) -> None:
+    assert finder().named(citation) == [EIDAS]
+
+
+@pytest.mark.parametrize("citation", ["2002/58", "2002/58/ES", "směrnice 2002/58/ES"])
+def test_directive_is_named_with_or_without_its_mark_after_the_slash(citation: str) -> None:
+    assert finder().named(citation) == [EPRIVACY]
+
+
+def test_mark_of_another_series_excludes_the_act() -> None:
+    assert finder().named("910/2014 Sb.") == []
+    assert finder().named("(ES) 2024/1183") == []
+
+
+def test_leading_words_of_a_czech_citation_are_ignored() -> None:
+    assert finder().named("zákon č. 90/2012 Sb.") == [CORPORATIONS]
+
+
+@pytest.mark.parametrize("citation", ["n1/1945 Ú. l. I", "N1/1945"])
+def test_official_gazette_citation_with_a_letter_before_the_number_finds_the_act(
+    citation: str,
+) -> None:
+    assert finder().named(citation) == [OFFICIAL_GAZETTE]
+
+
+def test_official_gazette_part_one_differs_from_the_gazette_without_a_part() -> None:
+    assert finder().named("n1/1945 Ú. l.") == []
 
 
 def test_identifier_and_source_key_find_the_act() -> None:
