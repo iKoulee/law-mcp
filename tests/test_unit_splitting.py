@@ -2,13 +2,27 @@
 
 from __future__ import annotations
 
+from typing import Self
+
 from conftest import fragment
 from esbirka_model import Fragment
-from esbirka_splitting import split_into_parts
+from unit_splitting import split_into_parts
 
 
-def texts(parts: list[list[Fragment]]) -> list[list[str]]:
-    return [[f.text for f in part] for part in parts]
+class Node:
+    """Uzel jiného zdroje než e-Sbírky: nemá klíč ve stromu, jen hloubku."""
+
+    def __init__(self, depth: int, text: str, header_lines: int = 0) -> None:
+        self.depth = depth
+        self.text = text
+        self.header_lines = header_lines
+
+    def with_text(self, text: str) -> Self:
+        return type(self)(self.depth, text, self.header_lines)
+
+
+def texts(parts: list[list[Fragment]] | list[list[Node]]) -> list[list[str]]:
+    return [[node.text for node in part] for part in parts]
 
 
 def test_content_within_limit_is_one_part() -> None:
@@ -96,3 +110,15 @@ def test_table_of_header_rows_only_is_split_by_its_lines() -> None:
     table = fragment("/1/1/", "Tabulka", "\n".join(["a" * 40, "b" * 40]), header_lines=2)
 
     assert texts(split_into_parts([table], limit=50)) == [["a" * 40], ["b" * 40]]
+
+
+def test_splits_any_node_with_depth_text_and_header_lines() -> None:
+    article = Node(1, "Článek 1")
+    paragraph = Node(2, "a" * 40)
+    table = Node(2, "\n".join(["Látka | PEL", "b" * 40, "c" * 40]), header_lines=1)
+
+    assert texts(split_into_parts([article, paragraph, table], limit=60)) == [
+        ["Článek 1", "a" * 40],
+        ["Látka | PEL\n" + "b" * 40],
+        ["Látka | PEL\n" + "c" * 40],
+    ]

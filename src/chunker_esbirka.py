@@ -54,9 +54,9 @@ from esbirka_corrections import (
 )
 from esbirka_fragments import CatalogError
 from esbirka_model import EsbirkaChunk, Fragment, HierKey, Unit, Version, act_version, eli_id
-from esbirka_splitting import split_into_parts
 from law_model import Act, Division, UnitKind
 from sparql_client import HttpSparqlClient
+from unit_splitting import split_into_parts
 
 # Block_Priloha_Norma je příloha s vlastní normou (text mezinárodní smlouvy ve sdělení).
 _NORM_ATTACHMENT = "Block_Priloha_Norma"

@@ -4,24 +4,43 @@ Dělení dlouhých jednotek (paragraf, článek, příloha) na části po odstav
 Embedding model má omezený kontext a indexer text nad limit zkracuje, konec
 dlouhého paragrafu by se tak do vektoru nedostal. Části se skládají z celých
 odstavců; odstavec delší než limit se dělí podle svých písmen a bodů.
-Fragment, který je sám delší než limit (typicky tabulka přílohy), se dělí
+Uzel, který je sám delší než limit (typicky tabulka přílohy), se dělí
 po řádcích; celý zůstane jen řádek delší než limit.
+
+Modul nezná žádný zdroj: dělí cokoli, co splňuje `SplittableNode`.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
-from dataclasses import replace
-
-from esbirka_model import Fragment
+from collections.abc import Callable, Iterable, Sequence
+from typing import Protocol, Self
 
 _LINE_SEPARATOR = "\n"
 
-type Part = list[Fragment]
+
+class SplittableNode(Protocol):
+    """Uzel jednotky v pořadí dokumentu: jeho text je jeden řádek textu jednotky."""
+
+    @property
+    def depth(self) -> int:
+        """Hloubka ve stromu; potomci uzlu jsou za ním a hlubší."""
+        ...
+
+    @property
+    def text(self) -> str: ...
+
+    @property
+    def header_lines(self) -> int:
+        """Úvodní řádky textu, které tvoří záhlaví tabulky."""
+        ...
+
+    def with_text(self, text: str) -> Self:
+        """Týž uzel s jiným textem (kus tabulky rozdělené po řádcích)."""
+        ...
 
 
-def split_into_parts(content: list[Fragment], limit: int) -> list[Part]:
-    """Rozdělí fragmenty v pořadí dokumentu na části, jejichž text nepřesáhne `limit` znaků."""
+def split_into_parts[N: SplittableNode](content: list[N], limit: int) -> list[list[N]]:
+    """Rozdělí uzly v pořadí dokumentu na části, jejichž text nepřesáhne `limit` znaků."""
     if text_length(content) <= limit:
         return [content]
 
@@ -29,12 +48,12 @@ def split_into_parts(content: list[Fragment], limit: int) -> list[Part]:
     return _pack(pieces, text_length, limit)
 
 
-def text_length(fragments: list[Fragment]) -> int:
-    """Délka textu, který z fragmentů vznikne (řádek na fragment)."""
-    return _joined_length([f.text for f in fragments])
+def text_length(nodes: Sequence[SplittableNode]) -> int:
+    """Délka textu, který z uzlů vznikne (řádek na uzel)."""
+    return _joined_length([node.text for node in nodes])
 
 
-def _pieces(group: Part, limit: int) -> list[Part]:
+def _pieces[N: SplittableNode](group: list[N], limit: int) -> list[list[N]]:
     """Skupina, která se vejde, zůstane celá; jinak její úvod a části jejích potomků."""
     head, descendants = group[0], group[1:]
     if text_length(group) <= limit:
@@ -44,21 +63,21 @@ def _pieces(group: Part, limit: int) -> list[Part]:
     return [[head], *split_into_parts(descendants, limit)]
 
 
-def _line_pieces(fragment: Fragment, limit: int) -> list[Part]:
-    """Fragment delší než limit (typicky tabulka) rozdělený po řádcích textu.
+def _line_pieces[N: SplittableNode](node: N, limit: int) -> list[list[N]]:
+    """Uzel delší než limit (typicky tabulka) rozdělený po řádcích textu.
 
     Záhlaví tabulky se opakuje v každém kusu, bez něj by řádky s čísly nedávaly smysl.
     Tabulka ze samých řádků záhlaví se dělí jako běžný text.
     """
-    lines = fragment.text.split(_LINE_SEPARATOR)
-    header_size = fragment.header_lines if fragment.header_lines < len(lines) else 0
+    lines = node.text.split(_LINE_SEPARATOR)
+    header_size = node.header_lines if node.header_lines < len(lines) else 0
     header, rows = lines[:header_size], lines[header_size:]
 
     def length_with_header(piece: list[str]) -> int:
         return _joined_length(header + piece)
 
     return [
-        [replace(fragment, text=_LINE_SEPARATOR.join(header + piece))]
+        [node.with_text(_LINE_SEPARATOR.join(header + piece))]
         for piece in _pack(([row] for row in rows), length_with_header, limit)
     ]
 
@@ -83,13 +102,13 @@ def _joined_length(lines: list[str]) -> int:
     return len(_LINE_SEPARATOR.join(lines))
 
 
-def _top_level_groups(content: list[Fragment]) -> list[Part]:
-    """Skupiny „fragment nejvyšší úrovně + jeho potomci“."""
-    top_depth = min(f.depth for f in content)
-    groups: list[Part] = []
-    for fragment in content:
-        if fragment.depth <= top_depth or not groups:
-            groups.append([fragment])
+def _top_level_groups[N: SplittableNode](content: list[N]) -> list[list[N]]:
+    """Skupiny „uzel nejvyšší úrovně + jeho potomci“."""
+    top_depth = min(node.depth for node in content)
+    groups: list[list[N]] = []
+    for node in content:
+        if node.depth <= top_depth or not groups:
+            groups.append([node])
         else:
-            groups[-1].append(fragment)
+            groups[-1].append(node)
     return groups

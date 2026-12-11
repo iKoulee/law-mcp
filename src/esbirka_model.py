@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 
 from chunk import Chunk
@@ -102,6 +102,9 @@ class Fragment:
 
     def is_descendant_of(self, other: Fragment) -> bool:
         return self.depth > other.depth and self.key[: other.depth] == other.key
+
+    def with_text(self, text: str) -> Fragment:
+        return replace(self, text=text)
 
 
 @dataclass(frozen=True)

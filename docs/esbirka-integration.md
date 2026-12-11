@@ -756,7 +756,7 @@ Pořadí odpovídá závislostem. Každý úkol se řeší podle pravidel v `CLA
 - [x] Opravit výběr znění: vyhlášené znění se použije, jen když žádné konsolidované není účinné (smlouvy mají jen vyhlášené).
 - [x] Podpora aktů členěných na články (Ústava, mezinárodní smlouvy). U smlouvy je hierarchií její název.
 - [x] Zpracování příloh (tabulky zploštěné na řádky „buňka | buňka“), preambulí a poznámek pod čarou. Poznámky jsou připojené k chunku, který na ně odkazuje (`footnotes`, na konci embed textu).
-- [x] Dělení dlouhých jednotek po odstavcích (`esbirka_splitting.py`, `--max-chars`). Části mají `part`/`part_count` a ID `…#k`.
+- [x] Dělení dlouhých jednotek po odstavcích (`esbirka_splitting.py`, od fáze 9 `unit_splitting.py`; `--max-chars`). Části mají `part`/`part_count` a ID `…#k`.
 - [x] Ověřit pravidlo pro dosah skupinového nadpisu: viz otevřená otázka 4.
 - [x] Ověřit chunker na předpisech z `docs/legal/chunked/`, Ústavě, smlouvě, zákoně o DPH, vyhlášce 259/2012 a NV 361/2007: viz výsledky výše. Oprava nalezená na NV 361/2007: název přílohy se bere přímo pod hlavičkou.
 - [x] Dělit velké tabulky po řádcích: fragment nad limit se dělí po řádcích, záhlaví tabulky se opakuje v každé části.
@@ -916,7 +916,7 @@ Popis výsledku je v oddílu Kontejner.
 - [ ] Přeskládat společný kód:
   - [x] `esbirka_sparql.py` → `sparql_client.py` s povinným endpointem; adresa endpointu e-Sbírky je `esbirka_catalog.SPARQL_ENDPOINT`.
   - [x] `Opener` a bezpečný zápis z `esbirka_download.py` → `http_download.py` (`save_response`); adresa dumpů, `If-Modified-Since` a odpověď 304 zůstaly v `esbirka_download.py`.
-  - [ ] `esbirka_splitting.py` → `unit_splitting.py` generický nad uzlem s hloubkou, textem a záhlavím.
+  - [x] `esbirka_splitting.py` → `unit_splitting.py` generický nad uzlem s hloubkou, textem a záhlavím (protokol `SplittableNode`; `Fragment` dostal `with_text`).
   - [ ] Plánování částí jednotky (`plan_parts`) z `chunker_esbirka.py`.
   - [ ] `UnitChunk` v `chunk.py`, ze kterého dědí `EsbirkaChunk`.
 - [ ] Druh jednotky `oduvodneni` („bod 12 odůvodnění“) a římská čísla příloh („příloha I“) v `law_model.py` a `unit_label.py`.
