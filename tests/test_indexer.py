@@ -44,6 +44,7 @@ from esbirka_catalog import EsbirkaCatalog
 from fulltext_analysis import ANALYZER, search_terms
 from indexer import (
     TABLE_NAME,
+    DuplicateCatalogError,
     IncompatibleDatabaseError,
     dry_run,
     index,
@@ -774,7 +775,7 @@ def test_index_with_catalog_removes_a_version_the_catalog_no_longer_lists(
     other = write_chunks_of_other_act(tmp_path / "other.json", [chunk("9")])
     index([oz, other], db_path, model)
 
-    index([other], db_path, model, catalog=catalog_listing(OTHER_ACT_FILE))
+    index([other], db_path, model, catalogs=[catalog_listing(OTHER_ACT_FILE)])
 
     assert sorted(stored_rows(db_path)) == ["test_§_9"]
     assert metadata(db_path).acts() == [OTHER_ACT_FILE.act]
@@ -789,11 +790,65 @@ def test_index_with_catalog_ends_validity_of_a_version_missing_in_its_input(
     ended = replace(OZ_ACT_VERSION, valid_to="2026-06-30")
     catalog = catalog_listing(replace(OTHER_ACT_FILE, version=ended), OTHER_ACT_FILE)
 
-    index([other], db_path, model, catalog=catalog)
+    index([other], db_path, model, catalogs=[catalog])
 
     assert stored_rows(db_path)["test_§_1"]["valid_to"] == "2026-06-30"
     assert metadata(db_path).versions(OZ_ACT.act_id) == [ended]
     assert embedded_texts(encoder) == ["jiný předpis"]
+
+
+EU_ACT_FILE = ChunkFile(
+    act=replace(
+        OZ_ACT,
+        act_id="eu/reg/2014/910",
+        source_system="eurlex",
+        source_key="32014R0910",
+        jurisdiction="eu",
+        collection=None,
+        citation="nařízení (EU) č. 910/2014",
+    ),
+    version=replace(
+        OZ_ACT_VERSION, act_id="eu/reg/2014/910", version_id="eu/reg/2014/910/2024-10-18"
+    ),
+    chunks=[],
+)
+
+
+def test_catalogs_of_two_sources_each_review_their_own_versions(
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    oz = write_chunks(tmp_path / "oz.json", [chunk("1")])
+    eu = tmp_path / "eu.json"
+    write_chunk_file(eu, replace(EU_ACT_FILE, chunks=[chunk("5", id="eu_čl_5")]))
+    other = write_chunks_of_other_act(tmp_path / "other.json", [chunk("9")])
+    index([oz, eu, other], db_path, model)
+    ended_oz = replace(OZ_ACT_VERSION, valid_to="2026-06-30")
+    ended_eu = replace(EU_ACT_FILE.version, valid_to="2026-07-31")
+    esbirka = catalog_listing(replace(OTHER_ACT_FILE, version=ended_oz), OTHER_ACT_FILE)
+    eurlex = VersionCatalog(
+        source_system="eurlex",
+        versions={ended_eu.version_id: Validity(ended_eu.valid_from, ended_eu.valid_to)},
+    )
+
+    summary = index([other], db_path, model, catalogs=[esbirka, eurlex])
+
+    assert sorted(summary.revalidated) == [ended_oz.version_id, ended_eu.version_id]
+    assert stored_rows(db_path)["eu_čl_5"]["valid_to"] == "2026-07-31"
+    assert stored_rows(db_path)["test_§_1"]["valid_to"] == "2026-06-30"
+
+
+def test_index_refuses_two_catalogs_of_one_source_before_changing_anything(
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    oz = write_chunks(tmp_path / "oz.json", [chunk("1")])
+    other = write_chunks_of_other_act(tmp_path / "other.json", [chunk("9")])
+    index([oz, other], db_path, model)
+    catalog = catalog_listing(OTHER_ACT_FILE)
+
+    with pytest.raises(DuplicateCatalogError, match="esbirka"):
+        index([other], db_path, model, catalogs=[catalog, catalog])
+
+    assert sorted(stored_rows(db_path)) == ["test_§_1", "test_§_9"]
 
 
 def test_index_refuses_an_implausible_catalog_before_changing_anything(
@@ -805,7 +860,7 @@ def test_index_refuses_an_implausible_catalog_before_changing_anything(
     empty_catalog = VersionCatalog(source_system="esbirka", versions={})
 
     with pytest.raises(ImplausibleCatalogError):
-        index([amended], db_path, model, catalog=empty_catalog)
+        index([amended], db_path, model, catalogs=[empty_catalog])
 
     assert stored_rows(db_path)["test_§_1"]["text"] == "Text paragrafu."
 
@@ -825,7 +880,7 @@ def test_index_withdraws_more_versions_than_the_limit_when_allowed(
     index([oz, *many], db_path, model)
     only_oz = catalog_listing(ChunkFile(act=OZ_ACT, version=OZ_ACT_VERSION, chunks=[]))
 
-    summary = index([oz], db_path, model, catalog=only_oz, allowed_withdrawals=len(many))
+    summary = index([oz], db_path, model, catalogs=[only_oz], allowed_withdrawals=len(many))
 
     assert len(summary.withdrawn) == len(many)
     assert sorted(stored_rows(db_path)) == ["test_§_oz"]
@@ -938,11 +993,30 @@ def test_index_stores_the_given_aliases(model: EmbeddingModel, db_path: Path) ->
 
 
 def test_index_stores_the_given_catalog_of_all_acts(model: EmbeddingModel, db_path: Path) -> None:
-    index([OZ_EXCERPT], db_path, model, act_catalog=ACT_CATALOG)
+    index([OZ_EXCERPT], db_path, model, act_catalogs=[ACT_CATALOG])
 
     store = metadata(db_path)
     assert store.catalog_acts() == ACT_CATALOG.acts
     assert store.amendments_of(OZ_ACT.act_id) == ACT_CATALOG.amendments
+
+
+def test_index_stores_the_catalogs_of_all_acts_of_two_sources(
+    model: EmbeddingModel, db_path: Path
+) -> None:
+    eurlex = ActCatalog(source_system="eurlex", acts=[EU_ACT_FILE.act], amendments=[])
+
+    index([OZ_EXCERPT], db_path, model, act_catalogs=[ACT_CATALOG, eurlex])
+
+    assert metadata(db_path).catalog_acts() == [*ACT_CATALOG.acts, EU_ACT_FILE.act]
+
+
+def test_index_refuses_two_catalogs_of_all_acts_of_one_source(
+    model: EmbeddingModel, db_path: Path
+) -> None:
+    with pytest.raises(DuplicateCatalogError, match="esbirka"):
+        index([OZ_EXCERPT], db_path, model, act_catalogs=[ACT_CATALOG, ACT_CATALOG])
+
+    assert not db_path.exists()
 
 
 def test_index_without_aliases_keeps_the_stored_ones(model: EmbeddingModel, db_path: Path) -> None:
@@ -1192,10 +1266,10 @@ def test_main_passes_defaults_to_index(
             "recreate": False,
             "batch_size": 32,
             "skip_units": {OZ_PARAGRAPH_3080},
-            "catalog": None,
+            "catalogs": [],
             "allowed_withdrawals": 0,
             "aliases": read_aliases(DEFAULT_ALIASES_FILE),
-            "act_catalog": None,
+            "act_catalogs": [],
         }
     ]
 
@@ -1223,10 +1297,10 @@ def test_main_passes_options_to_index(
                 UnitRef("cz/sb/2012/89", UnitKind.PARAGRAPH, "1"),
                 UnitRef("cz/sb/2012/90", UnitKind.ARTICLE, "2"),
             },
-            "catalog": None,
+            "catalogs": [],
             "allowed_withdrawals": 0,
             "aliases": read_aliases(DEFAULT_ALIASES_FILE),
-            "act_catalog": None,
+            "act_catalogs": [],
         }
     ]
 
@@ -1240,7 +1314,25 @@ def test_main_passes_the_catalog_read_from_its_file_to_index(
 
     run_cli(monkeypatch, str(OZ_EXCERPT), "--catalog", str(catalog_path))
 
-    assert [call["catalog"] for call in index_calls] == [catalog]
+    assert [call["catalogs"] for call in index_calls] == [[catalog]]
+
+
+def test_main_passes_every_given_catalog_to_index(
+    monkeypatch: pytest.MonkeyPatch, index_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    esbirka = catalog_listing(OTHER_ACT_FILE)
+    eurlex = VersionCatalog(source_system="eurlex", versions={})
+    write_catalog(tmp_path / "esbirka.json", esbirka)
+    write_catalog(tmp_path / "eurlex.json", eurlex)
+
+    run_cli(
+        monkeypatch,
+        str(OZ_EXCERPT),
+        *("--catalog", str(tmp_path / "esbirka.json")),
+        *("--catalog", str(tmp_path / "eurlex.json")),
+    )
+
+    assert [call["catalogs"] for call in index_calls] == [[esbirka, eurlex]]
 
 
 def test_main_passes_the_allowed_number_of_withdrawals_to_index(
@@ -1270,7 +1362,24 @@ def test_main_passes_the_act_catalog_read_from_its_file_to_index(
 
     run_cli(monkeypatch, str(OZ_EXCERPT), "--acts", str(acts_path))
 
-    assert [call["act_catalog"] for call in index_calls] == [ACT_CATALOG]
+    assert [call["act_catalogs"] for call in index_calls] == [[ACT_CATALOG]]
+
+
+def test_main_passes_every_given_act_catalog_to_index(
+    monkeypatch: pytest.MonkeyPatch, index_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    eurlex = ActCatalog(source_system="eurlex", acts=[EU_ACT_FILE.act], amendments=[])
+    write_act_catalog(tmp_path / "esbirka.json", ACT_CATALOG)
+    write_act_catalog(tmp_path / "eurlex.json", eurlex)
+
+    run_cli(
+        monkeypatch,
+        str(OZ_EXCERPT),
+        *("--acts", str(tmp_path / "esbirka.json")),
+        *("--acts", str(tmp_path / "eurlex.json")),
+    )
+
+    assert [call["act_catalogs"] for call in index_calls] == [[ACT_CATALOG, eurlex]]
 
 
 def test_main_reports_an_unreadable_act_catalog_and_exits_with_status_1(
@@ -1514,3 +1623,24 @@ def test_main_reports_an_implausible_catalog_and_exits_with_status_1(
 
     assert exit_info.value.code == 1
     assert "Chyba: Katalog zdroje esbirka nevede žádné znění." in capsys.readouterr().err
+
+
+def test_main_reports_two_catalogs_of_one_source_and_exits_with_status_1(
+    monkeypatch: pytest.MonkeyPatch,
+    sentence_transformers: FakeSentenceTransformers,
+    db_path: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    catalog = tmp_path / "catalog.json"
+    write_catalog(catalog, catalog_listing(OTHER_ACT_FILE))
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(
+            monkeypatch,
+            *(str(OZ_EXCERPT), "--db", str(db_path)),
+            *("--catalog", str(catalog), "--catalog", str(catalog)),
+        )
+
+    assert exit_info.value.code == 1
+    assert "Chyba: Víc katalogů téhož zdroje: esbirka." in capsys.readouterr().err
