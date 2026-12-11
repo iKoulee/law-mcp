@@ -1,0 +1,123 @@
+"""Model aktů EU z EUR-Lex: identifikátory, citace a popis aktu.
+
+Akt EU se v databázi jmenuje podle ELI svého díla: `http://data.europa.eu/eli/reg/2014/910/oj`
+je `eu/reg/2014/910`.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from law_model import Act
+
+SOURCE_SYSTEM = "eurlex"
+ELI_PREFIX = "http://data.europa.eu/eli/"
+JURISDICTION = "eu"
+# Text v Úředním věstníku nemá den znění; jmenuje se jako v ELI.
+OFFICIAL_JOURNAL_VERSION = "oj"
+# ELI díla: druh aktu, rok, číslo a /oj (text v Úředním věstníku).
+_WORK_ELI = re.compile(
+    re.escape(ELI_PREFIX)
+    + r"(?P<kind>[a-z_]+)/(?P<year>\d{4})/(?P<number>\d+)/"
+    + OFFICIAL_JOURNAL_VERSION
+)
+
+# Poznámka na konci názvu, která o aktu samém nic neříká.
+_EEA_RELEVANCE_NOTE = "(Text s významem pro EHP)"
+# Číslo aktu, jak ho uvádí název: „(EU) č. 910/2014“, „(EU) 2016/679“, „2002/58/ES“.
+_TITLE_NUMBER = re.compile(
+    r"(?:\((?:EU|ES|EHS|Euratom)\) )?(?:č\. ?)?(?P<first>\d+)/(?P<second>\d+)"
+    r"(?:/(?:EU|ES|EHS|Euratom))?"
+)
+# Druh aktu z ELI → jak ho česky jmenuje citace.
+KIND_NAMES = {
+    "reg": "nařízení",
+    "reg_impl": "prováděcí nařízení",
+    "reg_del": "nařízení v přenesené pravomoci",
+    "dir": "směrnice",
+    "dir_impl": "prováděcí směrnice",
+    "dir_del": "směrnice v přenesené pravomoci",
+    "dec": "rozhodnutí",
+    "dec_impl": "prováděcí rozhodnutí",
+    "dec_del": "rozhodnutí v přenesené pravomoci",
+}
+
+
+class CellarError(ValueError):
+    """Údaje z Cellaru nepopisují akt EU tak, jak ho databáze potřebuje."""
+
+
+@dataclass(frozen=True)
+class CellarAct:
+    """Akt EU, jak ho vede Cellar: číslo CELEX, ELI díla a český název."""
+
+    celex: str
+    eli: str
+    title: str
+
+
+@dataclass(frozen=True)
+class _WorkEli:
+    kind: str
+    year: int
+    number: int
+
+
+def describe_act(cellar_act: CellarAct) -> Act:
+    work = _parse_eli(cellar_act.eli)
+    return Act(
+        act_id=act_id(cellar_act.eli),
+        source_system=SOURCE_SYSTEM,
+        source_key=cellar_act.celex,
+        source_iri=cellar_act.eli,
+        jurisdiction=JURISDICTION,
+        collection=None,
+        year=work.year,
+        number=str(work.number),
+        citation=citation_from_title(cellar_act.eli, cellar_act.title),
+        title=_title(cellar_act.title),
+    )
+
+
+def _title(cellar_title: str) -> str:
+    return _normalize_spaces(cellar_title).removesuffix(_EEA_RELEVANCE_NOTE).rstrip()
+
+
+def act_id(eli: str) -> str:
+    work = _parse_eli(eli)
+    return f"{JURISDICTION}/{work.kind}/{work.year}/{work.number}"
+
+
+def _parse_eli(eli: str) -> _WorkEli:
+    match = _WORK_ELI.fullmatch(eli)
+    if match is None:
+        raise CellarError(f"{eli} není ELI aktu EU (…/eli/<druh>/<rok>/<číslo>/oj).")
+    return _WorkEli(match["kind"], int(match["year"]), int(match["number"]))
+
+
+def consolidated_version_id(act: str, valid_from: str) -> str:
+    """Konsolidované znění aktu: den, od kterého platí (ISO datum)."""
+    return f"{act}/{valid_from}"
+
+
+def official_journal_version_id(act: str) -> str:
+    """Text aktu, jak vyšel v Úředním věstníku."""
+    return f"{act}/{OFFICIAL_JOURNAL_VERSION}"
+
+
+def citation_from_title(eli: str, title: str) -> str:
+    """Citace aktu: druh podle ELI a číslo aktu, jak ho uvádí jeho český název."""
+    work = _parse_eli(eli)
+    kind = KIND_NAMES.get(work.kind)
+    if kind is None:
+        raise CellarError(f"Druh aktu {work.kind} ({eli}) citace neumí pojmenovat.")
+    for match in _TITLE_NUMBER.finditer(_normalize_spaces(title)):
+        if {int(match["first"]), int(match["second"])} == {work.year, work.number}:
+            return f"{kind} {match[0]}"
+    raise CellarError(f"Název aktu {eli} neuvádí jeho číslo: {title}")
+
+
+def _normalize_spaces(text: str) -> str:
+    # Názvy z Cellaru dělí slova i nezlomitelnými mezerami.
+    return " ".join(text.split())
