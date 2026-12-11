@@ -785,8 +785,8 @@ def main(arguments: Sequence[str] | None = None) -> None:
         "--acts",
         type=Path,
         help=(
-            "Katalog všech aktů a jejich novel (z esbirka_load.py acts); nahradí uložený, "
-            "bez něj uložený zůstane"
+            "Katalog všech aktů a jejich novel (z esbirka_load.py acts); nahradí uložený katalog "
+            "téhož zdroje, katalogy jiných zdrojů a bez něj uložený zůstanou"
         ),
     )
     ap.add_argument("--dry-run", action="store_true", help="Ověř chunky bez připojení modelu")

@@ -388,3 +388,59 @@ def test_amendments_by_an_act_are_the_changes_it_made(store: SqliteMetadataStore
 
 def test_database_without_a_catalog_has_no_catalog_acts(store: SqliteMetadataStore) -> None:
     assert store.catalog_acts() == []
+
+
+EIDAS_ACT = Act(
+    act_id="eu/reg/2014/910",
+    source_system="eurlex",
+    source_key="32014R0910",
+    source_iri="http://data.europa.eu/eli/reg/2014/910/oj",
+    jurisdiction="eu",
+    collection=None,
+    year=2014,
+    number="910",
+    citation="nařízení (EU) č. 910/2014",
+    title="Nařízení o elektronické identifikaci a službách vytvářejících důvěru",
+)
+EIDAS_AMENDING_ACT = replace(
+    EIDAS_ACT,
+    act_id="eu/reg/2024/1183",
+    source_key="32024R1183",
+    source_iri="http://data.europa.eu/eli/reg/2024/1183/oj",
+    year=2024,
+    number="1183",
+    citation="nařízení (EU) 2024/1183",
+    title="Nařízení, kterým se mění nařízení (EU) č. 910/2014",
+)
+EIDAS_AMENDMENT = Amendment(EIDAS_AMENDING_ACT.act_id, EIDAS_ACT.act_id, "2024-05-20")
+
+
+def eurlex_catalog() -> ActCatalog:
+    return ActCatalog(
+        source_system="eurlex",
+        acts=[EIDAS_ACT, EIDAS_AMENDING_ACT],
+        amendments=[EIDAS_AMENDMENT],
+    )
+
+
+def test_replacing_the_catalog_of_one_source_keeps_the_catalog_of_another(
+    store: SqliteMetadataStore,
+) -> None:
+    store.replace_act_catalog(eurlex_catalog())
+    store.replace_act_catalog(act_catalog(OZ_AMENDMENT))
+
+    store.replace_act_catalog(ActCatalog("esbirka", acts=[OZ_ACT], amendments=[]))
+
+    assert store.catalog_acts() == [OZ_ACT, EIDAS_ACT, EIDAS_AMENDING_ACT]
+    assert store.amendments_of(EIDAS_ACT.act_id) == [EIDAS_AMENDMENT]
+    assert store.amendments_of(OZ_ACT.act_id) == []
+
+
+def test_new_catalog_replaces_amendments_of_acts_missing_in_every_catalog(
+    store: SqliteMetadataStore,
+) -> None:
+    store.replace_act_catalog(act_catalog(OTHER_AMENDMENT))
+
+    store.replace_act_catalog(act_catalog())
+
+    assert store.amendments_by(AMENDING_ACT.act_id) == []
