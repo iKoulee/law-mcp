@@ -131,8 +131,8 @@ class FakeEndpoint:
 DUMP_PUBLISHED_AT = datetime(2026, 12, 8, 2, 30, tzinfo=UTC)
 
 
-class FakeDumpResponse(io.BytesIO):
-    """Odpověď s tělem dumpu a hlavičkami, jak ji vrací `urllib.request.urlopen`."""
+class FakeHttpResponse(io.BytesIO):
+    """Odpověď s tělem a hlavičkami, jak ji vrací `urllib.request.urlopen`."""
 
     def __init__(self, payload: bytes, headers: Mapping[str, str]) -> None:
         super().__init__(payload)
@@ -172,7 +172,7 @@ class FakeDumpServer:
 
     def urlopen(
         self, request: urllib.request.Request, timeout: float | None = None
-    ) -> FakeDumpResponse:
+    ) -> FakeHttpResponse:
         self.requests.append(request)
         name = request.full_url.rsplit("/", 1)[-1]
         if name not in self._dumps:
@@ -189,7 +189,7 @@ class FakeDumpServer:
             "Content-Length": str(dump.content_length),
             "Last-Modified": email.utils.format_datetime(dump.last_modified, usegmt=True),
         }
-        return FakeDumpResponse(dump.payload, headers)
+        return FakeHttpResponse(dump.payload, headers)
 
     @property
     def requested(self) -> list[str]:

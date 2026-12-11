@@ -32,8 +32,9 @@ from typing import NoReturn
 import esbirka_load
 import indexer
 from esbirka_act_dump import ACTS_DUMP, AMENDMENT_LINKS_DUMP
-from esbirka_download import DownloadError, Opener, download_dumps
+from esbirka_download import download_dumps
 from esbirka_load import NODES_DUMP, TEXTS_DUMP, VERSIONS_DUMP
+from http_download import DownloadError, Opener
 
 DUMPS = (VERSIONS_DUMP, ACTS_DUMP, NODES_DUMP, TEXTS_DUMP, AMENDMENT_LINKS_DUMP)
 DEFAULT_WORK = Path("esbirka")

@@ -915,7 +915,7 @@ Popis výsledku je v oddílu Kontejner.
 - [x] Zapsat plán a rozhodnutí do tohoto dokumentu.
 - [ ] Přeskládat společný kód:
   - [x] `esbirka_sparql.py` → `sparql_client.py` s povinným endpointem; adresa endpointu e-Sbírky je `esbirka_catalog.SPARQL_ENDPOINT`.
-  - [ ] `Opener` a bezpečný zápis z `esbirka_download.py` → `http_download.py`.
+  - [x] `Opener` a bezpečný zápis z `esbirka_download.py` → `http_download.py` (`save_response`); adresa dumpů, `If-Modified-Since` a odpověď 304 zůstaly v `esbirka_download.py`.
   - [ ] `esbirka_splitting.py` → `unit_splitting.py` generický nad uzlem s hloubkou, textem a záhlavím.
   - [ ] Plánování částí jednotky (`plan_parts`) z `chunker_esbirka.py`.
   - [ ] `UnitChunk` v `chunk.py`, ze kterého dědí `EsbirkaChunk`.
