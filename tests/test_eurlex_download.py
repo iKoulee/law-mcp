@@ -48,6 +48,15 @@ def test_document_without_czech_formex_is_unavailable(cellar: FakeCellar, tmp_pa
     assert list(tmp_path.iterdir()) == []
 
 
+def test_document_without_czech_expression_is_unavailable(
+    cellar: FakeCellar, tmp_path: Path
+) -> None:
+    cellar.publish_without_czech("02022L2555-20221227")
+
+    with pytest.raises(FormexUnavailableError, match="02022L2555-20221227"):
+        FormexDownloader(cellar.urlopen, tmp_path).package("02022L2555-20221227")
+
+
 def failing_opener(error: OSError) -> Opener:
     def opener(request: urllib.request.Request, /, *, timeout: float) -> HttpResponse:
         raise error

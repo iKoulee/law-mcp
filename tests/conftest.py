@@ -13,6 +13,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -36,6 +37,7 @@ from sparql_client import Row, rows_from_results
 FIXTURES = Path(__file__).parent / "fixtures"
 SPARQL_FIXTURES = FIXTURES / "sparql"
 CHUNK_FIXTURES = FIXTURES / "chunks"
+FORMEX_FIXTURES = FIXTURES / "formex"
 DUMP_FIXTURES = FIXTURES / "dumps"
 
 FAKE_DIMENSIONS = 8
@@ -201,25 +203,47 @@ def dump_server() -> FakeDumpServer:
     return FakeDumpServer()
 
 
+def formex_zip(target: Path, files: Mapping[str, bytes]) -> Path:
+    """Balík Formexu se soubory v daném pořadí (pořadí v zipu nemusí být pořadí dokumentu)."""
+    with zipfile.ZipFile(target, "w") as package:
+        for name, content in files.items():
+            package.writestr(name, content)
+    return target
+
+
+def formex_fixture(name: str) -> dict[str, bytes]:
+    """Soubory výřezu balíku z `tests/fixtures/formex/<name>/` podle jména."""
+    return {path.name: path.read_bytes() for path in sorted((FORMEX_FIXTURES / name).glob("*.xml"))}
+
+
 class FakeCellar:
     """Náhrada Cellaru pro stahování balíků Formexu podle čísla CELEX.
 
     Pamatuje si požadavky i s hlavičkami; dokument bez vystaveného balíku je 404
-    jako u skutečného Cellaru (neznámé CELEX i chybějící český Formex).
+    jako u skutečného Cellaru (neznámé CELEX i chybějící český Formex), dokument
+    bez českého jazykového znění 406.
     """
 
     def __init__(self) -> None:
         self.requests: list[urllib.request.Request] = []
         self._packages: dict[str, bytes] = {}
+        self._without_czech: set[str] = set()
 
     def publish(self, celex: str, package: bytes) -> None:
         self._packages[celex] = package
+
+    def publish_without_czech(self, celex: str) -> None:
+        self._without_czech.add(celex)
 
     def urlopen(
         self, request: urllib.request.Request, timeout: float | None = None
     ) -> FakeHttpResponse:
         self.requests.append(request)
         celex = request.full_url.rsplit("/", 1)[-1]
+        if celex in self._without_czech:
+            raise urllib.error.HTTPError(
+                request.full_url, 406, "Not Acceptable", email.message.Message(), None
+            )
         if celex not in self._packages:
             raise urllib.error.HTTPError(
                 request.full_url, 404, "Not Found", email.message.Message(), None

@@ -23,6 +23,9 @@ TIMEOUT_SECONDS = 60
 # Balíky aktů ze seznamu mají desítky až stovky kB; větší balík je chyba, ne akt.
 MAX_PACKAGE_BYTES = 50 * 1024 * 1024
 _PACKAGE_SUFFIX = ".zip"
+# 404: Cellar dokument nezná nebo nemá český Formex; 406: dokument nemá české
+# jazykové znění (ověřeno na konsolidovaném znění 02022L2555-20221227).
+_UNAVAILABLE = frozenset({HTTPStatus.NOT_FOUND, HTTPStatus.NOT_ACCEPTABLE})
 
 
 class FormexUnavailableError(LookupError):
@@ -53,7 +56,7 @@ class FormexDownloader:
             with self._opener(_request(celex), timeout=TIMEOUT_SECONDS) as response:
                 save_response(response, target, self._max_package_bytes)
         except urllib.error.HTTPError as error:
-            if error.code == HTTPStatus.NOT_FOUND:
+            if error.code in _UNAVAILABLE:
                 raise FormexUnavailableError(f"{celex}: Cellar nemá český Formex.") from error
             raise DownloadError(
                 f"{celex}: Cellar odpověděl {error.code} {error.reason}."
