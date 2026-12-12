@@ -201,6 +201,42 @@ def dump_server() -> FakeDumpServer:
     return FakeDumpServer()
 
 
+class FakeCellar:
+    """Náhrada Cellaru pro stahování balíků Formexu podle čísla CELEX.
+
+    Pamatuje si požadavky i s hlavičkami; dokument bez vystaveného balíku je 404
+    jako u skutečného Cellaru (neznámé CELEX i chybějící český Formex).
+    """
+
+    def __init__(self) -> None:
+        self.requests: list[urllib.request.Request] = []
+        self._packages: dict[str, bytes] = {}
+
+    def publish(self, celex: str, package: bytes) -> None:
+        self._packages[celex] = package
+
+    def urlopen(
+        self, request: urllib.request.Request, timeout: float | None = None
+    ) -> FakeHttpResponse:
+        self.requests.append(request)
+        celex = request.full_url.rsplit("/", 1)[-1]
+        if celex not in self._packages:
+            raise urllib.error.HTTPError(
+                request.full_url, 404, "Not Found", email.message.Message(), None
+            )
+        # Skutečný Cellar balík posílá bez Content-Length.
+        return FakeHttpResponse(self._packages[celex], {"Content-Type": "application/zip"})
+
+    @property
+    def requested(self) -> list[str]:
+        return [request.full_url.rsplit("/", 1)[-1] for request in self.requests]
+
+
+@pytest.fixture
+def cellar() -> FakeCellar:
+    return FakeCellar()
+
+
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
     """Testy musí projít offline — jakýkoli pokus o spojení je chyba."""

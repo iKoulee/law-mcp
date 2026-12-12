@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import email.utils
 import os
-import shutil
+import time
 import urllib.request
+from collections.abc import Callable
 from email.message import Message
 from pathlib import Path
 from types import TracebackType
-from typing import Protocol, Self
+from typing import BinaryIO, Protocol, Self
 
 PARTIAL_SUFFIX = ".part"
+_BLOCK_SIZE = 1024 * 1024
 
 
 class DownloadError(RuntimeError):
@@ -42,22 +44,50 @@ class Opener(Protocol):
     def __call__(self, request: urllib.request.Request, /, *, timeout: float) -> HttpResponse: ...
 
 
-def save_response(response: HttpResponse, target: Path) -> None:
+class PacedOpener:
+    """Opener, který mezi požadavky na server počká, jak server žádá; před prvním ne."""
+
+    def __init__(
+        self, opener: Opener, pause_seconds: float, sleep: Callable[[float], None] = time.sleep
+    ) -> None:
+        self._opener = opener
+        self._pause_seconds = pause_seconds
+        self._sleep = sleep
+        self._has_requested = False
+
+    def __call__(self, request: urllib.request.Request, /, *, timeout: float) -> HttpResponse:
+        if self._has_requested:
+            self._sleep(self._pause_seconds)
+        self._has_requested = True
+        return self._opener(request, timeout=timeout)
+
+
+def save_response(response: HttpResponse, target: Path, max_bytes: int | None = None) -> None:
     """Uloží tělo odpovědi do `target` a nechá mu čas poslední změny ze serveru.
 
     Tělo se zapisuje vedle do `<název>.part` a na místo `target` se přesune, až když
     dorazilo celé podle `Content-Length`, takže přerušený přenos předchozí soubor
-    nepoškodí. Chyby zápisu (`OSError`) nechává volajícímu.
+    nepoškodí. Tělo delší než `max_bytes` se nedočte a nic po něm nezůstane.
+    Chyby zápisu (`OSError`) nechává volajícímu.
     """
     partial = target.with_name(target.name + PARTIAL_SUFFIX)
     try:
         with partial.open("wb") as file:
-            shutil.copyfileobj(response, file)
+            _copy(response, file, target.name, max_bytes)
         _require_complete(target.name, partial, response.headers)
         _keep_modification_time(partial, response.headers)
         os.replace(partial, target)
     finally:
         partial.unlink(missing_ok=True)
+
+
+def _copy(response: HttpResponse, file: BinaryIO, name: str, max_bytes: int | None) -> None:
+    copied = 0
+    while block := response.read(_BLOCK_SIZE):
+        copied += len(block)
+        if max_bytes is not None and copied > max_bytes:
+            raise DownloadError(f"{name}: víc než {max_bytes} bajtů.")
+        file.write(block)
 
 
 def _require_complete(name: str, partial: Path, headers: Message) -> None:

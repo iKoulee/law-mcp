@@ -8,17 +8,20 @@ tak trvá desetiny sekundy, kdežto hledání podle začátku řetězce desítky
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 
-from eurlex_model import CellarAct, CellarError, ConsolidatedResource, ConsolidatedVersion
+from eurlex_model import (
+    CellarAct,
+    CellarError,
+    ConsolidatedResource,
+    ConsolidatedVersion,
+    require_celex,
+)
 from sparql_client import Row, SparqlClient
 
 SPARQL_ENDPOINT = "https://publications.europa.eu/webapi/rdf/sparql"
 # Cellar vede konec platnosti aktu, který platí bez určeného konce, jako tento den.
 _OPEN_END = "9999-12-31"
-# Znaky čísel CELEX aktů, znění (02014R0910-20241018) i oprav (32014R0910R(01)).
-_CELEX = re.compile(r"[0-9A-Z()-]+")
 _CZECH = "http://publications.europa.eu/resource/authority/language/CES"
 _PREFIXES = """
     PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
@@ -89,9 +92,7 @@ def _consolidated_versions(rows: list[Row]) -> list[ConsolidatedVersion]:
 
 
 def _celex_literal(celex: str) -> str:
-    if not _CELEX.fullmatch(celex):
-        raise CellarError(f"{celex!r} není číslo CELEX.")
-    return f'"{celex}"^^xsd:string'
+    return f'"{require_celex(celex)}"^^xsd:string'
 
 
 def _cellar_acts(celexes: Sequence[str], rows: list[Row]) -> list[CellarAct]:

@@ -25,6 +25,8 @@ _WORK_ELI = re.compile(
     + OFFICIAL_JOURNAL_VERSION
 )
 
+# Znaky čísel CELEX aktů, znění (02014R0910-20241018) i oprav (32014R0910R(01)).
+_CELEX = re.compile(r"[0-9A-Z()-]+")
 # Poznámka na konci názvu, která o aktu samém nic neříká.
 _EEA_RELEVANCE_NOTE = "(Text s významem pro EHP)"
 # Číslo aktu, jak ho uvádí název: „(EU) č. 910/2014“, „(EU) 2016/679“, „2002/58/ES“.
@@ -137,6 +139,16 @@ def consolidated_version_id(act: str, valid_from: str) -> str:
 def official_journal_version_id(act: str) -> str:
     """Text aktu, jak vyšel v Úředním věstníku."""
     return f"{act}/{OFFICIAL_JOURNAL_VERSION}"
+
+
+def require_celex(celex: str) -> str:
+    """Číslo CELEX beze změny; jiné znaky (uvozovky, lomítka) jsou `CellarError`.
+
+    Číslo jde do dotazů SPARQL i do jmen souborů, proto se ověřuje, než se použije.
+    """
+    if not _CELEX.fullmatch(celex):
+        raise CellarError(f"{celex!r} není číslo CELEX.")
+    return celex
 
 
 def celex_resource(celex: str) -> str:
