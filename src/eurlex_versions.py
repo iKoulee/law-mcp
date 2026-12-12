@@ -14,6 +14,7 @@ from act_catalog import ActCatalog
 from eurlex_model import (
     SOURCE_SYSTEM,
     CellarAct,
+    ConsolidatedResource,
     ConsolidatedVersion,
     act_id,
     celex_resource,
@@ -118,14 +119,27 @@ def amendments_of(act: CellarAct, consolidated: Sequence[ConsolidatedVersion]) -
     found = FoundAmendments(amendments=[], amending_celexes=[], skipped=[])
     for version in consolidated:
         for resource in version.consolidates:
-            if resource.eli is None or not is_work_eli(resource.eli):
+            amending = _work_act(resource)
+            if amending is None:
                 _add_once(found.skipped, resource.celex)
                 continue
-            amending = act_id(resource.eli)
             if amending != amended and resource.celex not in found.amending_celexes:
                 found.amendments.append(Amendment(amending, amended, version.valid_from))
                 found.amending_celexes.append(resource.celex)
     return found
+
+
+def consolidates_amendment(act: CellarAct, version: ConsolidatedVersion) -> bool:
+    """Zapracovává znění novelu, tedy jiný akt? Jinak nese jen akt sám a jeho opravy."""
+    amended = act_id(act.eli)
+    return any(_work_act(resource) not in (None, amended) for resource in version.consolidates)
+
+
+def _work_act(resource: ConsolidatedResource) -> str | None:
+    """Akt, jehož dílo zdroj je; None u opravy a předchozího znění (nemají ELI díla)."""
+    if resource.eli is None or not is_work_eli(resource.eli):
+        return None
+    return act_id(resource.eli)
 
 
 def act_catalog(acts: Iterable[Act], amendments: Iterable[Amendment]) -> ActCatalog:

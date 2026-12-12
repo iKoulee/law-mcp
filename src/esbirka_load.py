@@ -27,7 +27,7 @@ from typing import NoReturn, Protocol
 
 from act_catalog import write_act_catalog
 from chunk import DuplicateChunkIdError
-from chunk_file import write_chunk_file
+from chunk_file import remove_stale_chunk_files, write_chunk_file
 from chunker_esbirka import (
     DEFAULT_CORRECTIONS_DIR,
     build_chunks,
@@ -215,24 +215,8 @@ def chunk_versions(source: FragmentSource, output: Path, settings: ChunkSettings
         chunks=chunk_count,
         skipped=skipped,
         corrections=outcomes,
-        removed=_remove_stale_chunk_files(output, kept=set(written)),
+        removed=remove_stale_chunk_files(output, CHUNK_FILE_NAME, kept=set(written)),
     )
-
-
-def _remove_stale_chunk_files(output: Path, kept: set[Path]) -> list[Path]:
-    """Smaže soubory chunků, které tento běh nezapsal.
-
-    Adresář pak nese právě znění v rozsahu, takže indexer nedostane znění,
-    které z rozsahu vypadlo, se zastaralou platností. Jiné soubory zůstávají.
-    """
-    stale = sorted(
-        path
-        for path in output.iterdir()
-        if CHUNK_FILE_NAME.fullmatch(path.name) and path not in kept
-    )
-    for path in stale:
-        path.unlink()
-    return stale
 
 
 class _VersionChunker:

@@ -5,6 +5,7 @@ ID chunku je znění a pododdíl, jak ho jmenuje EUR-Lex: `…/2024-10-18/art_5a
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import partial
@@ -21,6 +22,8 @@ _SOURCE_NAME = "EUR-Lex"
 _LINE_SEPARATOR = "\n"
 _FILE_NAME_SEPARATOR = "_"
 _CHUNK_FILE_SUFFIX = ".json"
+# Jméno, které souboru chunků dává `chunk_file_name`: druh_rok_číslo_znění.json
+CHUNK_FILE_NAME = re.compile(r"[a-z_]+_\d{4}_\d+_(?:\d{4}-\d{2}-\d{2}|oj)\.json")
 # Značka poznámky v textu i v jejím seznamu: „1)“, „*)“.
 _FOOTNOTE_MARK_END = ")"
 

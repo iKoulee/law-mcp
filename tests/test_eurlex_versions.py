@@ -15,6 +15,7 @@ from eurlex_versions import (
     act_catalog,
     act_versions,
     amendments_of,
+    consolidates_amendment,
     version_catalog,
     versions_in_scope,
 )
@@ -171,3 +172,12 @@ def test_act_catalog_names_each_act_once_with_every_amendment() -> None:
     catalog = act_catalog([eidas, nis2, nis2], [amendment])
 
     assert catalog == ActCatalog(source_system="eurlex", acts=[eidas, nis2], amendments=[amendment])
+
+
+def test_only_versions_consolidating_another_act_consolidate_an_amendment(
+    eidas_consolidated: list[ConsolidatedVersion],
+) -> None:
+    assert [
+        (version.valid_from, consolidates_amendment(EIDAS, version))
+        for version in eidas_consolidated
+    ] == [("2014-09-17", False), ("2024-05-20", True), ("2024-10-18", True)]
