@@ -31,7 +31,7 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Python | Zůstává 3.14. Ověřeno 28. 11. 2026: všichni kandidáti na embedding v procesu mají pro cp314 binární wheely na linux x86_64 i aarch64 (viz níže). |
 | Kvalita | Vývoj podle TDD, kód podle SOLID a Clean Code. |
 | Úložiště | Dvě úložiště v jednom adresáři: SQLite (`metadata.sqlite`, stdlib `sqlite3`) pro manifest, akty a znění, LanceDB pro chunky s vektory a se sloupci pro filtr. Rozhodnuto 30. 11. 2026; SQLite dostalo přednost před DuckDB, protože je ve standardní knihovně. |
-| Rozsah indexu | Nový index přijímá jen chunky z e-Sbírky. Výstup `chunker_html.py` indexer odmítne, dokud nepřijde EUR-Lex (fáze 9). Rozhodnuto 30. 11. 2026. Fáze 9 přidá chunky z Formexu (`chunker_eurlex.py`); `chunker_html.py`, `docs/legal/html/` a `beautifulsoup4` se pak odstraní (rozhodnuto 9. 12. 2026). |
+| Rozsah indexu | Index přijímá jen soubory chunků s popisem aktu a znění: z e-Sbírky a od fáze 9 z Formexu (`chunker_eurlex.py`). Rozhodnuto 30. 11. 2026. `chunker_html.py`, `docs/legal/html/` a `beautifulsoup4` byly odstraněny 12. 12. 2026 (rozhodnuto 9. 12. 2026); zůstávají v historii gitu. |
 | Stará pipeline z docx | Odstraněna 9. 12. 2026 (fáze 8): `chunker.py`, zdrojové docx v `docs/legal/docx/`, celý `docs/legal/chunked/` a závislost `python-docx`. Předpisy, které z docx vznikaly, jsou v databázi celé Sbírky z e-Sbírky. Pipeline i starou databázi obsluhuje větev `legacy` (`v0.1.0`); typ `Chunk` přešel do `src/chunk.py`. |
 | Vyhledávání | Vedle vektorového hledání umí server fulltextové a hybridní (fulltext + vektory). Rozhodnuto 1. 12. 2026, zavedeno 7. 12. 2026. Výchozí zůstává vektorové: na sadě v1 je nejlepší (rozhodnuto 7. 12. 2026 podle měření, viz Způsoby hledání). |
 | ANN index | `IVF_SQ` (skalární kvantizace) s přepočtem pětinásobku kandidátů plnými vektory. Na tabulce velikosti Sbírky najde stejných prvních 20 chunků jako přesné hledání za 12 ms místo 730 ms. Rozhodnuto 7. 12. 2026, `IVF_PQ` ztrácel třetinu až dvě třetiny výsledků. |
@@ -174,7 +174,7 @@ Zavedeno 30. 11. 2026 (fáze 2).
 
 `id` chunku je znění a cesta uzlu, kterým jednotka začíná. Přirozený klíč (druh jednotky a číslo) v celé Sbírce jednoznačný není (články uvnitř příloh, více preambulí), cesta uzlu ve znění ano. Když dvě jednotky cestu sdílí, chunker akt odmítne (`DuplicateChunkIdError`). `--prefix` zanikl. Každé znění má vlastní řádky, takže stejný paragraf ze dvou znění je v indexu dvakrát.
 
-**Soubor chunků, formát 2** (`src/chunk_file.py`): `{"format_version": 2, "act": {…}, "version": {…}, "chunks": […]}`. Akt a znění popisují `Act` a `ActVersion` z `src/law_model.py`, znění nese i den stažení (`retrieved_on`). Holý seznam chunků (výstup `chunker_html.py`, do fáze 8 i `chunker.py`) indexer odmítne se srozumitelnou chybou. `tools/compare_chunks.py` čte oba tvary.
+**Soubor chunků, formát 2** (`src/chunk_file.py`): `{"format_version": 2, "act": {…}, "version": {…}, "chunks": […]}`. Akt a znění popisují `Act` a `ActVersion` z `src/law_model.py`, znění nese i den stažení (`retrieved_on`). Holý seznam chunků (výstup dřívějších `chunker_html.py` a `chunker.py`) indexer odmítne se srozumitelnou chybou. `tools/compare_chunks.py` čte oba tvary.
 
 **Úložiště.** V adresáři databáze je tabulka LanceDB `law_chunks` a soubor `metadata.sqlite`:
 
@@ -955,7 +955,7 @@ Popis výsledku je v oddílu Kontejner.
 - [x] Krok EU v `law_update.py` (`--eurlex-acts`, `--no-eurlex`), jeden běh indexeru nad oběma zdroji; `eurlex_acts.toml` v image.
 - [x] Server bez textů natvrdo o Sbírce; u aktů EU zdroj, licence a upozornění, že konsolidované znění není autentické; datum dat po zdrojích (`data_dates()` v metadatech); příklady EU v instrukcích a nástrojích.
 - [x] Ověřit na živém Cellaru a na kopii databáze celé Sbírky (počty článků a odůvodnění, nástroje serveru, druhý běh bez stahování a bez vektorů, `law_update` bez `--recreate`) a výsledky zapsat do nového oddílu EUR-Lex.
-- [ ] Odstranit `chunker_html.py`, jeho test, `docs/legal/html/` a `beautifulsoup4`; sloučit `UnitChunk` s `Chunk`; aktualizovat `CLAUDE.md`.
+- [x] Odstranit `chunker_html.py`, jeho test, `docs/legal/html/` a `beautifulsoup4`; sloučit `UnitChunk` s `Chunk`; aktualizovat `CLAUDE.md` (12. 12. 2026). Soubory chunků EU z kroku ověření i všech 7 362 souborů chunků Sbírky vyšly po sloučení bajtově stejné.
 
 ### 10. Později
 

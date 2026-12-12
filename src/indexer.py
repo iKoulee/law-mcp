@@ -1,10 +1,10 @@
 """
 Indexer zákonných chunků do LanceDB.
 
-Načte soubory chunků z chunker_esbirka.py (formát s popisem aktu a znění,
-viz chunk_file.py), nechá připojený model spočítat embeddingy a uloží je do
-LanceDB. Soubory ve starém formátu (holý seznam chunků z chunker_html.py)
-odmítne.
+Načte soubory chunků z chunker_esbirka.py, esbirka_load.py a eurlex_load.py
+(formát s popisem aktu a znění, viz chunk_file.py), nechá připojený model
+spočítat embeddingy a uloží je do LanceDB. Soubory ve starém formátu (holý
+seznam chunků z dřívějších chunkerů) odmítne.
 
 Model se připojuje přes embedding_backends.py; indexer sám žádné běhové
 prostředí nezná a dostává hotový `EmbeddingModel`.

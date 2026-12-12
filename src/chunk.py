@@ -1,8 +1,7 @@
 """Společné datové typy chunku: jedna jednotka předpisu s textem a hierarchií.
 
-`Chunk` píše `chunker_html.py`. `UnitChunk` přidává pole, která nezávisí na zdroji
-(platnost, označení, části, poznámky pod čarou, otisk), a rozšiřuje ho
-`esbirka_model.EsbirkaChunk`.
+`Chunk` nese pole, která nezávisí na zdroji (platnost, označení, části, poznámky
+pod čarou, otisk); píše ho `chunker_eurlex.py` a rozšiřuje `esbirka_model.EsbirkaChunk`.
 """
 
 from __future__ import annotations
@@ -29,7 +28,7 @@ def breadcrumb(divisions: Iterable[Division]) -> str:
 
 @dataclass
 class Chunk:
-    """Jednotka předpisu připravená k embeddingu.
+    """Jednotka předpisu (nebo její část) v konkrétním znění aktu, připravená k embeddingu.
 
     `heading` je nadpis jednotky („Svépomoc“), `text` její text bez řádku
     s označením („§ 14“) a `breadcrumb` hierarchie nad ní
@@ -43,31 +42,6 @@ class Chunk:
     breadcrumb: str
     source: str
     char_count: int = field(init=False)
-
-    def __post_init__(self) -> None:
-        self.char_count = len(self.text)
-
-    def unit_label(self) -> str:
-        """Označení jednotky v embed textu; zdroj s jiným druhem jednotek ho přepíše."""
-        return f"§ {self.number}"
-
-    def to_embed_text(self) -> str:
-        """Text pro embedding model — breadcrumb + nadpis + text."""
-        parts: list[str] = []
-        if self.breadcrumb:
-            parts.append(self.breadcrumb)
-        label = self.unit_label()
-        if self.heading:
-            label += f" – {self.heading}"
-        parts.append(label)
-        parts.append(self.text)
-        return "\n".join(parts)
-
-
-@dataclass
-class UnitChunk(Chunk):
-    """Chunk jedné jednotky (nebo její části) v konkrétním znění aktu."""
-
     eli: str = ""  # ELI jednotky v konkrétním znění
     citation: str = ""  # "§ 6"
     group_heading: str = ""  # skupinový nadpis nad jednotkou
@@ -76,10 +50,13 @@ class UnitChunk(Chunk):
     valid_to: str | None = None
     content_hash: str = ""  # otisk embed textu — mění se jen při změně obsahu
     footnotes: list[str] = field(default_factory=list)  # texty odkazovaných poznámek pod čarou
-    unit: str = ""  # druh jednotky: paragraf, clanek, preambule, priloha
+    unit: str = ""  # druh jednotky: paragraf, clanek, preambule, priloha, oduvodneni
     label: str = ""  # označení jednotky v textu: "§ 6", "Čl. 5", "Příloha č. 2"
     part: int = 1  # pořadí části dlouhé jednotky rozdělené po odstavcích
     part_count: int = 1
+
+    def __post_init__(self) -> None:
+        self.char_count = len(self.text)
 
     def embed_header(self) -> str:
         """Řádky embed textu před textem jednotky: hierarchie, skupinový nadpis, označení."""
@@ -95,6 +72,7 @@ class UnitChunk(Chunk):
         return "\n".join(lines)
 
     def to_embed_text(self) -> str:
+        """Text pro embedding model: záhlaví, text jednotky a odkazované poznámky pod čarou."""
         lines = [self.embed_header(), self.text]
         if self.footnotes:
             lines.append(FOOTNOTES_HEADING)

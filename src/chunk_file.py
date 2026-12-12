@@ -77,7 +77,8 @@ def read_chunk_file(path: Path) -> ChunkFile:
     if isinstance(document, list):
         raise ChunkFileError(
             f"{path.name} je ve starém formátu bez popisu aktu a znění. "
-            "Indexovat jdou jen soubory z chunker_esbirka.py."
+            "Indexovat jdou jen soubory chunků z chunker_esbirka.py, esbirka_load.py "
+            "a eurlex_load.py."
         )
     format_version = document.get("format_version")
     if format_version not in _READABLE_FORMATS:

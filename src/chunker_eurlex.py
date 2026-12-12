@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import partial
 
-from chunk import UnitChunk, breadcrumb, require_unique_ids
+from chunk import Chunk, breadcrumb, require_unique_ids
 from eurlex_formex import FormexUnit
 from eurlex_model import eli_path, official_journal_version_id, version_eli
 from formex_markup import FormexNode
@@ -45,7 +45,7 @@ _NAMING = {
 
 def build_chunks(
     version: ActVersion, units: Sequence[FormexUnit], max_chars: int = MAX_CHUNK_CHARS
-) -> list[UnitChunk]:
+) -> list[Chunk]:
     """Chunky jednotek znění v daném pořadí.
 
     Jednotka, jejíž záhlaví a text by přesáhly `max_chars`, se rozdělí na části po odstavcích.
@@ -70,9 +70,9 @@ def chunk_file_name(version: ActVersion) -> str:
     return f"{name}{_CHUNK_FILE_SUFFIX}"
 
 
-def _chunk(version: ActVersion, unit: FormexUnit, part: PlannedPart[FormexNode]) -> UnitChunk:
+def _chunk(version: ActVersion, unit: FormexUnit, part: PlannedPart[FormexNode]) -> Chunk:
     naming = _NAMING[unit.unit]
-    return UnitChunk(
+    return Chunk(
         id=part_id(f"{version.version_id}/{naming.subdivision}{unit.number}", part),
         number=unit.number,
         heading=unit.heading,
