@@ -39,10 +39,11 @@ class CellarCatalog:
         """Akty daných čísel CELEX v daném pořadí, jedním dotazem."""
         values = " ".join(_celex_literal(celex) for celex in celexes)
         rows = self._client.select(f"""{_PREFIXES}
-            SELECT ?celex ?eli ?title ?entry_into_force ?end_of_validity WHERE {{
+            SELECT ?celex ?eli ?title ?document_date ?entry_into_force ?end_of_validity WHERE {{
               VALUES ?celex {{ {values} }}
               ?work cdm:resource_legal_id_celex ?celex .
               OPTIONAL {{ ?work cdm:resource_legal_eli ?eli }}
+              OPTIONAL {{ ?work cdm:work_date_document ?document_date }}
               OPTIONAL {{ ?work cdm:resource_legal_date_entry-into-force ?entry_into_force }}
               OPTIONAL {{ ?work cdm:resource_legal_date_end-of-validity ?end_of_validity }}
               OPTIONAL {{
@@ -112,10 +113,29 @@ def _cellar_act(celex: str, rows: list[Row]) -> CellarAct:
         celex=celex,
         eli=_required(celex, rows, "eli", "ELI díla")[0],
         title=_required(celex, rows, "title", "český název")[0],
-        # Další dny bývají dny použitelnosti částí aktu; v platnost vstoupil nejdřív.
-        entered_into_force=min(_required(celex, rows, "entry_into_force", "den vstupu v platnost")),
+        entered_into_force=_entry_into_force(celex, rows),
         end_of_validity=None if end_of_validity == _OPEN_END else end_of_validity,
     )
+
+
+def _entry_into_force(celex: str, rows: list[Row]) -> str:
+    """Nejdřívější den vstupu v platnost, který není dřív než datum dokumentu.
+
+    Další dny bývají dny použitelnosti částí aktu, v platnost akt vstoupil nejdřív.
+    Den před datem dokumentu je chyba dat: DSA má vedle 2022-11-16 i 2022-02-17,
+    ačkoli je ze dne 2022-10-19.
+    """
+    days = _required(celex, rows, "entry_into_force", "den vstupu v platnost")
+    document_dates = [row["document_date"] for row in rows if "document_date" in row]
+    if not document_dates:
+        return min(days)
+    document_date = min(document_dates)
+    possible = [day for day in days if day >= document_date]
+    if not possible:
+        raise CellarError(
+            f"Akt {celex} nemá v Cellaru den vstupu v platnost od data dokumentu {document_date}."
+        )
+    return min(possible)
 
 
 def _required(celex: str, rows: list[Row], name: str, description: str) -> list[str]:

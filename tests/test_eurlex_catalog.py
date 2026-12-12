@@ -88,6 +88,17 @@ def test_acts_refuse_a_celex_cellar_does_not_know(sparql_client: FakeSparqlClien
         CellarCatalog(sparql_client).acts(["32014R0910", "32099R9999"])
 
 
+def test_entry_into_force_before_the_date_of_the_document_is_left_out(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    sparql_client.respond_with_recording(ACTS_QUERY, "cellar_acts.json")
+
+    [dsa] = CellarCatalog(sparql_client).acts(["32022R2065"])
+
+    # Cellar vede u DSA i 2022-02-17, dřív než datum dokumentu 2022-10-19.
+    assert dsa.entered_into_force == "2022-11-16"
+
+
 EIDAS_ROW = {
     "celex": "32014R0910",
     "eli": "http://data.europa.eu/eli/reg/2014/910/oj",
@@ -108,6 +119,15 @@ def test_acts_refuse_an_act_without_what_the_database_needs(
     sparql_client.respond_with_rows(ACTS_QUERY, [row])
 
     with pytest.raises(CellarError, match=f"32014R0910.*{message}"):
+        CellarCatalog(sparql_client).acts(["32014R0910"])
+
+
+def test_acts_refuse_an_act_entering_into_force_only_before_its_document(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    sparql_client.respond_with_rows(ACTS_QUERY, [EIDAS_ROW | {"document_date": "2015-01-01"}])
+
+    with pytest.raises(CellarError, match=r"32014R0910.*vstupu v platnost.*2015-01-01"):
         CellarCatalog(sparql_client).acts(["32014R0910"])
 
 

@@ -32,6 +32,6 @@ Surová těla odpovědí z `https://publications.europa.eu/webapi/rdf/sparql` na
 
 | Soubor | Dotaz | Úprava |
 |---|---|---|
-| `cellar_acts.json` | `acts` pro 32014R0910 (eIDAS), 32022L2555 (NIS2), 32024R1183 a neexistující 32099R9999 | žádná (4 řádky: eIDAS má dvě data vstupu v platnost, neexistující akt žádný řádek) |
+| `cellar_acts.json` | `acts` pro 32014R0910 (eIDAS), 32022L2555 (NIS2), 32024R1183, 32022R2065 (DSA) a neexistující 32099R9999, s datem dokumentu; nahráno znovu 12. 12. 2026 | žádná (6 řádků: eIDAS a DSA mají dvě data vstupu v platnost, DSA i chybné 2022-02-17 před datem dokumentu 2022-10-19, neexistující akt žádný řádek) |
 | `cellar_eidas_consolidated.json` | `consolidated_versions` pro 32014R0910 | žádná (26 řádků): znění 2014-09-17, 2024-05-20 (novela 32024R1183) a 2024-10-18 (novela 32022L2555 a předchozí znění), u každého akt sám a opravy `R(nn)` |
 | `cellar_nis2_consolidated.json` | `consolidated_versions` pro 32022L2555 | žádná (10 řádků): jediné znění 2022-12-27 se směrnicí a jejími opravami |
