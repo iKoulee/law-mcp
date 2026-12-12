@@ -178,7 +178,7 @@ Zavedeno 30. 11. 2026 (fáze 2).
 
 **Úložiště.** V adresáři databáze je tabulka LanceDB `law_chunks` a soubor `metadata.sqlite`:
 
-- `metadata.sqlite` (`src/metadata_store.py`) má tabulky `manifest` (jeden řádek: verze schématu a profil embedding modelu, viz Embedding), `act` a `version`. Datum dat se neukládá, je to nejstarší `retrieved_on` mezi zněními. Sloupce `source_system` a `source_key` a nepovinné `collection`, `year` a `number` počítají s EUR-Lex (`eu/…`, klíčem je CELEX); test úložiště takový akt ukládá.
+- `metadata.sqlite` (`src/metadata_store.py`) má tabulky `manifest` (jeden řádek: verze schématu a profil embedding modelu, viz Embedding), `act` a `version`. Datum dat se neukládá, je to nejstarší `retrieved_on` mezi zněními, zvlášť pro každý zdroj (`data_dates()`). Sloupce `source_system` a `source_key` a nepovinné `collection`, `year` a `number` počítají s EUR-Lex (`eu/…`, klíčem je CELEX); test úložiště takový akt ukládá.
 - `law_chunks` má od schématu 2 vedle dosavadních sloupců `act_id`, `version_id`, `act_citation`, `unit`, `label`, `part`, `part_count`, `ordinal` (pořadí v dokumentu), `group_heading`, `footnotes`, `eli`, `valid_from`, `valid_to` a `content_hash`. Schéma 3 sloupce nemění, tabulka jen přestala nést embedding funkci LanceDB.
 
 **Pravidla indexeru.**
@@ -541,7 +541,7 @@ Omezení:
 - **Indexer načte všechny soubory chunků naráz** (u celé Sbírky 835 MB JSON), dřív než cokoli smaže. Paměť na to změřená není.
 - **Platnost ze souboru má přednost před katalogem.** Katalog posuzuje jen znění mimo vstup; soubor i katalog vznikají ze stejného dumpu, takže se neliší.
 - **Zrušený akt** zůstává v indexu s platností, kterou má jeho poslední znění v dumpu 001. Když e-Sbírka u zrušeného aktu účinnost posledního znění neukončí, vypadá znění dál jako účinné; datum zrušení aktu katalog nenese.
-- **Den stažení** (`retrieved_on`) se mění jen u znění ze vstupu. Znění, kterému katalog jen potvrdí nebo změní platnost, si nechá den, kdy byl stažen jeho obsah, takže `data_date()` (nejstarší den stažení) ukazuje u historie starší den.
+- **Den stažení** (`retrieved_on`) se mění jen u znění ze vstupu. Znění, kterému katalog jen potvrdí nebo změní platnost, si nechá den, kdy byl stažen jeho obsah, takže `data_dates()` (nejstarší den stažení po zdrojích) ukazuje u historie starší den.
 - **Přepis znění není transakce.** Řádky znění se nejdřív smažou a pak zapíšou. Přerušený běh opraví opakované spuštění, vektory smazaných řádků ale spočítá znovu.
 
 ## Server
@@ -561,15 +561,16 @@ Zavedeno 6. 12. 2026 (fáze 6, první část). Server odpovídá přes `LawLibra
 | Nástroj | Co dělá |
 |---|---|
 | `search_law(query, top_k, act, date)` | Hledá ve zněních účinných ke dni (výchozí dnes), volitelně v jednom aktu. Výsledek nese citaci, označení jednotky, platnost a u rozdělené jednotky číslo části. |
-| `get_provision(act, unit, date)` | Celá jednotka („§ 2079“, „2079“, „čl. 5“, „příloha č. 2“, „preambule“) ve znění účinném ke dni, se všemi částmi a poznámkami pod čarou. |
-| `find_act(query, date)` | Akty podle citace, identifikátoru, aliasu nebo slov z názvu (skloňování se toleruje, diakritika nerozhoduje), u každého znění účinné ke dni. Zvlášť nejvýš deset aktů Sbírky z katalogu, jejichž text databáze nemá. |
+| `get_provision(act, unit, date)` | Celá jednotka („§ 2079“, „2079“, „čl. 5“, „příloha č. 2“, „příloha I“, „bod 12 odůvodnění“, „preambule“) ve znění účinném ke dni, se všemi částmi a poznámkami pod čarou. |
+| `find_act(query, date)` | Akty podle citace, identifikátoru, aliasu nebo slov z názvu (skloňování se toleruje, diakritika nerozhoduje), u každého znění účinné ke dni. Zvlášť nejvýš deset dalších aktů z katalogů zdrojů, jejichž text databáze nemá. |
 | `act_structure(act, date, heading)` | Členění znění s rozsahem jednotek, volitelně jen prvky s nadpisem obsahujícím daná slova i s jejich předky. |
 | `changes_since(since, act, until)` | S aktem: jeho znění, která mezi dny nabyla účinnosti, u každého novely, ze kterých vzniklo, a jednotky změněné, nové a zrušené mezi zněními účinnými k oběma dnům (podle otisku obsahu). Bez aktu: všechna taková znění v databázi. |
-| `database_info()` | Počet aktů a znění, den, ke kterému jsou data jistě aktuální, a způsob hledání. |
+| `database_info()` | Počet aktů a znění, pro každý zdroj den, ke kterému jsou jeho data jistě aktuální, a způsob hledání. |
 
 - **Akt** se jmenuje citací, identifikátorem nebo aliasem. Pro nástroje, které čtou jeden akt, se akt podle slov z názvu nevybírá: shoda slov je jen přibližná, takže server odpoví nabídkou aktů a požádá o citaci.
 - **Účinné znění** vybírají všechny nástroje stejně (`effective_version`): vyhlášený text platí, jen když žádné konsolidované znění není účinné. Vyhlášený text nemá konec účinnosti, takže když akt dostane první konsolidované znění a vyhlášený text zůstane v indexu jako historie, podle dat by ke dni platila obě. Hledání proto z rozsahu vyřadí znění, před kterými má ke dni přednost jiné znění téhož aktu (`SearchScope.superseded`); bez aktu je vybere z účinných znění všech aktů (`versions_effective_on`).
 - **Filtry** skládá server z hodnot z databáze (`act_id`, den) a uzavírá je jako literály. Text volajícího se do nich nedostane, takže apostrof nic nerozbije.
+- **Zdroj** se v textech serveru nejmenuje natvrdo. Jméno zdroje (`SOURCE_NAMES_GENITIVE`: „data e-Sbírky“, „v katalogu EUR-Lexu“) a upozornění (`SOURCE_NOTICES`) jsou tabulky v `law_presentation.py` podle `source_system`, bez větvení. Text předpisu EU (`get_provision`, `act_structure`) končí upozorněním: zdroj EUR-Lex, © Evropská unie, CC BY 4.0, text převeden z formátu Formex a rozdělen na jednotky, závazný je jen text zveřejněný v Úředním věstníku EU, konsolidované znění slouží pouze pro informaci. Výsledky hledání nesou upozornění každého zdroje svých výsledků jednou na konci (`SearchResult.source_systems`). E-Sbírka upozornění nemá. Instrukce serveru a popisy nástrojů mají příklady z obou zdrojů (`nařízení (EU) 2016/679`, `GDPR`, `32016R0679`, `bod 12 odůvodnění`).
 - **Způsob hledání** se volí při spuštění (`--search`, `LAW_SEARCH`) ze seznamu `SEARCH_METHODS` v `src/law_search.py`: `vector` (výchozí), `fulltext` a `hybrid` (viz Způsoby hledání).
 
 **Omezení.**
@@ -946,7 +947,7 @@ Popis výsledku je v oddílu Kontejner.
 - [x] Chunker EU (`chunker_eurlex.py`): odůvodnění v každém znění se stejným otiskem, dělení dlouhých jednotek, jméno souboru chunků (viz EUR-Lex). Soubor chunků skládá `ChunkFile` s `chunk_file.chunk_records`, společným s e-Sbírkou; postup „celá jednotka, nebo části“ je `unit_splitting.chunk_parts`, kontrola jedinečných ID `chunk.require_unique_ids` (zpráva už nemluví o cestě uzlu, kterou zná jen e-Sbírka).
 - [x] Příkaz `eurlex_load.py`: metadata všech aktů, nebo nic; obsah znění v rozsahu; chunky a oba katalogy; offline test celé cesty eIDAS přes indexer a `LawLibrary` (viz EUR-Lex). Úklid starých souborů chunků je `chunk_file.remove_stale_chunk_files`, společný s e-Sbírkou. Zkratky aktů EU přibyly už s modelem EU.
 - [x] Krok EU v `law_update.py` (`--eurlex-acts`, `--no-eurlex`), jeden běh indexeru nad oběma zdroji; `eurlex_acts.toml` v image.
-- [ ] Server bez textů natvrdo o Sbírce; u aktů EU zdroj, licence a upozornění, že konsolidované znění není autentické; datum dat po zdrojích (`data_dates()` v metadatech); příklady EU v instrukcích a nástrojích.
+- [x] Server bez textů natvrdo o Sbírce; u aktů EU zdroj, licence a upozornění, že konsolidované znění není autentické; datum dat po zdrojích (`data_dates()` v metadatech); příklady EU v instrukcích a nástrojích.
 - [ ] Ověřit na živém Cellaru a na kopii databáze celé Sbírky (počty článků a odůvodnění, nástroje serveru, druhý běh bez stahování a bez vektorů, `law_update` bez `--recreate`) a výsledky zapsat do nového oddílu EUR-Lex.
 - [ ] Odstranit `chunker_html.py`, jeho test, `docs/legal/html/` a `beautifulsoup4`; sloučit `UnitChunk` s `Chunk`; aktualizovat `CLAUDE.md`.
 

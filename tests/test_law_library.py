@@ -272,6 +272,44 @@ def test_search_without_an_act_searches_every_act(library: LawLibrary, lance_tab
     assert sorted(hit.row["id"] for hit in result.hits) == ["oz", "zok"]
 
 
+EIDAS_ACT = replace(
+    OZ_ACT,
+    act_id="eu/reg/2014/910",
+    source_system="eurlex",
+    source_key="32014R0910",
+    jurisdiction="eu",
+    collection=None,
+    year=2014,
+    number="910",
+    citation="nařízení (EU) č. 910/2014",
+)
+EIDAS_2024 = replace(
+    OZ_ACT_VERSION,
+    act_id=EIDAS_ACT.act_id,
+    version_id="eu/reg/2014/910/2024-10-18",
+    valid_from="2024-10-18",
+    valid_to=None,
+)
+
+
+def test_search_names_the_sources_of_its_hits_once_each(
+    library: LawLibrary, store: SqliteMetadataStore, lance_table: Any
+) -> None:
+    store.register(EIDAS_ACT, EIDAS_2024)
+    eidas = {"act_id": EIDAS_ACT.act_id, "valid_from": "2024-10-18"}
+    lance_table.add(
+        [
+            chunk_row("oz", text="podpis"),
+            chunk_row("eidas-1", EIDAS_2024.version_id, text="podpis", **eidas),
+            chunk_row("eidas-2", EIDAS_2024.version_id, text="podpis", **eidas),
+        ]
+    )
+
+    result = library.search("podpis", DAY_2026, limit=5)
+
+    assert sorted(result.source_systems) == ["esbirka", "eurlex"]
+
+
 def test_act_changes_compare_the_versions_effective_on_both_days(
     library: LawLibrary, lance_table: Any
 ) -> None:
@@ -321,5 +359,9 @@ def test_new_versions_lists_versions_of_every_act_starting_in_the_range(
     assert library.new_versions(since=DAY_2026, until=DAY_2027) == [ActOnDay(OZ_ACT, OZ_2027)]
 
 
-def test_overview_counts_acts_and_versions_and_gives_the_data_date(library: LawLibrary) -> None:
-    assert library.overview() == Overview(acts=1, versions=2, data_date=OZ_ACT_VERSION.retrieved_on)
+def test_overview_counts_acts_and_versions_and_gives_the_data_date_of_each_source(
+    library: LawLibrary,
+) -> None:
+    assert library.overview() == Overview(
+        acts=1, versions=2, data_dates={"esbirka": OZ_ACT_VERSION.retrieved_on}
+    )

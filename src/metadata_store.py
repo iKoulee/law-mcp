@@ -389,12 +389,15 @@ class SqliteMetadataStore:
             (count,) = connection.execute("SELECT COUNT(*) FROM version").fetchone()
         return int(count)
 
-    def data_date(self) -> str | None:
-        """Den, ke kterému jsou data jistě aktuální: nejstarší stažení znění. None bez znění."""
+    def data_dates(self) -> dict[str, str]:
+        """Den, ke kterému jsou data zdroje jistě aktuální (nejstarší stažení znění), po zdrojích."""
         with self._transaction() as connection:
-            row = connection.execute("SELECT MIN(retrieved_on) FROM version").fetchone()
-        oldest: str | None = row[0]
-        return oldest
+            rows = connection.execute(
+                "SELECT act.source_system, MIN(version.retrieved_on) FROM version "
+                "JOIN act ON act.act_id = version.act_id "
+                "GROUP BY act.source_system ORDER BY act.source_system"
+            ).fetchall()
+        return {source_system: oldest for source_system, oldest in rows}
 
     @contextmanager
     def _transaction(self) -> Iterator[sqlite3.Connection]:

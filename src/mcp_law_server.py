@@ -1,5 +1,6 @@
 """
-MCP server — vyhledávání v zákonech Sbírky zákonů zaindexovaných z e-Sbírky.
+MCP server — vyhledávání v právních předpisech zaindexovaných z e-Sbírky (Sbírka zákonů,
+Sbírka mezinárodních smluv) a z EUR-Lexu (vybrané předpisy EU).
 
 Vystavuje Claude Code nástroje:
   - search_law(query, top_k, act, date)     — hledání ve zněních účinných ke dni
@@ -255,11 +256,13 @@ def _required_day(text: str) -> datetime.date:
 mcp = FastMCP(
     name="law",
     instructions=(
-        "Nástroje pro české právní předpisy ze Sbírky zákonů (e-Sbírka). Akt jmenuj citací "
-        "(89/2012 Sb.), zkratkou (OZ) nebo ho najdi nástrojem find_act. Bez data platí "
-        "znění účinné dnes; datum (RRRR-MM-DD) vybere znění účinné k jinému dni. "
-        "search_law hledá podle smyslu, get_provision vrátí celé ustanovení, act_structure "
-        "členění aktu, changes_since znění, která mezi dny nabyla účinnosti."
+        "Nástroje pro české právní předpisy ze Sbírky zákonů (e-Sbírka) a vybrané předpisy "
+        "EU v češtině (EUR-Lex). Akt jmenuj citací (89/2012 Sb., nařízení (EU) 2016/679), "
+        "zkratkou (OZ, GDPR) nebo ho najdi nástrojem find_act. Bez data platí znění účinné "
+        "dnes; datum (RRRR-MM-DD) vybere znění účinné k jinému dni. search_law hledá podle "
+        "smyslu, get_provision vrátí celé ustanovení, act_structure členění aktu, "
+        "changes_since znění, která mezi dny nabyla účinnosti. U předpisů EU je závazný jen "
+        "text v Úředním věstníku EU; odpovědi to připomínají."
     ),
 )
 
@@ -276,8 +279,9 @@ def search_law(query: str, top_k: int = DEFAULT_RESULTS, act: str = "", date: st
     Args:
         query: Dotaz přirozeným jazykem (česky).
         top_k: Počet výsledků (výchozí 5, nejvýš 20).
-        act: Hledej jen v jednom aktu: citace (89/2012 Sb.), zkratka (OZ) nebo
-             identifikátor (cz/sb/2012/89). Prázdný = ve všech aktech.
+        act: Hledej jen v jednom aktu: citace (89/2012 Sb., nařízení (EU) 2016/679),
+             zkratka (OZ, GDPR) nebo identifikátor (cz/sb/2012/89, eu/reg/2016/679).
+             Prázdný = ve všech aktech.
         date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes.
     """
     return _answer(lambda: _search(query, top_k, act, date))
@@ -296,8 +300,10 @@ def get_provision(act: str, unit: str, date: str = "") -> str:
     Vrať celé ustanovení aktu ve znění účinném k danému dni.
 
     Args:
-        act: Citace (89/2012 Sb.), zkratka (OZ) nebo identifikátor (cz/sb/2012/89).
-        unit: Označení jednotky: "§ 2079", "2079", "čl. 5", "příloha č. 2", "preambule".
+        act: Citace (89/2012 Sb., nařízení (EU) 2016/679), zkratka (OZ, GDPR),
+             identifikátor (cz/sb/2012/89, eu/reg/2016/679) nebo číslo CELEX (32016R0679).
+        unit: Označení jednotky: "§ 2079", "2079", "čl. 5", "příloha č. 2", "příloha I",
+              "bod 12 odůvodnění" (odůvodnění předpisu EU), "preambule".
         date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes.
     """
     return _answer(lambda: _provision(act, unit, date))
@@ -313,11 +319,13 @@ def find_act(query: str, date: str = "") -> str:
     """
     Najdi akty podle citace, zkratky nebo slov z názvu.
 
-    Ke každému aktu v databázi uvede znění účinné k danému dni. Zvlášť vypíše akty
-    Sbírky, jejichž text databáze nemá (novely, zrušené a jiné akty).
+    Ke každému aktu v databázi uvede znění účinné k danému dni. Zvlášť vypíše další
+    akty katalogů e-Sbírky a EUR-Lexu, jejichž text databáze nemá (novely, zrušené
+    a jiné akty).
 
     Args:
-        query: Např. "89/2012 Sb.", "OZ", "zákoník práce", "obchodních korporacích".
+        query: Např. "89/2012 Sb.", "OZ", "zákoník práce", "obchodních korporacích",
+               "(EU) 2024/1183", "GDPR", "32014R0910".
         date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes.
     """
     return _answer(lambda: _find_act(query, date))
@@ -331,10 +339,12 @@ def _find_act(query: str, date: str) -> str:
 @mcp.tool()
 def act_structure(act: str, date: str = "", heading: str = "") -> str:
     """
-    Ukaž členění aktu (části, hlavy, díly, oddíly) s rozsahem paragrafů.
+    Ukaž členění aktu (části, hlavy, díly, oddíly; u předpisů EU kapitoly a oddíly)
+    s rozsahem paragrafů nebo článků.
 
     Args:
-        act: Citace (89/2012 Sb.), zkratka (OZ) nebo identifikátor (cz/sb/2012/89).
+        act: Citace (89/2012 Sb., nařízení (EU) 2016/679), zkratka (OZ, GDPR) nebo
+             identifikátor (cz/sb/2012/89, eu/reg/2016/679).
         date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes.
         heading: Jen prvky, jejichž označení nebo nadpis obsahuje tato slova
                  (např. "koupě"), i s nadřazenými prvky. Prázdný = celé členění.
@@ -357,7 +367,8 @@ def changes_since(since: str, act: str = "", until: str = "") -> str:
 
     Args:
         since: Počáteční den jako RRRR-MM-DD.
-        act: Citace (89/2012 Sb.), zkratka (OZ) nebo identifikátor. Prázdný = všechny akty.
+        act: Citace (89/2012 Sb., nařízení (EU) 2016/679), zkratka (OZ, GDPR) nebo
+             identifikátor. Prázdný = všechny akty.
         until: Konečný den jako RRRR-MM-DD. Prázdný = dnes.
     """
     return _answer(lambda: _changes(since, act, until))
@@ -379,7 +390,8 @@ def _changes(since: str, act: str, until: str) -> str:
 @mcp.tool()
 def database_info() -> str:
     """
-    Řekni, kolik aktů a znění databáze obsahuje a k jakému dni jsou její data aktuální.
+    Řekni, kolik aktů a znění databáze obsahuje a k jakému dni jsou data každého zdroje
+    (e-Sbírka, EUR-Lex) aktuální.
     """
     return _answer(lambda: format_overview(_get_library().overview(), SEARCH_METHOD))
 

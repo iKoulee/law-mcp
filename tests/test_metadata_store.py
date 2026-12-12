@@ -268,15 +268,18 @@ def test_reset_forgets_acts_and_versions(store: SqliteMetadataStore) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_data_date_is_the_oldest_day_of_retrieval(store: SqliteMetadataStore) -> None:
+def test_data_dates_are_the_oldest_day_of_retrieval_of_each_source(
+    store: SqliteMetadataStore,
+) -> None:
     store.register(OZ_ACT, OZ_VERSION_2027)
     store.register(OZ_ACT, OZ_ACT_VERSION)
+    store.register(EIDAS, EIDAS_VERSION)
 
-    assert store.data_date() == OZ_ACT_VERSION.retrieved_on == "2026-11-27"
+    assert store.data_dates() == {"esbirka": "2026-11-27", "eurlex": "2026-11-30"}
 
 
-def test_data_date_of_a_database_without_versions_is_unknown(store: SqliteMetadataStore) -> None:
-    assert store.data_date() is None
+def test_database_without_versions_has_no_data_dates(store: SqliteMetadataStore) -> None:
+    assert store.data_dates() == {}
 
 
 # ---------------------------------------------------------------------------

@@ -239,6 +239,19 @@ def test_server_exposes_its_tools_with_their_required_parameters() -> None:
     }
 
 
+def test_instructions_name_both_sources_with_an_example_of_each() -> None:
+    instructions = mcp_law_server.mcp.instructions or ""
+
+    assert all(words in instructions for words in ("e-Sbírka", "EUR-Lex", "89/2012 Sb.", "GDPR"))
+
+
+def test_provision_tool_names_the_units_of_eu_acts() -> None:
+    tools = asyncio.run(mcp_law_server.mcp.list_tools())
+
+    provision = next(tool for tool in tools if tool.name == "get_provision")
+    assert "bod 12 odůvodnění" in (provision.description or "")
+
+
 def test_search_law_takes_act_and_date_as_optional_parameters() -> None:
     tools = asyncio.run(mcp_law_server.mcp.list_tools())
 
@@ -585,7 +598,7 @@ def test_find_act_lists_acts_of_the_catalog_outside_the_database(
 ) -> None:
     output = server.find_act("občanský zákoník")
 
-    assert "Akty Sbírky, jejichž text databáze nemá" in output
+    assert "Další akty, jejichž text databáze nemá" in output
     assert "- **270/2026 Sb.**" in output
 
 

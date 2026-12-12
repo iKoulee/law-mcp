@@ -21,6 +21,7 @@ from law_library import (
 from law_model import Division, OutlineEntry
 from law_presentation import (
     MAX_LISTED_OUTSIDE_ACTS,
+    SOURCE_NOTICES,
     czech_date,
     describe_version,
     format_act_changes,
@@ -102,6 +103,16 @@ def test_search_result_shows_the_group_heading_and_the_part_of_a_split_unit() ->
     assert "| část 2 ze 3 (celé ustanovení vrátí get_provision) |" in output
 
 
+def test_search_result_ends_with_the_notice_of_each_source_once() -> None:
+    hits = [Hit(row=PURCHASE_ROW, similarity=0.7), Hit(row=PURCHASE_ROW, similarity=0.6)]
+    result = SearchResult(act=None, hits=hits, source_systems=["esbirka", "eurlex"])
+
+    output = format_search("podpis", date(2026, 6, 1), result)
+
+    assert output.count(SOURCE_NOTICES["eurlex"]) == 1
+    assert output.endswith(f"---\n\n{SOURCE_NOTICES['eurlex']}")
+
+
 def test_empty_search_result_says_where_it_searched() -> None:
     output = format_search("koupě", date(2026, 6, 1), SearchResult(act=OZ_ACT, hits=[]))
 
@@ -131,6 +142,45 @@ def test_provision_joins_its_parts_and_appends_footnotes_once() -> None:
     )
 
 
+EIDAS_ACT = replace(
+    OZ_ACT,
+    act_id="eu/reg/2014/910",
+    source_system="eurlex",
+    source_key="32014R0910",
+    jurisdiction="eu",
+    collection=None,
+    year=2014,
+    number="910",
+    citation="nařízení (EU) č. 910/2014",
+    title="Nařízení o elektronické identifikaci",
+)
+EIDAS_2024 = replace(
+    OZ_ACT_VERSION,
+    act_id=EIDAS_ACT.act_id,
+    version_id="eu/reg/2014/910/2024-10-18",
+    valid_from="2024-10-18",
+    valid_to=None,
+)
+EIDAS_ARTICLE = chunk_row("e", text="1. Toto nařízení…", number="1", label="Čl. 1", heading="")
+
+
+def test_eu_notice_names_the_source_its_license_and_the_authentic_text() -> None:
+    notice = SOURCE_NOTICES["eurlex"]
+
+    assert all(
+        words in notice
+        for words in ("EUR-Lex", "© Evropská unie", "CC BY 4.0", "Formex", "Úředním věstníku")
+    )
+
+
+def test_provision_of_an_eu_act_ends_with_the_notice_of_its_source() -> None:
+    provision = Provision(act=EIDAS_ACT, version=EIDAS_2024, rows=[EIDAS_ARTICLE])
+
+    output = format_provision(provision, "čl. 1")
+
+    assert output.endswith(f"*\n\n{SOURCE_NOTICES['eurlex']}")
+
+
 def test_missing_provision_says_which_version_lacks_it() -> None:
     output = format_provision(Provision(act=OZ_ACT, version=OZ_2026, rows=[]), "§ 9999")
 
@@ -156,7 +206,10 @@ def test_acts_are_listed_with_title_identifier_and_effective_version() -> None:
 def test_no_act_found_advises_citation() -> None:
     output = format_acts("xyz", date(2026, 6, 1), FoundActs(in_database=[], outside=[]))
 
-    assert output.startswith("Žádný akt neodpovídá „xyz“.")
+    assert output == (
+        "Žádný akt neodpovídá „xyz“. Zkus citaci (89/2012 Sb., (EU) 2016/679), "
+        "zkratku (OZ, GDPR) nebo slova z názvu aktu."
+    )
 
 
 AMENDING_ACT = replace(
@@ -175,7 +228,7 @@ def test_acts_outside_the_database_are_listed_apart_and_capped() -> None:
     assert output.splitlines()[:4] == [
         "# Akty pro „OZ“ (k 1. 6. 2026)",
         "",
-        "Akty Sbírky, jejichž text databáze nemá (novely, zrušené a jiné akty):",
+        "Další akty, jejichž text databáze nemá (novely, zrušené a jiné akty):",
         "- **270/2026 Sb.** – Zákon, kterým se mění zákon č. 89/2012 Sb., občanský zákoník "
         "(cz/sb/2026/270)",
     ]
@@ -211,6 +264,16 @@ def test_structure_without_divisions_says_so() -> None:
     assert output.endswith(
         "\n\nZnění nemá členění na části, hlavy ani díly (nebo jim nadpis neodpovídá)."
     )
+
+
+def test_structure_of_an_eu_act_ends_with_the_notice_of_its_source() -> None:
+    entry = OutlineEntry(
+        Division("/div_1", "KAPITOLA I", "OBECNÁ USTANOVENÍ"), 1, "Čl. 1", "Čl. 6", 6
+    )
+
+    output = format_structure(Structure(act=EIDAS_ACT, version=EIDAS_2024, entries=[entry]))
+
+    assert output.endswith(f"(Čl. 1 – Čl. 6, 6 jednotek)\n\n{SOURCE_NOTICES['eurlex']}")
 
 
 def test_act_changes_list_new_versions_and_changed_units() -> None:
@@ -272,7 +335,7 @@ def test_acts_outside_the_database_follow_the_acts_it_has() -> None:
 
     output = format_acts("občanský", date(2026, 6, 1), found)
 
-    assert "1. 1. 2026 do 31. 12. 2026\n\nAkty Sbírky, jejichž text databáze nemá" in output
+    assert "1. 1. 2026 do 31. 12. 2026\n\nDalší akty, jejichž text databáze nemá" in output
 
 
 def test_new_versions_are_listed_by_the_day_they_took_effect() -> None:
@@ -328,8 +391,10 @@ def test_missing_version_lists_the_versions_the_database_has() -> None:
     )
 
 
-def test_overview_counts_acts_and_versions_and_names_the_data_date() -> None:
-    output = format_overview(Overview(acts=2, versions=5, data_date="2026-11-27"), "vector")
+def test_overview_counts_acts_and_versions_and_names_the_data_date_of_each_source() -> None:
+    data_dates = {"esbirka": "2026-11-27", "eurlex": "2026-12-12"}
+
+    output = format_overview(Overview(acts=2, versions=5, data_dates=data_dates), "vector")
 
     assert output == (
         "# Databáze zákonů\n"
@@ -337,14 +402,15 @@ def test_overview_counts_acts_and_versions_and_names_the_data_date() -> None:
         "- akty: 2\n"
         "- znění: 5\n"
         "- data e-Sbírky k: 27. 11. 2026\n"
+        "- data EUR-Lexu k: 12. 12. 2026\n"
         "- způsob hledání: vector"
     )
 
 
-def test_overview_of_a_database_without_data_date_says_it_is_unknown() -> None:
-    output = format_overview(Overview(acts=0, versions=0, data_date=None), "vector")
+def test_overview_of_a_database_without_versions_says_it_has_no_data() -> None:
+    output = format_overview(Overview(acts=0, versions=0, data_dates={}), "vector")
 
-    assert "- data e-Sbírky k: neznámo" in output
+    assert "- data: žádná\n" in output
 
 
 def test_act_outside_the_database_names_the_acts_it_amends() -> None:
@@ -352,11 +418,19 @@ def test_act_outside_the_database_names_the_acts_it_amends() -> None:
 
     assert output == (
         f"Text aktu 270/2026 Sb. databáze nemá: **270/2026 Sb.** – {AMENDING_ACT.title} "
-        "(cz/sb/2026/270) je ve Sbírce, ale databáze vede jen platné předpisy, ne novely, "
+        "(cz/sb/2026/270) je v katalogu e-Sbírky, ale databáze vede jen platné předpisy, ne novely, "
         "zrušené a jiné akty.\n"
         "Akt mění tyto akty; ptej se na jejich znění:\n"
         "- **89/2012 Sb.** – Zákon občanský zákoník (cz/sb/2012/89)"
     )
+
+
+def test_eu_act_outside_the_database_is_in_the_catalog_of_eur_lex() -> None:
+    amending = replace(EIDAS_ACT, act_id="eu/reg/2024/1183", citation="nařízení (EU) 2024/1183")
+
+    output = format_act_outside_database(ActOutsideDatabaseError(amending, [EIDAS_ACT]))
+
+    assert "(eu/reg/2024/1183) je v katalogu EUR-Lexu, ale databáze" in output
 
 
 def test_act_outside_the_database_amending_nothing_is_only_described() -> None:

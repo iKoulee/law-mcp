@@ -7,7 +7,7 @@ hledání. Vrací doménové objekty; jak se ukážou čtenáři, řeší `law_p
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Protocol
 
@@ -44,7 +44,7 @@ class LibraryCatalog(Protocol):
 
     def version_count(self) -> int: ...
 
-    def data_date(self) -> str | None: ...
+    def data_dates(self) -> dict[str, str]: ...
 
 
 class LibraryChunks(Protocol):
@@ -66,7 +66,7 @@ class NoEffectiveVersionError(LookupError):
 
 
 class ActOutsideDatabaseError(LookupError):
-    """Akt je ve Sbírce (katalog ho zná), ale databáze jeho text nemá."""
+    """Akt zná katalog svého zdroje, ale databáze jeho text nemá."""
 
     def __init__(self, act: Act, amended: list[Act]) -> None:
         super().__init__(f"Text aktu {act.citation} databáze nemá.")
@@ -87,7 +87,7 @@ class FoundActs:
     """Akty, které dotaz jmenuje: ty, které databáze má, a ostatní akty katalogu."""
 
     in_database: list[ActOnDay]
-    outside: list[Act]  # akty Sbírky, jejichž text databáze nemá (novely, zrušené předpisy…)
+    outside: list[Act]  # akty katalogu, jejichž text databáze nemá (novely, zrušené předpisy…)
 
 
 @dataclass(frozen=True)
@@ -114,6 +114,7 @@ class SearchResult:
 
     act: Act | None
     hits: list[Hit]
+    source_systems: list[str] = field(default_factory=list)  # zdroje nalezených aktů, každý jednou
 
 
 @dataclass(frozen=True)
@@ -130,11 +131,11 @@ class ActChanges:
 
 @dataclass(frozen=True)
 class Overview:
-    """Kolik toho databáze má a k jakému dni jsou její data jistě aktuální."""
+    """Kolik toho databáze má a k jakému dni jsou data každého zdroje jistě aktuální."""
 
     acts: int
     versions: int
-    data_date: str | None
+    data_dates: dict[str, str]  # source_system → den
 
 
 class LawLibrary:
@@ -188,7 +189,8 @@ class LawLibrary:
         act = self._resolve(act_reference) if act_reference else None
         act_id = act.act_id if act else None
         scope = SearchScope(day=day, act_id=act_id, superseded=self._superseded(day, act_id))
-        return SearchResult(act=act, hits=self._search.search(query, scope, limit))
+        hits = self._search.search(query, scope, limit)
+        return SearchResult(act=act, hits=hits, source_systems=self._source_systems(hits))
 
     def act_changes(self, act_reference: str, since: date, until: date) -> ActChanges:
         """Znění aktu, která začala platit mezi dny, a jednotky, které se mezi nimi liší."""
@@ -220,8 +222,13 @@ class LawLibrary:
         return Overview(
             acts=len(self._catalog.acts()),
             versions=self._catalog.version_count(),
-            data_date=self._catalog.data_date(),
+            data_dates=self._catalog.data_dates(),
         )
+
+    def _source_systems(self, hits: Sequence[Hit]) -> list[str]:
+        sources = {act.act_id: act.source_system for act in self._catalog.acts()}
+        hit_acts = dict.fromkeys(hit.row["act_id"] for hit in hits)
+        return list(dict.fromkeys(sources[act_id] for act_id in hit_acts if act_id in sources))
 
     def _unit_changes(self, old: ActVersion | None, new: ActVersion | None) -> UnitChanges | None:
         if old is None or new is None:
