@@ -9,10 +9,13 @@ nenesou, a proto se odmítají.
 from __future__ import annotations
 
 import json
+import re
+from collections.abc import Collection, Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from chunk import Chunk
 from law_model import Act, ActVersion
 
 FORMAT_VERSION = 3
@@ -36,6 +39,29 @@ class ChunkFile:
     chunks: list[ChunkRecord]
 
 
+def chunk_records(chunks: Iterable[Chunk]) -> list[ChunkRecord]:
+    """Záznamy chunků v souboru; každý nese i svůj embed text."""
+    return [asdict(chunk) | {"embed_text": chunk.to_embed_text()} for chunk in chunks]
+
+
+def remove_stale_chunk_files(
+    directory: Path, chunk_file_name: re.Pattern[str], kept: Collection[Path]
+) -> list[Path]:
+    """Smaže z adresáře soubory chunků (jména podle vzoru), které nejsou mezi `kept`.
+
+    Adresář pak nese právě znění v rozsahu, takže indexer nedostane znění,
+    které z rozsahu vypadlo, se zastaralou platností. Jiné soubory zůstávají.
+    """
+    stale = sorted(
+        path
+        for path in directory.iterdir()
+        if chunk_file_name.fullmatch(path.name) and path not in kept
+    )
+    for path in stale:
+        path.unlink()
+    return stale
+
+
 def write_chunk_file(path: Path, chunk_file: ChunkFile) -> None:
     document = {
         "format_version": FORMAT_VERSION,
@@ -51,7 +77,8 @@ def read_chunk_file(path: Path) -> ChunkFile:
     if isinstance(document, list):
         raise ChunkFileError(
             f"{path.name} je ve starém formátu bez popisu aktu a znění. "
-            "Indexovat jdou jen soubory z chunker_esbirka.py."
+            "Indexovat jdou jen soubory chunků z chunker_esbirka.py, esbirka_load.py "
+            "a eurlex_load.py."
         )
     format_version = document.get("format_version")
     if format_version not in _READABLE_FORMATS:

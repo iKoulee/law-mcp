@@ -23,3 +23,10 @@
 "cz/sb/2016/250" = ["přestupkový zákon", "zákon o odpovědnosti za přestupky"]  # 250/2016 Sb.
 "cz/sb/2021/283" = ["stavební zákon"]                                  # 283/2021 Sb.
 "cz/sb/2000/128" = ["zákon o obcích", "obecní zřízení"]                # 128/2000 Sb.
+
+# Akty EU (eurlex_acts.toml)
+"eu/reg/2014/910" = ["eIDAS", "nařízení eIDAS"]                        # nařízení (EU) č. 910/2014
+"eu/reg/2016/679" = ["GDPR", "obecné nařízení o ochraně osobních údajů"]  # nařízení (EU) 2016/679
+"eu/reg/2022/2065" = ["DSA", "nařízení o digitálních službách", "akt o digitálních službách"]  # nařízení (EU) 2022/2065
+"eu/dir/2022/2555" = ["NIS2", "NIS 2", "směrnice NIS 2"]               # směrnice (EU) 2022/2555
+"eu/reg/2024/1689" = ["AI Act", "akt o umělé inteligenci"]             # nařízení (EU) 2024/1689

@@ -1,0 +1,237 @@
+{
+ "head": {
+  "link": [],
+  "vars": [
+   "version_celex",
+   "valid_from",
+   "consolidated_celex",
+   "consolidated_eli"
+  ]
+ },
+ "results": {
+  "distinct": false,
+  "ordered": true,
+  "bindings": [
+   {
+    "version_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "02022L2555-20221227"
+    },
+    "valid_from": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-12-27"
+    },
+    "consolidated_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022L2555"
+    },
+    "consolidated_eli": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#anyURI",
+     "value": "http://data.europa.eu/eli/dir/2022/2555/oj"
+    }
+   },
+   {
+    "version_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "02022L2555-20221227"
+    },
+    "valid_from": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-12-27"
+    },
+    "consolidated_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022L2555R(02)"
+    },
+    "consolidated_eli": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#anyURI",
+     "value": "http://data.europa.eu/eli/dir/2022/2555/corrigendum/2023-06-15/oj"
+    }
+   },
+   {
+    "version_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "02022L2555-20221227"
+    },
+    "valid_from": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-12-27"
+    },
+    "consolidated_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022L2555R(01)"
+    },
+    "consolidated_eli": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#anyURI",
+     "value": "http://data.europa.eu/eli/dir/2022/2555/corrigendum/2023-04-27/oj"
+    }
+   },
+   {
+    "version_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "02022L2555-20221227"
+    },
+    "valid_from": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-12-27"
+    },
+    "consolidated_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022L2555R(06)"
+    },
+    "consolidated_eli": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#anyURI",
+     "value": "http://data.europa.eu/eli/dir/2022/2555/corrigendum/2024-12-03/oj"
+    }
+   },
+   {
+    "version_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "02022L2555-20221227"
+    },
+    "valid_from": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-12-27"
+    },
+    "consolidated_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022L2555R(04)"
+    },
+    "consolidated_eli": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#anyURI",
+     "value": "http://data.europa.eu/eli/dir/2022/2555/corrigendum/2023-12-22/oj"
+    }
+   },
+   {
+    "version_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "02022L2555-20221227"
+    },
+    "valid_from": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-12-27"
+    },
+    "consolidated_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022L2555R(03)"
+    },
+    "consolidated_eli": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#anyURI",
+     "value": "http://data.europa.eu/eli/dir/2022/2555/corrigendum/2023-09-28/oj"
+    }
+   },
+   {
+    "version_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "02022L2555-20221227"
+    },
+    "valid_from": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-12-27"
+    },
+    "consolidated_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022L2555R(09)"
+    },
+    "consolidated_eli": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#anyURI",
+     "value": "http://data.europa.eu/eli/dir/2022/2555/corrigendum/2025-11-06/oj"
+    }
+   },
+   {
+    "version_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "02022L2555-20221227"
+    },
+    "valid_from": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-12-27"
+    },
+    "consolidated_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022L2555R(08)"
+    },
+    "consolidated_eli": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#anyURI",
+     "value": "http://data.europa.eu/eli/dir/2022/2555/corrigendum/2025-07-24/oj"
+    }
+   },
+   {
+    "version_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "02022L2555-20221227"
+    },
+    "valid_from": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-12-27"
+    },
+    "consolidated_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022L2555R(05)"
+    },
+    "consolidated_eli": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#anyURI",
+     "value": "http://data.europa.eu/eli/dir/2022/2555/corrigendum/2024-06-12/oj"
+    }
+   },
+   {
+    "version_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "02022L2555-20221227"
+    },
+    "valid_from": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-12-27"
+    },
+    "consolidated_celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022L2555R(07)"
+    },
+    "consolidated_eli": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#anyURI",
+     "value": "http://data.europa.eu/eli/dir/2022/2555/corrigendum/2025-04-04/oj"
+    }
+   }
+  ]
+ }
+}

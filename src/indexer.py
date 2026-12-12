@@ -1,10 +1,10 @@
 """
 Indexer zákonných chunků do LanceDB.
 
-Načte soubory chunků z chunker_esbirka.py (formát s popisem aktu a znění,
-viz chunk_file.py), nechá připojený model spočítat embeddingy a uloží je do
-LanceDB. Soubory ve starém formátu (holý seznam chunků z chunker_html.py)
-odmítne.
+Načte soubory chunků z chunker_esbirka.py, esbirka_load.py a eurlex_load.py
+(formát s popisem aktu a znění, viz chunk_file.py), nechá připojený model
+spočítat embeddingy a uloží je do LanceDB. Soubory ve starém formátu (holý
+seznam chunků z dřívějších chunkerů) odmítne.
 
 Model se připojuje přes embedding_backends.py; indexer sám žádné běhové
 prostředí nezná a dostává hotový `EmbeddingModel`.
@@ -19,7 +19,9 @@ souboru liší (nový obsah, chybějící nebo nový chunk, jiná platnost), se
 přepíše celé. Vektor se počítá jen pro text, jehož otisk obsahu databáze
 ještě nemá. Znění mimo vstup zůstávají jako historie; s --catalog (katalog
 vyhlášených znění z esbirka_load.py chunk) dostanou platnost z katalogu
-a znění, která katalog nevede, se smažou.
+a znění, která katalog nevede, se smažou. --catalog i --acts se zadávají
+jednou za každý zdroj; každý katalog posuzuje a nahrazuje jen svůj zdroj
+a dva katalogy téhož zdroje indexer odmítne dřív, než cokoli změní.
 
 Použití:
     # Základní (BAAI/bge-m3 v procesu přes sentence-transformers, ve změřené revizi)
@@ -50,11 +52,12 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 import lancedb
 from lancedb.pydantic import LanceModel, Vector
@@ -113,6 +116,17 @@ VERSION_GRACE = timedelta(seconds=30)
 
 class IncompatibleDatabaseError(RuntimeError):
     """Databáze vznikla v jiném schématu nebo jiným modelem, než jakým se teď indexuje."""
+
+
+class DuplicateCatalogError(ValueError):
+    """Dva katalogy téhož zdroje: nedá se říct, který z nich platí."""
+
+
+class SourceCatalog(Protocol):
+    """Katalog jednoho zdroje (znění nebo aktů)."""
+
+    @property
+    def source_system(self) -> str: ...
 
 
 @dataclass(frozen=True)
@@ -325,10 +339,10 @@ def index(
     recreate: bool = False,
     batch_size: int = BATCH_SIZE,
     skip_units: set[UnitRef] | None = None,
-    catalog: VersionCatalog | None = None,
+    catalogs: Sequence[VersionCatalog] = (),
     allowed_withdrawals: int = 0,
     aliases: Aliases | None = None,
-    act_catalog: ActCatalog | None = None,
+    act_catalogs: Sequence[ActCatalog] = (),
     version_grace: timedelta = VERSION_GRACE,
 ) -> IndexSummary:
     """
@@ -347,14 +361,18 @@ def index(
         batch_size: Počet chunků v jedné dávce pro model.
         skip_units: Jednotky, které se neindexují, ve všech zněních aktu a se všemi částmi
             (např. § 3080 občanského zákoníku, seznam zrušených zákonů).
-        catalog: Znění, která zdroj vyhlašuje, s jejich platností.
-        allowed_withdrawals: Kolik znění smí katalog smazat i nad meze, podle kterých
+        catalogs: Znění, která zdroje vyhlašují, s jejich platností; každý katalog posoudí
+            jen znění svého zdroje.
+        allowed_withdrawals: Kolik znění smí každý katalog smazat i nad meze, podle kterých
             se pozná neúplný katalog.
         aliases: Zkratky a ustálené názvy aktů; nahradí uložené. Bez nich uložené zůstanou.
-        act_catalog: Všechny akty zdroje a jejich novely; nahradí uložené. Bez něj uložený zůstane.
+        act_catalogs: Všechny akty zdrojů a jejich novely; každý nahradí uložený katalog
+            svého zdroje. Katalogy ostatních zdrojů zůstanou.
         version_grace: Jak dlouho po zápisu zůstane verze tabulky, kterou zápis vystřídal,
             aby ji mohl dočíst dotaz serveru, který začal před ním.
     """
+    _require_one_per_source(catalogs)
+    _require_one_per_source(act_catalogs)
     print("\n1) Načítám chunky...")
     chunk_files = _read_chunk_files(chunk_paths)
     chunks = _without_skipped(_merge_chunks(chunk_files), skip_units)
@@ -370,13 +388,13 @@ def index(
         table = _recreate_table(db, store, manifest)
     by_version = _by_version(_version_ids(chunk_files.values()), chunks)
     # Neúplný katalog se odmítne dřív, než se v databázi cokoli změní.
-    review = _review_catalog(catalog, store, set(by_version), allowed_withdrawals)
+    review = _review_catalogs(catalogs, store, set(by_version), allowed_withdrawals)
 
     # Akt a znění se zapisují před chunky, aby žádný chunk nezůstal bez svého znění.
     _register_versions(store, chunk_files.values())
     if aliases is not None:
         store.replace_aliases(aliases)
-    if act_catalog is not None:
+    for act_catalog in act_catalogs:
         store.replace_act_catalog(act_catalog)
     chunk_table = ChunkTable(table)
     print(f"   Tabulka má {chunk_table.count_rows()} záznamů.")
@@ -461,18 +479,38 @@ def _write_versions(writer: _VersionWriter, changed: dict[str, list[dict[str, An
         writer.write(version_id, version_chunks)
 
 
-def _review_catalog(
-    catalog: VersionCatalog | None,
+def _require_one_per_source(catalogs: Sequence[SourceCatalog]) -> None:
+    sources = Counter(catalog.source_system for catalog in catalogs)
+    repeated = sorted(source for source, count in sources.items() if count > 1)
+    if repeated:
+        raise DuplicateCatalogError(f"Víc katalogů téhož zdroje: {', '.join(repeated)}.")
+
+
+def _review_catalogs(
+    catalogs: Sequence[VersionCatalog],
     store: KnownVersions,
     input_versions: set[str],
     allowed_withdrawals: int,
 ) -> CatalogReview:
-    """Znění mimo vstup, která katalog vede s jinou platností nebo už nevede.
+    """Znění mimo vstup, která katalog jejich zdroje vede s jinou platností nebo už nevede.
 
-    Platnost znění ze vstupu dává jeho soubor. Bez katalogu se nic nemění.
+    Platnost znění ze vstupu dává jeho soubor. Bez katalogů se nic nemění.
     """
-    if catalog is None:
-        return CatalogReview(revalidated=[], withdrawn=[])
+    reviews = [
+        _review_catalog(catalog, store, input_versions, allowed_withdrawals) for catalog in catalogs
+    ]
+    return CatalogReview(
+        revalidated=[version for review in reviews for version in review.revalidated],
+        withdrawn=[version for review in reviews for version in review.withdrawn],
+    )
+
+
+def _review_catalog(
+    catalog: VersionCatalog,
+    store: KnownVersions,
+    input_versions: set[str],
+    allowed_withdrawals: int,
+) -> CatalogReview:
     known = [
         version
         for version in store.versions_from(catalog.source_system)
@@ -760,9 +798,12 @@ def main(arguments: Sequence[str] | None = None) -> None:
     ap.add_argument(
         "--catalog",
         type=Path,
+        action="append",
+        default=[],
         help=(
             "Katalog znění, která zdroj vyhlašuje (z esbirka_load.py chunk): znění mimo vstup "
-            "dostanou platnost z katalogu a znění, která katalog nevede, se smažou"
+            "dostanou platnost z katalogu a znění, která katalog nevede, se smažou; "
+            "opakuje se pro každý zdroj"
         ),
     )
     ap.add_argument(
@@ -784,16 +825,19 @@ def main(arguments: Sequence[str] | None = None) -> None:
     ap.add_argument(
         "--acts",
         type=Path,
+        action="append",
+        default=[],
         help=(
-            "Katalog všech aktů a jejich novel (z esbirka_load.py acts); nahradí uložený, "
-            "bez něj uložený zůstane"
+            "Katalog všech aktů a jejich novel (z esbirka_load.py acts); nahradí uložený katalog "
+            "téhož zdroje, katalogy jiných zdrojů a bez něj uložený zůstanou; "
+            "opakuje se pro každý zdroj"
         ),
     )
     ap.add_argument("--dry-run", action="store_true", help="Ověř chunky bez připojení modelu")
     args = ap.parse_args(arguments)
 
     # Ověř vstupní soubory
-    for path in [*args.inputs, *(path for path in (args.catalog, args.acts) if path)]:
+    for path in [*args.inputs, *args.catalog, *args.acts]:
         if not path.exists():
             print(f"Chyba: {path} neexistuje.", file=sys.stderr)
             sys.exit(1)
@@ -803,9 +847,9 @@ def main(arguments: Sequence[str] | None = None) -> None:
             dry_run(args.inputs)
             return
 
-        catalog = read_catalog(args.catalog) if args.catalog else None
+        catalogs = [read_catalog(path) for path in args.catalog]
         aliases = read_aliases(args.aliases)
-        act_catalog = read_act_catalog(args.acts) if args.acts else None
+        act_catalogs = [read_act_catalog(path) for path in args.acts]
         print(f"Připojuji model {args.model} ({args.backend})...")
         settings = BackendSettings(ollama_host=args.ollama_host, device=args.device)
         choice = model_choice(args.backend, args.model, args.revision)
@@ -817,16 +861,17 @@ def main(arguments: Sequence[str] | None = None) -> None:
             recreate=args.recreate,
             batch_size=args.batch_size,
             skip_units=set(args.skip) if args.skip else None,
-            catalog=catalog,
+            catalogs=catalogs,
             allowed_withdrawals=args.allow_withdrawals,
             aliases=aliases,
-            act_catalog=act_catalog,
+            act_catalogs=act_catalogs,
         )
     except (
         AliasError,
         ActCatalogFileError,
         ChunkFileError,
         CatalogFileError,
+        DuplicateCatalogError,
         ImplausibleCatalogError,
         IncompatibleDatabaseError,
         EmbeddingBackendError,

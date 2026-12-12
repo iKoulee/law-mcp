@@ -272,7 +272,7 @@ def test_chunk_skips_a_version_whose_units_share_a_node_path(
     summary = chunk_versions(store, tmp_path / "chunks", settings)
 
     assert summary.written == []
-    assert "stejnou cestu uzlu" in summary.skipped[0].reason
+    assert "stejné ID chunku" in summary.skipped[0].reason
 
 
 def test_chunk_reviews_the_corrections_of_each_version(

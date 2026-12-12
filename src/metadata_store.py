@@ -136,6 +136,7 @@ _VERSION_COLUMNS = (
     "version_id, act_id, valid_from, valid_to, is_promulgated, source_iri, retrieved_on"
 )
 _AMENDMENT_COLUMNS = "amending_act_id, amended_act_id, effective_from"
+_SOURCE_CATALOG = "SELECT act_id FROM catalog_act WHERE source_system = ?"
 _DIVISION_COLUMNS = "path, label, heading, depth, first_unit, last_unit, unit_count"
 
 
@@ -281,10 +282,19 @@ class SqliteMetadataStore:
         return by_act
 
     def replace_act_catalog(self, catalog: ActCatalog) -> None:
-        """Nahradí katalog všech aktů a jejich novel daným."""
+        """Nahradí katalog aktů a novel zdroje daného katalogu; katalogy jiných zdrojů zůstanou.
+
+        Novela patří zdroji, jehož katalog vede měnící nebo měněný akt: zdroje si
+        akty navzájem nemění a měnící akt katalog vede vždy, i když měněný chybí.
+        """
+        source = (catalog.source_system,)
         with self._transaction() as connection:
-            connection.execute("DELETE FROM catalog_act")
-            connection.execute("DELETE FROM amendment")
+            connection.execute(
+                f"DELETE FROM amendment WHERE amending_act_id IN ({_SOURCE_CATALOG}) "
+                f"OR amended_act_id IN ({_SOURCE_CATALOG})",
+                source * 2,
+            )
+            connection.execute("DELETE FROM catalog_act WHERE source_system = ?", source)
             connection.executemany(
                 f"INSERT INTO catalog_act ({_ACT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (astuple(act) for act in catalog.acts),
@@ -379,12 +389,15 @@ class SqliteMetadataStore:
             (count,) = connection.execute("SELECT COUNT(*) FROM version").fetchone()
         return int(count)
 
-    def data_date(self) -> str | None:
-        """Den, ke kterému jsou data jistě aktuální: nejstarší stažení znění. None bez znění."""
+    def data_dates(self) -> dict[str, str]:
+        """Den, ke kterému jsou data zdroje jistě aktuální (nejstarší stažení znění), po zdrojích."""
         with self._transaction() as connection:
-            row = connection.execute("SELECT MIN(retrieved_on) FROM version").fetchone()
-        oldest: str | None = row[0]
-        return oldest
+            rows = connection.execute(
+                "SELECT act.source_system, MIN(version.retrieved_on) FROM version "
+                "JOIN act ON act.act_id = version.act_id "
+                "GROUP BY act.source_system ORDER BY act.source_system"
+            ).fetchall()
+        return {source_system: oldest for source_system, oldest in rows}
 
     @contextmanager
     def _transaction(self) -> Iterator[sqlite3.Connection]:

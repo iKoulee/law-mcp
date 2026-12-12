@@ -1,7 +1,8 @@
 """Jak se odpovědi `LawLibrary` ukážou čtenáři nástrojů serveru (Markdown pro LLM).
 
-Výstup nese vždy akt (citaci), označení jednotky z e-Sbírky a znění, ze
-kterého text pochází, aby se dal citovat a ověřit.
+Výstup nese vždy akt (citaci), označení jednotky ze zdroje a znění, ze
+kterého text pochází, aby se dal citovat a ověřit; text zdroje s upozorněním
+(`SOURCE_NOTICES`) končí jím.
 """
 
 from __future__ import annotations
@@ -10,6 +11,8 @@ from collections.abc import Sequence
 from datetime import date
 from typing import Any
 
+import esbirka_model
+import eurlex_model
 from act_lookup import AmbiguousActError, UnknownActError
 from law_library import (
     ActChanges,
@@ -28,9 +31,23 @@ RESULT_SEPARATOR = "\n---\n"
 FOOTNOTES_HEADING = "Poznámky pod čarou:"
 # Víc položek seznamu změn by čtenáře zahltilo; zbytek se jen spočítá.
 MAX_LISTED_VERSIONS = 100
-# Podle slov z názvu najde katalog celé Sbírky stovky aktů; čtenáři stačí ty nejkratší.
+# Podle slov z názvu najde katalog všech aktů stovky aktů; čtenáři stačí ty nejkratší.
 MAX_LISTED_OUTSIDE_ACTS = 10
 _INDENT = "  "
+# Jméno zdroje ve 2. pádě („data e-Sbírky“); neznámý zdroj se jmenuje svým identifikátorem.
+SOURCE_NAMES_GENITIVE = {
+    esbirka_model.SOURCE_SYSTEM: "e-Sbírky",
+    eurlex_model.SOURCE_SYSTEM: "EUR-Lexu",
+}
+# Co musí čtenář vědět o textu ze zdroje: odkud je, pod jakou licencí a co je závazné.
+# Zdroj bez upozornění tu nemá záznam.
+SOURCE_NOTICES = {
+    eurlex_model.SOURCE_SYSTEM: (
+        "Zdroj: EUR-Lex, © Evropská unie, CC BY 4.0; text převeden z formátu Formex "
+        "a rozdělen na jednotky. Právně závazný je jen text zveřejněný v Úředním věstníku EU, "
+        "konsolidované znění slouží pouze pro informaci."
+    ),
+}
 _RETRY_WITH_CITATION = "Zopakuj dotaz s citací aktu."
 
 
@@ -63,7 +80,7 @@ def format_search(query: str, day: date, result: SearchResult) -> str:
     for rank, hit in enumerate(result.hits, start=1):
         parts.append(_format_hit(rank, hit.row, hit.similarity))
         parts.append(RESULT_SEPARATOR)
-    return "\n".join(parts)
+    return _with_notices("\n".join(parts), result.source_systems)
 
 
 def format_provision(provision: Provision, unit_label: str) -> str:
@@ -71,14 +88,15 @@ def format_provision(provision: Provision, unit_label: str) -> str:
     if not provision.rows:
         return f"{act.citation} nemá ve {_locative(version)} jednotku „{unit_label}“."
     units = _split_units(provision.rows)
-    return RESULT_SEPARATOR.join(_format_unit(act, version, rows) for rows in units)
+    text = RESULT_SEPARATOR.join(_format_unit(act, version, rows) for rows in units)
+    return _with_notices(text, [act.source_system])
 
 
 def format_acts(query: str, day: date, found: FoundActs) -> str:
     if not found.in_database and not found.outside:
         return (
-            f"Žádný akt neodpovídá „{query}“. Zkus citaci (89/2012 Sb.), zkratku (OZ) "
-            "nebo slova z názvu aktu."
+            f"Žádný akt neodpovídá „{query}“. Zkus citaci (89/2012 Sb., (EU) 2016/679), "
+            "zkratku (OZ, GDPR) nebo slova z názvu aktu."
         )
     sections = [[f"- {_act_line(act_on_day)}" for act_on_day in found.in_database]]
     if found.outside:
@@ -96,7 +114,7 @@ def format_structure(structure: Structure) -> str:
     if not structure.entries:
         lines.append("Znění nemá členění na části, hlavy ani díly (nebo jim nadpis neodpovídá).")
     lines.extend(_entry_line(entry) for entry in structure.entries)
-    return "\n".join(lines)
+    return _with_notices("\n".join(lines), [structure.act.source_system])
 
 
 def format_act_changes(changes: ActChanges, since: date, until: date) -> str:
@@ -135,14 +153,17 @@ def format_new_versions(found: Sequence[ActOnDay], since: date, until: date) -> 
 
 
 def format_overview(overview: Overview, search_method: str) -> str:
-    data_date = czech_date(overview.data_date) if overview.data_date else "neznámo"
+    data_lines = [
+        f"- data {_source_genitive(source)} k: {czech_date(day)}"
+        for source, day in overview.data_dates.items()
+    ]
     return "\n".join(
         [
             "# Databáze zákonů",
             "",
             f"- akty: {overview.acts}",
             f"- znění: {overview.versions}",
-            f"- data e-Sbírky k: {data_date}",
+            *(data_lines or ["- data: žádná"]),
             f"- způsob hledání: {search_method}",
         ]
     )
@@ -171,9 +192,11 @@ def format_ambiguous_act(error: AmbiguousActError) -> str:
 
 
 def format_act_outside_database(error: ActOutsideDatabaseError) -> str:
+    act = error.act
     lines = [
-        f"Text aktu {error.act.citation} databáze nemá: {_act_reference(error.act)} je ve Sbírce, ale databáze vede jen platné "
-        "předpisy, ne novely, zrušené a jiné akty."
+        f"Text aktu {act.citation} databáze nemá: {_act_reference(act)} je v katalogu "
+        f"{_source_genitive(act.source_system)}, ale databáze vede jen platné předpisy, "
+        "ne novely, zrušené a jiné akty."
     ]
     if error.amended:
         lines.append("Akt mění tyto akty; ptej se na jejich znění:")
@@ -222,6 +245,22 @@ def _format_unit(act: Act, version: ActVersion, rows: list[dict[str, Any]]) -> s
     return "\n".join(lines)
 
 
+def _source_genitive(source_system: str) -> str:
+    return SOURCE_NAMES_GENITIVE.get(source_system, source_system)
+
+
+def _with_notices(text: str, source_systems: Sequence[str]) -> str:
+    """Text s upozorněními zdrojů na konci, každým jednou."""
+    notices = [
+        SOURCE_NOTICES[source]
+        for source in dict.fromkeys(source_systems)
+        if source in SOURCE_NOTICES
+    ]
+    if not notices:
+        return text
+    return "\n\n".join([text.rstrip("\n"), *notices])
+
+
 def _split_units(rows: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
     """Řádky po jednotkách: víc jednotek stejného označení (články příloh) zvlášť."""
     units: list[list[dict[str, Any]]] = []
@@ -258,7 +297,7 @@ def _act_line(found: ActOnDay) -> str:
 
 
 def _outside_act_lines(acts: Sequence[Act]) -> list[str]:
-    lines = ["Akty Sbírky, jejichž text databáze nemá (novely, zrušené a jiné akty):"]
+    lines = ["Další akty, jejichž text databáze nemá (novely, zrušené a jiné akty):"]
     lines.extend(f"- {_act_reference(act)}" for act in acts[:MAX_LISTED_OUTSIDE_ACTS])
     if len(acts) > MAX_LISTED_OUTSIDE_ACTS:
         lines.append(f"- … a dalších {len(acts) - MAX_LISTED_OUTSIDE_ACTS}")

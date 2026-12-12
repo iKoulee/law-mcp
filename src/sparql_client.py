@@ -1,8 +1,7 @@
 """
-Klient SPARQL endpointu otevřených dat e-Sbírky.
+Klient SPARQL endpointu: rozhraní pro dotazy a jeho implementace nad HTTP.
 
-Endpoint je veřejný a bez registrace. Hodí se na dotazy na jeden akt;
-plošné dotazy přes celou Sbírku vyprší.
+Adresu endpointu dává ten, kdo klienta skládá; modul žádný zdroj nezná.
 """
 
 from __future__ import annotations
@@ -12,7 +11,6 @@ import urllib.parse
 import urllib.request
 from typing import Any, Protocol
 
-SPARQL_ENDPOINT = "https://opendata.eselpoint.gov.cz/sparql"
 USER_AGENT = "legal-mcp/0.1"
 TIMEOUT_S = 180
 
@@ -38,7 +36,7 @@ class HttpSparqlClient:
 
     def __init__(
         self,
-        endpoint: str = SPARQL_ENDPOINT,
+        endpoint: str,
         user_agent: str = USER_AGENT,
         timeout_s: float = TIMEOUT_S,
     ) -> None:

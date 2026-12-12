@@ -23,7 +23,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     uv sync --locked --no-dev --no-install-project \
         --extra sentence-transformers --extra "${TORCH_VARIANT}"
-COPY aliases.toml ./
+COPY aliases.toml eurlex_acts.toml ./
 COPY corrections/ corrections/
 COPY src/ src/
 

@@ -17,8 +17,9 @@ from typing import Any
 import pytest
 
 import chunker_esbirka
+from chunk import DuplicateChunkIdError
 from chunk_file import read_chunk_file
-from chunker_esbirka import DuplicateChunkIdError, build_chunks
+from chunker_esbirka import build_chunks
 from conftest import (
     CITATION_QUERY,
     FRAGMENTS_QUERY,
@@ -36,6 +37,7 @@ from esbirka_catalog import EsbirkaCatalog
 from esbirka_corrections import Correction, Expectation, Operation
 from esbirka_model import EsbirkaChunk, Fragment, Version
 from law_model import Division
+from unit_splitting import MAX_CHUNK_CHARS
 
 OZ_BREADCRUMB_ODDIL_1 = (
     "ČÁST PRVNÍ OBECNÁ ČÁST > HLAVA II OSOBY > Díl 2 Fyzické osoby > Oddíl 1 Obecná ustanovení"
@@ -653,7 +655,7 @@ FOREIGN_HEADING_CORRECTION = Correction(
 )
 
 
-def corrected_chunks(max_chars: int = chunker_esbirka.MAX_CHUNK_CHARS) -> list[EsbirkaChunk]:
+def corrected_chunks(max_chars: int = MAX_CHUNK_CHARS) -> list[EsbirkaChunk]:
     """§ 57 bez nadpisu za § 56a, jehož vlastní nadpis se na něj přenáší."""
     fragments = [
         fragment("/1/", "Paragraf", "§ 56a"),
@@ -930,7 +932,7 @@ def test_cli_exits_with_error_when_two_units_share_a_node_path(
         run_cli(oz_client, OZ, "--date", "2026-11-27")
 
     assert exit_info.value.code == 1
-    assert "Chyba: Dvě jednotky znění mají stejnou cestu uzlu" in capsys.readouterr().err
+    assert "Chyba: Dvě jednotky znění mají stejné ID chunku" in capsys.readouterr().err
 
 
 # ---------------------------------------------------------------------------

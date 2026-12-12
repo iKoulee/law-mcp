@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from conftest import DUMP_PUBLISHED_AT, FakeDumpResponse, FakeDumpServer
-from esbirka_download import DUMP_BASE_URL, DownloadError, DownloadSummary, download_dumps
+from conftest import DUMP_PUBLISHED_AT, FakeDumpServer, FakeHttpResponse
+from esbirka_download import DUMP_BASE_URL, DownloadSummary, download_dumps
+from http_download import DownloadError
 
 VERSIONS = "001PravniAktZneni.json.gz"
 ACTS = "002PravniAkt.json.gz"
@@ -76,7 +77,7 @@ def test_a_dump_the_server_does_not_have_fails_with_its_name(
 
 
 def test_an_unreachable_server_fails_with_the_name_of_the_dump(tmp_path: Path) -> None:
-    def unreachable(request: urllib.request.Request, *, timeout: float) -> FakeDumpResponse:
+    def unreachable(request: urllib.request.Request, *, timeout: float) -> FakeHttpResponse:
         raise urllib.error.URLError("Name or service not known")
 
     with pytest.raises(DownloadError, match=f"{VERSIONS}: .*Name or service not known"):

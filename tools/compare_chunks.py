@@ -2,8 +2,9 @@
 Porovná dva JSON soubory s chunky téhož předpisu (např. dvě znění nebo výstupy
 chunkeru s jiným nastavením).
 
-Čte holý seznam chunků (chunker_html.py, dříve i chunker z docx) i soubor chunků
-s popisem aktu a znění (chunker_esbirka.py).
+Čte holý seznam chunků (výstup dřívějších chunkerů z docx a HTML) i soubor
+chunků s popisem aktu a znění (chunker_esbirka.py, esbirka_load.py,
+eurlex_load.py).
 
 Páruje chunky podle čísla paragrafu a hlásí rozdíly v sadě paragrafů,
 v textech a v nadpisech. Texty se před porovnáním normalizují (mezery,

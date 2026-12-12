@@ -4,14 +4,60 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from functools import lru_cache
 
 from czech_text import contains_words, fold
 from law_model import Act
 
-# „89/2012 Sb.“, „89/2012“, „1/2000 Sb. m. s.“; za rokem smí být jen označení sbírky.
-_CITATION = re.compile(r"(?P<number>\d+[a-z]?)\s*/\s*(?P<year>\d{4})(?P<collection>.*)")
-# Označení sbírky v citaci bez mezer a teček → kód sbírky
-_COLLECTIONS = {"sb": "sb", "sbms": "sm"}
+# Citace bez diakritiky a malými písmeny: úvodní slova („zakon c.“, „narizeni“),
+# označení v závorce („(eu)“), dvě čísla v pořadí, jak je zdroj píše („89/2012“,
+# „2024/1183“, „n1/1945“), označení za lomítkem („/es“) a označení sbírky („sb. m. s.“).
+_CITATION = re.compile(
+    r"[a-z\s.,]*?"
+    r"(?:\((?P<parenthesized>[a-z\s,]+)\)\s*)?"
+    r"(?:c\.\s*)?"
+    r"(?P<first>[a-z]?\d+[a-z]?)\s*/\s*(?P<second>\d+)"
+    r"(?:\s*/\s*(?P<slashed>[a-z]+))?"
+    r"(?P<trailing>[a-z\s.]*)"
+)
+_MARK_FILLER = re.compile(r"[\s.,]")
+# Pamatované citace: celý katalog aktů (46 134 aktů e-Sbírky v prosinci 2026) s rezervou;
+# dotazy serveru ho tedy nezvětšují bez omezení.
+_CITATION_CACHE_SIZE = 2**17
+
+
+@dataclass(frozen=True)
+class Citation:
+    """Citace aktu: dvě čísla v pořadí, jak je zdroj píše, a označení sbírky nebo řady.
+
+    Označení je bez mezer a teček: „sb“, „sbms“ (Sb. m. s.), „uli“ (Ú. l. I), „eu“, „es“.
+    """
+
+    numbers: tuple[str, str]
+    mark: str | None
+
+    def names(self, other: Citation) -> bool:
+        """Jmenuje citace (dotaz) akt s citací `other`? Bez označení jmenuje akt každé sbírky."""
+        return self.numbers == other.numbers and self.mark in (None, other.mark)
+
+
+@lru_cache(maxsize=_CITATION_CACHE_SIZE)
+def parse_citation(text: str) -> Citation | None:
+    """Citace z textu dotazu i z citace uložené u aktu; None, když text citací není.
+
+    Výsledek se pamatuje, protože se rozebírají citace celého katalogu aktů.
+    """
+    match = _CITATION.fullmatch(fold(text).strip())
+    if match is None:
+        return None
+    marks = {
+        _MARK_FILLER.sub("", match[group] or "")
+        for group in ("parenthesized", "slashed", "trailing")
+    } - {""}
+    if len(marks) > 1:
+        return None
+    return Citation((match["first"], match["second"]), next(iter(marks), None))
 
 
 class UnknownActError(LookupError):
@@ -84,20 +130,15 @@ class ActFinder:
         ]
 
     def _by_citation(self, query: str) -> list[Act]:
-        match = _CITATION.fullmatch(fold(query))
-        if match is None:
+        citation = parse_citation(query)
+        if citation is None:
             return []
-        collection_mark = re.sub(r"[\s.]", "", match["collection"])
-        if collection_mark and collection_mark not in _COLLECTIONS:
-            return []
-        collection = _COLLECTIONS.get(collection_mark)
-        return [
-            act
-            for act in self._acts
-            if act.number == match["number"]
-            and act.year == int(match["year"])
-            and collection in (None, act.collection)
-        ]
+        return [act for act in self._acts if _is_named_by(citation, act)]
+
+
+def _is_named_by(citation: Citation, act: Act) -> bool:
+    stored = parse_citation(act.citation)
+    return stored is not None and citation.names(stored)
 
 
 def _unique(acts: list[Act]) -> list[Act]:

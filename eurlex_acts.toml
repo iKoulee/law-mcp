@@ -1,0 +1,13 @@
+# Akty EU, které se indexují (české konsolidované znění z EUR-Lex, viz eurlex_load.py).
+# Akt se jmenuje číslem CELEX, pod kterým ho vede Cellar: 3 (legislativa), rok,
+# druh (R nařízení, L směrnice, D rozhodnutí) a číslo. Zkratky aktů jsou v aliases.toml.
+# Akt vyřazený ze seznamu se při další aktualizaci z databáze smaže i se všemi zněními.
+
+acts = [
+    "32014R0910",  # nařízení (EU) č. 910/2014, eIDAS
+    "32015R1502",  # prováděcí nařízení (EU) 2015/1502, úrovně záruky elektronické identifikace
+    "32016R0679",  # nařízení (EU) 2016/679, GDPR
+    "32022R2065",  # nařízení (EU) 2022/2065, DSA
+    "32022L2555",  # směrnice (EU) 2022/2555, NIS2
+    "32024R1689",  # nařízení (EU) 2024/1689, AI Act
+]
