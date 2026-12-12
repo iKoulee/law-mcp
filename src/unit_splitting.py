@@ -16,6 +16,9 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Protocol, Self
 
+# Limit záhlaví a textu jedné části ve znacích; měřením ve fázi 3 zůstal 8000.
+# Co se do kontextu modelu nevejde, model zkrátí.
+MAX_CHUNK_CHARS = 8_000
 _LINE_SEPARATOR = "\n"
 _PART_ID_SEPARATOR = "#"
 
@@ -54,6 +57,32 @@ class PlannedPart[N]:
     number: int
     count: int
 
+    @classmethod
+    def whole(cls, content: list[N], members: list[N]) -> PlannedPart[N]:
+        """Jednotka jako jediná část."""
+        return cls(content, members, number=1, count=1)
+
+
+class HeadedChunk(Protocol):
+    """Chunk, jehož embed text začíná záhlavím (hierarchie, označení, nadpis)."""
+
+    def embed_header(self) -> str: ...
+
+
+def chunk_parts[N: SplittableNode, C: HeadedChunk](
+    whole: PlannedPart[N], max_chars: int, make_chunk: Callable[[PlannedPart[N]], C]
+) -> list[C]:
+    """Chunky jednotky: jeden, nebo po jednom na část, když by záhlaví a text přesáhly limit.
+
+    Záhlaví je ve všech částech stejné, limit textu se proto počítá ze záhlaví celé jednotky.
+    """
+    whole_chunk = make_chunk(whole)
+    text_limit = max_chars - len(whole_chunk.embed_header()) - len(_LINE_SEPARATOR)
+    parts = plan_parts(whole.content, whole.members, text_limit)
+    if len(parts) == 1:
+        return [whole_chunk]
+    return [make_chunk(part) for part in parts]
+
 
 def plan_parts[N: SplittableNode](
     content: list[N], members: list[N], text_limit: int
@@ -64,7 +93,7 @@ def plan_parts[N: SplittableNode](
     """
     pieces = split_into_parts(content, text_limit)
     if len(pieces) == 1:
-        return [PlannedPart(content, members, number=1, count=1)]
+        return [PlannedPart.whole(content, members)]
     in_content = set(content)
     outside_content = [node for node in members if node not in in_content]
     return [

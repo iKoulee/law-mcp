@@ -8,12 +8,23 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from typing import Self
 
 from law_model import Division
 
 FOOTNOTES_HEADING = "Poznámky pod čarou:"
+_BREADCRUMB_SEPARATOR = " > "
+
+
+class DuplicateChunkIdError(ValueError):
+    """Dvě jednotky jednoho znění mají stejné ID chunku."""
+
+
+def breadcrumb(divisions: Iterable[Division]) -> str:
+    """Hierarchie nad jednotkou: prvky členění s názvy od nejvyššího („HLAVA II > Koupě“)."""
+    return _BREADCRUMB_SEPARATOR.join(division.title for division in divisions)
 
 
 @dataclass
@@ -93,3 +104,12 @@ class UnitChunk(Chunk):
     def sealed(self) -> Self:
         """Týž chunk s otiskem svého embed textu (`content_hash`)."""
         return replace(self, content_hash=hashlib.sha256(self.to_embed_text().encode()).hexdigest())
+
+
+def require_unique_ids(chunks: Iterable[Chunk]) -> None:
+    """Ověří, že žádné dva chunky znění nemají stejné ID (`DuplicateChunkIdError`)."""
+    seen: set[str] = set()
+    for chunk in chunks:
+        if chunk.id in seen:
+            raise DuplicateChunkIdError(f"Dvě jednotky znění mají stejné ID chunku: {chunk.id}")
+        seen.add(chunk.id)

@@ -141,6 +141,19 @@ def official_journal_version_id(act: str) -> str:
     return f"{act}/{OFFICIAL_JOURNAL_VERSION}"
 
 
+def version_eli(version_id: str) -> str:
+    """ELI znění: `eu/reg/2014/910/2024-10-18` → `http://data.europa.eu/eli/reg/2014/910/2024-10-18`.
+
+    Text v Úředním věstníku (`…/oj`) má ELI díla.
+    """
+    return ELI_PREFIX + eli_path(version_id)
+
+
+def eli_path(version_id: str) -> str:
+    """Znění, jak ho jmenuje ELI za svým začátkem: `reg/2014/910/2024-10-18`."""
+    return version_id.removeprefix(f"{JURISDICTION}/")
+
+
 def require_celex(celex: str) -> str:
     """Číslo CELEX beze změny; jiné znaky (uvozovky, lomítka) jsou `CellarError`.
 

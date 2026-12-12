@@ -26,11 +26,10 @@ from pathlib import Path
 from typing import NoReturn, Protocol
 
 from act_catalog import write_act_catalog
+from chunk import DuplicateChunkIdError
 from chunk_file import write_chunk_file
 from chunker_esbirka import (
     DEFAULT_CORRECTIONS_DIR,
-    MAX_CHUNK_CHARS,
-    DuplicateChunkIdError,
     build_chunks,
     chunk_file,
     report_corrections,
@@ -59,6 +58,7 @@ from esbirka_model import (
 )
 from esbirka_scope import published_versions, select_versions
 from esbirka_version_dump import VersionRecord, version_record_from_item
+from unit_splitting import MAX_CHUNK_CHARS
 from version_catalog import Validity, VersionCatalog, write_catalog
 
 VERSIONS_DUMP = "001PravniAktZneni.json.gz"

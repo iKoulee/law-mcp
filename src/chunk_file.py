@@ -9,10 +9,12 @@ nenesou, a proto se odmítají.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from chunk import Chunk
 from law_model import Act, ActVersion
 
 FORMAT_VERSION = 3
@@ -34,6 +36,11 @@ class ChunkFile:
     act: Act
     version: ActVersion
     chunks: list[ChunkRecord]
+
+
+def chunk_records(chunks: Iterable[Chunk]) -> list[ChunkRecord]:
+    """Záznamy chunků v souboru; každý nese i svůj embed text."""
+    return [asdict(chunk) | {"embed_text": chunk.to_embed_text()} for chunk in chunks]
 
 
 def write_chunk_file(path: Path, chunk_file: ChunkFile) -> None:
