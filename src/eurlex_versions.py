@@ -84,11 +84,12 @@ def _day_before(day: str) -> str:
 def versions_in_scope(versions: Sequence[ActVersion], day: date) -> list[ActVersion]:
     """Znění aktu, která se indexují: znění účinné ke dni a všechna pozdější konsolidovaná.
 
-    Text z Úředního věstníku jen u aktu bez konsolidovaných znění: vedle nich
-    formálně platí také, ale přednost mají ona.
+    Text z Úředního věstníku jen tehdy, když ke dni není účinné žádné konsolidované
+    znění (akt bez nich, nebo dřív, než první začne): vedle nich formálně platí také,
+    ale přednost mají ona (`effective_version`).
     """
     consolidated = [version for version in versions if not version.is_promulgated]
-    effective = effective_version(consolidated or versions, day)
+    effective = effective_version(versions, day)
     return [
         version
         for version in versions

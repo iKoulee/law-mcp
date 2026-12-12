@@ -114,6 +114,14 @@ def test_scope_of_an_act_without_consolidated_versions_is_its_text_of_the_offici
     assert version_ids(versions_in_scope(versions, date(2026, 12, 11))) == ["eu/reg/2014/910/oj"]
 
 
+def test_scope_before_the_first_consolidated_version_starts_with_the_official_journal() -> None:
+    versions = act_versions(EIDAS, EIDAS_VERSIONS[-1:], RETRIEVED_ON)
+
+    in_scope = versions_in_scope(versions, date(2024, 9, 1))
+
+    assert version_ids(in_scope) == ["eu/reg/2014/910/oj", "eu/reg/2014/910/2024-10-18"]
+
+
 def test_scope_of_an_act_no_longer_in_force_is_empty() -> None:
     ended = replace(EIDAS, end_of_validity="2025-12-31")
     versions = act_versions(ended, EIDAS_VERSIONS, RETRIEVED_ON)
