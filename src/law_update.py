@@ -1,20 +1,24 @@
 """
-Prvotní naplnění i měsíční aktualizace databáze z hromadných dumpů e-Sbírky jedním příkazem.
+Prvotní naplnění i měsíční aktualizace databáze z e-Sbírky a z EUR-Lexu jedním příkazem.
 
 Stáhne dumpy 001, 002, 003, 004 a 007 (jen ty, které se od minula změnily), složí
 z nich znění v rozsahu (esbirka_load.py import a chunk), katalog všech aktů
-(esbirka_load.py acts) a zaindexuje soubory chunků (indexer.py s katalogy).
+(esbirka_load.py acts), načte akty EU ze seznamu z Cellaru (eurlex_load.py)
+a zaindexuje soubory chunků obou zdrojů (indexer.py s katalogy obou zdrojů).
+Chyba kteréhokoli kroku zastaví aktualizaci dřív, než začne indexer.
 Nová databáze se založí; existující se aktualizuje, takže prvotní naplnění
 a měsíční aktualizace jsou týž příkaz.
 
 Pracovní adresář (--work) drží dumpy, úložiště fragmentů, soubory chunků
 a katalogy mezi běhy:
     <work>/dumps/  <work>/fragments.sqlite  <work>/chunks/  <work>/catalog.json  <work>/acts.json
+    <work>/eurlex/ (formex/, chunks/, catalog.json, acts.json)
 
 Použití:
     python src/law_update.py --work esbirka --db ./law_db
     python src/law_update.py --device cuda                # indexování na GPU
     python src/law_update.py --no-download                # dumpy už jsou v <work>/dumps
+    python src/law_update.py --no-eurlex                  # bez Cellaru; akty EU v databázi zůstanou
 """
 
 from __future__ import annotations
@@ -27,18 +31,46 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import NoReturn
+from typing import NoReturn, Protocol
 
 import esbirka_load
+import eurlex_load
 import indexer
 from esbirka_act_dump import ACTS_DUMP, AMENDMENT_LINKS_DUMP
 from esbirka_download import download_dumps
 from esbirka_load import NODES_DUMP, TEXTS_DUMP, VERSIONS_DUMP
+from eurlex_load import EurlexWork
 from http_download import DownloadError, Opener
+from sparql_client import SparqlClient
 
 DUMPS = (VERSIONS_DUMP, ACTS_DUMP, NODES_DUMP, TEXTS_DUMP, AMENDMENT_LINKS_DUMP)
 DEFAULT_WORK = Path("esbirka")
 DEFAULT_DB = Path(os.getenv("LAW_DB_PATH", "./law_db"))
+
+
+@dataclass(frozen=True)
+class Connections:
+    """Odkud aktualizace čte data; testy je nahradí.
+
+    Bez klienta Cellaru a openeru Formexu si je `eurlex_load` sestaví sám
+    (s pauzou mezi požadavky).
+    """
+
+    dumps: Opener = urllib.request.urlopen
+    cellar: SparqlClient | None = None
+    formex: Opener | None = None
+
+
+class IndexedSource(Protocol):
+    """Co zdroj předá indexeru: soubory chunků, katalog znění a katalog aktů."""
+
+    @property
+    def catalog(self) -> Path: ...
+
+    @property
+    def acts(self) -> Path: ...
+
+    def chunk_files(self) -> list[Path]: ...
 
 
 @dataclass(frozen=True)
@@ -67,20 +99,28 @@ class WorkDirectory:
     def acts(self) -> Path:
         return self.root / "acts.json"
 
+    @property
+    def eurlex(self) -> EurlexWork:
+        return EurlexWork(self.root / "eurlex")
+
     def chunk_files(self) -> list[Path]:
         return sorted(self.chunks.glob("*.json"))
 
 
 def main(
     arguments: Sequence[str] | None = None,
-    opener: Opener = urllib.request.urlopen,
+    connections: Connections | None = None,
     today: date | None = None,
 ) -> None:
     args = _parser().parse_args(arguments)
+    connections = connections or Connections()
     work = WorkDirectory(args.work)
     if args.download:
-        _download(work.dumps, opener)
-    _compose(work, today or date.today())
+        _download(work.dumps, connections.dumps)
+    day = today or date.today()
+    _compose(work, day)
+    if args.eurlex:
+        _compose_eurlex(work.eurlex, args, connections, day)
     _index(work, args)
 
 
@@ -95,19 +135,39 @@ def _compose(work: WorkDirectory, day: date) -> None:
     esbirka_load.main(["acts", str(work.dumps), "--output", str(work.acts)], today=day)
 
 
+def _compose_eurlex(
+    work: EurlexWork, args: argparse.Namespace, connections: Connections, day: date
+) -> None:
+    """Akty EU ze seznamu jako soubory chunků a jejich katalogy (eurlex_load.py)."""
+    eurlex_load.main(
+        ["--work", str(work.root), *_option("--acts", args.eurlex_acts)],
+        client=connections.cellar,
+        opener=connections.formex,
+        today=day,
+    )
+
+
 def _index(work: WorkDirectory, args: argparse.Namespace) -> None:
-    chunk_files = work.chunk_files()
-    if not chunk_files:
+    if not work.chunk_files():
         _fail(f"Žádné znění nemá soubor chunků v {work.chunks}, není co indexovat.")
+    sources: list[IndexedSource] = [work, work.eurlex] if args.eurlex else [work]
     indexer.main(
         [
-            *(str(path) for path in chunk_files),
+            *(str(path) for source in sources for path in source.chunk_files()),
             *("--db", str(args.db)),
-            *("--catalog", str(work.catalog), "--acts", str(work.acts)),
+            *_catalog_options(sources),
             *("--allow-withdrawals", str(args.allow_withdrawals)),
             *_device(args.device),
         ]
     )
+
+
+def _catalog_options(sources: Sequence[IndexedSource]) -> list[str]:
+    return [
+        option
+        for source in sources
+        for option in ("--catalog", str(source.catalog), "--acts", str(source.acts))
+    ]
 
 
 def _download(directory: Path, opener: Opener) -> None:
@@ -125,12 +185,16 @@ def _fail(message: str) -> NoReturn:
 
 
 def _device(device: str | None) -> list[str]:
-    return ["--device", device] if device else []
+    return _option("--device", device)
+
+
+def _option(name: str, value: object | None) -> list[str]:
+    return [name, str(value)] if value is not None else []
 
 
 def _parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
-        description="Naplň nebo aktualizuj databázi z hromadných dumpů e-Sbírky."
+        description="Naplň nebo aktualizuj databázi z hromadných dumpů e-Sbírky a z EUR-Lexu."
     )
     ap.add_argument(
         "--work",
@@ -148,7 +212,19 @@ def _parser() -> argparse.ArgumentParser:
         "--no-download",
         dest="download",
         action="store_false",
-        help="Nestahuj dumpy, použij ty, které už jsou v <work>/dumps",
+        help="Nestahuj dumpy, použij ty, které už jsou v <work>/dumps (Cellar se ptá dál)",
+    )
+    ap.add_argument(
+        "--no-eurlex",
+        dest="eurlex",
+        action="store_false",
+        help="Vynech akty EU; jejich znění v databázi zůstanou, jak jsou",
+    )
+    ap.add_argument(
+        "--eurlex-acts",
+        type=Path,
+        metavar="SOUBOR",
+        help="Seznam aktů EU (výchozí: eurlex_acts.toml v repozitáři)",
     )
     ap.add_argument(
         "--allow-withdrawals",

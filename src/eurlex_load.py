@@ -393,6 +393,9 @@ class EurlexWork:
     def acts(self) -> Path:
         return self.root / "acts.json"
 
+    def chunk_files(self) -> list[Path]:
+        return sorted(self.chunks.glob("*.json"))
+
 
 def main(
     argv: Sequence[str] | None = None,
