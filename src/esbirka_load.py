@@ -328,7 +328,7 @@ def _parser(today: date) -> argparse.ArgumentParser:
     )
     _add_store_argument(importing, help_suffix="; jeho obsah se nahradí")
     chunking = commands.add_parser(
-        "chunk", help="Zapiš soubor chunků (formát 2) každého znění v úložišti."
+        "chunk", help="Zapiš soubor chunků (formát 4) každého znění v úložišti."
     )
     _add_store_argument(chunking)
     chunking.add_argument(

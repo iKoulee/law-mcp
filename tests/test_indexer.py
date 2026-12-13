@@ -10,6 +10,7 @@ LanceDB je skutečná v `tmp_path`.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
@@ -22,7 +23,7 @@ import chunker_esbirka
 import indexer
 from act_aliases import DEFAULT_ALIASES_FILE, read_aliases
 from act_catalog import ActCatalog, write_act_catalog
-from chunk_file import ChunkFile, ChunkFileError, write_chunk_file
+from chunk_file import ChunkFile, ChunkFileError, read_chunk_file, write_chunk_file
 from chunk_table import ChunkTable
 from conftest import (
     CHUNK_FIXTURES,
@@ -40,7 +41,7 @@ from conftest import (
     create_table_migration,
     fake_vector,
 )
-from embedding import EmbeddingModel, EmbeddingProfile, PrefixingEmbedder
+from embedding import EmbeddingModel, EmbeddingProfile, Encoding, PrefixingEmbedder
 from esbirka_catalog import EsbirkaCatalog
 from fulltext_analysis import ANALYZER, search_terms
 from indexer import (
@@ -1707,3 +1708,59 @@ def test_main_reports_two_catalogs_of_one_source_and_exits_with_status_1(
 
     assert exit_info.value.code == 1
     assert "Chyba: Víc katalogů téhož zdroje: esbirka." in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------------------
+# Indexování po souborech
+# ---------------------------------------------------------------------------
+
+
+class _RecordingEncoder(FakeEncoder):
+    """Falešný encoder, který zapíše každou dávku do společného záznamu událostí."""
+
+    def __init__(self, events: list[str]) -> None:
+        super().__init__()
+        self._events = events
+
+    def encode(self, texts: Sequence[str]) -> Encoding:
+        self._events.extend(f"embed {text}" for text in texts)
+        return super().encode(texts)
+
+
+def test_index_reads_the_chunks_of_a_version_again_only_when_it_writes_it(
+    tmp_path: Path, db_path: Path
+) -> None:
+    first = write_chunks(tmp_path / "first.json", [chunk("1", "první")])
+    second = write_chunks_of_other_act(tmp_path / "second.json", [chunk("2", "druhý")])
+    events: list[str] = []
+
+    def reading(path: Path) -> ChunkFile:
+        events.append(f"read {path.name}")
+        return read_chunk_file(path)
+
+    model = EmbeddingModel(
+        profile=FAKE_PROFILE, embedder=PrefixingEmbedder(_RecordingEncoder(events))
+    )
+    index([first, second], db_path, model, read=reading)
+
+    assert events == [
+        "read first.json",
+        "read second.json",
+        "read first.json",
+        "embed první",
+        "read second.json",
+        "embed druhý",
+    ]
+
+
+def test_index_writes_no_version_when_a_later_file_is_invalid(
+    tmp_path: Path, model: EmbeddingModel, db_path: Path
+) -> None:
+    index([OZ_EXCERPT], db_path, model)
+    changed = write_chunks_of_other_act(tmp_path / "other.json", [chunk("1", "nové znění")])
+
+    with pytest.raises(ChunkFileError):
+        index([changed, OLD_FORMAT_EXCERPT], db_path, model)
+
+    assert sorted(stored_rows(db_path)) == sorted(OZ_EXCERPT_IDS)
+    assert [act.act_id for act in metadata(db_path).acts()] == [OZ_ACT.act_id]
