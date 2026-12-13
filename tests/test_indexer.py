@@ -51,7 +51,15 @@ from indexer import (
     index,
     load_chunks,
 )
-from law_model import SCHEMA_VERSION, Amendment, Manifest, UnitKind, UnitRef
+from law_model import (
+    SCHEMA_VERSION,
+    Amendment,
+    Manifest,
+    Reference,
+    ReferenceKind,
+    UnitKind,
+    UnitRef,
+)
 from metadata_store import SqliteMetadataStore
 from version_catalog import (
     WITHDRAWAL_ALLOWANCE,
@@ -985,6 +993,27 @@ def test_index_registers_the_outline_of_each_version(model: EmbeddingModel, db_p
         ("Díl 1 Soukromé právo", 2),
         ("ČÁST ČTVRTÁ RELATIVNÍ MAJETKOVÁ PRÁVA", 1),
     ]
+
+
+def test_index_registers_the_references_of_each_version(
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    to_vat = Reference(
+        UnitKind.PARAGRAPH,
+        "1",
+        "cz/sb/2004/235",
+        UnitKind.PARAGRAPH,
+        "57",
+        ReferenceKind.REFERENCE,
+        "§ 57 zákona o dani z přidané hodnoty",
+    )
+    path = tmp_path / "chunks.json"
+    write_chunk_file(path, ChunkFile(OZ_ACT, OZ_ACT_VERSION, [chunk("1")], references=(to_vat,)))
+
+    index([path], db_path, model)
+
+    store = metadata(db_path)
+    assert store.references_from(OZ_ACT_VERSION.version_id, UnitKind.PARAGRAPH, "1") == [to_vat]
 
 
 def test_index_stores_the_given_aliases(model: EmbeddingModel, db_path: Path) -> None:

@@ -2,10 +2,10 @@
 Prvotní naplnění z hromadných dumpů e-Sbírky.
 
 Krok `import` vybere z dumpu 001 znění v rozsahu (`esbirka_scope`) a do
-úložiště fragmentů uloží jejich uzly z dumpu 003 a texty z dumpu 004.
-Krok `chunk` složí z každého uloženého znění soubor chunků ve formátu 2,
-stejný, jaký píše `chunker_esbirka.py` ze SPARQL endpointu; indexuje se
-pak `indexer.py`. Krok `acts` zapíše z dumpů 002 a 007 katalog všech aktů
+úložiště fragmentů uloží jejich uzly z dumpu 003, texty z dumpu 004 a odkazy
+jejich jednotek z dumpu 008. Krok `chunk` složí z každého uloženého znění
+soubor chunků ve formátu 4, stejný, jaký píše `chunker_esbirka.py` ze SPARQL
+endpointu, a k tomu odkazy znění; indexuje se pak `indexer.py`. Krok `acts` zapíše z dumpů 002 a 007 katalog všech aktů
 a jejich novel a z dumpu 001 dny jejich zrušení; indexer ho přenese do
 metadat (`--acts`).
 
@@ -21,7 +21,7 @@ import argparse
 import re
 import sys
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 from typing import NoReturn, Protocol
@@ -57,8 +57,10 @@ from esbirka_model import (
     describe_act,
     eli_id,
 )
+from esbirka_reference_dump import REFERENCES_DUMP, DumpReference, references_from_item
 from esbirka_scope import end_at_repeal, published_versions, select_versions
 from esbirka_version_dump import VERSIONS_DUMP, VersionRecord, version_record_from_item
+from law_model import Reference
 from unit_splitting import MAX_CHUNK_CHARS
 from version_catalog import Validity, VersionCatalog, write_catalog
 
@@ -77,6 +79,7 @@ class DumpFiles:
     versions: Path  # 001: znění a jejich účinnost
     nodes: Path  # 003: uzly stromů znění
     texts: Path  # 004: texty fragmentů
+    references: Path  # 008: odkazy jednotek
 
     @classmethod
     def in_directory(cls, directory: Path) -> DumpFiles:
@@ -85,22 +88,25 @@ class DumpFiles:
             versions=directory / VERSIONS_DUMP,
             nodes=directory / NODES_DUMP,
             texts=directory / TEXTS_DUMP,
+            references=directory / REFERENCES_DUMP,
         )
 
     def require_present(self) -> None:
         """Ověří, že jsou všechny dumpy na místě, dřív než se cokoli smaže."""
-        missing = [path for path in (self.versions, self.nodes, self.texts) if not path.exists()]
+        paths = (self.versions, self.nodes, self.texts, self.references)
+        missing = [path for path in paths if not path.exists()]
         if missing:
             raise MissingDumpError(f"Chybí dump: {', '.join(str(path) for path in missing)}")
 
 
 @dataclass(frozen=True)
 class ImportSummary:
-    """Kolik vybraných znění, jejich uzlů a textů úložiště převzalo."""
+    """Kolik vybraných znění, jejich uzlů, textů a odkazů úložiště převzalo."""
 
     versions: int
     nodes: int
     texts: int
+    references: int
 
 
 class FragmentImport(Protocol):
@@ -116,10 +122,12 @@ class FragmentImport(Protocol):
 
     def add_texts(self, texts: Iterable[DumpText]) -> int: ...
 
+    def add_references(self, references: Iterable[DumpReference]) -> int: ...
+
 
 def import_dumps(store: FragmentImport, dumps: DumpFiles, day: date) -> ImportSummary:
     """Naplní úložiště znovu: vyhlášená znění, z nich znění v rozsahu k danému dni,
-    jejich uzly a texty."""
+    jejich uzly, texty a odkazy."""
     dumps.require_present()
     with open_dump(dumps.versions) as stream:
         published = published_versions(
@@ -135,7 +143,11 @@ def import_dumps(store: FragmentImport, dumps: DumpFiles, day: date) -> ImportSu
         nodes = store.add_nodes(node_from_item(item) for item in iter_dump_items(stream))
     with open_dump(dumps.texts) as stream:
         texts = store.add_texts(text_from_item(item) for item in iter_dump_items(stream))
-    return ImportSummary(versions=len(selected), nodes=nodes, texts=texts)
+    with open_dump(dumps.references) as stream:
+        references = store.add_references(
+            found for item in iter_dump_items(stream) for found in references_from_item(item)
+        )
+    return ImportSummary(versions=len(selected), nodes=nodes, texts=texts, references=references)
 
 
 class CorrectionSource(Protocol):
@@ -185,6 +197,8 @@ class FragmentSource(Protocol):
 
     def fragments(self, version: Version) -> list[Fragment]: ...
 
+    def references(self, version: Version) -> list[Reference]: ...
+
 
 def chunk_versions(source: FragmentSource, output: Path, settings: ChunkSettings) -> ChunkSummary:
     """Zapíše do adresáře `output` soubor chunků každého vybraného znění.
@@ -193,13 +207,15 @@ def chunk_versions(source: FragmentSource, output: Path, settings: ChunkSettings
     jedno vadné znění nezastaví naplnění celé Sbírky. Soubory chunků znění,
     která v úložišti nejsou, z adresáře smaže.
     """
+    # Znění se čtou první: starší úložiště se odmítne dřív, než vznikne výstupní adresář.
+    selected_versions = source.versions()
     output.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
     chunk_count = 0
     skipped: list[SkippedVersion] = []
     outcomes: list[Outcome] = []
     chunker = _VersionChunker(source, settings.max_chars)
-    for selected in source.versions():
+    for selected in selected_versions:
         corrections = settings.corrections.for_act(selected.act)
         try:
             chunks = chunker.chunks(selected, corrections)
@@ -209,9 +225,9 @@ def chunk_versions(source: FragmentSource, output: Path, settings: ChunkSettings
         outcomes.extend(review_corrections(corrections, chunks))
         path = output / chunk_file_name(selected.version)
         act = describe_act(selected.act, selected.citation, selected.title)
-        write_chunk_file(
-            path, chunk_file(act, selected.version, chunks, retrieved_on=settings.retrieved_on)
-        )
+        version_file = chunk_file(act, selected.version, chunks, retrieved_on=settings.retrieved_on)
+        references = tuple(source.references(selected.version))
+        write_chunk_file(path, replace(version_file, references=references))
         written.append(path)
         chunk_count += len(chunks)
     return ChunkSummary(
@@ -296,10 +312,13 @@ def _parser(today: date) -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Prvotní naplnění z hromadných dumpů e-Sbírky.")
     commands = ap.add_subparsers(dest="command", required=True)
     importing = commands.add_parser(
-        "import", help="Načti znění v rozsahu, jejich uzly a texty z dumpů 001, 003 a 004."
+        "import",
+        help="Načti znění v rozsahu, jejich uzly, texty a odkazy z dumpů 001, 003, 004 a 008.",
     )
     importing.add_argument(
-        "dumps", type=Path, help=f"Adresář se staženými {VERSIONS_DUMP}, {NODES_DUMP}, {TEXTS_DUMP}"
+        "dumps",
+        type=Path,
+        help=f"Adresář se staženými {VERSIONS_DUMP}, {NODES_DUMP}, {TEXTS_DUMP}, {REFERENCES_DUMP}",
     )
     importing.add_argument(
         "--date",
@@ -386,7 +405,10 @@ def _run_import(store: SqliteFragmentStore, args: argparse.Namespace) -> None:
         summary = import_dumps(store, DumpFiles.in_directory(args.dumps), args.date)
     except MissingDumpError as error:
         _fail(str(error))
-    print(f"Vybraná znění: {summary.versions}, uzly: {summary.nodes}, texty: {summary.texts}")
+    print(
+        f"Vybraná znění: {summary.versions}, uzly: {summary.nodes}, texty: {summary.texts}, "
+        f"odkazy: {summary.references}"
+    )
 
 
 def _run_chunk(store: SqliteFragmentStore, args: argparse.Namespace, today: date) -> None:

@@ -27,8 +27,10 @@ from law_library import (
     FoundActs,
     HistoryEntry,
     LawLibrary,
+    LinkedReference,
     NoEffectiveVersionError,
     Overview,
+    ReferenceDirection,
 )
 from law_model import (
     SCHEMA_VERSION,
@@ -37,13 +39,15 @@ from law_model import (
     Division,
     Manifest,
     OutlineEntry,
+    Reference,
+    ReferenceKind,
     Repeal,
     UnitChange,
     UnitChangeKind,
     UnitKind,
 )
 from law_search import VectorSearch
-from metadata_migrations import MIGRATIONS, UNIT_HISTORY_REVISION
+from metadata_migrations import MIGRATIONS, REFERENCE_REVISION, UNIT_HISTORY_REVISION
 from metadata_store import OutdatedMetadataError, SqliteMetadataStore
 from version_changes import UnitChanges
 
@@ -310,6 +314,130 @@ def test_provision_history_over_metadata_without_unit_changes_raises(
 
     with pytest.raises(OutdatedMetadataError):
         library.provision_history("89/2012 Sb.", "§ 5")
+
+
+def oz_reference(number: str, target_act: Act, target_number: str | None) -> Reference:
+    return Reference(
+        unit=UnitKind.PARAGRAPH,
+        number=number,
+        target_act_id=target_act.act_id,
+        target_unit=UnitKind.PARAGRAPH if target_number else None,
+        target_number=target_number,
+        kind=ReferenceKind.REFERENCE,
+        citation="citace",
+    )
+
+
+def test_references_from_a_unit_are_those_of_the_version_effective_on_the_day(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    to_amendment = oz_reference("5", AMENDING_ACT, "1")
+    store.replace_act_catalog(catalog_of([OZ_ACT, AMENDING_ACT], []))
+    store.register(OZ_ACT, OZ_2026, references=(to_amendment, oz_reference("6", OZ_ACT, "1")))
+    store.register(OZ_ACT, OZ_2027, references=(oz_reference("5", OZ_ACT, "2"),))
+
+    found = library.references("89/2012 Sb.", "§ 5", DAY_2026, ReferenceDirection.OUTGOING)
+
+    assert (found.act, found.version) == (OZ_ACT, OZ_2026)
+    assert found.references == [LinkedReference(to_amendment, AMENDING_ACT)]
+
+
+# Zákon v databázi, který odkazuje na občanský zákoník.
+CONSUMER_ACT = replace(
+    AMENDING_ACT,
+    act_id="cz/sb/1992/634",
+    source_key="sb/1992/634",
+    year=1992,
+    number="634",
+    citation="634/1992 Sb.",
+    title="Zákon o ochraně spotřebitele",
+)
+CONSUMER_2026 = replace(OZ_2026, version_id="cz/sb/1992/634/2026-01-01", act_id=CONSUMER_ACT.act_id)
+CONSUMER_2027 = replace(OZ_2027, version_id="cz/sb/1992/634/2027-01-01", act_id=CONSUMER_ACT.act_id)
+
+
+def test_references_to_a_unit_come_from_the_versions_effective_on_the_day(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    to_section_5 = oz_reference("3", OZ_ACT, "5")
+    store.register(CONSUMER_ACT, CONSUMER_2026, references=(to_section_5,))
+    store.register(CONSUMER_ACT, CONSUMER_2027, references=(oz_reference("4", OZ_ACT, "5"),))
+    store.register(OZ_ACT, OZ_2026, references=(oz_reference("6", OZ_ACT, "5"),))
+
+    found = library.references("89/2012 Sb.", "§ 5", DAY_2026, ReferenceDirection.INCOMING)
+
+    assert found.references == [
+        LinkedReference(to_section_5, CONSUMER_ACT),
+        LinkedReference(oz_reference("6", OZ_ACT, "5"), OZ_ACT),
+    ]
+
+
+def test_references_to_a_unit_leave_out_the_promulgated_text_of_a_consolidated_act(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    store.register(OZ_ACT, OZ_PROMULGATED, references=(oz_reference("6", OZ_ACT, "5"),))
+
+    found = library.references("89/2012 Sb.", "§ 5", DAY_2026, ReferenceDirection.INCOMING)
+
+    assert found.references == []
+
+
+def test_references_to_an_act_without_a_unit_are_those_naming_the_act_as_a_whole(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    to_act = oz_reference("3", OZ_ACT, None)
+    store.register(CONSUMER_ACT, CONSUMER_2026, references=(to_act, oz_reference("4", OZ_ACT, "5")))
+
+    found = library.references("89/2012 Sb.", "", DAY_2026, ReferenceDirection.INCOMING)
+
+    assert (found.unit, found.references) == (None, [LinkedReference(to_act, CONSUMER_ACT)])
+
+
+def test_references_to_an_act_outside_the_database_name_the_act_from_the_catalog(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    store.replace_act_catalog(catalog_of([OZ_ACT, AMENDING_ACT], []))
+    to_amendment = oz_reference("5", AMENDING_ACT, None)
+    store.register(OZ_ACT, OZ_2026, references=(to_amendment,))
+
+    found = library.references("270/2026 Sb.", "", DAY_2026, ReferenceDirection.INCOMING)
+
+    assert (found.act, found.references) == (
+        AMENDING_ACT,
+        [LinkedReference(to_amendment, OZ_ACT)],
+    )
+
+
+def test_references_over_metadata_without_references_raise(
+    tmp_path: Path, lance_table: Any, model: EmbeddingModel
+) -> None:
+    older = SqliteMetadataStore(
+        tmp_path / "older.sqlite", migrations=MIGRATIONS[: REFERENCE_REVISION - 1]
+    )
+    older.reset(MANIFEST)
+    older.register(OZ_ACT, OZ_2026)
+    library = LawLibrary(
+        catalog=SqliteMetadataStore(tmp_path / "older.sqlite"),
+        chunks=ChunkTable(lance_table),
+        search=VectorSearch(lance_table, lambda: model.embedder),
+    )
+
+    with pytest.raises(OutdatedMetadataError):
+        library.references("89/2012 Sb.", "§ 5", DAY_2026, ReferenceDirection.OUTGOING)
+
+
+def test_provision_counts_the_references_from_and_to_the_unit(
+    library: LawLibrary, store: SqliteMetadataStore, lance_table: Any
+) -> None:
+    lance_table.add([chunk_row("a", OZ_2026.version_id, number="5", label="§ 5")])
+    store.register(
+        OZ_ACT, OZ_2026, references=(oz_reference("5", OZ_ACT, "1"), oz_reference("5", OZ_ACT, "2"))
+    )
+    store.register(CONSUMER_ACT, CONSUMER_2026, references=(oz_reference("3", OZ_ACT, "5"),))
+
+    provision = library.provision("89/2012 Sb.", "§ 5", DAY_2026)
+
+    assert (provision.outgoing_references, provision.incoming_references) == (2, 1)
 
 
 PART_FOUR = Division("/dokument/norma/cast_4", "ČÁST ČTVRTÁ", "RELATIVNÍ MAJETKOVÁ PRÁVA")

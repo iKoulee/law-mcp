@@ -1,8 +1,9 @@
-"""Soubor chunků jednoho znění: popis aktu, popis znění a chunky.
+"""Soubor chunků jednoho znění: popis aktu, popis znění, chunky a odkazy.
 
-Formát 3 je JSON objekt `{"format_version": 3, "act": {…}, "version": {…},
-"chunks": […]}`. Formát 2 se ještě čte (zmrazené korpusy ho mají): akt v něm
-nemá název. Starší výstupy chunkerů (holý seznam chunků) akt ani znění
+Formát 4 je JSON objekt `{"format_version": 4, "act": {…}, "version": {…},
+"chunks": […], "references": […]}`; odkazy jednotek znění na jiné jednotky
+a akty jsou údajem znění, ne chunku. Formáty 2 a 3 se ještě čtou (zmrazené
+korpusy je mají): znění v nich nemá odkazy a akt ve formátu 2 nemá název. Starší výstupy chunkerů (holý seznam chunků) akt ani znění
 nenesou, a proto se odmítají.
 """
 
@@ -16,12 +17,13 @@ from pathlib import Path
 from typing import Any
 
 from chunk import Chunk
-from law_model import Act, ActVersion
+from law_model import Act, ActVersion, Reference, ReferenceKind, UnitKind
 
-FORMAT_VERSION = 3
-# Formát 2 neznal název aktu.
+FORMAT_VERSION = 4
+# Formát 2 neznal název aktu, formát 3 odkazy.
 _FORMAT_WITHOUT_TITLE = 2
-_READABLE_FORMATS = (_FORMAT_WITHOUT_TITLE, FORMAT_VERSION)
+_FORMAT_WITHOUT_REFERENCES = 3
+_READABLE_FORMATS = (_FORMAT_WITHOUT_TITLE, _FORMAT_WITHOUT_REFERENCES, FORMAT_VERSION)
 
 type ChunkRecord = dict[str, Any]
 
@@ -32,11 +34,12 @@ class ChunkFileError(ValueError):
 
 @dataclass(frozen=True)
 class ChunkFile:
-    """Chunky jednoho znění spolu s tím, kterému aktu a znění patří."""
+    """Chunky jednoho znění spolu s tím, kterému aktu a znění patří, a odkazy znění."""
 
     act: Act
     version: ActVersion
     chunks: list[ChunkRecord]
+    references: tuple[Reference, ...] = ()
 
 
 def chunk_records(chunks: Iterable[Chunk]) -> list[ChunkRecord]:
@@ -68,6 +71,7 @@ def write_chunk_file(path: Path, chunk_file: ChunkFile) -> None:
         "act": asdict(chunk_file.act),
         "version": asdict(chunk_file.version),
         "chunks": chunk_file.chunks,
+        "references": [asdict(reference) for reference in chunk_file.references],
     }
     path.write_text(json.dumps(document, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -91,12 +95,28 @@ def read_chunk_file(path: Path) -> ChunkFile:
             act=_act(document["act"], format_version),
             version=ActVersion(**document["version"]),
             chunks=document["chunks"],
+            references=tuple(_reference(record) for record in document.get("references", [])),
         )
-    except (KeyError, TypeError) as error:
-        raise ChunkFileError(f"V {path.name} chybí popis aktu nebo znění: {error}") from error
+    except (KeyError, TypeError, ValueError) as error:
+        raise ChunkFileError(
+            f"V {path.name} chybí popis aktu nebo znění, nebo je odkaz neplatný: {error}"
+        ) from error
 
 
 def _act(record: dict[str, Any], format_version: int) -> Act:
     if format_version == _FORMAT_WITHOUT_TITLE:
         return Act(**record, title="")
     return Act(**record)
+
+
+def _reference(record: dict[str, Any]) -> Reference:
+    target_unit = record["target_unit"]
+    return Reference(
+        unit=UnitKind(record["unit"]),
+        number=record["number"],
+        target_act_id=record["target_act_id"],
+        target_unit=UnitKind(target_unit) if target_unit is not None else None,
+        target_number=record["target_number"],
+        kind=ReferenceKind(record["kind"]),
+        citation=record["citation"],
+    )

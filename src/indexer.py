@@ -591,7 +591,12 @@ def _describe(manifest: Manifest) -> str:
 
 def _register_versions(registry: VersionRegistry, chunk_files: Iterable[ChunkFile]) -> None:
     for chunk_file in chunk_files:
-        registry.register(chunk_file.act, chunk_file.version, outline_of(chunk_file.chunks))
+        registry.register(
+            chunk_file.act,
+            chunk_file.version,
+            outline_of(chunk_file.chunks),
+            references=chunk_file.references,
+        )
 
 
 def _changed_versions(

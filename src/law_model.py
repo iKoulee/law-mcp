@@ -170,6 +170,39 @@ class UnitChange:
     kind: UnitChangeKind
 
 
+class ReferenceKind(StrEnum):
+    """Co odkaz jednotky na jiné ustanovení nebo akt znamená."""
+
+    REFERENCE = "odkaz"
+    IMPLEMENTING = "provadeci"  # cílem je prováděcí předpis jednotky
+
+
+@dataclass(frozen=True)
+class Reference:
+    """Odkaz jednotky znění na jednotku nebo celý akt.
+
+    Zdrojová jednotka leží ve znění, které odkaz nese; cíl se jmenuje aktem
+    a jednotkou bez vazby na znění. Cíl celého aktu jednotku nemá. Citace je
+    text odkazu ve zdroji, podle kterého jde cíl poznat i bez katalogu.
+    """
+
+    unit: UnitKind
+    number: str
+    target_act_id: str
+    target_unit: UnitKind | None
+    target_number: str | None
+    kind: ReferenceKind
+    citation: str
+
+
+@dataclass(frozen=True)
+class VersionReference:
+    """Odkaz a znění, které ho nese."""
+
+    version_id: str
+    reference: Reference
+
+
 @dataclass(frozen=True)
 class Manifest:
     """Čím a v jakém schématu databáze vznikla; s jiným modelem ji nelze doplňovat ani číst."""

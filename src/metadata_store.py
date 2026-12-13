@@ -24,12 +24,16 @@ from law_model import (
     Division,
     Manifest,
     OutlineEntry,
+    Reference,
+    ReferenceKind,
     UnitChange,
     UnitChangeKind,
     UnitKind,
+    VersionReference,
 )
 from metadata_migrations import (
     MIGRATIONS,
+    REFERENCE_REVISION,
     REPEAL_REVISION,
     UNIT_HISTORY_REVISION,
     Migration,
@@ -145,6 +149,7 @@ _VERSION_COLUMNS = (
 )
 _AMENDMENT_COLUMNS = "amending_act_id, amended_act_id, effective_from"
 _UNIT_CHANGE_COLUMNS = "act_id, unit, number, effective_from, amending_act_id, kind"
+_REFERENCE_COLUMNS = "unit, number, target_act_id, target_unit, target_number, kind, citation"
 _SOURCE_CATALOG = "SELECT act_id FROM catalog_act WHERE source_system = ?"
 _DIVISION_COLUMNS = "path, label, heading, depth, first_unit, last_unit, unit_count"
 
@@ -192,7 +197,12 @@ class VersionRegistry(Protocol):
     """Co potřebuje ten, kdo do databáze přidává chunky nějakého znění."""
 
     def register(
-        self, act: Act, version: ActVersion, outline: Sequence[OutlineEntry] = ()
+        self,
+        act: Act,
+        version: ActVersion,
+        outline: Sequence[OutlineEntry] = (),
+        *,
+        references: Sequence[Reference] = (),
     ) -> None: ...
 
 
@@ -268,11 +278,21 @@ class SqliteMetadataStore:
         if stored < required:
             raise OutdatedMetadataError(stored, required)
 
-    def register(self, act: Act, version: ActVersion, outline: Sequence[OutlineEntry] = ()) -> None:
-        """Zapíše akt, znění a jeho členění; co databáze o aktu a znění ví, nahradí."""
+    def register(
+        self,
+        act: Act,
+        version: ActVersion,
+        outline: Sequence[OutlineEntry] = (),
+        *,
+        references: Sequence[Reference] = (),
+    ) -> None:
+        """Zapíše akt, znění, jeho členění a odkazy; co databáze o aktu a znění ví, nahradí.
+
+        Databáze starší revize odkazy nepřijme; indexer ji před zápisem převede.
+        """
         with self._transaction() as connection:
-            # Členění odkazuje na znění, které INSERT OR REPLACE nejdřív smaže.
-            _delete_outline(connection, version.version_id)
+            # Členění a odkazy odkazují na znění, které INSERT OR REPLACE nejdřív smaže.
+            _delete_version_details(connection, version.version_id)
             # INSERT OR REPLACE by akt nejdřív smazal, a to cizí klíč jeho znění nedovolí.
             connection.execute(
                 f"INSERT INTO act ({_ACT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
@@ -291,6 +311,15 @@ class SqliteMetadataStore:
                     for position, entry in enumerate(outline)
                 ),
             )
+            if revision(connection) >= REFERENCE_REVISION:
+                connection.executemany(
+                    f"INSERT INTO unit_reference (version_id, position, {_REFERENCE_COLUMNS}) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        (version.version_id, position, *_reference_row(reference))
+                        for position, reference in enumerate(references)
+                    ),
+                )
 
     def update(self, version: ActVersion) -> None:
         """Přepíše údaje známého znění, např. platnost ukončenou novelou."""
@@ -304,7 +333,7 @@ class SqliteMetadataStore:
     def remove(self, version_id: str) -> None:
         """Zapomene znění; akt, kterému tím nezůstane žádné znění, zapomene také."""
         with self._transaction() as connection:
-            _delete_outline(connection, version_id)
+            _delete_version_details(connection, version_id)
             connection.execute("DELETE FROM version WHERE version_id = ?", (version_id,))
             connection.execute(
                 "DELETE FROM act WHERE NOT EXISTS "
@@ -413,6 +442,33 @@ class SqliteMetadataStore:
                 f"SELECT {_UNIT_CHANGE_COLUMNS} FROM unit_change WHERE {condition}", values
             ).fetchall()
         return [_unit_change(row) for row in rows]
+
+    def references_from(self, version_id: str, unit: str, number: str) -> list[Reference]:
+        """Odkazy jednotky znění v pořadí, v jakém je znění uvádí."""
+        with self._transaction() as connection:
+            if revision(connection) < REFERENCE_REVISION:
+                return []
+            rows = connection.execute(
+                f"SELECT {_REFERENCE_COLUMNS} FROM unit_reference "
+                "WHERE version_id = ? AND unit = ? AND number = ? ORDER BY position",
+                (version_id, unit, number),
+            ).fetchall()
+        return [_reference(row) for row in rows]
+
+    def references_to(
+        self, act_id: str, unit: str | None, number: str | None
+    ) -> list[VersionReference]:
+        """Odkazy všech znění na jednotku aktu; bez jednotky na akt jako celek."""
+        with self._transaction() as connection:
+            if revision(connection) < REFERENCE_REVISION:
+                return []
+            rows = connection.execute(
+                f"SELECT version_id, {_REFERENCE_COLUMNS} FROM unit_reference "
+                "WHERE target_act_id = ? AND target_unit IS ? AND target_number IS ? "
+                "ORDER BY version_id, position",
+                (act_id, unit, number),
+            ).fetchall()
+        return [VersionReference(version_id, _reference(rest)) for version_id, *rest in rows]
 
     def amendments_of(self, act_id: str) -> list[Amendment]:
         """Novely, které akt změnily, podle dne účinnosti."""
@@ -542,8 +598,10 @@ def _has_table(connection: sqlite3.Connection, name: str) -> bool:
     return row is not None
 
 
-def _delete_outline(connection: sqlite3.Connection, version_id: str) -> None:
+def _delete_version_details(connection: sqlite3.Connection, version_id: str) -> None:
     connection.execute("DELETE FROM division WHERE version_id = ?", (version_id,))
+    if revision(connection) >= REFERENCE_REVISION:
+        connection.execute("DELETE FROM unit_reference WHERE version_id = ?", (version_id,))
 
 
 def _division_row(entry: OutlineEntry) -> tuple[str, str, str, int, str, str, int]:
@@ -567,6 +625,31 @@ def _outline_entry(row: tuple[str, str, str, int, str, str, int]) -> OutlineEntr
         first_unit=first_unit,
         last_unit=last_unit,
         unit_count=unit_count,
+    )
+
+
+def _reference_row(reference: Reference) -> tuple[str | None, ...]:
+    return (
+        reference.unit,
+        reference.number,
+        reference.target_act_id,
+        reference.target_unit,
+        reference.target_number,
+        reference.kind,
+        reference.citation,
+    )
+
+
+def _reference(row: tuple[str, str, str, str | None, str | None, str, str]) -> Reference:
+    unit, number, target_act_id, target_unit, target_number, kind, citation = row
+    return Reference(
+        unit=UnitKind(unit),
+        number=number,
+        target_act_id=target_act_id,
+        target_unit=UnitKind(target_unit) if target_unit is not None else None,
+        target_number=target_number,
+        kind=ReferenceKind(kind),
+        citation=citation,
     )
 
 

@@ -46,11 +46,12 @@ def compressed(document: object) -> bytes:
 
 @pytest.fixture
 def published_dumps(dump_server: FakeDumpServer) -> FakeDumpServer:
-    """Server s výřezy dumpů 001, 003 a 004 a s katalogem aktů v dumpech 002 a 007."""
+    """Server s výřezy dumpů 001, 003, 004 a 008 a s katalogem aktů v dumpech 002 a 007."""
     for name, fixture in (
         ("001PravniAktZneni.json.gz", "versions_excerpt.json"),
         ("003PravniAktZneniFragment.json.gz", "nodes_excerpt.json"),
         ("004PravniAktFragment.json.gz", "texts_excerpt.json"),
+        ("008PravniAktOdkaz.json.gz", "references_excerpt.json"),
     ):
         dump_server.publish(name, gzip.compress((DUMP_FIXTURES / fixture).read_bytes()))
     dump_server.publish("002PravniAkt.json.gz", compressed({"položky": ACTS}))

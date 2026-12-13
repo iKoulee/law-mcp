@@ -4,7 +4,8 @@ z konsolidačních vazeb 007 a zrušení aktů ze znění v 001.
 Konsolidační vazba spojuje fragment novely s fragmentem znění, které novela
 změnila: s novým fragmentem (cíl), a když ho novela zrušila, se starým (zdroj).
 Den účinnosti vazby je začátek účinnosti nového znění. Cesta fragmentu
-(`…/dokument/norma/cast_1/par_115/odst_2`) říká, ve které jednotce leží.
+(`…/dokument/norma/cast_1/par_115/odst_2`) říká, ve které jednotce leží
+(`esbirka_unit_path`).
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from act_catalog import ActCatalog
 from esbirka_dump import DumpItem, iter_dump_items, open_dump
 from esbirka_model import ELI_BASE, SOURCE_SYSTEM, act_iri, describe_act, eli_id
 from esbirka_scope import published_versions, repeal_days
+from esbirka_unit_path import UnitPosition, unit_position
 from esbirka_version_dump import VERSIONS_DUMP, expand_iri, version_record_from_item
 from law_model import Act, Amendment, Repeal, UnitChange, UnitChangeKind, UnitKind
 
@@ -26,10 +28,6 @@ AMENDMENT_LINKS_DUMP = "007PravniAktKonsolidacniVazba.json.gz"
 # Identifikátor aktu jsou první čtyři segmenty cesty: „cz/sb/2012/89“.
 _ACT_ID_SEGMENTS = 4
 _DOCUMENT_MARKER = "/dokument/"
-# Jednotku určí první segment paragrafu nebo článku, jinak první segment přílohy:
-# článek v příloze je článek, paragraf v článku čisté novely je článek.
-_ARTICLE_MARKERS = (("par_", UnitKind.PARAGRAPH), ("cl_", UnitKind.ARTICLE))
-_ATTACHMENT_MARKER = "priloha_"
 _INSERTS = "VKLADA"
 _REPEALS_PART = "ZRUSCAST"
 _CORRECTS = "OPRAVRED"
@@ -147,12 +145,10 @@ def _change_kind(instructions: set[_Instruction]) -> UnitChangeKind:
 
 @dataclass(frozen=True)
 class _UnitFragment:
-    """Fragment znění a jednotka, ve které leží."""
+    """Fragment znění: akt a jednotka, ve které leží."""
 
     act_id: str
-    unit: UnitKind
-    number: str
-    is_whole_unit: bool  # fragment je jednotka sama, ne její část
+    position: UnitPosition
 
 
 def _unit_links(items: Iterable[DumpItem]) -> Iterator[_UnitLink]:
@@ -166,13 +162,13 @@ def _unit_links(items: Iterable[DumpItem]) -> Iterator[_UnitLink]:
             continue
         key = (
             located.act_id,
-            located.unit,
-            located.number,
+            located.position.unit,
+            located.position.number,
             item["vazba-konsolidační-účinnost-od"],
             amending_act_id,
         )
         instruction = _Instruction(
-            item["cis-esb-typ-novelizační-instrukce-položka"], located.is_whole_unit
+            item["cis-esb-typ-novelizační-instrukce-položka"], located.position.is_whole_unit
         )
         yield _UnitLink(key, instruction)
 
@@ -182,27 +178,10 @@ def _unit_fragment(fragment_iri: str) -> _UnitFragment | None:
     iri = expand_iri(fragment_iri)
     if _DOCUMENT_MARKER not in iri:
         return None
-    segments = iri.split(_DOCUMENT_MARKER, 1)[1].split("/")
-    found = _article_segment(segments) or _attachment_segment(segments)
-    if found is None:
+    position = unit_position(iri.split(_DOCUMENT_MARKER, 1)[1])
+    if position is None:
         return None
-    position, unit, number = found
-    return _UnitFragment(_act_id(fragment_iri), unit, number, position == len(segments) - 1)
-
-
-def _article_segment(segments: list[str]) -> tuple[int, UnitKind, str] | None:
-    for position, segment in enumerate(segments):
-        for marker, unit in _ARTICLE_MARKERS:
-            if segment.startswith(marker):
-                return position, unit, segment.removeprefix(marker)
-    return None
-
-
-def _attachment_segment(segments: list[str]) -> tuple[int, UnitKind, str] | None:
-    for position, segment in enumerate(segments):
-        if segment.startswith(_ATTACHMENT_MARKER):
-            return position, UnitKind.ATTACHMENT, segment.removeprefix(_ATTACHMENT_MARKER)
-    return None
+    return _UnitFragment(_act_id(fragment_iri), position)
 
 
 def _act_id(fragment_iri: str) -> str:

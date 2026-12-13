@@ -43,7 +43,7 @@ DAY = date(2026, 12, 2)
 
 @pytest.fixture
 def dumps(tmp_path: Path) -> DumpFiles:
-    """Výřezy dumpů 001, 003 a 004 zkomprimované jako originály."""
+    """Výřezy dumpů 001, 003, 004 a 008 zkomprimované jako originály."""
     directory = tmp_path / "dumps"
     directory.mkdir()
     files = DumpFiles.in_directory(directory)
@@ -51,6 +51,7 @@ def dumps(tmp_path: Path) -> DumpFiles:
         ("versions_excerpt.json", files.versions),
         ("nodes_excerpt.json", files.nodes),
         ("texts_excerpt.json", files.texts),
+        ("references_excerpt.json", files.references),
     ):
         dump.write_bytes(gzip.compress((DUMP_FIXTURES / fixture).read_bytes()))
     return files
@@ -91,7 +92,7 @@ def test_import_keeps_the_nodes_and_texts_of_the_versions_in_scope(
 ) -> None:
     summary = import_dumps(store, dumps, DAY)
 
-    assert summary == ImportSummary(versions=4, nodes=82, texts=82)
+    assert summary == ImportSummary(versions=4, nodes=82, texts=82, references=18)
 
 
 def test_import_keeps_every_published_version_also_outside_the_scope(
@@ -192,9 +193,9 @@ def test_chunk_file_from_dumps_equals_the_one_from_the_endpoint(
     chunk_versions(store, tmp_path / "chunks", settings)
 
     from_dumps = read_chunk_file(tmp_path / "chunks" / "sm_2000_1_0000-00-00.json")
-    # Název aktu vede jen dump 001, SPARQL endpoint ne.
-    without_title = replace(from_dumps, act=replace(from_dumps.act, title=""))
-    assert without_title == read_chunk_file(from_endpoint)
+    # Název aktu vede jen dump 001 a odkazy jen dump 008, SPARQL endpoint ne.
+    dumps_only = replace(from_dumps, act=replace(from_dumps.act, title=""), references=())
+    assert dumps_only == read_chunk_file(from_endpoint)
 
 
 def test_chunk_file_carries_the_title_of_the_act_from_dump_001(
@@ -206,6 +207,20 @@ def test_chunk_file_carries_the_title_of_the_act_from_dump_001(
 
     chunk_file = read_chunk_file(tmp_path / "chunks" / "sm_2000_1_0000-00-00.json")
     assert chunk_file.act.title.startswith("Sdělení Ministerstva zahraničních věcí o sjednání")
+
+
+def test_chunk_file_carries_the_references_of_its_version_from_dump_008(
+    dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
+) -> None:
+    import_dumps(store, dumps, DAY)
+
+    chunk_versions(store, tmp_path / "chunks", settings)
+
+    chunk_file = read_chunk_file(tmp_path / "chunks" / "sm_2000_1_0000-00-00.json")
+    assert [(ref.number, ref.target_number) for ref in chunk_file.references] == [
+        ("3", "1"),
+        ("3", "2"),
+    ]
 
 
 def test_chunk_skips_a_version_without_text_and_says_why(
@@ -310,7 +325,7 @@ def test_cli_import_reports_what_the_store_took(
 
     main(["import", str(dumps.versions.parent), "--store", str(store_path), "--date", "2026-12-02"])
 
-    assert "Vybraná znění: 4, uzly: 82, texty: 82" in capsys.readouterr().out
+    assert "Vybraná znění: 4, uzly: 82, texty: 82, odkazy: 18" in capsys.readouterr().out
 
 
 def imported_store(dumps: DumpFiles, tmp_path: Path) -> Path:
@@ -446,6 +461,22 @@ def test_cli_chunk_refuses_a_store_without_published_versions_before_writing(
 
     assert exit_info.value.code == 1
     assert "Spusť nejdřív krok import." in capsys.readouterr().err
+    assert not output.exists()
+
+
+def test_cli_chunk_refuses_a_store_without_references_before_writing(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store_path = imported_store(dumps, tmp_path)
+    with sqlite3.connect(store_path) as connection:
+        connection.execute("DROP TABLE unit_reference")
+    output = tmp_path / "chunks"
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_chunk(store_path, output)
+
+    assert exit_info.value.code == 1
+    assert "nemá odkazy" in capsys.readouterr().err
     assert not output.exists()
 
 

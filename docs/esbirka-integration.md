@@ -500,7 +500,7 @@ Omezení:
 
 Zavedeno 2. 12. 2026. `src/esbirka_load.py` naplní Sbírku ve dvou krocích:
 
-- **`import`** vybere z dumpu 001 znění v rozsahu (`esbirka_scope.py`) a do pracovního úložiště `fragments.sqlite` (`src/esbirka_fragment_store.py`) uloží jen jejich uzly z dumpu 003 a jen texty, na které tyto uzly odkazují, z dumpu 004. Úložiště je kopie vstupních dat mimo databázi indexu (rozhodnuto 2. 12. 2026): jde zahodit a postavit znovu, každý import ho naplní celé znovu. Dřív než cokoli smaže, ověří, že jsou všechny tři dumpy na místě.
+- **`import`** vybere z dumpu 001 znění v rozsahu (`esbirka_scope.py`) a do pracovního úložiště `fragments.sqlite` (`src/esbirka_fragment_store.py`) uloží jen jejich uzly z dumpu 003 a jen texty, na které tyto uzly odkazují, z dumpu 004. Od 13. 12. 2026 uloží i odkazy jejich jednotek z dumpu 008 (viz Odkazy mezi ustanoveními). Úložiště je kopie vstupních dat mimo databázi indexu (rozhodnuto 2. 12. 2026): jde zahodit a postavit znovu, každý import ho naplní celé znovu. Dřív než cokoli smaže, ověří, že jsou všechny dumpy na místě.
 - **`chunk`** složí z každého uloženého znění soubor chunků ve formátu 2 (`sb_2012_89_2026-01-01.json`, vyhlášené znění `sm_2000_1_0000-00-00.json`) stejnými funkcemi jako `chunker_esbirka.py`, včetně oprav dat. Indexuje se pak `indexer.py` (rozhodnuto 2. 12. 2026: výstupem jsou soubory, ne rovnou index). Znění bez textu, bez jednotek nebo se dvěma jednotkami na jedné cestě uzlu přeskočí a vypíše s důvodem na chybový výstup, takže jedno vadné znění naplnění nezastaví.
 - Strom znění skládá ze surových fragmentů stejná funkce jako u SPARQL (`esbirka_fragments.fragment_tree`). Test na výřezech skutečných dumpů ověřuje, že smlouva 1/2000 dá z dumpů stejný strom i stejný soubor chunků jako z nahraných odpovědí SPARQL.
 
@@ -590,11 +590,12 @@ Zavedeno 6. 12. 2026 (fáze 6, první část). Server odpovídá přes `LawLibra
 | Nástroj | Co dělá |
 |---|---|
 | `search_law(query, top_k, act, date)` | Hledá ve zněních účinných ke dni (výchozí dnes), volitelně v jednom aktu. Výsledek nese citaci, označení jednotky, platnost a u rozdělené jednotky číslo části. |
-| `get_provision(act, unit, date)` | Celá jednotka („§ 2079“, „2079“, „čl. 5“, „příloha č. 2“, „příloha I“, „bod 12 odůvodnění“, „preambule“) ve znění účinném ke dni, se všemi částmi a poznámkami pod čarou. Končí poslední změnou jednotky, kterou znění obsahuje, a odkazem na `provision_history`. |
+| `get_provision(act, unit, date)` | Celá jednotka („§ 2079“, „2079“, „čl. 5“, „příloha č. 2“, „příloha I“, „bod 12 odůvodnění“, „preambule“) ve znění účinném ke dni, se všemi částmi a poznámkami pod čarou. Končí poslední změnou jednotky, kterou znění obsahuje, a odkazem na `provision_history`, a když jednotka nějaké odkazy má, jejich počtem z ní a na ni s odkazem na `provision_references`. |
 | `find_act(query, date)` | Akty podle citace, identifikátoru, aliasu nebo slov z názvu (skloňování se toleruje, diakritika nerozhoduje), u každého znění účinné ke dni. Zvlášť nejvýš deset dalších aktů z katalogů zdrojů, jejichž text databáze nemá. |
 | `act_structure(act, date, heading)` | Členění znění s rozsahem jednotek, volitelně jen prvky s nadpisem obsahujícím daná slova i s jejich předky. |
 | `changes_since(since, act, until)` | S aktem: jeho znění, která mezi dny nabyla účinnosti, u každého novely, ze kterých vzniklo, a jednotky změněné, nové a zrušené mezi zněními účinnými k oběma dnům (podle otisku obsahu), u každé jednotky citace novel, které ji mezi dny změnily (z historie jednotek). Bez aktu: všechna taková znění v databázi. |
 | `provision_history(act, unit)` | Změny jednotky od nejnovější: den účinnosti, druh (vložení, změna, zrušení, oprava) a novela s citací a názvem, i změny, které ještě nenabyly účinnosti (viz Historie ustanovení). |
+| `provision_references(act, unit, direction, date)` | `outgoing` (výchozí): na co jednotka ve znění účinném ke dni odkazuje, po aktech, u každého cíle jednotka (nebo celý předpis, prováděcí předpis) s citací z textu. `incoming`: které jednotky znění účinných ke dni odkazují na jednotku, bez jednotky na předpis jako celek, po aktech; akt mimo databázi jmenuje katalog (viz Odkazy mezi ustanoveními). |
 | `database_info()` | Počet aktů a znění, pro každý zdroj den, ke kterému jsou jeho data jistě aktuální, a způsob hledání. |
 
 - **Akt** se jmenuje citací, identifikátorem nebo aliasem. Pro nástroje, které čtou jeden akt, se akt podle slov z názvu nevybírá: shoda slov je jen přibližná, takže server odpoví nabídkou aktů a požádá o citaci.
@@ -660,6 +661,69 @@ Zavedeno 13. 12. 2026 (fáze 10, krok 10.4). Katalog aktů nese i změny jednote
 - Historie je tak úplná, jak úplné jsou konsolidační vazby e-Sbírky; u budoucích znění jich část chybí (viz výše). `provision_history` proto nemusí uvést každou novelu a `get_provision` může uvést starší poslední změnu.
 - Jednotka se pojmenuje číslem ze segmentu cesty. Článek číslovaný římsky (0,1 % vazeb) se v historii jmenuje arabsky a na dotaz „čl. I“ se nenajde.
 - Přečíslovaná jednotka má historii pod každým svým číslem zvlášť.
+
+## Odkazy mezi ustanoveními
+
+Zavedeno 13. 12. 2026 (fáze 10, krok 10.5). Znění nese odkazy svých jednotek z dumpu 008: na které jednotky a předpisy jednotka odkazuje. Server je vypíše nástrojem `provision_references` v obou směrech a jejich počet připojí ke `get_provision`.
+
+- **Zdroj** je dump 008 (`esbirka_reference_dump.references_from_item`). Záznam spojuje zdrojový fragment znění (s číslem dokumentu znění) se seznamem cílů. Jednotku zdroje i cíle určí cesta uzlu stejným pravidlem jako u historie ustanovení (`esbirka_unit_path`). Cíl se jmenuje aktem a jednotkou, bez znění: odkaz platí pro předpis. Cíl bez cesty uzlu (`…/dokument`) je předpis jako celek.
+- **Vynechá se:**
+  - záznam bez zdroje,
+  - odkaz na poznámku pod čarou (`POZNAMKA`, text poznámky je v chunku),
+  - zdroj mimo jednotku (úvodní věta sdělení, `prefix`),
+  - cíl uvnitř aktu, ale mimo jednotku (část, hlava, poznámka),
+  - odkaz uvnitř vlastní jednotky („podle odstavce 1“).
+- **Druhy:** `PROVADECI` je prováděcí předpis jednotky (`provadeci`), všechny ostatní typy jsou prostý odkaz (`odkaz`). Typ 008 rozlišuje víc (v aktu, jiný akt, jiný předpis jako celek, předpis EU…), ale to říká už cíl.
+- **Cesta dat:**
+  - `import` uloží odkazy z dokumentů vybraných znění do tabulky `unit_reference` v `fragments.sqlite`, stejně jako uzly dumpu 003.
+  - `chunk` je zapíše do souboru chunků ve formátu 4 (`references`; formáty 2 a 3 se čtou bez odkazů). Opakovaný odkaz se čte jednou, s citací prvního výskytu.
+  - Indexer je registruje se zněním do tabulky `unit_reference` (revize metadat 3), takže zůstávají i u znění v historii. Při každém běhu se nahradí, vektory se kvůli nim nepřepočítávají.
+- **Server:**
+  - `outgoing` čte znění účinné ke dni.
+  - `incoming` čte znění, která se ke dni čtou: účinná, bez vyhlášeného textu vedle konsolidovaného znění, stejně jako hledání. Akt, který zná jen katalog, se přijme.
+  - Nad databází starší revize `provision_references` poradí spustit `law_update.py`. `get_provision` pak počet odkazů neuvede.
+
+**Změřeno na dumpech z 11. 12. 2026 a databázi celé Sbírky z kroku 10.4:**
+
+- **Celý dump 008:** 12 164 134 záznamů. Podle typu:
+
+  | Typ | Záznamů |
+  |---|---|
+  | `INTUSTAN` | 5,23 mil. |
+  | `JINYPRED` | 4,04 mil. |
+  | `JINEUSTAN` | 1,31 mil. |
+  | `POZNAMKA` | 1,08 mil. |
+  | `PREDPEU` | 315 tis. |
+  | `PROVADECI` | 121 tis. |
+  | `JINEUSTAN_EU` | 58 tis. |
+  | `NADRSBIR`, `LEGZKR`, `NENPRED` | 2 241 |
+
+  Jeden průchod dumpem trvá 73 s.
+- **Ze znění v rozsahu** (8 505) vede 902 885 záznamů, z toho 224 245 ze zdroje mimo jednotku. Po pravidlech výše zbude 224 684 různých odkazů (znění, zdrojová jednotka, cíl, druh):
+  - 150 112 míří na jednotku, 74 572 na předpis jako celek;
+  - 129 745 míří do téhož aktu, 90 786 na jiný akt katalogu a 4 153 na předpis EU, který e-Sbírka jmenuje vlastním identifikátorem (`eu/2002/6`).
+  - Odkazů uvnitř vlastní jednotky, které se vynechají, je 230 523.
+- **Uložení:**
+  - Import uloží 388 109 řádků (i s opakováními) a `fragments.sqlite` naroste o 31 MB (1 278 → 1 310 MB).
+  - V databázi je 220 530 odkazů v 5 774 zněních ze 7 383; zbytek znění nemá žádný odkaz. Z nich 453 je prováděcích a 70 433 míří na předpis jako celek.
+  - `metadata.sqlite` naroste ze 48 na 85 MB.
+- **Ověřeno během `law_update.py --no-download`** nad kopií databáze z kroku 10.4 (obraz `cpu` z větve kroku, 13. 12. 2026).
+  - Indexer převedl metadata z revize 2 na 3. Všech 7 383 znění zůstalo beze změny a žádný vektor se nespočítal.
+  - Běh trval 13,3 min, špička 4,5 GiB.
+- **Server přes stdio:**
+  - `provision_references` incoming u § 2 správního řádu uvede § 3 a § 177 téhož zákona.
+  - Incoming u § 1843 OZ uvede § 15f zákona o podnikání na kapitálovém trhu, § 1844a až § 1849 OZ a § 49 a § 604 zákona o investičních společnostech.
+  - Outgoing u § 2519 OZ uvede třináct paragrafů OZ s citací z textu.
+  - Outgoing u přílohy č. 2 zákona 136/2015 Sb. uvede zákony jako celek.
+  - Incoming bez jednotky u OZ uvede akty a jejich jednotky, které jmenují OZ jako celek.
+  - `get_provision` u § 1843 OZ končí řádkem „Odkazy jednotky: 4 z ní, 7 na ni ze znění účinných ke dni“.
+
+**Omezení.**
+
+- Odkazy jsou jen ty, které e-Sbírka v textu vyznačila, a to zdaleka nejsou všechny. Znění OZ účinné od 1. 1. 2026 jich má 731 v 354 paragrafech, z toho 221 v § 3080 (seznam zrušených předpisů). U většiny jednotek tedy prázdný výpis neznamená, že jednotka na nic neodkazuje; výstup to říká.
+- Předpisy EU jmenuje e-Sbírka vlastním identifikátorem, který se neshoduje s identifikátorem aktu z EUR-Lexu. Takový cíl se ukáže identifikátorem a citací z textu, ne jako akt databáze.
+- Odkazy na jednotku se hledají jen ve zněních, která databáze má (viz Historie je jen to, co databáze má).
+- Jednotka se jmenuje číslem z cesty uzlu jako u historie ustanovení: článek číslovaný římsky má arabské číslo.
 
 ## Způsoby hledání
 
@@ -750,7 +814,7 @@ docker compose --profile update run --rm update    # měsíční aktualizace na 
 - **Model v image.** Stage `model` spustí `fetch_model.py`, který připojí výchozí model stejně jako indexer (ve změřené revizi), takže v cache (`SENTENCE_TRANSFORMERS_HOME=/opt/models`) je přesně commit z manifestu. Image běží s `HF_HUB_OFFLINE=1`; server ani aktualizace model nestahují.
 - **Server** běží jako uživatel `law` s `--transport streamable-http --host 0.0.0.0 --port 8765`. `compose.yaml` váže port jen na `127.0.0.1`. Ochrana proti DNS rebinding přijímá hlavičky Host `localhost`, `127.0.0.1` a `[::1]`; jiné jméno (jiný kontejner, počítač v síti) povolí `--allowed-host`. Server se v Claude Code registruje adresou: `claude mcp add --transport http law http://localhost:8765/mcp`.
 - **Aktualizace za běhu serveru.** Server čte tabulku se silnou konzistencí (`read_consistency_interval` 0), takže měsíční aktualizaci z jiného kontejneru vidí bez restartu. Bez toho by zůstal u verze tabulky z otevření a úklid verzí po běhu indexeru by mu smazal soubory. Restart je potřeba po `--recreate` nebo změně modelu, protože manifest server čte jednou. Během přepisu znění jsou jeho řádky chvíli smazané (přepis není transakce, viz Aktualizace).
-- **`law_update.py`** stáhne dumpy 001, 002, 003, 004 a 007 jen tehdy, když se od minula změnily (`If-Modified-Since`), a každý nejdřív do `<název>.part`, takže přerušené stažení dosavadní dump nepoškodí. Pak spustí `esbirka_load.py import`, `chunk` a `acts`, `eurlex_load.py` nad seznamem aktů EU (`--eurlex-acts`, výchozí `eurlex_acts.toml`, který je i v image) do `<work>/eurlex` a jeden běh indexeru se soubory chunků obou zdrojů a s katalogem znění a katalogem aktů každého z nich, takže zhutnění a stavba indexů proběhnou jednou. Chyba Cellaru nebo stahování Formexu zastaví aktualizaci dřív, než začne indexer. `--no-eurlex` krok EU vynechá a indexeru nepředá katalogy EU, takže znění EU v databázi zůstanou, jak jsou; `--no-download` se týká jen dumpů, na Cellar se aktualizace ptá dál (balíky Formexu už v cache znovu nestahuje). Pracovní adresář (`--work`, v kontejneru `/data/esbirka`) drží dumpy, úložiště fragmentů, soubory chunků, katalogy a cache balíků Formexu mezi běhy.
+- **`law_update.py`** stáhne dumpy 001, 002, 003, 004, 007 a 008 jen tehdy, když se od minula změnily (`If-Modified-Since`), a každý nejdřív do `<název>.part`, takže přerušené stažení dosavadní dump nepoškodí. Pak spustí `esbirka_load.py import`, `chunk` a `acts`, `eurlex_load.py` nad seznamem aktů EU (`--eurlex-acts`, výchozí `eurlex_acts.toml`, který je i v image) do `<work>/eurlex` a jeden běh indexeru se soubory chunků obou zdrojů a s katalogem znění a katalogem aktů každého z nich, takže zhutnění a stavba indexů proběhnou jednou. Chyba Cellaru nebo stahování Formexu zastaví aktualizaci dřív, než začne indexer. `--no-eurlex` krok EU vynechá a indexeru nepředá katalogy EU, takže znění EU v databázi zůstanou, jak jsou; `--no-download` se týká jen dumpů, na Cellar se aktualizace ptá dál (balíky Formexu už v cache znovu nestahuje). Pracovní adresář (`--work`, v kontejneru `/data/esbirka`) drží dumpy, úložiště fragmentů, soubory chunků, katalogy a cache balíků Formexu mezi běhy.
 - **CI** staví stage `build` varianty `cpu` (bez modelu), aby se Dockerfile nerozešel s `uv.lock`.
 
 Ověřeno 8. 12. 2026 na RTX 4070 12 GB a Ryzenu 9 7950X3D:
@@ -1071,7 +1135,13 @@ Popis výsledku je v oddílu Kontejner.
   - `LawLibrary.provision_history` a nástroj `provision_history`; `get_provision` končí poslední změnou a `changes_since` uvádí u jednotek novely.
   - Změřeno: jednotku má 94 % vazeb na akty databáze a číslo z cesty se s chunkem neshoduje u 0,1 %. Z 1 447 změn katalogu u jednotek obou znění se 99,7 % podle otisků opravdu liší, naopak 77 % lišících se jednotek změnu v katalogu má (e-Sbírce chybějí vazby hlavně u budoucích znění).
   - Řádek `get_provision` zatím nemá počet odkazů, ten přidá krok 10.5.
-- [ ] 10.5 Odkazy: projít celý dump 008 (počty v rozsahu podle typu, podíl cílů převoditelných na akt a jednotku, velikost v SQLite); výřez do `tests/fixtures/dumps/`; parser dumpu, odkazy v `fragments.sqlite`, soubor chunků ve formátu 4 (čte dál i 2 a 3), registrace indexerem; `LawLibrary.references` a nástroj `provision_references`; `law_update.py` stahuje i dump 008.
+- [x] 10.5 Odkazy (13. 12. 2026, viz Odkazy mezi ustanoveními):
+  - Prošel celý dump 008: 12,2 mil. záznamů, ze znění v rozsahu 902 885. Po vynechání poznámek, zdrojů a cílů mimo jednotku a odkazů uvnitř jednotky zbude 224 684 odkazů; dvě třetiny míří na jednotku. V `fragments.sqlite` zaberou 31 MB, v `metadata.sqlite` 37 MB.
+  - Výřez dumpu 008 je v `tests/fixtures/dumps/references_excerpt.json`.
+  - Pravidlo jednotky podle cesty uzlu má vlastní modul `esbirka_unit_path`, sdílený s historií ustanovení. Parser dumpu je `esbirka_reference_dump`.
+  - Odkazy cestují tabulkou `unit_reference` ve `fragments.sqlite` a souborem chunků ve formátu 4 do tabulky `unit_reference` v `metadata.sqlite` (revize metadat 3).
+  - `LawLibrary.references` a nástroj `provision_references` (`outgoing`, `incoming`, bez jednotky odkazy na předpis jako celek); `get_provision` uvádí počet odkazů.
+  - `law_update.py` stahuje i dump 008.
 - [ ] 10.6 Historie znění:
   - [ ] Změřit pro hranice „všechna znění“, „od 1. 1. 2014“ a „od 1. 1. 2020“, zvlášť pro akty v rozsahu a se zrušenými akty: znění, jednotky, různé texty (podle `fragment-id` v dumpu 003), odhad vektorů a času na GPU, velikost `fragments.sqlite`, souborů chunků a databáze.
   - [ ] Rozhodnout hranici a zrušené akty (otevřená otázka 1).

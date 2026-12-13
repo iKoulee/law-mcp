@@ -56,6 +56,24 @@ def parse_unit_label(text: str) -> UnitSelector:
     )
 
 
+def unit_label(selector: UnitSelector) -> str:
+    """Označení jednotky, jak ho píše člověk a jak ho čte `parse_unit_label`."""
+    number = selector.number
+    match selector.unit:
+        case UnitKind.PARAGRAPH:
+            return f"§ {number}"
+        case UnitKind.ARTICLE:
+            return f"čl. {number}"
+        case UnitKind.ATTACHMENT if _ROMAN.fullmatch(number.lower()):
+            return f"příloha {number}"
+        case UnitKind.ATTACHMENT:
+            return f"příloha č. {number}"
+        case UnitKind.RECITAL:
+            return f"bod {number} odůvodnění"
+        case UnitKind.PREAMBLE:
+            return _PREAMBLE
+
+
 def _stored_number(number: str) -> str:
     """Číslo, jak ho nese chunk: římské číslo velkými písmeny, písmeno § malým."""
     if _ROMAN.fullmatch(number):

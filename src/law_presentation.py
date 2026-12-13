@@ -7,6 +7,8 @@ kterého text pochází, aby se dal citovat a ověřit; text zdroje s upozorněn
 
 from __future__ import annotations
 
+import re
+import sys
 from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Any
@@ -20,14 +22,25 @@ from law_library import (
     ActOutsideDatabaseError,
     FoundActs,
     HistoryEntry,
+    LinkedReference,
     NoEffectiveVersionError,
     Overview,
     Provision,
     ProvisionHistory,
+    ProvisionReferences,
     SearchResult,
     Structure,
 )
-from law_model import Act, ActVersion, OutlineEntry, UnitChangeKind
+from law_model import (
+    Act,
+    ActVersion,
+    OutlineEntry,
+    Reference,
+    ReferenceKind,
+    UnitChangeKind,
+    UnitKind,
+)
+from unit_label import UnitSelector, unit_label
 
 RESULT_SEPARATOR = "\n---\n"
 FOOTNOTES_HEADING = "Poznámky pod čarou:"
@@ -35,6 +48,8 @@ FOOTNOTES_HEADING = "Poznámky pod čarou:"
 MAX_LISTED_VERSIONS = 100
 # Podle slov z názvu najde katalog všech aktů stovky aktů; čtenáři stačí ty nejkratší.
 MAX_LISTED_OUTSIDE_ACTS = 10
+# Na jádrová ustanovení odkazují stovky aktů; výpis se zkrátí.
+MAX_LISTED_REFERRING_ACTS = 100
 _INDENT = "  "
 # Jméno zdroje ve 2. pádě („data e-Sbírky“); neznámý zdroj se jmenuje svým identifikátorem.
 SOURCE_NAMES_GENITIVE = {
@@ -100,6 +115,8 @@ def format_provision(provision: Provision, unit_label: str) -> str:
     text = RESULT_SEPARATOR.join(_format_unit(act, version, rows) for rows in units)
     if provision.last_change is not None:
         text += f"\n\n{_last_change_line(provision.last_change)}"
+    if provision.outgoing_references or provision.incoming_references:
+        text += f"\n\n{_reference_counts_line(provision)}"
     return _with_notices(text, [act.source_system])
 
 
@@ -116,6 +133,146 @@ def format_provision_history(history: ProvisionHistory, unit_label: str) -> str:
     lines.append("")
     lines.extend(f"- {_history_line(entry)}" for entry in history.changes)
     return "\n".join(lines)
+
+
+def format_references(found: ProvisionReferences, day: date) -> str:
+    """Odkazy z jednotky (cíle s citací v textu), nebo na ni (jednotky po odkazujících aktech)."""
+    if found.version is not None:
+        return _format_outgoing(found, found.version)
+    return _format_incoming(found, day)
+
+
+def _format_outgoing(found: ProvisionReferences, version: ActVersion) -> str:
+    if not found.references:
+        unit = unit_label(found.unit) if found.unit else "Akt"
+        return (
+            f"{unit} aktu {found.act.citation} ve {_locative(version)} na nic neodkazuje, "
+            "nebo zdroj aktu odkazy nevede."
+        )
+    lines = [
+        f"# Odkazy z ustanovení: {_provision_name(found.act, found.unit)}",
+        _capitalized(describe_version(version)),
+        "",
+    ]
+    lines.extend(
+        f"- {heading}: {', '.join(mentions)}"
+        for heading, mentions in _targets_by_act(found.references)
+    )
+    return "\n".join(lines)
+
+
+def _format_incoming(found: ProvisionReferences, day: date) -> str:
+    name = _provision_name(found.act, found.unit)
+    if not found.references:
+        return (
+            f"Na {name} neodkazuje žádná jednotka znění účinných k {czech_date(day.isoformat())}, "
+            "nebo zdroj odkazy nevede."
+        )
+    target = "ustanovení" if found.unit else "akt"
+    lines = [
+        f"# Odkazy na {target}: {name}",
+        f"Ze znění účinných k {czech_date(day.isoformat())}",
+        "",
+    ]
+    referring = _referring_units(found.references)
+    lines.extend(
+        f"- {_act_reference_short(act)}: {', '.join(labels)}"
+        for act, labels in list(referring.items())[:MAX_LISTED_REFERRING_ACTS]
+    )
+    if len(referring) > MAX_LISTED_REFERRING_ACTS:
+        lines.append(f"- … a dalších {len(referring) - MAX_LISTED_REFERRING_ACTS} aktů")
+    return "\n".join(lines)
+
+
+def _referring_units(references: Sequence[LinkedReference]) -> dict[Act | None, list[str]]:
+    """Označení odkazujících jednotek po aktech, každé jednou, seřazená podle jednotek."""
+    by_act: dict[Act | None, dict[str, _UnitOrder]] = {}
+    for linked in references:
+        reference = linked.reference
+        selector = UnitSelector(reference.unit, reference.number)
+        label = unit_label(selector)
+        if reference.kind is ReferenceKind.IMPLEMENTING:
+            label += " (jako prováděcí předpis)"
+        by_act.setdefault(linked.other_act, {})[label] = _unit_order(selector)
+    return {act: _in_unit_order(labels) for act, labels in by_act.items()}
+
+
+def _targets_by_act(references: Sequence[LinkedReference]) -> list[tuple[str, list[str]]]:
+    """Cíle po aktech: záhlaví aktu a zmínky s citací v textu, celý předpis na konci."""
+    headings: dict[str, str] = {}
+    mentions: dict[str, dict[str, _UnitOrder]] = {}
+    for linked in references:
+        reference = linked.reference
+        act_id = reference.target_act_id
+        headings.setdefault(act_id, _target_act_heading(act_id, linked.other_act))
+        target = _target_unit(reference)
+        mention = f"{_target_name(reference, target)} („{reference.citation}“)"
+        mentions.setdefault(act_id, {})[mention] = _unit_order(target)
+    return [(headings[act_id], _in_unit_order(found)) for act_id, found in mentions.items()]
+
+
+def _target_unit(reference: Reference) -> UnitSelector | None:
+    if reference.target_unit is None or reference.target_number is None:
+        return None
+    return UnitSelector(reference.target_unit, reference.target_number)
+
+
+def _target_name(reference: Reference, target: UnitSelector | None) -> str:
+    if reference.kind is ReferenceKind.IMPLEMENTING:
+        return "prováděcí předpis"
+    if target is None:
+        return "celý předpis"
+    return unit_label(target)
+
+
+def _target_act_heading(act_id: str, act: Act | None) -> str:
+    if act is None:
+        return f"akt {act_id}, který databáze nezná"
+    return f"**{act.citation}**{_title_suffix(act)}"
+
+
+type _UnitOrder = tuple[int, int, int, str]
+# Celý předpis jde za jednotky; druhy jednotek v pořadí, v jakém je předpis má.
+_WHOLE_ACT_ORDER: _UnitOrder = (1, 0, 0, "")
+_UNIT_KIND_ORDER = (
+    UnitKind.PREAMBLE,
+    UnitKind.RECITAL,
+    UnitKind.PARAGRAPH,
+    UnitKind.ARTICLE,
+    UnitKind.ATTACHMENT,
+)
+_LEADING_NUMBER = re.compile(r"(\d+)(.*)")
+
+
+def _unit_order(selector: UnitSelector | None) -> _UnitOrder:
+    """Řadí § 2 před § 12 a § 12a; jednotka bez arabského čísla (čl. IV) jde za číslované."""
+    if selector is None:
+        return _WHOLE_ACT_ORDER
+    kind = _UNIT_KIND_ORDER.index(selector.unit)
+    number = _LEADING_NUMBER.fullmatch(selector.number)
+    if number is None:
+        return (0, kind, sys.maxsize, selector.number)
+    return (0, kind, int(number[1]), number[2])
+
+
+def _in_unit_order(ordered: Mapping[str, _UnitOrder]) -> list[str]:
+    return sorted(ordered, key=lambda text: ordered[text])
+
+
+def _act_reference_short(act: Act | None) -> str:
+    if act is None:
+        return "akt, který databáze nezná"
+    return f"**{act.citation}**{_title_suffix(act)}"
+
+
+def _capitalized(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
+def _provision_name(act: Act, unit: UnitSelector | None) -> str:
+    if unit is None:
+        return act.citation
+    return f"{act.citation}, {unit_label(unit)}"
 
 
 def format_acts(query: str, day: date, found: FoundActs) -> str:
@@ -328,6 +485,14 @@ def _last_change_line(entry: HistoryEntry) -> str:
         f"Poslední změna jednotky: {CHANGE_NAMES[change.kind]} s účinností od "
         f"{czech_date(change.effective_from)}, {_amending_citation(entry)}; "
         "všechny změny vrátí provision_history."
+    )
+
+
+def _reference_counts_line(provision: Provision) -> str:
+    return (
+        f"Odkazy jednotky: {provision.outgoing_references} z ní, "
+        f"{provision.incoming_references} na ni ze znění účinných ke dni; "
+        "vypíše je provision_references."
     )
 
 
