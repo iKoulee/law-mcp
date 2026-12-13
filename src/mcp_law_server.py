@@ -88,6 +88,7 @@ from metadata_store import (
     METADATA_FILE_NAME,
     MissingManifestError,
     OutdatedManifestError,
+    OutdatedMetadataError,
     SqliteMetadataStore,
 )
 from unit_label import UnitLabelError
@@ -217,7 +218,7 @@ def _answer(compute: Callable[[], str]) -> str:
         return compute()
     except UnavailableDatabaseError as error:
         return f"{INITIALIZATION_ERROR}{error}"
-    except (InvalidRequestError, UnitLabelError) as error:
+    except (InvalidRequestError, UnitLabelError, OutdatedMetadataError) as error:
         return str(error)
     except UnknownActError as error:
         return format_unknown_act(error)

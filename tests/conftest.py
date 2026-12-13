@@ -9,6 +9,7 @@ import io
 import json
 import re
 import socket
+import sqlite3
 import sys
 import urllib.error
 import urllib.parse
@@ -32,6 +33,7 @@ from esbirka_catalog import EsbirkaCatalog
 from esbirka_model import Fragment, HierKey, Version, act_version
 from fulltext_analysis import search_terms
 from law_model import Act, ActVersion
+from metadata_migrations import Migration
 from sparql_client import Row, rows_from_results
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -63,6 +65,24 @@ OZ_ACT = Act(
     title="Zákon občanský zákoník",
 )
 OZ_ACT_VERSION: ActVersion = act_version(OZ_2026, TODAY)
+
+
+def create_table_migration(name: str) -> Migration:
+    """Krok migrace metadat, který založí prázdnou tabulku `name`."""
+
+    def step(connection: sqlite3.Connection) -> None:
+        connection.execute(f"CREATE TABLE {name} (value TEXT) STRICT")
+
+    return step
+
+
+def table_names(path: Path) -> list[str]:
+    """Tabulky souboru SQLite podle abecedy."""
+    with sqlite3.connect(path) as connection:
+        rows = connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
+        ).fetchall()
+    return [name for (name,) in rows]
 
 
 def hier_key(hierarchy: str) -> HierKey:

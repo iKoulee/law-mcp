@@ -25,22 +25,18 @@ from law_model import (
     Manifest,
     OutlineEntry,
 )
+from metadata_migrations import MIGRATIONS, Migration, migrate, revision
 
 METADATA_FILE_NAME = "metadata.sqlite"
 
 _MANIFEST_TABLE = "manifest"
+_FOREIGN_KEYS_ON = "PRAGMA foreign_keys = ON"
+_FOREIGN_KEYS_OFF = "PRAGMA foreign_keys = OFF"
 
+# Schéma revize 0; co přibylo později, přidávají kroky v metadata_migrations.
 # Pořadí sloupců odpovídá pořadí polí v Manifest (s rozepsaným EmbeddingProfile), Act,
 # ActVersion a OutlineEntry (s rozepsaným Division).
 _SCHEMA = """
-    DROP TABLE IF EXISTS amendment;
-    DROP TABLE IF EXISTS catalog_act;
-    DROP TABLE IF EXISTS alias;
-    DROP TABLE IF EXISTS division;
-    DROP TABLE IF EXISTS version;
-    DROP TABLE IF EXISTS act;
-    DROP TABLE IF EXISTS manifest;
-
     CREATE TABLE manifest (
         id                       INTEGER PRIMARY KEY CHECK (id = 1),
         schema_version           INTEGER NOT NULL,
@@ -123,6 +119,8 @@ _SCHEMA = """
     ) STRICT, WITHOUT ROWID;
     CREATE INDEX amendment_by ON amendment (amending_act_id);
 """
+# Po jednom příkazu, protože executescript by transakci před skriptem potvrdil.
+_SCHEMA_STATEMENTS = [statement for statement in _SCHEMA.split(";") if statement.strip()]
 _MANIFEST_COLUMNS = (
     "schema_version, embedding_backend, embedding_model, embedding_revision, "
     "embedding_dimensions, embedding_context_tokens, query_prefix, document_prefix, analyzer"
@@ -155,12 +153,28 @@ class OutdatedManifestError(LookupError):
         self.schema_version = schema_version
 
 
+class OutdatedMetadataError(LookupError):
+    """Metadata databáze nemají revizi, kterou čtený údaj potřebuje; doplní ji aktualizace."""
+
+    def __init__(self, revision: int, required_revision: int) -> None:
+        super().__init__(
+            f"Metadata databáze jsou v revizi {revision}, tento údaj potřebuje revizi "
+            f"{required_revision}. Spusť nad databází law_update.py (nebo indexer.py): "
+            "metadata doplní bez přepočtu vektorů."
+        )
+        self.revision = revision
+        self.required_revision = required_revision
+
+
 class ManifestStore(Protocol):
-    """Co potřebuje ten, kdo zakládá databázi nebo ověřuje, že do ní smí zapisovat."""
+    """Co potřebuje ten, kdo zakládá databázi, ověřuje, že do ní smí zapisovat, a doplňuje
+    její metadata."""
 
     def manifest(self) -> Manifest: ...
 
     def reset(self, manifest: Manifest) -> None: ...
+
+    def migrate(self) -> None: ...
 
 
 class VersionRegistry(Protocol):
@@ -184,8 +198,9 @@ class KnownVersions(Protocol):
 class SqliteMetadataStore:
     """Manifest, akty a znění v souboru SQLite."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, migrations: Sequence[Migration] = MIGRATIONS) -> None:
         self._path = path
+        self._migrations = migrations
 
     def manifest(self) -> Manifest:
         if not self._path.exists():
@@ -206,13 +221,41 @@ class SqliteMetadataStore:
     def reset(self, manifest: Manifest) -> None:
         """Založí prázdnou databázi metadat s daným manifestem; dosavadní obsah zahodí."""
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        with self._transaction() as connection:
-            connection.executescript(_SCHEMA)
+        with self._schema_change() as connection:
+            _drop_tables(connection)
+            connection.execute("PRAGMA user_version = 0")
+            for statement in _SCHEMA_STATEMENTS:
+                connection.execute(statement)
             connection.execute(
                 f"INSERT INTO manifest (id, {_MANIFEST_COLUMNS}) "
                 "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (manifest.schema_version, *astuple(manifest.embedding), manifest.analyzer),
             )
+            migrate(connection, self._migrations)
+
+    def migrate(self) -> None:
+        """Doplní databázi kroky migrace, které ještě nemá; data zůstanou.
+
+        Raises:
+            NewerMetadataError: Metadata zapsal novější kód.
+        """
+        with self._schema_change() as connection:
+            migrate(connection, self._migrations)
+
+    def revision(self) -> int:
+        """Revize metadat databáze (viz metadata_migrations)."""
+        with self._transaction() as connection:
+            return revision(connection)
+
+    def require_revision(self, required: int) -> None:
+        """Ověří, že databáze má údaje revize `required`; čtenáři je volají před čtením.
+
+        Raises:
+            OutdatedMetadataError: Databáze je ve starší revizi.
+        """
+        stored = self.revision()
+        if stored < required:
+            raise OutdatedMetadataError(stored, required)
 
     def register(self, act: Act, version: ActVersion, outline: Sequence[OutlineEntry] = ()) -> None:
         """Zapíše akt, znění a jeho členění; co databáze o aktu a znění ví, nahradí."""
@@ -401,15 +444,36 @@ class SqliteMetadataStore:
 
     @contextmanager
     def _transaction(self) -> Iterator[sqlite3.Connection]:
-        # Cizí klíče jde zapnout jen mimo transakci, proto se autocommit vypíná až potom.
+        """Transakce nad daty, s kontrolou cizích klíčů."""
+        with self._open(_FOREIGN_KEYS_ON) as connection:
+            yield connection
+
+    @contextmanager
+    def _schema_change(self) -> Iterator[sqlite3.Connection]:
+        """Transakce, která mění schéma; cizí klíče jsou vypnuté, jak to SQLite pro změny
+        schématu doporučuje, takže tabulky jde mazat a přestavovat v libovolném pořadí."""
+        with self._open(_FOREIGN_KEYS_OFF) as connection:
+            yield connection
+
+    @contextmanager
+    def _open(self, foreign_keys_pragma: str) -> Iterator[sqlite3.Connection]:
+        # Cizí klíče jde přepnout jen mimo transakci, proto se autocommit vypíná až potom.
         connection = sqlite3.connect(self._path, autocommit=True)
         try:
-            connection.execute("PRAGMA foreign_keys = ON")
+            connection.execute(foreign_keys_pragma)
             connection.autocommit = False
             with connection:
                 yield connection
         finally:
             connection.close()
+
+
+def _drop_tables(connection: sqlite3.Connection) -> None:
+    rows = connection.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+    ).fetchall()
+    for (name,) in rows:
+        connection.execute(f'DROP TABLE "{name}"')
 
 
 def _has_table(connection: sqlite3.Connection, name: str) -> bool:
