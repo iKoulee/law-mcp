@@ -38,7 +38,8 @@ import eurlex_load
 import indexer
 from esbirka_act_dump import ACTS_DUMP, AMENDMENT_LINKS_DUMP
 from esbirka_download import download_dumps
-from esbirka_load import NODES_DUMP, TEXTS_DUMP, VERSIONS_DUMP
+from esbirka_load import NODES_DUMP, TEXTS_DUMP
+from esbirka_version_dump import VERSIONS_DUMP
 from eurlex_load import EurlexWork
 from http_download import DownloadError, Opener
 from sparql_client import SparqlClient

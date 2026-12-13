@@ -9,7 +9,7 @@ import pytest
 
 from act_catalog import ActCatalog, ActCatalogFileError, read_act_catalog, write_act_catalog
 from conftest import OZ_ACT
-from law_model import Amendment
+from law_model import Amendment, Repeal
 
 AMENDMENT_ACT = replace(
     OZ_ACT,
@@ -25,10 +25,11 @@ CATALOG = ActCatalog(
     source_system="esbirka",
     acts=[OZ_ACT, AMENDMENT_ACT],
     amendments=[Amendment("cz/sb/2025/270", "cz/sb/2012/89", "2026-01-01")],
+    repeals=[Repeal("cz/sb/2025/270", "2026-01-02")],
 )
 
 
-def test_catalog_file_keeps_the_acts_and_the_amendments(tmp_path: Path) -> None:
+def test_catalog_file_keeps_the_acts_the_amendments_and_the_repeals(tmp_path: Path) -> None:
     path = tmp_path / "acts.json"
 
     write_act_catalog(path, CATALOG)
@@ -47,7 +48,8 @@ def test_file_of_another_shape_is_refused(tmp_path: Path) -> None:
 def test_file_without_a_field_is_refused(tmp_path: Path) -> None:
     path = tmp_path / "acts.json"
     path.write_text(
-        '{"format_version": 1, "source_system": "esbirka", "acts": [{}], "amendments": []}',
+        '{"format_version": 2, "source_system": "esbirka", "acts": [{}], "amendments": [], '
+        '"repeals": []}',
         encoding="utf-8",
     )
 
@@ -61,3 +63,13 @@ def test_invalid_json_is_refused(tmp_path: Path) -> None:
 
     with pytest.raises(ActCatalogFileError, match="JSON"):
         read_act_catalog(path)
+
+
+def test_file_of_format_1_is_read_without_repeals(tmp_path: Path) -> None:
+    path = tmp_path / "acts.json"
+    path.write_text(
+        '{"format_version": 1, "source_system": "esbirka", "acts": [], "amendments": []}',
+        encoding="utf-8",
+    )
+
+    assert read_act_catalog(path) == ActCatalog("esbirka", acts=[], amendments=[])

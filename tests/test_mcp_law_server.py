@@ -38,7 +38,7 @@ from conftest import (
 from embedding import EmbeddingProfile
 from fulltext_analysis import ANALYZER
 from law_library import LawLibrary, Overview
-from law_model import SCHEMA_VERSION, Amendment, Division, Manifest, OutlineEntry
+from law_model import SCHEMA_VERSION, Amendment, Division, Manifest, OutlineEntry, Repeal
 from metadata_store import METADATA_FILE_NAME, OutdatedMetadataError, SqliteMetadataStore
 
 SERVER_SCRIPT = Path(mcp_law_server.__file__)
@@ -614,6 +614,15 @@ def test_find_act_lists_acts_of_the_catalog_outside_the_database(
 
     assert "Další akty, jejichž text databáze nemá" in output
     assert "- **270/2026 Sb.**" in output
+
+
+def test_find_act_says_when_an_act_is_repealed(server: ModuleType, law_db: Path) -> None:
+    catalog = replace(ACT_CATALOG, repeals=[Repeal(ZOK_ACT.act_id, "2030-01-01")])
+    SqliteMetadataStore(law_db / METADATA_FILE_NAME).replace_act_catalog(catalog)
+
+    output = server.find_act("ZOK")
+
+    assert "; zrušen s účinností od 1. 1. 2030" in output
 
 
 def test_find_act_on_an_invalid_date_explains_the_format(server: ModuleType, law_db: Path) -> None:

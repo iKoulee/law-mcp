@@ -127,6 +127,16 @@ def test_version_catalog_gives_each_published_version_its_validity(
     assert catalog.versions["cz/sb/2012/89/2026-01-01"] == Validity("2026-01-01", "2026-12-31")
 
 
+def test_version_catalog_ends_the_promulgated_version_of_a_repealed_act_before_its_repeal(
+    dumps: DumpFiles, store: SqliteFragmentStore
+) -> None:
+    import_dumps(store, dumps, DAY)
+
+    catalog = version_catalog(store.published())
+
+    assert catalog.versions["cz/sb/1921/14/0000-00-00"] == Validity("1921-01-19", "1952-12-31")
+
+
 def test_chunk_writes_a_chunk_file_for_each_version_with_text(
     dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
 ) -> None:
@@ -449,20 +459,24 @@ def test_cli_acts_writes_the_catalog_of_all_acts_and_their_amendments(
 
     catalog = read_act_catalog(output)
     assert [act.citation for act in catalog.acts] == ["89/2012 Sb."]
-    assert "Akty: 1, novely: 0" in capsys.readouterr().out
+    assert "Akty: 1, novely: 0, zrušené akty: 0" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    "dump",
+    ["001PravniAktZneni.json.gz", "002PravniAkt.json.gz", "007PravniAktKonsolidacniVazba.json.gz"],
+)
 def test_cli_acts_exits_with_error_when_a_dump_is_missing(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], dump: str
 ) -> None:
     write_act_dumps(tmp_path / "dumps")
-    (tmp_path / "dumps" / "007PravniAktKonsolidacniVazba.json.gz").unlink()
+    (tmp_path / "dumps" / dump).unlink()
 
     with pytest.raises(SystemExit) as exit_info:
         main(["acts", str(tmp_path / "dumps"), "--output", str(tmp_path / "acts.json")])
 
     assert exit_info.value.code == 1
-    assert "007PravniAktKonsolidacniVazba.json.gz" in capsys.readouterr().err
+    assert dump in capsys.readouterr().err
     assert not (tmp_path / "acts.json").exists()
 
 
@@ -474,6 +488,7 @@ def write_act_dumps(directory: Path) -> None:
         "akt-název-vyhlášený": "Zákon občanský zákoník",
     }
     for name, items in (
+        ("001PravniAktZneni.json.gz", []),
         ("002PravniAkt.json.gz", [act]),
         ("007PravniAktKonsolidacniVazba.json.gz", []),
     ):

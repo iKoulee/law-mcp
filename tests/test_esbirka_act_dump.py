@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import Any
 
 from act_catalog import ActCatalog
-from conftest import OZ_ACT
+from conftest import DUMP_FIXTURES, OZ_ACT
 from esbirka_act_dump import act_catalog_from_dumps, act_from_item, amendments_from_items
-from law_model import Amendment
+from law_model import Amendment, Repeal
 
 OZ_ITEM = {
     "typ": "právní-akt",
@@ -84,7 +84,14 @@ def write_dump(path: Path, items: list[dict[str, Any]]) -> None:
     path.write_bytes(gzip.compress(json.dumps({"položky": items}, ensure_ascii=False).encode()))
 
 
-def test_catalog_joins_the_acts_and_the_amendments_of_both_dumps(tmp_path: Path) -> None:
+def write_versions_excerpt(directory: Path) -> None:
+    """Výřez dumpu 001; zrušený akt v něm je 14/1921 Sb. (zrušen 1. 1. 1953)."""
+    excerpt = (DUMP_FIXTURES / "versions_excerpt.json").read_bytes()
+    (directory / "001PravniAktZneni.json.gz").write_bytes(gzip.compress(excerpt))
+
+
+def test_catalog_joins_the_acts_amendments_and_repeals_of_the_dumps(tmp_path: Path) -> None:
+    write_versions_excerpt(tmp_path)
     write_dump(tmp_path / "002PravniAkt.json.gz", [OZ_ITEM])
     write_dump(
         tmp_path / "007PravniAktKonsolidacniVazba.json.gz",
@@ -97,4 +104,5 @@ def test_catalog_joins_the_acts_and_the_amendments_of_both_dumps(tmp_path: Path)
         source_system="esbirka",
         acts=[OZ_ACT],
         amendments=[Amendment("cz/sb/2025/270", "cz/sb/2012/89", "2026-01-01")],
+        repeals=[Repeal("cz/sb/1921/14", "1953-01-01")],
     )

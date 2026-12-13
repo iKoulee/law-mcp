@@ -1,4 +1,5 @@
-"""Katalog všech aktů z dumpů e-Sbírky: akty z 002, novely z konsolidačních vazeb 007.
+"""Katalog všech aktů z dumpů e-Sbírky: akty z 002, novely z konsolidačních vazeb 007
+a zrušení aktů ze znění v 001.
 
 Konsolidační vazba spojuje fragment novely s fragmentem znění, které novela
 změnila: s novým fragmentem (cíl), a když ho novela zrušila, se starým (zdroj).
@@ -12,9 +13,10 @@ from pathlib import Path
 
 from act_catalog import ActCatalog
 from esbirka_dump import DumpItem, iter_dump_items, open_dump
-from esbirka_model import ELI_BASE, SOURCE_SYSTEM, describe_act, eli_id
-from esbirka_version_dump import expand_iri
-from law_model import Act, Amendment
+from esbirka_model import ELI_BASE, SOURCE_SYSTEM, act_iri, describe_act, eli_id
+from esbirka_scope import published_versions, repeal_days
+from esbirka_version_dump import VERSIONS_DUMP, expand_iri, version_record_from_item
+from law_model import Act, Amendment, Repeal
 
 ACTS_DUMP = "002PravniAkt.json.gz"
 AMENDMENT_LINKS_DUMP = "007PravniAktKonsolidacniVazba.json.gz"
@@ -42,13 +44,30 @@ def amendments_from_items(items: Iterable[DumpItem]) -> list[Amendment]:
     )
 
 
+def repeals_from_items(items: Iterable[DumpItem]) -> list[Repeal]:
+    """Zrušení aktů ze záznamů znění dumpu 001, podle aktů.
+
+    Den zrušení se v dumpu opakuje u každého znění a nemusí se shodovat;
+    platí ten z nejnovějšího vyhlášeného znění, jako při výběru rozsahu.
+    """
+    records = published_versions(version_record_from_item(item) for item in items)
+    return [
+        Repeal(act_id=eli_id(act_iri(act)), repealed_on=day)
+        for act, day in sorted(repeal_days(records).items())
+    ]
+
+
 def act_catalog_from_dumps(directory: Path) -> ActCatalog:
-    """Katalog z dumpů 002 a 007 v adresáři, pod jmény, pod kterými je e-Sbírka vydává."""
+    """Katalog z dumpů 001, 002 a 007 v adresáři, pod jmény, pod kterými je e-Sbírka vydává."""
     with open_dump(directory / ACTS_DUMP) as stream:
         acts = [act_from_item(item) for item in iter_dump_items(stream)]
     with open_dump(directory / AMENDMENT_LINKS_DUMP) as stream:
         amendments = amendments_from_items(iter_dump_items(stream))
-    return ActCatalog(source_system=SOURCE_SYSTEM, acts=acts, amendments=amendments)
+    with open_dump(directory / VERSIONS_DUMP) as stream:
+        repeals = repeals_from_items(iter_dump_items(stream))
+    return ActCatalog(
+        source_system=SOURCE_SYSTEM, acts=acts, amendments=amendments, repeals=repeals
+    )
 
 
 def _amendment(item: DumpItem) -> Amendment | None:

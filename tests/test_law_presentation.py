@@ -338,6 +338,19 @@ def test_acts_outside_the_database_follow_the_acts_it_has() -> None:
     assert "1. 1. 2026 do 31. 12. 2026\n\nDalší akty, jejichž text databáze nemá" in output
 
 
+def test_found_acts_say_when_they_are_repealed() -> None:
+    found = FoundActs(
+        in_database=[ActOnDay(OZ_ACT, OZ_2026)],
+        outside=[AMENDING_ACT],
+        repealed={OZ_ACT.act_id: "2030-01-01", AMENDING_ACT.act_id: "2027-01-01"},
+    )
+
+    lines = format_acts("občanský", date(2026, 6, 1), found).splitlines()
+
+    assert lines[2].endswith("do 31. 12. 2026; zrušen s účinností od 1. 1. 2030")
+    assert lines[5].endswith("(cz/sb/2026/270); zrušen s účinností od 1. 1. 2027")
+
+
 def test_new_versions_are_listed_by_the_day_they_took_effect() -> None:
     output = format_new_versions([ActOnDay(OZ_ACT, OZ_2027)], date(2026, 6, 1), date(2027, 6, 1))
 
@@ -391,6 +404,15 @@ def test_missing_version_lists_the_versions_the_database_has() -> None:
     )
 
 
+def test_missing_version_of_a_repealed_act_says_when_it_was_repealed() -> None:
+    error = NoEffectiveVersionError(OZ_ACT, date(2031, 1, 1), [OZ_2026], "2030-01-01")
+
+    assert format_missing_version(error).startswith(
+        "89/2012 Sb. nemá v databázi znění účinné k 1. 1. 2031; "
+        "akt je zrušen s účinností od 1. 1. 2030. Databáze má:\n"
+    )
+
+
 def test_overview_counts_acts_and_versions_and_names_the_data_date_of_each_source() -> None:
     data_dates = {"esbirka": "2026-11-27", "eurlex": "2026-12-12"}
 
@@ -431,6 +453,14 @@ def test_eu_act_outside_the_database_is_in_the_catalog_of_eur_lex() -> None:
     output = format_act_outside_database(ActOutsideDatabaseError(amending, [EIDAS_ACT]))
 
     assert "(eu/reg/2024/1183) je v katalogu EUR-Lexu, ale databáze" in output
+
+
+def test_repealed_act_outside_the_database_says_when_it_was_repealed() -> None:
+    error = ActOutsideDatabaseError(AMENDING_ACT, [], repealed_on="2027-01-01")
+
+    output = format_act_outside_database(error)
+
+    assert "(cz/sb/2026/270), zrušen s účinností od 1. 1. 2027, je v katalogu e-Sbírky" in output
 
 
 def test_act_outside_the_database_amending_nothing_is_only_described() -> None:

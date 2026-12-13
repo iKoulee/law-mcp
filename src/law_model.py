@@ -139,6 +139,14 @@ class Amendment:
 
 
 @dataclass(frozen=True)
+class Repeal:
+    """Den, od kterého je akt zrušen; jeho poslední znění končí den předtím."""
+
+    act_id: str
+    repealed_on: str  # ISO datum
+
+
+@dataclass(frozen=True)
 class Manifest:
     """Čím a v jakém schématu databáze vznikla; s jiným modelem ji nelze doplňovat ani číst."""
 

@@ -566,7 +566,10 @@ Omezení:
 - **Měsíční odstup ověřený není.** Dumpy z různých dnů (8. a 11. 12. 2026) přepočítaly 141 vektorů za 14 minut; jak se čísla mění s měsíčním odstupem, ukáže krok 10.8.
 - **Indexer načte všechny soubory chunků naráz** (u celé Sbírky 835 MB JSON), dřív než cokoli smaže. Celý běh `law_update.py` nad celou Sbírkou má špičku 8,5 GiB; pro historii znění je to podmínka indexeru po souborech (krok 10.6).
 - **Platnost ze souboru má přednost před katalogem.** Katalog posuzuje jen znění mimo vstup; soubor i katalog vznikají ze stejného dumpu, takže se neliší.
-- **Zrušený akt** zůstává v indexu s platností, kterou má jeho poslední znění v dumpu 001. Když e-Sbírka u zrušeného aktu účinnost posledního znění neukončí, vypadá znění dál jako účinné; datum zrušení aktu katalog nenese. U vyhlášky 452/2024 Sb. (zrušena ke 14. 12. 2026) ji e-Sbírka ukončila (13. 12. 2026); u kolika aktů ne, spočítá krok 10.3.
+- **Zrušený akt** zůstává v indexu s platností, kterou má jeho poslední znění v dumpu 001. Od kroku 10.3 (13. 12. 2026) končí každé znění zrušeného aktu bez konce účinnosti, které začalo před zrušením, den před zrušením; den zrušení bere `import` z nejnovějšího znění aktu (`esbirka_scope.end_at_repeal`), takže soubory chunků i katalog znění dávají znění stejnou platnost. Znění, které podle dumpu začalo až po zrušení aktu (3 akty v rozsahu, např. 266/2006 Sb.), zůstává beze změny, a konec, který e-Sbírka uvádí, se nepřepisuje, ani když je po zrušení (103/1971 Sb., 270/2024 Sb.).
+  - Změřeno na dumpu 001 z 11. 12. 2026: ze 16 298 zrušených aktů (6 965 v typech rozsahu) má poslední konsolidované znění ukončené den před zrušením 15 502; e-Sbírka konsolidovaná znění ukončuje sama (452/2024 Sb. ukončila 13. 12. 2026, den před zrušením). Bez konce zůstávají vyhlášená znění, která podle konvence e-Sbírky nekončí nikdy: 16 284 v katalogu znění, z toho 781 aktů má jen vyhlášené znění. V databázi celé Sbírky to byla dvě znění: 242/2026 Sb. a 244/2026 Sb., nové zákony s časově omezenou platností (zrušeny k 31. 12. 2028 a 31. 12. 2029).
+  - U 334 aktů se den zrušení mezi zněními liší; platí ten z nejnovějšího znění, jako při výběru rozsahu.
+  - Ověřeno 13. 12. 2026 během `law_update.py --no-download` nad kopií databáze z kroku 10.1 (dumpy z 11. 12., obraz `cpu` z větve kroku): indexer převedl metadata z revize 0 na 1, obě znění dostala konec (242/2026 Sb. do 30. 12. 2028, 244/2026 Sb. do 30. 12. 2029) a přepsala se jako změněná se dvěma převzatými vektory, žádný se nespočítal; ostatních 7 381 znění zůstalo beze změny. Katalog aktů nese 16 298 zrušení. Běh trval 11 min, špička 7,7 GiB. Server nad kopií u 242/2026 Sb. k 1. 6. 2029 odpoví, že akt je zrušen s účinností od 31. 12. 2028; nad databází v revizi 0 odpovídá jako dřív a revizi nemění.
 - **Den stažení** (`retrieved_on`) se mění jen u znění ze vstupu. Znění, kterému katalog jen potvrdí nebo změní platnost, si nechá den, kdy byl stažen jeho obsah, takže `data_dates()` (nejstarší den stažení po zdrojích) ukazuje u historie starší den.
 - **Přepis znění není transakce.** Řádky znění se nejdřív smažou a pak zapíšou. Přerušený běh opraví opakované spuštění, vektory smazaných řádků ale spočítá znovu.
 
@@ -633,7 +636,7 @@ uv run python src/indexer.py esbirka/chunks/*.json --db ./law_db --catalog esbir
 
 **Omezení.**
 
-- Katalog neví, které akty jsou zrušené: dump 002 datum zrušení nevede a server zrušený akt od novely nerozliší.
+- Den zrušení vede katalog od kroku 10.3 (13. 12. 2026): dump 002 ho nemá, krok `acts` ho proto čte z nejnovějšího znění v dumpu 001 (katalog aktů ve formátu 2, `repeals`; v databázi `catalog_act.repealed_on`, revize metadat 1). `find_act`, odpověď na akt mimo databázi a chybějící znění uvedou u zrušeného aktu „zrušen s účinností od …“, i u zrušení k budoucímu dni. Databáze v revizi 0 den zrušení nezná a nástroje odpovídají jako dřív. Akty EU den zrušení nemají.
 
 ## Způsoby hledání
 
@@ -911,7 +914,7 @@ Popis výsledku je v oddílu Aktualizace.
 - [x] Souhrn po běhu: co přibylo, co se změnilo, co bylo odstraněno.
 - [x] Smazat ve výstupu kroku `chunk` soubory znění, která z rozsahu vypadla.
 - [x] Ověřit měsíční aktualizaci na dvou skutečných dumpech z různých dnů a změřit, kolik vektorů se přepočítá: dumpy z 8. a 11. 12. 2026, 22 nových a 19 změněných znění, 141 spočítaných a 3 484 převzatých vektorů, 14 min na CPU (13. 12. 2026, viz Aktualizace). Měsíční odstup zopakuje krok 10.8 fáze 10.
-- [ ] Rozhodnout, jak u zrušeného aktu ukončit platnost jeho posledního znění, když ji e-Sbírka neukončí (viz Aktualizace, Omezení).
+- [x] Rozhodnout, jak u zrušeného aktu ukončit platnost jeho posledního znění, když ji e-Sbírka neukončí: znění bez konce, které začalo před zrušením, končí den před zrušením aktu (13. 12. 2026, krok 10.3, viz Aktualizace, Omezení).
 - [ ] Později: timer a občasná kontrola úplnosti proti plným dumpům.
 
 ### 6. MCP server
@@ -939,7 +942,7 @@ Druhá část:
 - [x] ANN index pro velký objem: `IVF_SQ` s přepočtem kandidátů, ověřený na tabulce velikosti Sbírky.
 - [x] Opravit kvalitu vyhledávání přes ANN index: příčinou byla produktová kvantizace `IVF_PQ` (viz Způsoby hledání).
 - [x] Katalog všech aktů včetně novel a zrušených předpisů (varianta C): názvy a citace všech aktů z dumpu 002 a vazby novel na akty, které mění (sada 007). Server zná i akty, které nevektorizuje, a říká, kterou novelou znění vzniklo (viz Katalog všech aktů).
-- [ ] Rozhodnout, jestli katalog povede i datum zrušení aktu (dump 002 ho nemá, dump 001 u znění ano).
+- [x] Katalog vede i den zrušení aktu, z nejnovějšího znění v dumpu 001; server ho u aktu uvede (13. 12. 2026, krok 10.3, viz Katalog všech aktů).
 
 **Způsoby hledání** (zadáno 1. 12. 2026). Hybridní a fulltextové hledání je rozhodnuté, přepínání a reranker jsou návrhy. Pořadí: nejdřív výběr embedding modelu (fáze 3), protože rozdíl mezi modely je řádově větší než to, co může přidat reranker. Východiska z měření `bge-m3` na sadě v1 (čísla odpovídají uloženému záznamu z Ollamy, viz Výsledky měření):
 
@@ -1034,7 +1037,11 @@ Popis výsledku je v oddílu Kontejner.
     - Otázky 7 a 8 mají podklady a doporučení (viz Otevřené otázky).
   - [x] Rozhodnout otevřené otázky 7 a 8 (13. 12. 2026): rozsah zůstává, jak je; znění bez paragrafů, článků a příloh dostanou jednotku „celý text“ (krok 10.9).
 - [x] 10.2 Revize metadat (13. 12. 2026): `metadata_migrations.py` (kroky migrace, revize v `PRAGMA user_version`, `NewerMetadataError`), `SqliteMetadataStore.migrate()`, `revision()` a `require_revision()` (`OutdatedMetadataError`), `reset` maže všechny tabulky a provede všechny kroky v jedné transakci; indexer existující databázi doplní a novější revizi odmítne; server chybu starší revize přeloží na radu spustit `law_update.py`. Testy i nad databází ve schématu 5 bez revize. Zkušební krok nad metadaty celé Sbírky (7 388 znění, 46 153 aktů katalogu) trval 0,01 s a data zachoval. Seznam kroků je zatím prázdný, první přidá krok 10.3.
-- [ ] 10.3 Zrušené akty: spočítat na dumpu 001, kolika aktů se týká neukončená platnost posledního znění; den zrušení z nejnovějšího znění v dumpu 001 do katalogu aktů (`catalog_act.repealed_on`, migrace); katalog znění ukončí platnost posledního znění zrušeného aktu dnem před zrušením, když ji e-Sbírka neukončí; server u aktu uvede „zrušen k …“ (úkoly fáze 5 a 6).
+- [x] 10.3 Zrušené akty (13. 12. 2026, viz Aktualizace, Omezení, a Katalog všech aktů):
+  - Spočítáno na dumpu 001 z 11. 12.: konsolidovaná znění zrušených aktů ukončuje e-Sbírka sama, bez konce zůstávají jen vyhlášená znění (16 284, v databázi dvě).
+  - `import` ukončí každé znění zrušeného aktu bez konce, které začalo před zrušením, den před zrušením (`esbirka_scope.end_at_repeal`); soubory chunků i katalog znění pak souhlasí.
+  - Krok `acts` čte i dump 001 a katalog aktů (formát 2) nese zrušení; revize metadat 1 je první krok migrace (`catalog_act.repealed_on`).
+  - Server uvede „zrušen s účinností od …“ ve `find_act`, u aktu mimo databázi a u chybějícího znění.
 - [ ] 10.4 Historie ustanovení: výřez dumpu 007 do `tests/fixtures/dumps/`; jednotka z cesty fragmentu a změny jednotek z vazeb (`esbirka_act_dump`); katalog aktů ve formátu 2 a tabulka `unit_change`; `LawLibrary.provision_history`, nástroj `provision_history`, řádek v `get_provision`, novely u jednotek v `changes_since`; změřit na celé Sbírce podíl vazeb přiřazených jednotce, shodu čísla z cesty s chunky a souhlas se změnami jednotek podle otisků (`compare_units`).
 - [ ] 10.5 Odkazy: projít celý dump 008 (počty v rozsahu podle typu, podíl cílů převoditelných na akt a jednotku, velikost v SQLite); výřez do `tests/fixtures/dumps/`; parser dumpu, odkazy v `fragments.sqlite`, soubor chunků ve formátu 4 (čte dál i 2 a 3), registrace indexerem; `LawLibrary.references` a nástroj `provision_references`; `law_update.py` stahuje i dump 008.
 - [ ] 10.6 Historie znění:
