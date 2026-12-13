@@ -19,6 +19,7 @@ from law_model import (
     Division,
     Manifest,
     OutlineEntry,
+    Repeal,
 )
 from metadata_store import (
     MissingManifestError,
@@ -477,6 +478,20 @@ def test_amendments_by_an_act_are_the_changes_it_made(store: SqliteMetadataStore
 
 def test_database_without_a_catalog_has_no_catalog_acts(store: SqliteMetadataStore) -> None:
     assert store.catalog_acts() == []
+
+
+def test_repeal_days_are_the_repeals_of_the_stored_catalog(store: SqliteMetadataStore) -> None:
+    catalog = replace(act_catalog(), repeals=[Repeal(AMENDING_ACT.act_id, "2026-01-02")])
+
+    store.replace_act_catalog(catalog)
+
+    assert store.repeal_days() == {AMENDING_ACT.act_id: "2026-01-02"}
+
+
+def test_database_of_revision_0_has_no_repeal_days(path: Path) -> None:
+    SqliteMetadataStore(path, migrations=()).reset(MANIFEST)
+
+    assert SqliteMetadataStore(path).repeal_days() == {}
 
 
 EIDAS_ACT = Act(

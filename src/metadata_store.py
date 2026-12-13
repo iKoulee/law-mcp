@@ -25,7 +25,7 @@ from law_model import (
     Manifest,
     OutlineEntry,
 )
-from metadata_migrations import MIGRATIONS, Migration, migrate, revision
+from metadata_migrations import MIGRATIONS, REPEAL_REVISION, Migration, migrate, revision
 
 METADATA_FILE_NAME = "metadata.sqlite"
 
@@ -346,6 +346,10 @@ class SqliteMetadataStore:
                 f"INSERT INTO amendment ({_AMENDMENT_COLUMNS}) VALUES (?, ?, ?)",
                 (astuple(amendment) for amendment in catalog.amendments),
             )
+            connection.executemany(
+                "UPDATE catalog_act SET repealed_on = ? WHERE act_id = ?",
+                ((repeal.repealed_on, repeal.act_id) for repeal in catalog.repeals),
+            )
 
     def catalog_acts(self) -> list[Act]:
         """Všechny akty katalogu; bez katalogu žádné."""
@@ -354,6 +358,16 @@ class SqliteMetadataStore:
                 f"SELECT {_ACT_COLUMNS} FROM catalog_act ORDER BY act_id"
             ).fetchall()
         return [Act(*row) for row in rows]
+
+    def repeal_days(self) -> dict[str, str]:
+        """Den zrušení každého zrušeného aktu katalogu; databáze starší revize je nezná."""
+        with self._transaction() as connection:
+            if revision(connection) < REPEAL_REVISION:
+                return {}
+            rows = connection.execute(
+                "SELECT act_id, repealed_on FROM catalog_act WHERE repealed_on IS NOT NULL"
+            ).fetchall()
+        return {act_id: repealed_on for act_id, repealed_on in rows}
 
     def amendments_of(self, act_id: str) -> list[Amendment]:
         """Novely, které akt změnily, podle dne účinnosti."""

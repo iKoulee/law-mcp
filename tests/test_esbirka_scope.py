@@ -11,7 +11,14 @@ import pytest
 
 from conftest import DUMP_FIXTURES
 from esbirka_model import IRI_BASE, PROMULGATED_VERSION_SUFFIX, Version
-from esbirka_scope import ScopeSummary, main, select_versions, summarize
+from esbirka_scope import (
+    ScopeSummary,
+    end_at_repeal,
+    main,
+    repeal_days,
+    select_versions,
+    summarize,
+)
 from esbirka_version_dump import UnitCount, VersionRecord
 
 DAY = date(2026, 12, 2)
@@ -148,6 +155,42 @@ def test_select_versions_skips_acts_that_are_not_legal_regulations_or_treaties()
     full_text_republication = replace(record("2026-01-01"), subtype="ZNENIUPL")
 
     assert select_versions([full_text_republication], DAY) == []
+
+
+# ---------------------------------------------------------------------------
+# Zrušení aktů
+# ---------------------------------------------------------------------------
+
+
+def test_repeal_days_take_the_repeal_of_each_act_from_its_latest_version() -> None:
+    older = replace(record("2024-01-01", "2024-06-30"), repealed_on="2025-04-01")
+    latest = replace(record("2024-07-01", "2026-12-31"), repealed_on="2027-01-01")
+    other_act = record("2026-01-01", act="sb/2012/90")
+
+    assert repeal_days([older, latest, other_act]) == {ACT: "2027-01-01"}
+
+
+def test_end_at_repeal_ends_an_open_version_the_day_before_the_repeal() -> None:
+    # Vyhlášené znění podle konvence e-Sbírky nekončí ani u zrušeného aktu (242/2026 Sb.).
+    original = replace(promulgated("2026-11-20"), repealed_on="2028-12-31")
+
+    (ended,) = end_at_repeal([original])
+
+    assert ended == replace(original, version=replace(original.version, valid_to="2028-12-30"))
+
+
+def test_end_at_repeal_keeps_the_end_e_sbirka_gave_a_version() -> None:
+    # 270/2024 Sb.: zrušen 1. 11. 2024, poslední znění přesto končí 30. 11. 2024.
+    last = replace(record("2024-10-30", "2024-11-30"), repealed_on="2024-11-01")
+
+    assert end_at_repeal([last]) == [last]
+
+
+def test_end_at_repeal_keeps_a_version_that_starts_after_the_repeal() -> None:
+    # 266/2006 Sb.: zrušen 1. 10. 2015, poslední znění začíná 1. 1. 2017 a nekončí.
+    later = replace(record("2017-01-01"), repealed_on="2015-10-01")
+
+    assert end_at_repeal([later]) == [later]
 
 
 # ---------------------------------------------------------------------------

@@ -5,6 +5,7 @@ Metadata jsou skutečné SQLite, chunky skutečná LanceDB v `tmp_path`, model f
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -28,7 +29,7 @@ from law_library import (
     NoEffectiveVersionError,
     Overview,
 )
-from law_model import SCHEMA_VERSION, Act, Amendment, Division, Manifest, OutlineEntry
+from law_model import SCHEMA_VERSION, Act, Amendment, Division, Manifest, OutlineEntry, Repeal
 from law_search import VectorSearch
 from metadata_store import SqliteMetadataStore
 from version_changes import UnitChanges
@@ -61,8 +62,12 @@ AMENDING_ACT = replace(
 )
 
 
-def catalog_of(acts: list[Act], amendments: list[Amendment]) -> ActCatalog:
-    return ActCatalog(source_system="esbirka", acts=acts, amendments=amendments)
+def catalog_of(
+    acts: list[Act], amendments: list[Amendment], repeals: Sequence[Repeal] = ()
+) -> ActCatalog:
+    return ActCatalog(
+        source_system="esbirka", acts=acts, amendments=amendments, repeals=list(repeals)
+    )
 
 
 @pytest.fixture
@@ -109,6 +114,18 @@ def test_find_acts_gives_acts_of_the_catalog_outside_the_database_apart(
     found = library.find_acts("občanský zákoník", DAY_2026)
 
     assert found == FoundActs(in_database=[ActOnDay(OZ_ACT, OZ_2026)], outside=[AMENDING_ACT])
+
+
+def test_find_acts_gives_the_repeal_days_of_the_acts_it_found(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    unrelated = replace(AMENDING_ACT, act_id="cz/sb/1921/14", citation="14/1921 Sb.", title="")
+    repeals = [Repeal(OZ_ACT.act_id, "2030-01-01"), Repeal(unrelated.act_id, "1953-01-01")]
+    store.replace_act_catalog(catalog_of([OZ_ACT, unrelated], [], repeals))
+
+    found = library.find_acts("89/2012 Sb.", DAY_2026)
+
+    assert found.repealed == {OZ_ACT.act_id: "2030-01-01"}
 
 
 def test_find_acts_never_gives_an_act_of_the_database_as_outside_it(
@@ -169,11 +186,34 @@ def test_provision_of_an_act_outside_the_database_names_the_acts_it_amends(
     assert (error.value.act, error.value.amended) == (AMENDING_ACT, [OZ_ACT])
 
 
+def test_provision_of_a_repealed_act_outside_the_database_names_its_repeal(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    repeal = Repeal(AMENDING_ACT.act_id, "2027-01-01")
+    store.replace_act_catalog(catalog_of([OZ_ACT, AMENDING_ACT], [], [repeal]))
+
+    with pytest.raises(ActOutsideDatabaseError) as error:
+        library.provision("270/2026 Sb.", "§ 1", DAY_2027)
+
+    assert error.value.repealed_on == "2027-01-01"
+
+
 def test_provision_of_an_act_without_effective_version_raises(library: LawLibrary) -> None:
     with pytest.raises(NoEffectiveVersionError) as error:
         library.provision("89/2012 Sb.", "§ 5", date(2020, 1, 1))
 
     assert error.value.versions == [OZ_2026, OZ_2027]
+
+
+def test_provision_of_a_repealed_act_without_effective_version_names_its_repeal(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    store.replace_act_catalog(catalog_of([OZ_ACT], [], [Repeal(OZ_ACT.act_id, "2027-01-01")]))
+
+    with pytest.raises(NoEffectiveVersionError) as error:
+        library.provision("89/2012 Sb.", "§ 5", date(2020, 1, 1))
+
+    assert error.value.repealed_on == "2027-01-01"
 
 
 PART_FOUR = Division("/dokument/norma/cast_4", "ČÁST ČTVRTÁ", "RELATIVNÍ MAJETKOVÁ PRÁVA")

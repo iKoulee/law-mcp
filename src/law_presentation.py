@@ -7,7 +7,7 @@ kterého text pochází, aby se dal citovat a ověřit; text zdroje s upozorněn
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Any
 
@@ -98,9 +98,14 @@ def format_acts(query: str, day: date, found: FoundActs) -> str:
             f"Žádný akt neodpovídá „{query}“. Zkus citaci (89/2012 Sb., (EU) 2016/679), "
             "zkratku (OZ, GDPR) nebo slova z názvu aktu."
         )
-    sections = [[f"- {_act_line(act_on_day)}" for act_on_day in found.in_database]]
+    sections = [
+        [
+            f"- {_act_line(act_on_day)}{_repeal_suffix(found.repealed, act_on_day.act)}"
+            for act_on_day in found.in_database
+        ]
+    ]
     if found.outside:
-        sections.append(_outside_act_lines(found.outside))
+        sections.append(_outside_act_lines(found.outside, found.repealed))
     heading = f"# Akty pro „{query}“ (k {czech_date(day.isoformat())})\n\n"
     return heading + "\n\n".join("\n".join(section) for section in sections if section)
 
@@ -193,8 +198,9 @@ def format_ambiguous_act(error: AmbiguousActError) -> str:
 
 def format_act_outside_database(error: ActOutsideDatabaseError) -> str:
     act = error.act
+    repeal = f", {_repeal(error.repealed_on)}," if error.repealed_on else ""
     lines = [
-        f"Text aktu {act.citation} databáze nemá: {_act_reference(act)} je v katalogu "
+        f"Text aktu {act.citation} databáze nemá: {_act_reference(act)}{repeal} je v katalogu "
         f"{_source_genitive(act.source_system)}, ale databáze vede jen platné předpisy, "
         "ne novely, zrušené a jiné akty."
     ]
@@ -205,9 +211,10 @@ def format_act_outside_database(error: ActOutsideDatabaseError) -> str:
 
 
 def format_missing_version(error: NoEffectiveVersionError) -> str:
+    repeal = f"; akt je {_repeal(error.repealed_on)}" if error.repealed_on else ""
     lines = [
         f"{error.act.citation} nemá v databázi znění účinné k "
-        f"{czech_date(error.day.isoformat())}. Databáze má:"
+        f"{czech_date(error.day.isoformat())}{repeal}. Databáze má:"
     ]
     lines.extend(f"- {describe_version(version)}" for version in error.versions)
     return "\n".join(lines)
@@ -296,12 +303,25 @@ def _act_line(found: ActOnDay) -> str:
     return f"{line}; {describe_version(found.version)}"
 
 
-def _outside_act_lines(acts: Sequence[Act]) -> list[str]:
+def _outside_act_lines(acts: Sequence[Act], repealed: Mapping[str, str]) -> list[str]:
     lines = ["Další akty, jejichž text databáze nemá (novely, zrušené a jiné akty):"]
-    lines.extend(f"- {_act_reference(act)}" for act in acts[:MAX_LISTED_OUTSIDE_ACTS])
+    lines.extend(
+        f"- {_act_reference(act)}{_repeal_suffix(repealed, act)}"
+        for act in acts[:MAX_LISTED_OUTSIDE_ACTS]
+    )
     if len(acts) > MAX_LISTED_OUTSIDE_ACTS:
         lines.append(f"- … a dalších {len(acts) - MAX_LISTED_OUTSIDE_ACTS}")
     return lines
+
+
+def _repeal_suffix(repealed: Mapping[str, str], act: Act) -> str:
+    if act.act_id not in repealed:
+        return ""
+    return f"; {_repeal(repealed[act.act_id])}"
+
+
+def _repeal(repealed_on: str) -> str:
+    return f"zrušen s účinností od {czech_date(repealed_on)}"
 
 
 def _act_name(act: Act) -> str:

@@ -14,8 +14,16 @@ from collections.abc import Callable, Sequence
 type Migration = Callable[[sqlite3.Connection], None]
 """Krok migrace: změna schématu metadat, která zvýší revizi o jednu."""
 
-MIGRATIONS: tuple[Migration, ...] = ()
+
+def _add_repeal_day(connection: sqlite3.Connection) -> None:
+    """Revize 1: den zrušení aktu katalogu (fáze 10, krok 10.3)."""
+    connection.execute("ALTER TABLE catalog_act ADD COLUMN repealed_on TEXT")
+
+
+MIGRATIONS: tuple[Migration, ...] = (_add_repeal_day,)
 """Kroky migrace v pořadí revizí; nový krok se jen přidá na konec, žádný se nemění."""
+
+REPEAL_REVISION = 1  # od této revize nese katalog aktů den zrušení
 
 
 class NewerMetadataError(RuntimeError):

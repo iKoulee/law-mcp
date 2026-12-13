@@ -10,8 +10,8 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
-from datetime import date
+from dataclasses import dataclass, field, replace
+from datetime import date, timedelta
 from pathlib import Path
 
 from esbirka_catalog import pick_version
@@ -73,6 +73,36 @@ def select_versions(records: Iterable[VersionRecord], day: date) -> list[Version
         if _is_act_in_scope(_latest(versions), day)
         for selected in _select_act_versions(versions, day)
     ]
+
+
+def repeal_days(records: Iterable[VersionRecord]) -> dict[str, str]:
+    """Den zrušení každého zrušeného aktu (klíč aktu → ISO datum), z jeho nejnovějšího znění."""
+    return {
+        act: latest.repealed_on
+        for act, versions in _group_by_act(records).items()
+        if (latest := _latest(versions)).repealed_on is not None
+    }
+
+
+def end_at_repeal(records: Iterable[VersionRecord]) -> list[VersionRecord]:
+    """Znění zrušeného aktu bez konce účinnosti skončí den před zrušením aktu.
+
+    Konsolidovaná znění zrušeného aktu e-Sbírka ukončuje sama, vyhlášené znění
+    ne: podle její konvence platí bez omezení, i když akt už zrušen je.
+    """
+    listed = list(records)
+    repeals = repeal_days(listed)
+    return [_ended_at(record, repeals.get(record.act)) for record in listed]
+
+
+def _ended_at(record: VersionRecord, repealed_on: str | None) -> VersionRecord:
+    if repealed_on is None or record.version.valid_to is not None:
+        return record
+    # Znění, které začalo až po zrušení, by skončilo dřív, než začalo; data nesedí, zůstává.
+    if record.version.valid_from >= repealed_on:
+        return record
+    day_before = (date.fromisoformat(repealed_on) - timedelta(days=1)).isoformat()
+    return replace(record, version=replace(record.version, valid_to=day_before))
 
 
 def _latest(versions: list[VersionRecord]) -> VersionRecord:

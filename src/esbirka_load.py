@@ -6,7 +6,8 @@ Krok `import` vybere z dumpu 001 znění v rozsahu (`esbirka_scope`) a do
 Krok `chunk` složí z každého uloženého znění soubor chunků ve formátu 2,
 stejný, jaký píše `chunker_esbirka.py` ze SPARQL endpointu; indexuje se
 pak `indexer.py`. Krok `acts` zapíše z dumpů 002 a 007 katalog všech aktů
-a jejich novel, který indexer přenese do metadat (`--acts`).
+a jejich novel a z dumpu 001 dny jejich zrušení; indexer ho přenese do
+metadat (`--acts`).
 
 Použití:
   uv run python src/esbirka_load.py import DUMPS --store esbirka/fragments.sqlite
@@ -56,12 +57,11 @@ from esbirka_model import (
     describe_act,
     eli_id,
 )
-from esbirka_scope import published_versions, select_versions
-from esbirka_version_dump import VersionRecord, version_record_from_item
+from esbirka_scope import end_at_repeal, published_versions, select_versions
+from esbirka_version_dump import VERSIONS_DUMP, VersionRecord, version_record_from_item
 from unit_splitting import MAX_CHUNK_CHARS
 from version_catalog import Validity, VersionCatalog, write_catalog
 
-VERSIONS_DUMP = "001PravniAktZneni.json.gz"
 NODES_DUMP = "003PravniAktZneniFragment.json.gz"
 TEXTS_DUMP = "004PravniAktFragment.json.gz"
 
@@ -122,10 +122,14 @@ def import_dumps(store: FragmentImport, dumps: DumpFiles, day: date) -> ImportSu
     jejich uzly a texty."""
     dumps.require_present()
     with open_dump(dumps.versions) as stream:
-        records = [version_record_from_item(item) for item in iter_dump_items(stream)]
+        published = published_versions(
+            version_record_from_item(item) for item in iter_dump_items(stream)
+        )
+    # Platnost končí zrušením i u vyhlášených znění, ve výběru i v katalogu znění.
+    records = end_at_repeal(published)
     selected = select_versions(records, day)
     store.reset()
-    store.add_published(published_versions(records))
+    store.add_published(records)
     store.add_versions(selected)
     with open_dump(dumps.nodes) as stream:
         nodes = store.add_nodes(node_from_item(item) for item in iter_dump_items(stream))
@@ -336,7 +340,10 @@ def _parser(today: date) -> argparse.ArgumentParser:
     )
     acts = commands.add_parser(
         "acts",
-        help=f"Zapiš katalog všech aktů a jejich novel z dumpů {ACTS_DUMP} a {AMENDMENT_LINKS_DUMP}.",
+        help=(
+            f"Zapiš katalog všech aktů, jejich novel a zrušení z dumpů {ACTS_DUMP}, "
+            f"{AMENDMENT_LINKS_DUMP} a {VERSIONS_DUMP}."
+        ),
     )
     acts.add_argument("dumps", type=Path, help="Adresář se staženými dumpy")
     acts.add_argument(
@@ -359,13 +366,18 @@ def _add_store_argument(parser: argparse.ArgumentParser, help_suffix: str = "") 
 
 def _run_acts(args: argparse.Namespace) -> None:
     missing = [
-        name for name in (ACTS_DUMP, AMENDMENT_LINKS_DUMP) if not (args.dumps / name).is_file()
+        name
+        for name in (VERSIONS_DUMP, ACTS_DUMP, AMENDMENT_LINKS_DUMP)
+        if not (args.dumps / name).is_file()
     ]
     if missing:
         _fail(f"V {args.dumps} chybí {', '.join(missing)}.")
     catalog = act_catalog_from_dumps(args.dumps)
     write_act_catalog(args.output, catalog)
-    print(f"Akty: {len(catalog.acts)}, novely: {len(catalog.amendments)}")
+    print(
+        f"Akty: {len(catalog.acts)}, novely: {len(catalog.amendments)}, "
+        f"zrušené akty: {len(catalog.repeals)}"
+    )
     print(f"Katalog aktů: {args.output}")
 
 

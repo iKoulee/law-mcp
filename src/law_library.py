@@ -32,6 +32,8 @@ class LibraryCatalog(Protocol):
 
     def amendments_of(self, act_id: str) -> list[Amendment]: ...
 
+    def repeal_days(self) -> dict[str, str]: ...
+
     def amendments_by(self, act_id: str) -> list[Amendment]: ...
 
     def versions(self, act_id: str) -> list[ActVersion]: ...
@@ -58,20 +60,24 @@ class LibraryChunks(Protocol):
 class NoEffectiveVersionError(LookupError):
     """Databáze nemá znění aktu účinné k danému dni."""
 
-    def __init__(self, act: Act, day: date, versions: list[ActVersion]) -> None:
+    def __init__(
+        self, act: Act, day: date, versions: list[ActVersion], repealed_on: str | None = None
+    ) -> None:
         super().__init__(f"Akt {act.citation} nemá v databázi znění účinné k {day.isoformat()}.")
         self.act = act
         self.day = day
         self.versions = versions  # znění, která databáze má
+        self.repealed_on = repealed_on  # den zrušení aktu; None, když zrušen není
 
 
 class ActOutsideDatabaseError(LookupError):
     """Akt zná katalog svého zdroje, ale databáze jeho text nemá."""
 
-    def __init__(self, act: Act, amended: list[Act]) -> None:
+    def __init__(self, act: Act, amended: list[Act], repealed_on: str | None = None) -> None:
         super().__init__(f"Text aktu {act.citation} databáze nemá.")
         self.act = act
         self.amended = amended  # akty, které akt jako novela mění
+        self.repealed_on = repealed_on  # den zrušení aktu; None, když zrušen není
 
 
 @dataclass(frozen=True)
@@ -88,6 +94,7 @@ class FoundActs:
 
     in_database: list[ActOnDay]
     outside: list[Act]  # akty katalogu, jejichž text databáze nemá (novely, zrušené předpisy…)
+    repealed: dict[str, str] = field(default_factory=dict)  # act_id → den zrušení nalezených aktů
 
 
 @dataclass(frozen=True)
@@ -165,7 +172,13 @@ class LawLibrary:
             ActOnDay(act, effective_version(self._catalog.versions(act.act_id), day))
             for act in dict.fromkeys(found_in_database)
         ]
-        return FoundActs(in_database=in_database, outside=outside)
+        found_ids = {act.act_id for act in [*found_in_database, *outside]}
+        repealed = {
+            act_id: day
+            for act_id, day in self._catalog.repeal_days().items()
+            if act_id in found_ids
+        }
+        return FoundActs(in_database=in_database, outside=outside, repealed=repealed)
 
     def provision(self, act_reference: str, unit_label: str, day: date) -> Provision:
         """Jednotka aktu ve znění účinném ke dni; prázdné řádky, když ji znění nemá."""
@@ -242,7 +255,9 @@ class LawLibrary:
         versions = self._catalog.versions(act.act_id)
         version = effective_version(versions, day)
         if version is None:
-            raise NoEffectiveVersionError(act, day, versions)
+            raise NoEffectiveVersionError(
+                act, day, versions, self._catalog.repeal_days().get(act.act_id)
+            )
         return act, version
 
     def _resolve(self, act_reference: str) -> Act:
@@ -262,7 +277,11 @@ class LawLibrary:
         amended_ids = [
             amendment.amended_act_id for amendment in self._catalog.amendments_by(act.act_id)
         ]
-        raise ActOutsideDatabaseError(act, self._acts_with_ids(amended_ids, catalog_acts))
+        raise ActOutsideDatabaseError(
+            act,
+            self._acts_with_ids(amended_ids, catalog_acts),
+            self._catalog.repeal_days().get(act.act_id),
+        )
 
     def _amendments_with(self, act: Act, versions: list[ActVersion]) -> dict[str, list[Act]]:
         """Novely, které nabyly účinnosti dnem, kdy začalo platit které znění."""

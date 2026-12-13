@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from esbirka_dump import DumpItem
 from esbirka_model import IRI_BASE, Version
 
+VERSIONS_DUMP = "001PravniAktZneni.json.gz"
+
 IRI_PREFIX = "esel-esb:"  # zkrácený zápis IRI_BASE v dumpech
 ACT_IRI_PREFIX = f"{IRI_PREFIX}eli/cz/"
 
