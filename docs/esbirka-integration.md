@@ -12,6 +12,8 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 |---|---|
 | Zdroj dat | Jen otevřená data e-Sbírky. REST API nepoužíváme, protože vyžaduje registraci přes datovou schránku. |
 | Rozsah | Sbírka zákonů a mezinárodní smlouvy. Z evropského práva ručně vedený seznam aktů z EUR-Lex (`eurlex_acts.toml`) v českých konsolidovaných zněních, ne celé právo EU (rozhodnuto 9. 12. 2026 s plánem fáze 9). |
+| Rozsah Sbírky | Právní předpisy a mezinárodní akty sbírek `sb` a `sm` včetně smíšených novel. Bez čistých novel, oznámení, sdělení mimo mezinárodní akty, nálezů Ústavního soudu a úplných znění. Rozhodnuto 13. 12. 2026 (otevřená otázka 7). |
+| Celý text | Znění bez paragrafu, článku a přílohy (smlouvy, sdělení ke smlouvám, několik starých vyhlášek) dostane jednotku „celý text“ místo vynechání. Rozhodnuto 13. 12. 2026 (otevřená otázka 8), zavede ji krok 10.9. |
 | Zdroj práva EU | Cellar Úřadu pro publikace bez registrace: metadata přes SPARQL (`https://publications.europa.eu/webapi/rdf/sparql`, dotazy vždy ukotvené na přesný CELEX), texty jako Formex 4 (zip) přes content negotiation na `http://publications.europa.eu/resource/celex/<CELEX>`. Ne XHTML a ne stránky `eur-lex.europa.eu` (robots.txt žádá 10 s mezi požadavky). Stahuje se po jednom požadavku a do cache, datovaný CELEX se nemění. Rozhodnuto 9. 12. 2026. |
 | Znění EU | Konsolidované znění účinné ke dni a všechna pozdější; text z Úředního věstníku (`…/oj`, vyhlášené znění) jen u aktu bez konsolidovaného znění. Konsolidované znění končí den před začátkem dalšího. Autentický je jen text v Úředním věstníku, server to u aktů EU uvádí. Rozhodnuto 9. 12. 2026. |
 | Odůvodnění EU | Body odůvodnění z textu v Úředním věstníku se připojí ke každému znění aktu jako jednotka nového druhu `oduvodneni` („bod 12 odůvodnění“); konsolidovaná znění je nemají. Vektor se díky stejnému otisku spočítá jednou. Rozhodnuto 9. 12. 2026. |
@@ -46,7 +48,7 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 - **Vektorizovat jen účinná a už vyhlášená budoucí znění**, metadata držet pro všechno. Novely samotné a zrušené předpisy nevektorizovat. Platí pro výběr nových znění; znění, které už v indexu je, tam zůstává jako historie (rozhodnuto 4. 12. 2026).
 - **Účinnost řešit filtrem při dotazu:** chunk nese platnost od/do a server filtruje k dnešnímu datu. Budoucí znění jsou v datech předem, takže denní přepínání účinnosti není potřeba a měsíční synchronizace stačí.
 - **Snímek databáze jako samostatný artefakt** s manifestem (model, dimenze, datum dat, verze schématu) pro případné sdílení.
-- **Reranker** jako druhý krok hledání: model, který čte dotaz a ustanovení pohromadě a přeřadí kandidáty z prvního kroku. Zavede se, jen když jeho přínos obhájí měření. Změřeno 7. 12. 2026: přínos malý, cena na CPU neúnosná, doporučeno zatím nezavádět (viz Způsoby hledání).
+- **Reranker** jako druhý krok hledání: model, který čte dotaz a ustanovení pohromadě a přeřadí kandidáty z prvního kroku. Zavede se, jen když jeho přínos obhájí měření. Změřeno 7. 12. 2026: přínos malý, cena na CPU neúnosná. Rozhodnuto 13. 12. 2026 nezavádět (viz Způsoby hledání).
 - **Filtry podle typu aktu.**
 - **Úřední list** (`ul0`, `ul1`) ve výchozím stavu nevektorizovat.
 
@@ -395,6 +397,11 @@ Změřeno 2. 12. 2026 na RTX 4070 přes sentence-transformers, `bge-m3` v revizi
 - **Nižší limit znamená víc chunků:** o 2 % při 4 000, o 9 % při 2 000 a o 36 % při 1 000 znacích. Tolikrát víc vektorů by měl i index celé Sbírky.
 - **Sada dotazů dlouhé jednotky zkouší málo.** Jednotku, kterou by limit rozdělil, hledá 7 dotazů ze 120 při 4 000 znacích, 18 při 2 000 a 39 při 1 000. Medián hledané jednotky je 735 znaků. Měření tedy neříká, že na limitu nezáleží, jen že rozdíl nenašlo.
 - **Limit nepokrývá poznámky pod čarou.** Počítá se do něj záhlaví a text jednotky; poznámky, na které část odkazuje, se k embed textu připojují navíc. Embed text přes limit má 2 chunky při 8 000 znacích, 11 při 4 000, 35 při 2 000 a 112 při 1 000; nejdelší je § 1 NV 361/2007 s 3 148 znaky textu a 9 987 znaky embed textu.
+- **Rozhodnuto 13. 12. 2026: poznámky pod čarou zůstávají mimo limit.** Měřeno na všech 180 428 chunkách celé Sbírky z dumpů z 8. 12. 2026 (a 1 224 chunkách EU) tokenizerem `bge-m3` v revizi `5617a9f6…`:
+  - Embed text nad 8 000 znaků má 756 chunků Sbírky, z nich 736 s poznámkami, a 4 chunky EU (nejvýš 11 353 znaků, příloha I NIS2).
+  - Do kontextu 8 192 tokenů se nevejde 7 chunků ze 4 jednotek. Poznámky za tím jsou jen u § 1 zákona 481/2012 Sb. (dvě znění, 8 530 a 8 590 tokenů: 214 znaků textu a poznámka o 30 tisících znacích). Model tam zkrátí konec poznámky, ne text ustanovení.
+  - Ostatních 5 chunků jsou části příloh bez poznámek, jejichž jediný řádek je delší než limit: příloha č. 4 vyhlášky 441/2013 Sb. (25 915 tokenů), příloha č. 1 vyhlášky 292/2015 Sb. (10 892) a příloha vyhlášky 134/1998 Sb. ve třech zněních (9 359). Dělení po řádcích takový řádek nerozdělí, model ho zkrátí a indexer vypíše `id`.
+  - Kdyby se poznámky počítaly do limitu, dělilo by se kvůli nim přes 700 chunků, a do kontextu by to nedostalo ani jeden: poznámka jde s celou částí, která na ni odkazuje, takže § 1 zákona 481/2012 Sb. by s poznámkou o 30 tisících znacích zůstal nad kontextem i po rozdělení.
 - **Do kontextu `bge-m3` se 8 000 znaků vejde s rezervou.** Text korpusu dává průměrně 0,31 a nejvýš 0,54 tokenu na znak (tabulky), nejdelší chunk má 4 014 tokenů z 8 192. Ani text ze samé interpunkce nedá víc než token na znak.
 - **Rychlost z těchto záznamů se s v1 nedá srovnávat** (44 až 66 chunků za sekundu proti 58): měření běžela jiný den a GPU sdílela s jinými programy.
 
@@ -536,12 +543,29 @@ uv run python src/indexer.py esbirka/chunks/*.json --db ./law_db --catalog esbir
 
 Ověřeno 4. 12. 2026 jen na výřezech dumpů a s falešným modelem: druhý běh nic nepřepočítal a znění, které katalog už nevedl, smazal.
 
+**Ověřeno 13. 12. 2026 na dvou skutečných dumpech** (krok 10.1 fáze 10). Databáze z ověření fáze 9 (celá Sbírka z dumpů z 8. 12. 2026 a šest aktů EU) se aktualizovala z dumpů z 11. 12. 2026, novějších e-Sbírka nevydala. Odstup jsou tedy tři dny, ne měsíc; měsíční zopakuje krok 10.8. Běh `law_update.py --no-download` v obrazu `cpu` (znovu sestaveném z `main`, 4 min) nad kopií databáze:
+
+- **Čas a paměť:** 14 min celkem (import, chunk, katalogy, akty EU z Cellaru, indexer na CPU, zhutnění a indexy), špička paměti procesu 8,5 GiB. Krok `import`, krok `chunk` i indexer běží v jednom procesu, takže číslo je maximum všech kroků. Druhý běh nad týmiž dumpy nic nepřepočítal (7 383 znění beze změny, žádný vektor) a trval 9,6 min se špičkou 4,5 GiB. Zbylé 4 GiB prvního běhu tedy připadají na zápis znění, zhutnění a stavbu indexů, které běh beze změn vynechá. Databáze má i po běhu 3,2 GB (úklid verzí tabulky).
+- **Znění:** 22 nových, 19 změněných, 7 342 beze změny (7 336 e-Sbírky a 6 EU), 5 s novou platností z katalogu, 2 stažená. Dump 001 vybral 8 505 znění (dump z 8. 12. vybral 8 494), soubor chunků mají 7 377, 1 128 je bez chunků (viz otevřená otázka 8). Krok `chunk` smazal 7 souborů znění, která z rozsahu vypadla. Tabulka má 182 964 řádků (181 371 chunků Sbírky, 1 224 EU, zbytek historie).
+- **Vektory:** spočítáno 141, převzato z databáze 3 484. Nová znění jsou z velké části převzatý text předchozích znění. Na CPU je 141 vektorů otázka minut, takže měsíční běh se do času prvotního naplnění nepřiblíží.
+- **Co se mění:**
+  - Změněná znění jsou zčásti budoucí znění, která e-Sbírka přepracovala podle další novely (§ 2–17d zákona 200/1994 Sb. k 1. 1. 2027, příloha zákona 634/2004 Sb. ve třech budoucích zněních).
+  - Zčásti jde jen o konec platnosti, protože přibylo znění po nich: 386/2025 a 387/2025 Sb. do 31. 12. 2026, 84/2024 Sb. do 31. 1. 2027.
+  - Platnost obou dosavadních znění 452/2024 Sb. ukončila e-Sbírka sama ke dni před zrušením aktu (do 13. 12. 2026, zrušen ke 14. 12. 2026).
+- **Stažená znění** 109/1994 Sb. a 345/1999 Sb. k 1. 1. 2027 dump 11. 12. vede jen ve stavu `DALSINOV`, bez záznamu `PUBLIKOV`, a přibyla za ně znění k 1. 1. 2030. Novela změnu zřejmě odložila; předchozí znění teď platí do 31. 12. 2029. Takových znění, která mají jen záznam `DALSINOV`, bylo v dumpu z 8. 12. 3, v dumpu z 11. 12. 7. Pojistka proti neúplnému katalogu je nepovažuje za podezřelé, protože dvě stažení jsou pod mezí.
+- **Server** nad aktualizovanou kopií (stdio, obraz `cpu`):
+  - `changes_since` zákona 200/1994 Sb. ukazuje nová znění s novelami 219/2026 a 215/2026 Sb. a 9 změněných paragrafů.
+  - `get_provision` vyhlášky 452/2024 Sb. ke 13. 12. 2026 vrátí text a k 15. 12. 2026 odpoví, že účinné znění chybí.
+  - 109/1994 Sb. má znění od 1. 1. 2030.
+  - `database_info` uvádí den dat e-Sbírky 12. 12. 2026: je to nejstarší den stažení a nezměněná znění si nechávají den, kdy byl stažen jejich obsah.
+- **Stahování:** server dumpů ukončil přenos dumpu 003 v polovině chybou HTTP/2 (`INTERNAL_ERROR`). `download_dumps` takový přenos ohlásí jako `DownloadError` a aktualizaci zastaví (dosavadní dump zůstane). Opakované spuštění stáhne dump celý znovu, protože soubor `.part` se nenavazuje.
+
 Omezení:
 
-- **Měsíční běh nad dumpy z různých dnů ověřený není.** Nad celou Sbírkou a stejnými dumpy běží 9 minut a nic nepřepočítá (8. 12. 2026, viz Kontejner). Kolik znění a textu se za měsíc změní a kolik vektorů se tedy přepočítá, změřené není.
-- **Indexer načte všechny soubory chunků naráz** (u celé Sbírky 835 MB JSON), dřív než cokoli smaže. Paměť na to změřená není.
+- **Měsíční odstup ověřený není.** Dumpy z různých dnů (8. a 11. 12. 2026) přepočítaly 141 vektorů za 14 minut; jak se čísla mění s měsíčním odstupem, ukáže krok 10.8.
+- **Indexer načte všechny soubory chunků naráz** (u celé Sbírky 835 MB JSON), dřív než cokoli smaže. Celý běh `law_update.py` nad celou Sbírkou má špičku 8,5 GiB; pro historii znění je to podmínka indexeru po souborech (krok 10.6).
 - **Platnost ze souboru má přednost před katalogem.** Katalog posuzuje jen znění mimo vstup; soubor i katalog vznikají ze stejného dumpu, takže se neliší.
-- **Zrušený akt** zůstává v indexu s platností, kterou má jeho poslední znění v dumpu 001. Když e-Sbírka u zrušeného aktu účinnost posledního znění neukončí, vypadá znění dál jako účinné; datum zrušení aktu katalog nenese.
+- **Zrušený akt** zůstává v indexu s platností, kterou má jeho poslední znění v dumpu 001. Když e-Sbírka u zrušeného aktu účinnost posledního znění neukončí, vypadá znění dál jako účinné; datum zrušení aktu katalog nenese. U vyhlášky 452/2024 Sb. (zrušena ke 14. 12. 2026) ji e-Sbírka ukončila (13. 12. 2026); u kolika aktů ne, spočítá krok 10.3.
 - **Den stažení** (`retrieved_on`) se mění jen u znění ze vstupu. Znění, kterému katalog jen potvrdí nebo změní platnost, si nechá den, kdy byl stažen jeho obsah, takže `data_dates()` (nejstarší den stažení po zdrojích) ukazuje u historie starší den.
 - **Přepis znění není transakce.** Řádky znění se nejdřív smažou a pak zapíšou. Přerušený běh opraví opakované spuštění, vektory smazaných řádků ale spočítá znovu.
 
@@ -681,7 +705,7 @@ Pokus na tabulce o velikosti Sbírky (179 512 řádků: vektory korpusu v1 a 37 
 
 - **Přínos je malý:** +0,02 až +0,03 nDCG@10, tedy 3 až 4 %. Nejvíc získají hesla (0,69 → 0,79), parafráze (0,41 → 0,47) a dotazy bez diakritiky (0,82 → 0,88); dotazy napříč akty ztratí (1,00 → 0,94). Na 120 dotazech je to rozdíl několika dotazů. Víc kandidátů nepomáhá, reranker pak víc chybuje.
 - **Cena je vysoká:** další model (2,3 GB), na GPU třetina sekundy na dotaz (vektorové hledání trvá 11 ms) a na CPU (16 vláken) asi 17 s na dotaz při 50 kandidátech, což pro server nepřipadá v úvahu. Kontejner (fáze 7) počítá s torch jen pro CPU.
-- **Doporučení:** reranker zatím nezavádět. Vrátit se k němu, pokud server poběží na GPU, nebo s větší sadou dotazů, na které by přínos šel prokázat.
+- **Rozhodnuto 13. 12. 2026: reranker se nezavádí.** Vrátit se k němu, pokud server poběží na GPU, nebo s větší sadou dotazů, na které by přínos šel prokázat.
 
 ## Kontejner
 
@@ -752,10 +776,29 @@ Omezení:
    - **Rozhodnuto 29. 11. 2026: vlastní nadpis se přenáší.** Paragrafy bez nadpisu, které za ním následují, ho dostanou jako skupinový nadpis (`group_heading`), a to až do dalšího nadpisu nebo do konce nadřazeného prvku. Pole `heading` zůstává jen pro nadpis, který má paragraf v e-Sbírce.
    - Týká se to 363 paragrafů: 304 v OZ, 55 v ZOK, 2 v zákoně 300/2008, 1 v zákoně o DPH a 1 v zákoně 12/2020. V OZ a ZOK nadpis na vzorku sedí (např. „Základní ustanovení“ pachtu pro § 2332–2341). Umístění nadpisu pod označením paragrafu ani v docx tyto případy od vlastních nadpisů nerozliší.
    - Známé omyly: § 57 zákona o DPH (výchova a vzdělávání) dostane „Nájem nemovité věci“ z § 56a a § 9r zákona 12/2020 (přestupky) dostane „Prokazující“ z § 9q. Oba řeší opravy dat v `corrections/` (viz Opravy dat).
-5. **Dlouhé paragrafy a přílohy:** rozhodnuto dělit po odstavcích, odstavec nad limit podle písmen a bodů. Limit je 8 000 znaků (`--max-chars`) a počítá se do něj záhlaví a text jednotky, ne poznámky pod čarou. Pro zvolený `bge-m3` se měřily i nižší limity a rozdíl v kvalitě se nenašel, limit proto zůstává (rozhodnuto 2. 12. 2026, viz Limit `--max-chars`). Fragment nad limit (velká tabulka) se dělí po řádcích se zopakovaným záhlavím.
+5. **Dlouhé paragrafy a přílohy:** rozhodnuto dělit po odstavcích, odstavec nad limit podle písmen a bodů. Limit je 8 000 znaků (`--max-chars`) a počítá se do něj záhlaví a text jednotky, ne poznámky pod čarou (tak i zůstane, rozhodnuto 13. 12. 2026). Pro zvolený `bge-m3` se měřily i nižší limity a rozdíl v kvalitě se nenašel, limit proto zůstává (rozhodnuto 2. 12. 2026, viz Limit `--max-chars`). Fragment nad limit (velká tabulka) se dělí po řádcích se zopakovaným záhlavím.
 6. **Co se stávajícím `chunker.py`:** rozhodnuto 9. 12. 2026: odstraněn spolu se soubory docx a `docs/legal/chunked/` (fáze 8). Zůstává ve větvi `legacy`.
-7. **Upřesnění rozsahu:** smíšené novely jsou v rozsahu, akty mimo typy právní předpis a mezinárodní akt (sdělení, nálezy ÚS, úplná znění) ne. Potvrdit. Nálezy Ústavního soudu nemají paragrafy ani články, pro ně by byla potřeba jiná jednotka chunku.
-8. **Akty bez jednotek:** 1 525 aktů v rozsahu (hlavně sdělení ke smlouvám a nestrukturované smlouvy) nemá paragraf, článek ani přílohu. Vynechat, nebo pro ně zavést jednotku „celý text“?
+7. **Upřesnění rozsahu:** smíšené novely jsou v rozsahu, akty mimo typy právní předpis a mezinárodní akt (sdělení, nálezy ÚS, úplná znění) ne. **Rozhodnuto 13. 12. 2026: rozsah zůstává, jak je** (podle doporučení níže). Nálezy Ústavního soudu nemají paragrafy ani články, pro ně by byla potřeba jiná jednotka chunku.
+   - Podklady z dumpu 001 z 11. 12. 2026 (ke 13. 12. 2026):
+     - V rozsahu je 8 224 aktů s 8 505 zněními. Z nich 866 jsou smíšené novely (`SMISNOV`), ostatní `NOPRAKT`.
+     - Mimo rozsah je 8 975 nezrušených aktů sbírek `sb` a `sm`, které nejsou čistými novelami: 5 304 oznámení, 1 596 sdělení, 605 nálezů ÚS, 386 úplných znění, 322 usnesení (`USNESENI`), 204 `UNBEZP`, 188 `OPATRENI`, 101 `UNOPATRENI`, 87 `UNZAKON`, 83 `ROZHPREZ` a dalších 99 v sedmi podtypech.
+   - Doporučení: potvrdit rozsah, jak je.
+     - Smíšená novela nese vedle novelizačních bodů i vlastní ustanovení (přechodná, účinnost), která hledání potřebuje.
+     - Úplná znění dubluje konsolidace e-Sbírky.
+     - Nálezy ÚS by potřebovaly vlastní jednotku chunku (body odůvodnění) a patří spíš k judikatuře než ke Sbírce předpisů.
+8. **Akty bez jednotek:** 1 525 aktů v rozsahu (hlavně sdělení ke smlouvám a nestrukturované smlouvy) nemá paragraf, článek ani přílohu. Vynechat, nebo pro ně zavést jednotku „celý text“? **Rozhodnuto 13. 12. 2026: zavést jednotku „celý text“** (podle doporučení níže, krok 10.9).
+   - Podklady z 13. 12. 2026 (dump 001 z 11. 12.):
+     - 1 522 aktů v rozsahu nemá ve vybraném znění paragraf, článek ani přílohu:
+       - 983 sdělení ke smlouvám (`MSOZNAMENI`), 482 smluv (`MSSMLOUVA`), 10 oprav smluv;
+       - 39 vyhlášek, hlavně první republiky (změny úředních názvů obcí, vyhlášení účinnosti úmluv), 6 zákonů a 2 nařízení.
+     - Krok `chunk` přeskočí 1 128 znění. Ostatní mají preambuli a chunky z ní (soubor chunků jen s preambulí má 688 znění).
+     - Přeskočená znění jsou většinou krátká: medián 10 fragmentů, 90 % nejvýš 27. Přes 100 fragmentů má 19 z nich. Největší jsou sdělení o přílohách úmluv o přepravě nebezpečných věcí (159/1997 Sb., 29/1998 Sb., 65/2003 Sb. m. s.) s 8 700 až 11 500 fragmenty.
+     - Patří k nim i zákony vyhlášené v listopadu a prosinci 2026, například 220/2026 Sb. o ekodesignu a 240/2026 Sb. (cizinecký zákon). Jejich znění má v dumpu jen čtyři fragmenty záhlaví, text e-Sbírka zatím nerozčlenila. U nich jde o dočasnou mezeru, kterou zaplní některá z dalších aktualizací.
+   - Doporučení: zavést jednotku „celý text“ pro znění bez paragrafů, článků a příloh.
+     - Text se složí z fragmentů jako preambule a dělí se po řádcích stejně jako dlouhá jednotka.
+     - Přibude asi 1 100 znění, většinou s jedním chunkem. Několik velkých sdělení dá stovky až tisíce chunků.
+     - Hlavní přínos jsou smlouvy a sdělení o jejich platnosti, na které se dnes nedá dotázat.
+     - Nové zákony bez rozčleněného textu to nevyřeší; ty `find_act` pozná z katalogu.
 9. **Opravy aktů EU (corrigenda):** Cellar je vede jako samostatné dokumenty (`…R(01)`) s ELI opravy (`…/eli/reg/2014/910/corrigendum/2014-11-12/oj`, ne ELI díla; ověřeno 11. 12. 2026) a konsolidovaná znění je uvádějí mezi tím, co zapracovávají. Fáze 9 je mezi novelami vynechá a spočítá; jestli a jak je ukázat, zůstává otevřené.
 10. **Počátek platnosti textu z Úředního věstníku:** fáze 9 bere den vstupu v platnost. U aktů s odloženým použitím (AI Act) se vstup v platnost a použitelnost liší; který den má server brát za účinnost, není rozhodnuté. Chybný den vstupu v platnost před datem dokumentu (DSA 2022-02-17) se vynechává (viz EUR-Lex, Naplnění).
 11. **Vyřazení aktu ze seznamu EU** stáhne jeho znění z databáze. Pojistka proti neúplnému katalogu (`ImplausibleCatalogError`, `--allow-withdrawals`) platí i pro EU; jestli má vyřazený akt zůstat jako historie, není rozhodnuté.
@@ -804,7 +847,7 @@ Popis výsledku je v oddílu Datový model.
 - [x] Změřit kandidáty, které má Ollama (`nomic-embed-text`, `bge-m3`, `qwen3-embedding:0.6b`, `embeddinggemma`), a uložit záznamy do `evaluation/results/` (viz Výsledky měření).
 - [x] Změřit `multilingual-e5-large` a `-small`, `bge-m3` a `Qwen3-Embedding-0.6B` přes sentence-transformers. Tím je první kolo (výběr modelu) změřené; `embeddinggemma` a `nomic-embed-text` mají jen měření z Ollamy.
 - [x] Zapsat rozhodnutí o finálním modelu s odkazem na uložené výsledky: `BAAI/bge-m3` (viz Rozhodnutí o modelu). Je výchozím modelem indexeru.
-- [ ] Přeměřit `qwen3-embedding:0.6b` přes Ollamu s plným kontextem (`num_ctx`); první kolo běželo se 4 096 tokeny a zkrátilo 28 chunků. U `bge-m3` přeměření zkrácení nezmění, Ollama u něj přijme nejvýš 2 048 tokenů i s `num_ctx` (ověřeno 2. 12. 2026, viz Vyhodnocení modelů); nový záznam by se lišil jen kontextem v profilu.
+- [x] Přeměřit `qwen3-embedding:0.6b` přes Ollamu s plným kontextem (`num_ctx`): uzavřeno 13. 12. 2026 bez měření. Model je vybraný (`bge-m3`) a `Qwen3-Embedding-0.6B` je změřený s plným kontextem přes sentence-transformers (nDCG@10 0,569 proti 0,559 z Ollamy se 4 096 tokeny), přeměření by výběr nezměnilo. Ollama u `bge-m3` přijme nejvýš 2 048 tokenů i s `num_ctx` (ověřeno 2. 12. 2026, viz Vyhodnocení modelů).
 - [x] Zavést abstrakci pro embedding: `embedding.py`, Ollama za ní, profil modelu v manifestu (viz Embedding).
 - [x] Backend v procesu nad sentence-transformers: `embedding_sentence_transformers.py` (viz Embedding).
 - [x] Druhé kolo pro `bge-m3`: dávkování podle délky textů (`embedding_batching.py`), backend v procesu nad ONNX (`embedding_onnx.py`) a jeho porovnání se sentence-transformers na CPU (viz Výsledky měření).
@@ -812,7 +855,7 @@ Popis výsledku je v oddílu Datový model.
 - [x] Rozhodnout běhové prostředí pro server a pro kontejner spolu s rozhodnutím o modelu: torch přes sentence-transformers pro indexování i server (viz Rozhodnutí o modelu).
 - [x] Rozhodnout, jestli se knihovny výchozího backendu stanou povinnou závislostí: zůstávají extra `sentence-transformers` (rozhodnuto 8. 12. 2026 s kontejnerem). Torch jen pro CPU přináší extra `cpu`.
 - [x] Nastavit `--max-chars` podle kontextu zvoleného modelu a rozhodnout, co s jednotkou, která se do něj nevejde: limit zůstává 8 000 znaků (viz Limit `--max-chars`). Embed text, který se do kontextu modelu nevejde, model zkrátí od konce a indexer vypíše `id` chunku, jako dosud; v korpusu takový chunk není.
-- [ ] Rozhodnout, jestli se do limitu mají počítat poznámky pod čarou. Dnes se k embed textu připojují nad limit, takže ho část s dlouhými poznámkami přesáhne.
+- [x] Rozhodnout, jestli se do limitu mají počítat poznámky pod čarou: nemají, zůstávají nad limitem (rozhodnuto 13. 12. 2026, viz Limit `--max-chars`).
 
 **Požadavky na výběr modelu** (zadáno 30. 11. 2026). Finální model se vybírá měřením a výběr musí jít zpětně doložit:
 
@@ -866,7 +909,7 @@ Popis výsledku je v oddílu Aktualizace.
 - [x] Aktualizovat platnost znění (`valid_to`) v metadatech i u chunků, když ji novela ukončí: u znění ze vstupu ze souboru chunků, u znění mimo rozsah z katalogu (`--catalog`).
 - [x] Souhrn po běhu: co přibylo, co se změnilo, co bylo odstraněno.
 - [x] Smazat ve výstupu kroku `chunk` soubory znění, která z rozsahu vypadla.
-- [ ] Ověřit měsíční aktualizaci na dvou skutečných dumpech z různých dnů a změřit, kolik vektorů se přepočítá. Databáze celé Sbírky z dumpů z 8. 12. 2026 je k tomu připravená; nad stejnými dumpy aktualizace nic nepřepočítá.
+- [x] Ověřit měsíční aktualizaci na dvou skutečných dumpech z různých dnů a změřit, kolik vektorů se přepočítá: dumpy z 8. a 11. 12. 2026, 22 nových a 19 změněných znění, 141 spočítaných a 3 484 převzatých vektorů, 14 min na CPU (13. 12. 2026, viz Aktualizace). Měsíční odstup zopakuje krok 10.8 fáze 10.
 - [ ] Rozhodnout, jak u zrušeného aktu ukončit platnost jeho posledního znění, když ji e-Sbírka neukončí (viz Aktualizace, Omezení).
 - [ ] Později: timer a občasná kontrola úplnosti proti plným dumpům.
 
@@ -891,7 +934,7 @@ Druhá část:
 - [x] Hybridní hledání (fulltext + vektory, RRF) jako další `SearchMethod`. Výchozí zůstává vektorové podle měření ze 7. 12. 2026.
 - [x] Rozšířit vyhodnocovací nástroj o způsob hledání (`--search`): měří způsob serveru nad korpusem zaindexovaným indexerem. Záznam nese způsob, analýzu textu a ANN index.
 - [x] Reranker: změřit přínos a čas na dotaz při přeřazení prvních 50 kandidátů (7. 12. 2026, viz Způsoby hledání: +0,02 až +0,03 nDCG@10, 0,35 s na GPU, 17 s na CPU).
-- [ ] Rozhodnout, jestli reranker zavést jako volitelný druhý krok. Doporučení z měření: zatím ne.
+- [x] Rozhodnout, jestli reranker zavést jako volitelný druhý krok: nezavádí se (rozhodnuto 13. 12. 2026, viz Způsoby hledání, Reranker). Server i měsíční aktualizace běží na CPU, kde přeřazení trvá 17 s na dotaz, a přínos +0,02 až +0,03 nDCG@10 je na 120 dotazech v mezích několika dotazů.
 - [x] ANN index pro velký objem: `IVF_SQ` s přepočtem kandidátů, ověřený na tabulce velikosti Sbírky.
 - [x] Opravit kvalitu vyhledávání přes ANN index: příčinou byla produktová kvantizace `IVF_PQ` (viz Způsoby hledání).
 - [x] Katalog všech aktů včetně novel a zrušených předpisů (varianta C): názvy a citace všech aktů z dumpu 002 a vazby novel na akty, které mění (sada 007). Server zná i akty, které nevektorizuje, a říká, kterou novelou znění vzniklo (viz Katalog všech aktů).
@@ -981,9 +1024,14 @@ Popis výsledku je v oddílu Kontejner.
 Úkoly:
 
 - [x] 10.0 Zapsat plán, zjištění a rozhodnutí do tohoto dokumentu.
-- [ ] 10.1 Měsíční aktualizace a rozhodnutí bez kódu:
-  - [ ] Stáhnout čerstvé dumpy do samostatného pracovního adresáře a spustit `law_update.py --no-download` nad kopií databáze celé Sbírky (dumpy z 8. 12. 2026 → čerstvé); změřit nová, změněná a stažená znění, spočítané a převzaté vektory a čas a zapsat je do oddílu Aktualizace (úkol fáze 5).
-  - [ ] Zapsat rozhodnutí: poznámky pod čarou mimo limit (navrženo ponechat: nejdelší embed text má 11 353 znaků, kontext `bge-m3` 8 192 tokenů), reranker (navrženo nezavádět), přeměření `qwen3-embedding` (navrženo uzavřít, model je vybraný); otázky 7 a 8 s podklady k rozhodnutí.
+- [x] 10.1 Měsíční aktualizace a rozhodnutí bez kódu:
+  - [x] Stáhnout čerstvé dumpy do samostatného pracovního adresáře a spustit `law_update.py --no-download` nad kopií databáze celé Sbírky: dumpy z 8. 12. → z 11. 12. 2026 (novější nebyly), 22 nových, 19 změněných a 2 stažená znění, 141 spočítaných a 3 484 převzatých vektorů, 14 min na CPU, špička 8,5 GiB (13. 12. 2026, viz Aktualizace).
+  - [x] Zapsat rozhodnutí (13. 12. 2026):
+    - Poznámky pod čarou zůstávají mimo limit. Nad kontext `bge-m3` je kvůli nim jen § 1 zákona 481/2012 Sb. a model u něj zkrátí konec poznámky (viz Limit `--max-chars`).
+    - Reranker se nezavádí.
+    - Přeměření `qwen3-embedding` se uzavírá bez měření.
+    - Otázky 7 a 8 mají podklady a doporučení (viz Otevřené otázky).
+  - [x] Rozhodnout otevřené otázky 7 a 8 (13. 12. 2026): rozsah zůstává, jak je; znění bez paragrafů, článků a příloh dostanou jednotku „celý text“ (krok 10.9).
 - [ ] 10.2 Revize metadat: `metadata_migrations.py`, číslo revize v `metadata.sqlite`, migrace na začátku běhu indexeru, odmítnutí nových nástrojů nad starší revizí; testy i nad databází ve schématu 5 bez revize.
 - [ ] 10.3 Zrušené akty: spočítat na dumpu 001, kolika aktů se týká neukončená platnost posledního znění; den zrušení z nejnovějšího znění v dumpu 001 do katalogu aktů (`catalog_act.repealed_on`, migrace); katalog znění ukončí platnost posledního znění zrušeného aktu dnem před zrušením, když ji e-Sbírka neukončí; server u aktu uvede „zrušen k …“ (úkoly fáze 5 a 6).
 - [ ] 10.4 Historie ustanovení: výřez dumpu 007 do `tests/fixtures/dumps/`; jednotka z cesty fragmentu a změny jednotek z vazeb (`esbirka_act_dump`); katalog aktů ve formátu 2 a tabulka `unit_change`; `LawLibrary.provision_history`, nástroj `provision_history`, řádek v `get_provision`, novely u jednotek v `changes_since`; změřit na celé Sbírce podíl vazeb přiřazených jednotce, shodu čísla z cesty s chunky a souhlas se změnami jednotek podle otisků (`compare_units`).
@@ -996,6 +1044,7 @@ Popis výsledku je v oddílu Kontejner.
   - [ ] Naplnit na GPU nad kopií databáze a ověřit server k minulým dnům (např. OZ k 1. 1. 2015).
 - [ ] 10.7 EU, otevřené otázky 9 a 10: z Cellaru podklady o opravách aktů seznamu a dnech použitelnosti AI Actu. Návrh: opravy ukázat v `changes_since` aktu EU, text z Úředního věstníku dál od vstupu v platnost a v upozornění EU zmínit odložené použití. Implementace jen podle rozhodnutí.
 - [ ] 10.8 Po 15. 1. 2027: ověřit ustálení identifikátorů fragmentů (úkol fáze 4) a zopakovat měsíční aktualizaci nad dumpy s měsíčním odstupem.
+- [ ] 10.9 Jednotka „celý text“ (otevřená otázka 8): nový druh jednotky v `UnitKind` a v `parse_unit_label`; chunker e-Sbírky složí text znění bez paragrafu, článku a přílohy do jedné jednotky (jestli do ní patří i preambule, kterou má 688 takových znění, se ukáže na datech) a dlouhou ji rozdělí po řádcích přes `unit_splitting`; `esbirka_load.py chunk` takové znění nepřeskočí. Změřit na celé Sbírce počet znění a chunků navíc a čas vektorů; ověřit `get_provision` a `search_law` na smlouvě a na sdělení k ní.
 
 Později:
 
