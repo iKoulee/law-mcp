@@ -59,19 +59,49 @@ class ScopeSummary:
         )
 
 
+# Začátek historie znění: rozhodnuto 13. 12. 2026 (krok 10.6 fáze 10), dřívější se doplní
+# novým naplněním s jiným začátkem.
+DEFAULT_HISTORY_FROM = date(2020, 1, 1)
+
+
+@dataclass(frozen=True)
+class History:
+    """Minulá znění, která se vektorizují vedle účinných a budoucích."""
+
+    since: date  # minulá konsolidovaná znění účinná v některý den od tohoto
+    repealed_acts: bool = False  # i znění aktů zrušených do dne výběru
+
+
+@dataclass(frozen=True)
+class VersionScope:
+    """Která znění se vektorizují: účinná k danému dni a budoucí, s historií i minulá."""
+
+    day: date
+    history: History | None = None
+
+    def select(self, records: Iterable[VersionRecord]) -> list[VersionRecord]:
+        return select_versions(records, self.day, self.history)
+
+
 def published_versions(records: Iterable[VersionRecord]) -> list[VersionRecord]:
     """Platně vyhlášená znění; stažená (DEPUBLIK, STORNO…) mezi nimi nejsou."""
     return [record for record in records if record.publication_state == PUBLISHED]
 
 
-def select_versions(records: Iterable[VersionRecord], day: date) -> list[VersionRecord]:
-    """Znění aktů v rozsahu, která se mají vektorizovat, v pořadí aktů."""
+def select_versions(
+    records: Iterable[VersionRecord], day: date, history: History | None = None
+) -> list[VersionRecord]:
+    """Znění aktů v rozsahu, která se mají vektorizovat, v pořadí aktů.
+
+    Bez historie znění účinné k danému dni a budoucí konsolidovaná znění;
+    s ní i minulá konsolidovaná znění, která byla účinná v některý den od jejího začátku.
+    """
     published = published_versions(records)
     return [
         selected
         for versions in _group_by_act(published).values()
-        if _is_act_in_scope(_latest(versions), day)
-        for selected in _select_act_versions(versions, day)
+        if _is_act_in_scope(_latest(versions), day, history)
+        for selected in _select_act_versions(versions, day, history)
     ]
 
 
@@ -114,7 +144,7 @@ def _latest(versions: list[VersionRecord]) -> VersionRecord:
     )
 
 
-def _is_act_in_scope(latest: VersionRecord, day: date) -> bool:
+def _is_act_in_scope(latest: VersionRecord, day: date, history: History | None) -> bool:
     if latest.collection not in COLLECTIONS:
         return False
     if latest.subtype not in SUBTYPES:
@@ -122,7 +152,7 @@ def _is_act_in_scope(latest: VersionRecord, day: date) -> bool:
     if latest.act_kind == PURE_AMENDMENT:
         return False
     if _is_repealed(latest, day):
-        return False
+        return history is not None and history.repealed_acts
     return True
 
 
@@ -138,12 +168,17 @@ def _group_by_act(records: Iterable[VersionRecord]) -> dict[str, list[VersionRec
     return by_act
 
 
-def _select_act_versions(versions: list[VersionRecord], day: date) -> list[VersionRecord]:
+def _select_act_versions(
+    versions: list[VersionRecord], day: date, history: History | None
+) -> list[VersionRecord]:
     effective = _effective_version(versions, day)
+    is_consolidated = any(not record.version.is_promulgated for record in versions)
     return [
         record
         for record in versions
-        if record.version == effective or _is_future_consolidation(record, day)
+        if record.version == effective
+        or _is_future_consolidation(record, day)
+        or _is_in_history(record, history, is_consolidated)
     ]
 
 
@@ -165,6 +200,15 @@ def _effective_version(versions: list[VersionRecord], day: date) -> Version | No
 
 def _is_future_consolidation(record: VersionRecord, day: date) -> bool:
     return not record.version.is_promulgated and _is_future(record, day)
+
+
+def _is_in_history(record: VersionRecord, history: History | None, is_consolidated: bool) -> bool:
+    """Minulé znění účinné v některý den od začátku historie: konsolidované, a jen
+    u aktu bez konsolidovaných znění (smlouvy) vyhlášené."""
+    if history is None or (is_consolidated and record.version.is_promulgated):
+        return False
+    valid_to = record.version.valid_to
+    return valid_to is not None and valid_to >= history.since.isoformat()
 
 
 def _is_future(record: VersionRecord, day: date) -> bool:

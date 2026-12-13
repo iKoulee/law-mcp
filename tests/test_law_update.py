@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+import esbirka_load
 import indexer
 import law_update
 from conftest import (
@@ -23,6 +24,7 @@ from conftest import (
     formex_fixture,
     formex_zip,
 )
+from esbirka_scope import History, VersionScope
 from law_update import Connections
 from metadata_store import METADATA_FILE_NAME, SqliteMetadataStore
 
@@ -245,6 +247,57 @@ def test_update_lets_the_indexer_withdraw_the_given_number_of_versions(
     update.run("--allow-withdrawals", "40")
 
     assert index_calls[0]["allowed_withdrawals"] == 40
+
+
+def scopes_of_import(monkeypatch: pytest.MonkeyPatch) -> list[VersionScope]:
+    """Rozsahy, se kterými aktualizace naplní úložiště; úložiště se naplní jako jindy."""
+    scopes: list[VersionScope] = []
+    importing = esbirka_load.import_dumps
+
+    def recording(
+        store: esbirka_load.FragmentImport, dumps: esbirka_load.DumpFiles, scope: VersionScope
+    ) -> esbirka_load.ImportSummary:
+        scopes.append(scope)
+        return importing(store, dumps, scope)
+
+    monkeypatch.setattr(esbirka_load, "import_dumps", recording)
+    return scopes
+
+
+def test_update_imports_the_history_from_the_given_start_with_the_repealed_acts(
+    update: Update,
+    sentence_transformers: FakeSentenceTransformers,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scopes = scopes_of_import(monkeypatch)
+
+    update.run("--history-from", "2014-01-01", "--repealed-acts")
+
+    assert scopes == [VersionScope(DAY, History(date(2014, 1, 1), repealed_acts=True))]
+
+
+def test_update_refuses_repealed_acts_without_history_before_downloading(
+    update: Update, published_dumps: FakeDumpServer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        update.run("--no-history", "--repealed-acts")
+
+    assert exit_info.value.code == 1
+    assert "--repealed-acts" in capsys.readouterr().err
+    assert not (update.root / "esbirka").exists()
+
+
+def test_update_rebuilds_the_database_when_asked(
+    update: Update,
+    sentence_transformers: FakeSentenceTransformers,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    index_calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(indexer, "index", lambda **arguments: index_calls.append(arguments))
+
+    update.run("--recreate")
+
+    assert index_calls[0]["recreate"] is True
 
 
 def test_update_stops_with_a_message_when_no_version_has_a_chunk_file(

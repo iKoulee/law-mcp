@@ -9,6 +9,12 @@ Chyba kteréhokoli kroku zastaví aktualizaci dřív, než začne indexer.
 Nová databáze se založí; existující se aktualizuje, takže prvotní naplnění
 a měsíční aktualizace jsou týž příkaz.
 
+Vedle znění účinných dnes a budoucích se indexuje historie: minulá znění účinná
+v některý den od --history-from (výchozí DEFAULT_HISTORY_FROM), s --repealed-acts
+i znění aktů zrušených do dneška. Dřívější začátek nebo zrušené akty se doplní
+dalším během; znění, která rozsah opustí, v databázi zůstanou, dokud se nepostaví
+znovu (--recreate).
+
 Pracovní adresář (--work) drží dumpy, úložiště fragmentů, soubory chunků
 a katalogy mezi běhy:
     <work>/dumps/  <work>/fragments.sqlite  <work>/chunks/  <work>/catalog.json  <work>/acts.json
@@ -19,6 +25,8 @@ Použití:
     python src/law_update.py --device cuda                # indexování na GPU
     python src/law_update.py --no-download                # dumpy už jsou v <work>/dumps
     python src/law_update.py --no-eurlex                  # bez Cellaru; akty EU v databázi zůstanou
+    python src/law_update.py --history-from 2014-01-01 --repealed-acts  # delší historie
+    python src/law_update.py --history-from 2024-01-01 --recreate       # kratší, postaví znovu
 """
 
 from __future__ import annotations
@@ -40,6 +48,7 @@ from esbirka_act_dump import ACTS_DUMP, AMENDMENT_LINKS_DUMP
 from esbirka_download import download_dumps
 from esbirka_load import NODES_DUMP, TEXTS_DUMP
 from esbirka_reference_dump import REFERENCES_DUMP
+from esbirka_scope import DEFAULT_HISTORY_FROM
 from esbirka_version_dump import VERSIONS_DUMP
 from eurlex_load import EurlexWork
 from http_download import DownloadError, Opener
@@ -122,21 +131,23 @@ def main(
     today: date | None = None,
 ) -> None:
     args = _parser().parse_args(arguments)
+    if args.history_from is None and args.repealed_acts:
+        _fail("Zrušené akty se indexují jen do historie: --repealed-acts nejde s --no-history.")
     connections = connections or Connections()
     work = WorkDirectory(args.work)
     if args.download:
         _download(work.dumps, connections.dumps)
     day = today or date.today()
-    _compose(work, day)
+    _compose(work, _history_options(args), day)
     if args.eurlex:
         _compose_eurlex(work.eurlex, args, connections, day)
     _index(work, args)
 
 
-def _compose(work: WorkDirectory, day: date) -> None:
+def _compose(work: WorkDirectory, history: list[str], day: date) -> None:
     """Znění v rozsahu jako soubory chunků, katalog vyhlášených znění a katalog aktů."""
     store, chunks = str(work.store), str(work.chunks)
-    esbirka_load.main(["import", str(work.dumps), "--store", store], today=day)
+    esbirka_load.main(["import", str(work.dumps), "--store", store, *history], today=day)
     esbirka_load.main(
         ["chunk", "--store", store, "--output", chunks, "--catalog", str(work.catalog)],
         today=day,
@@ -167,8 +178,17 @@ def _index(work: WorkDirectory, args: argparse.Namespace) -> None:
             *_catalog_options(sources),
             *("--allow-withdrawals", str(args.allow_withdrawals)),
             *_device(args.device),
+            *(["--recreate"] if args.recreate else []),
         ]
     )
+
+
+def _history_options(args: argparse.Namespace) -> list[str]:
+    """Volby historie pro `esbirka_load.py import`."""
+    if args.history_from is None:
+        return ["--no-history"]
+    repealed = ["--repealed-acts"] if args.repealed_acts else []
+    return ["--history-from", args.history_from.isoformat(), *repealed]
 
 
 def _catalog_options(sources: Sequence[IndexedSource]) -> list[str]:
@@ -241,6 +261,33 @@ def _parser() -> argparse.ArgumentParser:
         default=0,
         metavar="POČET",
         help="Kolik znění smí katalog smazat nad meze neúplného katalogu (viz indexer.py)",
+    )
+    history = ap.add_mutually_exclusive_group()
+    history.add_argument(
+        "--history-from",
+        type=date.fromisoformat,
+        default=DEFAULT_HISTORY_FROM,
+        metavar="DEN",
+        help="Indexuj i minulá znění účinná v některý den od tohoto "
+        f"(výchozí: {DEFAULT_HISTORY_FROM.isoformat()}); dřívější den historii doplní",
+    )
+    history.add_argument(
+        "--no-history",
+        dest="history_from",
+        action="store_const",
+        const=None,
+        help="Indexuj jen znění účinná dnes a budoucí",
+    )
+    ap.add_argument(
+        "--repealed-acts",
+        action="store_true",
+        help="Indexuj do historie i znění aktů zrušených do dneška",
+    )
+    ap.add_argument(
+        "--recreate",
+        action="store_true",
+        help="Postav databázi znovu (smaže ji a spočítá všechny vektory; jinak se jen doplní). "
+        "Potřeba jen pro pozdější začátek historie nebo bez zrušených aktů",
     )
     ap.add_argument(
         "--device",
