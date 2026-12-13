@@ -79,6 +79,7 @@ from embedding import DocumentEmbedder, EmbeddingBackendError, EmbeddingModel, E
 from embedding_backends import DEFAULT_OLLAMA_HOST, BackendSettings
 from fulltext_analysis import ANALYZER, search_terms
 from law_model import SCHEMA_VERSION, Manifest, UnitKind, UnitRef
+from metadata_migrations import MIGRATIONS, Migration, NewerMetadataError
 from metadata_store import (
     METADATA_FILE_NAME,
     KnownVersions,
@@ -344,6 +345,7 @@ def index(
     aliases: Aliases | None = None,
     act_catalogs: Sequence[ActCatalog] = (),
     version_grace: timedelta = VERSION_GRACE,
+    migrations: Sequence[Migration] = MIGRATIONS,
 ) -> IndexSummary:
     """
     Zaindexuje chunky do LanceDB a vrátí souhrn toho, co se změnilo.
@@ -370,6 +372,7 @@ def index(
             svého zdroje. Katalogy ostatních zdrojů zůstanou.
         version_grace: Jak dlouho po zápisu zůstane verze tabulky, kterou zápis vystřídal,
             aby ji mohl dočíst dotaz serveru, který začal před ním.
+        migrations: Kroky migrace metadat; existující databázi se doplní ty, které nemá.
     """
     _require_one_per_source(catalogs)
     _require_one_per_source(act_catalogs)
@@ -379,7 +382,7 @@ def index(
     print(f"   Celkem ke zpracování: {len(chunks)} chunků")
 
     print(f"\n2) Připojuji LanceDB ({db_path})...")
-    store = SqliteMetadataStore(db_path / METADATA_FILE_NAME)
+    store = SqliteMetadataStore(db_path / METADATA_FILE_NAME, migrations)
     db = lancedb.connect(str(db_path))
     manifest = Manifest(schema_version=SCHEMA_VERSION, embedding=model.profile, analyzer=ANALYZER)
     if TABLE_NAME in db.table_names() and not recreate:
@@ -452,6 +455,7 @@ def _report(summary: IndexSummary) -> None:
 def _open_existing_table(db: Any, store: ManifestStore, manifest: Manifest, db_path: Path) -> Any:
     """Existující tabulka chunků, ověřená proti manifestu."""
     _require_manifest(store, manifest, db_path)
+    _migrate(store, db_path)
     return db.open_table(TABLE_NAME)
 
 
@@ -560,6 +564,14 @@ def _require_manifest(store: ManifestStore, required: Manifest, db_path: Path) -
             f"než jak se teď indexuje ({_describe(required)}). "
             "Použij původní model, nebo spusť indexer s --recreate."
         )
+
+
+def _migrate(store: ManifestStore, db_path: Path) -> None:
+    """Doplní metadata databáze na revizi, kterou zná tento kód."""
+    try:
+        store.migrate()
+    except NewerMetadataError as error:
+        raise IncompatibleDatabaseError(f"Databázi {db_path} nelze doplnit. {error}") from error
 
 
 def _describe(manifest: Manifest) -> str:

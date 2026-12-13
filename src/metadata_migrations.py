@@ -1,0 +1,50 @@
+"""Revize metadat: aditivní změny `metadata.sqlite`, které nevyžadují přestavět tabulku chunků.
+
+`SCHEMA_VERSION` hlídá to, co se bez přepočtu vektorů změnit nedá. Nové tabulky
+a sloupce metadat přibývají kroky migrace; číslo revize je počet provedených
+kroků a SQLite ho drží v hlavičce souboru (`PRAGMA user_version`), takže
+databáze, která vznikla před zavedením revizí, je v revizi 0.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Callable, Sequence
+
+type Migration = Callable[[sqlite3.Connection], None]
+"""Krok migrace: změna schématu metadat, která zvýší revizi o jednu."""
+
+MIGRATIONS: tuple[Migration, ...] = ()
+"""Kroky migrace v pořadí revizí; nový krok se jen přidá na konec, žádný se nemění."""
+
+
+class NewerMetadataError(RuntimeError):
+    """Metadata zapsal novější kód: zná kroky migrace, které tento kód nezná."""
+
+    def __init__(self, revision: int, known_revision: int) -> None:
+        super().__init__(
+            f"Metadata databáze jsou v revizi {revision}, tento kód zná nejvýš "
+            f"revizi {known_revision}. Databázi zapsala novější verze; aktualizuj kód."
+        )
+        self.revision = revision
+        self.known_revision = known_revision
+
+
+def revision(connection: sqlite3.Connection) -> int:
+    """Revize metadat v databázi spojení."""
+    (stored,) = connection.execute("PRAGMA user_version").fetchone()
+    return int(stored)
+
+
+def migrate(connection: sqlite3.Connection, migrations: Sequence[Migration]) -> None:
+    """Provede kroky, které databáze spojení ještě nemá, a zapíše novou revizi.
+
+    Revize je pořadí kroku v `migrations` od jedné. Transakci spravuje volající,
+    takže se kroky provedou buď všechny, nebo žádný.
+    """
+    stored = revision(connection)
+    if stored > len(migrations):
+        raise NewerMetadataError(stored, len(migrations))
+    for step in migrations[stored:]:
+        step(connection)
+    connection.execute(f"PRAGMA user_version = {len(migrations)}")

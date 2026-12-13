@@ -37,6 +37,7 @@ from conftest import (
     FakeHubModel,
     FakeOllamaServer,
     FakeSentenceTransformers,
+    create_table_migration,
     fake_vector,
 )
 from embedding import EmbeddingModel, EmbeddingProfile, PrefixingEmbedder
@@ -1120,6 +1121,39 @@ def test_index_names_the_schema_of_an_older_database_when_refusing_it(
         IncompatibleDatabaseError, match=rf"schématu 2.*schématem {SCHEMA_VERSION}.*--recreate"
     ):
         index([OZ_EXCERPT], db_path, model)
+
+
+NOTE_TABLE = create_table_migration("note")
+
+
+def test_index_builds_a_new_database_in_the_latest_revision(
+    model: EmbeddingModel, db_path: Path
+) -> None:
+    index([OZ_EXCERPT], db_path, model, migrations=(NOTE_TABLE,))
+
+    assert SqliteMetadataStore(db_path / "metadata.sqlite").revision() == 1
+
+
+def test_index_brings_the_metadata_of_an_existing_database_up_to_date(
+    model: EmbeddingModel, db_path: Path
+) -> None:
+    index([OZ_EXCERPT], db_path, model, migrations=())
+
+    index([OZ_EXCERPT], db_path, model, migrations=(NOTE_TABLE,))
+
+    store = SqliteMetadataStore(db_path / "metadata.sqlite", migrations=(NOTE_TABLE,))
+    assert (store.revision(), store.acts()) == (1, [OZ_ACT])
+
+
+def test_index_refuses_metadata_written_by_newer_code(
+    model: EmbeddingModel, db_path: Path, tmp_path: Path
+) -> None:
+    index([OZ_EXCERPT], db_path, model, migrations=(NOTE_TABLE,))
+
+    with pytest.raises(IncompatibleDatabaseError, match=r"revizi 1.*revizi 0"):
+        index([write_chunks(tmp_path / "new.json", [chunk("1")])], db_path, model, migrations=())
+
+    assert sorted(stored_rows(db_path)) == sorted(OZ_EXCERPT_IDS)
 
 
 def test_index_with_recreate_replaces_the_manifest_and_forgets_acts(

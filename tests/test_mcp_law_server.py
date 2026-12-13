@@ -37,8 +37,9 @@ from conftest import (
 )
 from embedding import EmbeddingProfile
 from fulltext_analysis import ANALYZER
+from law_library import LawLibrary, Overview
 from law_model import SCHEMA_VERSION, Amendment, Division, Manifest, OutlineEntry
-from metadata_store import METADATA_FILE_NAME, SqliteMetadataStore
+from metadata_store import METADATA_FILE_NAME, OutdatedMetadataError, SqliteMetadataStore
 
 SERVER_SCRIPT = Path(mcp_law_server.__file__)
 INITIALIZATION_ERROR = "Chyba inicializace: "
@@ -307,6 +308,19 @@ def test_database_built_in_an_older_schema_is_refused_with_advice_to_rebuild(
         f"{INITIALIZATION_ERROR}Databáze vznikla ve schématu {SCHEMA_VERSION - 1}"
     )
     assert "--recreate" in output
+
+
+def test_tool_answers_metadata_of_an_older_revision_with_advice_to_update(
+    server: ModuleType, law_db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def needs_newer_metadata(library: LawLibrary) -> Overview:
+        raise OutdatedMetadataError(revision=0, required_revision=1)
+
+    monkeypatch.setattr(LawLibrary, "overview", needs_newer_metadata)
+
+    output = server.database_info()
+
+    assert output == str(OutdatedMetadataError(revision=0, required_revision=1))
 
 
 def test_tool_reports_missing_table(server: ModuleType, db_path: Path) -> None:

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from act_catalog import ActCatalog
-from conftest import OZ_ACT, OZ_ACT_VERSION
+from conftest import OZ_ACT, OZ_ACT_VERSION, create_table_migration, table_names
 from embedding import EmbeddingProfile
 from law_model import (
     SCHEMA_VERSION,
@@ -20,7 +20,12 @@ from law_model import (
     Manifest,
     OutlineEntry,
 )
-from metadata_store import MissingManifestError, OutdatedManifestError, SqliteMetadataStore
+from metadata_store import (
+    MissingManifestError,
+    OutdatedManifestError,
+    OutdatedMetadataError,
+    SqliteMetadataStore,
+)
 
 E5_PROFILE = EmbeddingProfile(
     backend="sentence-transformers",
@@ -133,6 +138,87 @@ def test_manifest_written_in_an_older_schema_raises_with_its_version(path: Path)
         SqliteMetadataStore(path).manifest()
 
     assert error.value.schema_version == 2
+
+
+# ---------------------------------------------------------------------------
+# Revize metadat
+# ---------------------------------------------------------------------------
+
+NOTE_TABLE = create_table_migration("note")
+LABEL_TABLE = create_table_migration("label")
+
+
+def test_reset_applies_every_migration(path: Path) -> None:
+    store = SqliteMetadataStore(path, migrations=(NOTE_TABLE, LABEL_TABLE))
+
+    store.reset(MANIFEST)
+
+    assert store.revision() == 2
+    assert {"note", "label"} <= set(table_names(path))
+
+
+def test_reset_discards_what_tables_of_migrations_held(path: Path) -> None:
+    store = SqliteMetadataStore(path, migrations=(NOTE_TABLE,))
+    store.reset(MANIFEST)
+    with sqlite3.connect(path) as connection:
+        connection.execute("INSERT INTO note VALUES ('stará poznámka')")
+
+    store.reset(MANIFEST)
+
+    with sqlite3.connect(path) as connection:
+        assert connection.execute("SELECT * FROM note").fetchall() == []
+
+
+def test_database_built_before_revisions_is_in_revision_zero(path: Path) -> None:
+    SqliteMetadataStore(path, migrations=()).reset(MANIFEST)
+
+    assert SqliteMetadataStore(path, migrations=(NOTE_TABLE,)).revision() == 0
+
+
+def test_migrate_brings_a_database_of_an_older_revision_up_to_date(path: Path) -> None:
+    older = SqliteMetadataStore(path, migrations=())
+    older.reset(MANIFEST)
+    older.register(OZ_ACT, OZ_ACT_VERSION)
+    store = SqliteMetadataStore(path, migrations=(NOTE_TABLE, LABEL_TABLE))
+
+    store.migrate()
+
+    assert store.revision() == 2
+    assert {"note", "label"} <= set(table_names(path))
+    assert (store.manifest(), store.acts()) == (MANIFEST, [OZ_ACT])
+
+
+def failing_migration(connection: sqlite3.Connection) -> None:
+    connection.execute("CREATE TABLE half_done (value TEXT) STRICT")
+    raise sqlite3.OperationalError("krok selhal")
+
+
+def test_failed_migration_leaves_the_database_in_its_revision(path: Path) -> None:
+    SqliteMetadataStore(path, migrations=()).reset(MANIFEST)
+    store = SqliteMetadataStore(path, migrations=(NOTE_TABLE, failing_migration))
+
+    with pytest.raises(sqlite3.OperationalError):
+        store.migrate()
+
+    assert store.revision() == 0
+    assert not {"note", "half_done"} & set(table_names(path))
+
+
+def test_requiring_a_revision_the_database_lacks_raises_with_advice(path: Path) -> None:
+    SqliteMetadataStore(path, migrations=(NOTE_TABLE,)).reset(MANIFEST)
+    store = SqliteMetadataStore(path, migrations=(NOTE_TABLE, LABEL_TABLE))
+
+    with pytest.raises(OutdatedMetadataError, match=r"revizi 1.*revizi 2.*law_update\.py") as error:
+        store.require_revision(2)
+
+    assert (error.value.revision, error.value.required_revision) == (1, 2)
+
+
+def test_requiring_the_revision_the_database_has_passes(path: Path) -> None:
+    store = SqliteMetadataStore(path, migrations=(NOTE_TABLE,))
+    store.reset(MANIFEST)
+
+    store.require_revision(1)
 
 
 # ---------------------------------------------------------------------------
