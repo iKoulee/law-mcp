@@ -12,6 +12,7 @@ import asyncio
 import importlib
 import inspect
 import runpy
+import sqlite3
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from datetime import date
@@ -38,7 +39,17 @@ from conftest import (
 from embedding import EmbeddingProfile
 from fulltext_analysis import ANALYZER
 from law_library import LawLibrary, Overview
-from law_model import SCHEMA_VERSION, Amendment, Division, Manifest, OutlineEntry, Repeal
+from law_model import (
+    SCHEMA_VERSION,
+    Amendment,
+    Division,
+    Manifest,
+    OutlineEntry,
+    Repeal,
+    UnitChange,
+    UnitChangeKind,
+    UnitKind,
+)
 from metadata_store import METADATA_FILE_NAME, OutdatedMetadataError, SqliteMetadataStore
 
 SERVER_SCRIPT = Path(mcp_law_server.__file__)
@@ -236,6 +247,7 @@ def test_server_exposes_its_tools_with_their_required_parameters() -> None:
         "find_act": ["query"],
         "act_structure": ["act"],
         "changes_since": ["since"],
+        "provision_history": ["act", "unit"],
         "database_info": [],
     }
 
@@ -244,6 +256,10 @@ def test_instructions_name_both_sources_with_an_example_of_each() -> None:
     instructions = mcp_law_server.mcp.instructions or ""
 
     assert all(words in instructions for words in ("e-Sbírka", "EUR-Lex", "89/2012 Sb.", "GDPR"))
+
+
+def test_instructions_name_the_history_of_a_provision() -> None:
+    assert "provision_history" in (mcp_law_server.mcp.instructions or "")
 
 
 def test_provision_tool_names_the_units_of_eu_acts() -> None:
@@ -593,6 +609,46 @@ def test_get_provision_of_an_amendment_names_the_acts_it_amends(
 
     assert output.startswith("Text aktu 270/2026 Sb. databáze nemá:")
     assert output.endswith("- **89/2012 Sb.** – Zákon občanský zákoník (cz/sb/2012/89)")
+
+
+# ---------------------------------------------------------------------------
+# provision_history
+# ---------------------------------------------------------------------------
+
+PURCHASE_CHANGE = UnitChange(
+    OZ_ACT.act_id,
+    UnitKind.PARAGRAPH,
+    "2079",
+    "2027-01-01",
+    AMENDING_ACT.act_id,
+    UnitChangeKind.AMENDED,
+)
+
+
+def test_provision_history_lists_the_changes_of_the_unit(server: ModuleType, law_db: Path) -> None:
+    catalog = replace(ACT_CATALOG, unit_changes=[PURCHASE_CHANGE])
+    SqliteMetadataStore(law_db / METADATA_FILE_NAME).replace_act_catalog(catalog)
+
+    output = server.provision_history("OZ", "§ 2079")
+
+    assert output.startswith("# Historie změn: 89/2012 Sb., § 2079")
+    assert "- 1. 1. 2027 – změna: **270/2026 Sb.**" in output
+
+
+def test_provision_history_over_older_metadata_advises_an_update(
+    server: ModuleType, law_db: Path
+) -> None:
+    with sqlite3.connect(law_db / METADATA_FILE_NAME) as connection:
+        connection.execute("DROP TABLE unit_change")
+        connection.execute("PRAGMA user_version = 1")
+
+    output = server.provision_history("OZ", "§ 2079")
+
+    assert "law_update.py" in output
+
+
+def test_provision_history_explains_an_unknown_unit_label(server: ModuleType, law_db: Path) -> None:
+    assert server.provision_history("OZ", "odstavec 3").startswith("Označení „odstavec 3“")
 
 
 # ---------------------------------------------------------------------------

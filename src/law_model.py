@@ -146,6 +146,30 @@ class Repeal:
     repealed_on: str  # ISO datum
 
 
+class UnitChangeKind(StrEnum):
+    """Co novela s jednotkou udělala."""
+
+    INSERTED = "vlozena"
+    AMENDED = "zmenena"
+    REPEALED = "zrusena"
+    CORRECTED = "opravena"  # oprava chyby v textu, ne změna obsahu
+
+
+@dataclass(frozen=True)
+class UnitChange:
+    """Změna jednotky aktu (paragrafu, článku, přílohy), která nabyla účinnosti v daný den.
+
+    Jednotka se jmenuje druhem a číslem, jak je nese chunk, bez vazby na znění.
+    """
+
+    act_id: str
+    unit: UnitKind
+    number: str
+    effective_from: str  # ISO datum
+    amending_act_id: str
+    kind: UnitChangeKind
+
+
 @dataclass(frozen=True)
 class Manifest:
     """Čím a v jakém schématu databáze vznikla; s jiným modelem ji nelze doplňovat ani číst."""

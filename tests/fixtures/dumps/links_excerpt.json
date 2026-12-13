@@ -1,0 +1,532 @@
+{
+  "položky": [
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/993408",
+      "vazba-konsolidační-id": 993408,
+      "vazba-konsolidační-účinnost-od": "1945-12-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/ul1/1945/517/1945-12-01/dokument/novela/cl_1",
+        "znění-dokument-id": 183217
+      },
+      "znění-fragment-zdroj": null,
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/ul0/1945/230/1945-12-01/dokument/prilohy/priloha_0/frag_12546301",
+        "znění-dokument-id": 224721
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/573670",
+      "vazba-konsolidační-id": 573670,
+      "vazba-konsolidační-účinnost-od": "2000-07-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/OPRAVRED"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "OPRAVRED",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2000/n5/0000-00-00/dokument/prefix/frag_4685603",
+        "znění-dokument-id": 36139
+      },
+      "znění-fragment-zdroj": null,
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2000/1/2000-07-01/dokument/norma/cast_2/par_12/odst_5",
+        "znění-dokument-id": 104401
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/648439",
+      "vazba-konsolidační-id": 648439,
+      "vazba-konsolidační-účinnost-od": "2004-05-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2003/221/2004-05-01/dokument/norma/par_60/odst_2",
+        "znění-dokument-id": 115883
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2003/221/2004-01-01/dokument/norma/par_9/odst_4",
+        "znění-dokument-id": 115881
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2003/221/2004-05-01/dokument/norma/par_9/odst_4",
+        "znění-dokument-id": 115883
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/883257",
+      "vazba-konsolidační-id": 883257,
+      "vazba-konsolidační-účinnost-od": "2017-02-28",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/ZRUSCAST"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "ZRUSCAST",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2016/460/2017-02-28/dokument/novela/cast_1/cl_1/bod_4",
+        "znění-dokument-id": 146761
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2016-12-30/dokument/norma/cast_1/hlava_2/dil_2/oddil_6/pododdil_6/par_115",
+        "znění-dokument-id": 137689
+      },
+      "znění-fragment-cíl": null,
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/883279",
+      "vazba-konsolidační-id": 883279,
+      "vazba-konsolidační-účinnost-od": "2017-02-28",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/ZRUSCAST"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "ZRUSCAST",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2016/460/2017-02-28/dokument/novela/cast_1/cl_1/bod_5",
+        "znění-dokument-id": 146761
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2016-12-30/dokument/norma/cast_1/hlava_2/dil_3/oddil_1/par_164/odst_3",
+        "znění-dokument-id": 137689
+      },
+      "znění-fragment-cíl": null,
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/885255",
+      "vazba-konsolidační-id": 885255,
+      "vazba-konsolidační-účinnost-od": "2017-02-28",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2016/460/2017-02-28/dokument/novela/cast_1/cl_1/bod_29",
+        "znění-dokument-id": 146761
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2016-12-30/dokument/norma/cast_5/hlava_1/par_3025/odst_2",
+        "znění-dokument-id": 137689
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2017-02-28/dokument/norma/cast_5/hlava_1/par_3025/odst_2",
+        "znění-dokument-id": 137691
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/917092",
+      "vazba-konsolidační-id": 917092,
+      "vazba-konsolidační-účinnost-od": "2018-07-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/VKLADA"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "VKLADA",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2018/111/2018-07-01/dokument/novela/cast_4/cl_6/bod_46",
+        "znění-dokument-id": 149005
+      },
+      "znění-fragment-zdroj": null,
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2018-07-01/dokument/norma/cast_4/hlava_2/dil_6/par_2549a",
+        "znění-dokument-id": 137695
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/917164",
+      "vazba-konsolidační-id": 917164,
+      "vazba-konsolidační-účinnost-od": "2018-07-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2018/111/2018-07-01/dokument/novela/cast_4/cl_6/bod_1",
+        "znění-dokument-id": 149005
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2018-01-01/dokument/poznamkypodcarou/ppc_1",
+        "znění-dokument-id": 137693
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2018-07-01/dokument/poznamkypodcarou/ppc_1",
+        "znění-dokument-id": 137695
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278445417",
+      "vazba-konsolidační-id": 278445417,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/VKLADA"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "VKLADA",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_4",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": null,
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/frag_1075645471",
+        "znění-dokument-id": 1883287
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278445419",
+      "vazba-konsolidační-id": 278445419,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_5",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2025-07-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1",
+        "znění-dokument-id": 1883289
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1",
+        "znění-dokument-id": 1883287
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278445421",
+      "vazba-konsolidační-id": 278445421,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_6",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2025-07-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1/pism_a",
+        "znění-dokument-id": 1883289
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1/pism_a",
+        "znění-dokument-id": 1883287
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278458790",
+      "vazba-konsolidační-id": 278458790,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_5",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2025-07-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1",
+        "znění-dokument-id": 2054813
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1",
+        "znění-dokument-id": 1883287
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278458792",
+      "vazba-konsolidační-id": 278458792,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_6",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2025-07-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1/pism_a",
+        "znění-dokument-id": 2054813
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1/pism_a",
+        "znění-dokument-id": 1883287
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278474483",
+      "vazba-konsolidační-id": 278474483,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_5",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2025-07-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1",
+        "znění-dokument-id": 2055851
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1",
+        "znění-dokument-id": 1883287
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278474485",
+      "vazba-konsolidační-id": 278474485,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_6",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2025-07-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1/pism_a",
+        "znění-dokument-id": 2055851
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1/pism_a",
+        "znění-dokument-id": 1883287
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278499527",
+      "vazba-konsolidační-id": 278499527,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_5",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2025-07-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1",
+        "znění-dokument-id": 2057255
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1",
+        "znění-dokument-id": 1883287
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278499529",
+      "vazba-konsolidační-id": 278499529,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_6",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2025-07-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1/pism_a",
+        "znění-dokument-id": 2057255
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1/pism_a",
+        "znění-dokument-id": 1883287
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278768191",
+      "vazba-konsolidační-id": 278768191,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/VKLADA"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "VKLADA",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_4",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": null,
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/frag_1075645471",
+        "znění-dokument-id": 2057253
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278768192",
+      "vazba-konsolidační-id": 278768192,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_5",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2025-07-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1",
+        "znění-dokument-id": 2057255
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1",
+        "znění-dokument-id": 2057253
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278768196",
+      "vazba-konsolidační-id": 278768196,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_6",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2025-07-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1/pism_a",
+        "znění-dokument-id": 2057255
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1/pism_a",
+        "znění-dokument-id": 2057253
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278816688",
+      "vazba-konsolidační-id": 278816688,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_5",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2025-07-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1",
+        "znění-dokument-id": 2057255
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1",
+        "znění-dokument-id": 2077999
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278816721",
+      "vazba-konsolidační-id": 278816721,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/UPRAVUJE"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "UPRAVUJE",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_6",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2025-07-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1/pism_a",
+        "znění-dokument-id": 2057255
+      },
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/odst_1/pism_a",
+        "znění-dokument-id": 2077999
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    },
+    {
+      "typ": "právní-akt-vazba-konsolidační",
+      "iri": "esel-esb:právní-akt-vazba-konsolidační/278816739",
+      "vazba-konsolidační-id": 278816739,
+      "vazba-konsolidační-účinnost-od": "2026-01-01",
+      "cis-esb-typ-novelizační-instrukce": {
+        "iri": "esel-esb:cis-esb-typ-novelizační-instrukce/položka/VKLADA"
+      },
+      "cis-esb-typ-novelizační-instrukce-položka": "VKLADA",
+      "znění-fragment-novela": {
+        "iri": "esel-esb:eli/cz/sb/2025/268/2026-01-01/dokument/novela/cast_1/cl_1/bod_4",
+        "znění-dokument-id": 1883299
+      },
+      "znění-fragment-zdroj": null,
+      "znění-fragment-cíl": {
+        "iri": "esel-esb:eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_2/hlava_1/dil_5/oddil_2/par_757/frag_1075645471",
+        "znění-dokument-id": 2077999
+      },
+      "vazba-konsolidační-konflikt": null,
+      "vazba-konsolidační-účinnost-textem": null
+    }
+  ]
+}

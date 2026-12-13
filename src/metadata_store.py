@@ -24,8 +24,18 @@ from law_model import (
     Division,
     Manifest,
     OutlineEntry,
+    UnitChange,
+    UnitChangeKind,
+    UnitKind,
 )
-from metadata_migrations import MIGRATIONS, REPEAL_REVISION, Migration, migrate, revision
+from metadata_migrations import (
+    MIGRATIONS,
+    REPEAL_REVISION,
+    UNIT_HISTORY_REVISION,
+    Migration,
+    migrate,
+    revision,
+)
 
 METADATA_FILE_NAME = "metadata.sqlite"
 
@@ -134,6 +144,7 @@ _VERSION_COLUMNS = (
     "version_id, act_id, valid_from, valid_to, is_promulgated, source_iri, retrieved_on"
 )
 _AMENDMENT_COLUMNS = "amending_act_id, amended_act_id, effective_from"
+_UNIT_CHANGE_COLUMNS = "act_id, unit, number, effective_from, amending_act_id, kind"
 _SOURCE_CATALOG = "SELECT act_id FROM catalog_act WHERE source_system = ?"
 _DIVISION_COLUMNS = "path, label, heading, depth, first_unit, last_unit, unit_count"
 
@@ -325,16 +336,22 @@ class SqliteMetadataStore:
         return by_act
 
     def replace_act_catalog(self, catalog: ActCatalog) -> None:
-        """Nahradí katalog aktů a novel zdroje daného katalogu; katalogy jiných zdrojů zůstanou.
+        """Nahradí katalog aktů, novel a změn jednotek zdroje; katalogy jiných zdrojů zůstanou.
 
-        Novela patří zdroji, jehož katalog vede měnící nebo měněný akt: zdroje si
-        akty navzájem nemění a měnící akt katalog vede vždy, i když měněný chybí.
+        Novela i změna jednotky patří zdroji, jehož katalog vede měnící nebo měněný
+        akt: zdroje si akty navzájem nemění a měnící akt katalog vede vždy, i když
+        měněný chybí.
         """
         source = (catalog.source_system,)
         with self._transaction() as connection:
             connection.execute(
                 f"DELETE FROM amendment WHERE amending_act_id IN ({_SOURCE_CATALOG}) "
                 f"OR amended_act_id IN ({_SOURCE_CATALOG})",
+                source * 2,
+            )
+            connection.execute(
+                f"DELETE FROM unit_change WHERE amending_act_id IN ({_SOURCE_CATALOG}) "
+                f"OR act_id IN ({_SOURCE_CATALOG})",
                 source * 2,
             )
             connection.execute("DELETE FROM catalog_act WHERE source_system = ?", source)
@@ -349,6 +366,10 @@ class SqliteMetadataStore:
             connection.executemany(
                 "UPDATE catalog_act SET repealed_on = ? WHERE act_id = ?",
                 ((repeal.repealed_on, repeal.act_id) for repeal in catalog.repeals),
+            )
+            connection.executemany(
+                f"INSERT INTO unit_change ({_UNIT_CHANGE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?)",
+                (astuple(change) for change in catalog.unit_changes),
             )
 
     def catalog_acts(self) -> list[Act]:
@@ -368,6 +389,30 @@ class SqliteMetadataStore:
                 "SELECT act_id, repealed_on FROM catalog_act WHERE repealed_on IS NOT NULL"
             ).fetchall()
         return {act_id: repealed_on for act_id, repealed_on in rows}
+
+    def unit_changes(self, act_id: str, unit: str, number: str) -> list[UnitChange]:
+        """Změny jedné jednotky aktu od nejnovější; databáze starší revize je nezná."""
+        return self._unit_changes(
+            "act_id = ? AND unit = ? AND number = ? ORDER BY effective_from DESC, amending_act_id",
+            (act_id, unit, number),
+        )
+
+    def unit_changes_between(self, act_id: str, after: str, until: str) -> list[UnitChange]:
+        """Změny jednotek aktu účinné po dni `after` a nejpozději dnem `until`."""
+        return self._unit_changes(
+            "act_id = ? AND effective_from > ? AND effective_from <= ? "
+            "ORDER BY effective_from, unit, number, amending_act_id",
+            (act_id, after, until),
+        )
+
+    def _unit_changes(self, condition: str, values: tuple[str, ...]) -> list[UnitChange]:
+        with self._transaction() as connection:
+            if revision(connection) < UNIT_HISTORY_REVISION:
+                return []
+            rows = connection.execute(
+                f"SELECT {_UNIT_CHANGE_COLUMNS} FROM unit_change WHERE {condition}", values
+            ).fetchall()
+        return [_unit_change(row) for row in rows]
 
     def amendments_of(self, act_id: str) -> list[Amendment]:
         """Novely, které akt změnily, podle dne účinnosti."""
@@ -522,6 +567,13 @@ def _outline_entry(row: tuple[str, str, str, int, str, str, int]) -> OutlineEntr
         first_unit=first_unit,
         last_unit=last_unit,
         unit_count=unit_count,
+    )
+
+
+def _unit_change(row: tuple[str, str, str, str, str, str]) -> UnitChange:
+    act_id, unit, number, effective_from, amending_act_id, kind = row
+    return UnitChange(
+        act_id, UnitKind(unit), number, effective_from, amending_act_id, UnitChangeKind(kind)
     )
 
 

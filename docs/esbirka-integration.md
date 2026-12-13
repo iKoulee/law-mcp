@@ -590,10 +590,11 @@ Zavedeno 6. 12. 2026 (fáze 6, první část). Server odpovídá přes `LawLibra
 | Nástroj | Co dělá |
 |---|---|
 | `search_law(query, top_k, act, date)` | Hledá ve zněních účinných ke dni (výchozí dnes), volitelně v jednom aktu. Výsledek nese citaci, označení jednotky, platnost a u rozdělené jednotky číslo části. |
-| `get_provision(act, unit, date)` | Celá jednotka („§ 2079“, „2079“, „čl. 5“, „příloha č. 2“, „příloha I“, „bod 12 odůvodnění“, „preambule“) ve znění účinném ke dni, se všemi částmi a poznámkami pod čarou. |
+| `get_provision(act, unit, date)` | Celá jednotka („§ 2079“, „2079“, „čl. 5“, „příloha č. 2“, „příloha I“, „bod 12 odůvodnění“, „preambule“) ve znění účinném ke dni, se všemi částmi a poznámkami pod čarou. Končí poslední změnou jednotky, kterou znění obsahuje, a odkazem na `provision_history`. |
 | `find_act(query, date)` | Akty podle citace, identifikátoru, aliasu nebo slov z názvu (skloňování se toleruje, diakritika nerozhoduje), u každého znění účinné ke dni. Zvlášť nejvýš deset dalších aktů z katalogů zdrojů, jejichž text databáze nemá. |
 | `act_structure(act, date, heading)` | Členění znění s rozsahem jednotek, volitelně jen prvky s nadpisem obsahujícím daná slova i s jejich předky. |
-| `changes_since(since, act, until)` | S aktem: jeho znění, která mezi dny nabyla účinnosti, u každého novely, ze kterých vzniklo, a jednotky změněné, nové a zrušené mezi zněními účinnými k oběma dnům (podle otisku obsahu). Bez aktu: všechna taková znění v databázi. |
+| `changes_since(since, act, until)` | S aktem: jeho znění, která mezi dny nabyla účinnosti, u každého novely, ze kterých vzniklo, a jednotky změněné, nové a zrušené mezi zněními účinnými k oběma dnům (podle otisku obsahu), u každé jednotky citace novel, které ji mezi dny změnily (z historie jednotek). Bez aktu: všechna taková znění v databázi. |
+| `provision_history(act, unit)` | Změny jednotky od nejnovější: den účinnosti, druh (vložení, změna, zrušení, oprava) a novela s citací a názvem, i změny, které ještě nenabyly účinnosti (viz Historie ustanovení). |
 | `database_info()` | Počet aktů a znění, pro každý zdroj den, ke kterému jsou jeho data jistě aktuální, a způsob hledání. |
 
 - **Akt** se jmenuje citací, identifikátorem nebo aliasem. Pro nástroje, které čtou jeden akt, se akt podle slov z názvu nevybírá: shoda slov je jen přibližná, takže server odpoví nabídkou aktů a požádá o citaci.
@@ -637,6 +638,28 @@ uv run python src/indexer.py esbirka/chunks/*.json --db ./law_db --catalog esbir
 **Omezení.**
 
 - Den zrušení vede katalog od kroku 10.3 (13. 12. 2026): dump 002 ho nemá, krok `acts` ho proto čte z nejnovějšího znění v dumpu 001 (katalog aktů ve formátu 2, `repeals`; v databázi `catalog_act.repealed_on`, revize metadat 1). `find_act`, odpověď na akt mimo databázi a chybějící znění uvedou u zrušeného aktu „zrušen s účinností od …“, i u zrušení k budoucímu dni. Databáze v revizi 0 den zrušení nezná a nástroje odpovídají jako dřív. Akty EU den zrušení nemají.
+
+## Historie ustanovení
+
+Zavedeno 13. 12. 2026 (fáze 10, krok 10.4). Katalog aktů nese i změny jednotek: kdy a kterou novelou byla jednotka vložena, změněna, opravena nebo zrušena. Server je ukáže nástrojem `provision_history`, poslední změnou u `get_provision` a novelami u jednotek v `changes_since`.
+
+- **Zdroj** jsou konsolidační vazby dumpu 007 (`esbirka_act_dump.unit_changes_from_items`). Jednotku vazby určí cesta jejího fragmentu (cílového, u vazby bez cíle zdrojového): první segment `par_` nebo `cl_`, jinak první segment `priloha_`. Druh a číslo se berou ze segmentu (`par_2549a` → paragraf `2549a`), takže jednotka je nezávislá na znění i na tom, jak se mezitím přečíslovaly části a hlavy nad ní.
+- **Jedna změna za jednotku, den a novelu.** Vazby jedné novely na jednu jednotku v jeden den se sloučí (§ 757 OZ k 1. 1. 2026: patnáct vazeb, jedna změna). Druh změny: `VKLADA` na fragment, který je jednotkou samou, je vložení, `ZRUSCAST` ze zdroje, který je jednotkou samou, je zrušení (obojí v jeden den je změna), samé `OPRAVRED` je oprava, všechno ostatní je změna. Vazba mimo jednotku (poznámky pod čarou, `prefix`) a vazba aktu na sebe sama se vynechají.
+- **Uložení:** katalog aktů ve formátu 3 (`unit_changes`; formát 1 a 2 se čtou bez nich), v databázi tabulka `unit_change` (revize metadat 2), nahrazovaná po zdrojích jako katalog. Akty EU změny jednotek nemají; server pak řekne, že žádnou změnu nezná, a proč to může být, bez větvení podle zdroje. Nad databází starší revize `provision_history` poradí spustit `law_update.py`, `get_provision` a `changes_since` odpovídají jako dřív.
+- **Odchylka od plánu:** katalog aktů dostal formát 3 (formát 2 už spotřeboval krok 10.3) a druhy změn jsou čtyři. `ZAMENUJE` (záměna slov) je změna; `PRECISLUJE` míří v dumpu jen na části jednotek (odstavce, písmena), přečíslování celé jednotky se v datech neobjevuje.
+
+**Změřeno na dumpech z 11. 12. 2026 a databázi celé Sbírky z kroku 10.3:**
+
+- Krok `acts` zapíše 141 023 změn jednotek (změna 116 129, vložení 12 947, zrušení 11 157, oprava 790), za 57 s a s 0,5 GiB paměti; `acts.json` naroste z 28 na 53 MB.
+- Z 500 403 vazeb na akty databáze (mimo vazby aktu na sebe) má jednotku 470 461 (94 %); zbytek jsou poznámky pod čarou (22 803), fragmenty `norma` bez jednotky, `prilohy` a `prefix`. Z vazeb, jejichž cesta jednotky v databázi je (421 tis.), má jiné číslo než chunk 610 (0,1 %): články číslované římsky (`cl_1` je „Čl. I“) a paragrafy, jejichž číslo chunker vzal z textu jinak než cesta (`par_18a` jako § 18). Dalších 22 865 vazeb míří na jednotku, která v databázi je pod jinou cestou (přečíslované části a hlavy), 26 686 na jednotky, které databáze nemá (zrušené dřív, než začala historie).
+- **Křížová kontrola s otisky** (`compare_units` po sobě jdoucích konsolidovaných znění v databázi, 286 dvojic, skoro všechny dnešní a budoucí znění): z 1 447 změn katalogu u jednotek obou znění se 1 442 (99,7 %) mezi zněními opravdu liší. Naopak z 1 864 lišících se jednotek má změnu v katalogu 1 442 (77 %); u pěti minulých dvojic 45 ze 48. Chybějí vazby, ne pravidlo: např. § 2a zákona 586/1992 Sb. se ve znění od 1. 1. 2027 liší novelou 180/2026 Sb., ale dump 007 pro tu změnu žádnou vazbu nemá; 72 budoucích znění nemá v dumpu vazbu žádnou.
+- **Ověřeno během `law_update.py --no-download`** nad kopií databáze z kroku 10.3 (obraz `cpu` z větve kroku, 13. 12. 2026): indexer převedl metadata z revize 1 na 2 a uložil 141 023 změn jednotek; všech 7 383 znění zůstalo beze změny a žádný vektor se nespočítal. Běh trval 10,5 min, špička 4,5 GiB; `metadata.sqlite` má 48 MB. Server přes stdio: `provision_history` u § 115 OZ uvede zrušení novelou 460/2016 Sb. k 28. 2. 2017, u § 2549a OZ vložení novelou 111/2018 Sb. a zrušení novelou 374/2022 Sb., u § 57 zákona o DPH devět novel od roku 2005; `get_provision` u § 757 OZ končí změnou novelou 268/2025 Sb. k 1. 1. 2026; `changes_since` zákona o daních z příjmů k 2. 1. 2027 uvede novelu 180/2026 Sb. u jednotek, které ji v katalogu mají.
+
+**Omezení.**
+
+- Historie je tak úplná, jak úplné jsou konsolidační vazby e-Sbírky; u budoucích znění jich část chybí (viz výše). `provision_history` proto nemusí uvést každou novelu a `get_provision` může uvést starší poslední změnu.
+- Jednotka se pojmenuje číslem ze segmentu cesty. Článek číslovaný římsky (0,1 % vazeb) se v historii jmenuje arabsky a na dotaz „čl. I“ se nenajde.
+- Přečíslovaná jednotka má historii pod každým svým číslem zvlášť.
 
 ## Způsoby hledání
 
@@ -1042,7 +1065,12 @@ Popis výsledku je v oddílu Kontejner.
   - `import` ukončí každé znění zrušeného aktu bez konce, které začalo před zrušením, den před zrušením (`esbirka_scope.end_at_repeal`); soubory chunků i katalog znění pak souhlasí.
   - Krok `acts` čte i dump 001 a katalog aktů (formát 2) nese zrušení; revize metadat 1 je první krok migrace (`catalog_act.repealed_on`).
   - Server uvede „zrušen s účinností od …“ ve `find_act`, u aktu mimo databázi a u chybějícího znění.
-- [ ] 10.4 Historie ustanovení: výřez dumpu 007 do `tests/fixtures/dumps/`; jednotka z cesty fragmentu a změny jednotek z vazeb (`esbirka_act_dump`); katalog aktů ve formátu 2 a tabulka `unit_change`; `LawLibrary.provision_history`, nástroj `provision_history`, řádek v `get_provision`, novely u jednotek v `changes_since`; změřit na celé Sbírce podíl vazeb přiřazených jednotce, shodu čísla z cesty s chunky a souhlas se změnami jednotek podle otisků (`compare_units`).
+- [x] 10.4 Historie ustanovení (13. 12. 2026, viz Historie ustanovení):
+  - Výřez dumpu 007 je v `tests/fixtures/dumps/links_excerpt.json`.
+  - Jednotku dá cesta fragmentu a změny jednotek vzniknou z vazeb (`esbirka_act_dump.unit_changes_from_items`). Ukládají se do katalogu aktů ve formátu 3 a do tabulky `unit_change` (revize metadat 2).
+  - `LawLibrary.provision_history` a nástroj `provision_history`; `get_provision` končí poslední změnou a `changes_since` uvádí u jednotek novely.
+  - Změřeno: jednotku má 94 % vazeb na akty databáze a číslo z cesty se s chunkem neshoduje u 0,1 %. Z 1 447 změn katalogu u jednotek obou znění se 99,7 % podle otisků opravdu liší, naopak 77 % lišících se jednotek změnu v katalogu má (e-Sbírce chybějí vazby hlavně u budoucích znění).
+  - Řádek `get_provision` zatím nemá počet odkazů, ten přidá krok 10.5.
 - [ ] 10.5 Odkazy: projít celý dump 008 (počty v rozsahu podle typu, podíl cílů převoditelných na akt a jednotku, velikost v SQLite); výřez do `tests/fixtures/dumps/`; parser dumpu, odkazy v `fragments.sqlite`, soubor chunků ve formátu 4 (čte dál i 2 a 3), registrace indexerem; `LawLibrary.references` a nástroj `provision_references`; `law_update.py` stahuje i dump 008.
 - [ ] 10.6 Historie znění:
   - [ ] Změřit pro hranice „všechna znění“, „od 1. 1. 2014“ a „od 1. 1. 2020“, zvlášť pro akty v rozsahu a se zrušenými akty: znění, jednotky, různé texty (podle `fragment-id` v dumpu 003), odhad vektorů a času na GPU, velikost `fragments.sqlite`, souborů chunků a databáze.

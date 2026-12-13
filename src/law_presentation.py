@@ -19,13 +19,15 @@ from law_library import (
     ActOnDay,
     ActOutsideDatabaseError,
     FoundActs,
+    HistoryEntry,
     NoEffectiveVersionError,
     Overview,
     Provision,
+    ProvisionHistory,
     SearchResult,
     Structure,
 )
-from law_model import Act, ActVersion, OutlineEntry
+from law_model import Act, ActVersion, OutlineEntry, UnitChangeKind
 
 RESULT_SEPARATOR = "\n---\n"
 FOOTNOTES_HEADING = "Poznámky pod čarou:"
@@ -49,6 +51,13 @@ SOURCE_NOTICES = {
     ),
 }
 _RETRY_WITH_CITATION = "Zopakuj dotaz s citací aktu."
+# Co novela s jednotkou udělala, podstatným jménem (jednotka je paragraf i příloha).
+CHANGE_NAMES = {
+    UnitChangeKind.INSERTED: "vložení",
+    UnitChangeKind.AMENDED: "změna",
+    UnitChangeKind.REPEALED: "zrušení",
+    UnitChangeKind.CORRECTED: "oprava",
+}
 
 
 def czech_date(iso: str) -> str:
@@ -89,7 +98,24 @@ def format_provision(provision: Provision, unit_label: str) -> str:
         return f"{act.citation} nemá ve {_locative(version)} jednotku „{unit_label}“."
     units = _split_units(provision.rows)
     text = RESULT_SEPARATOR.join(_format_unit(act, version, rows) for rows in units)
+    if provision.last_change is not None:
+        text += f"\n\n{_last_change_line(provision.last_change)}"
     return _with_notices(text, [act.source_system])
+
+
+def format_provision_history(history: ProvisionHistory, unit_label: str) -> str:
+    act = history.act
+    if not history.changes:
+        return (
+            f"Žádná změna jednotky „{unit_label}“ aktu {act.citation} není známa: jednotka se "
+            "od vyhlášení nezměnila, nebo zdroj aktu změny jednotek nevede."
+        )
+    lines = [f"# Historie změn: {act.citation}, {unit_label}"]
+    if act.title:
+        lines.append(act.title)
+    lines.append("")
+    lines.extend(f"- {_history_line(entry)}" for entry in history.changes)
+    return "\n".join(lines)
 
 
 def format_acts(query: str, day: date, found: FoundActs) -> str:
@@ -296,6 +322,31 @@ def _act_reference(act: Act) -> str:
     return f"**{act.citation}**{_title_suffix(act)} ({act.act_id})"
 
 
+def _last_change_line(entry: HistoryEntry) -> str:
+    change = entry.change
+    return (
+        f"Poslední změna jednotky: {CHANGE_NAMES[change.kind]} s účinností od "
+        f"{czech_date(change.effective_from)}, {_amending_citation(entry)}; "
+        "všechny změny vrátí provision_history."
+    )
+
+
+def _history_line(entry: HistoryEntry) -> str:
+    change = entry.change
+    amending = (
+        _act_reference(entry.amending_act)
+        if entry.amending_act is not None
+        else change.amending_act_id
+    )
+    return f"{czech_date(change.effective_from)} – {CHANGE_NAMES[change.kind]}: {amending}"
+
+
+def _amending_citation(entry: HistoryEntry) -> str:
+    if entry.amending_act is None:
+        return entry.change.amending_act_id
+    return entry.amending_act.citation
+
+
 def _act_line(found: ActOnDay) -> str:
     line = _act_reference(found.act)
     if found.version is None:
@@ -357,19 +408,27 @@ def _unit_change_lines(changes: ActChanges, since: date, until: date) -> list[st
             f"k {czech_date(missing.isoformat())}."
         ]
     units = changes.units
+    amendments = changes.unit_amendments
     return [
         f"Srovnání znění účinného k {czech_date(since.isoformat())} "
         f"a k {czech_date(until.isoformat())}:",
-        _labels_line("změněné", units.changed),
-        _labels_line("nové", units.added),
-        _labels_line("zrušené", units.removed),
+        _labels_line("změněné", units.changed, amendments),
+        _labels_line("nové", units.added, amendments),
+        _labels_line("zrušené", units.removed, amendments),
     ]
 
 
-def _labels_line(name: str, labels: list[str]) -> str:
+def _labels_line(name: str, labels: list[str], amendments: Mapping[str, Sequence[Act]]) -> str:
     if not labels:
         return f"- {name} (0)"
-    return f"- {name} ({len(labels)}): {', '.join(labels)}"
+    return f"- {name} ({len(labels)}): {', '.join(_amended_label(label, amendments) for label in labels)}"
+
+
+def _amended_label(label: str, amendments: Mapping[str, Sequence[Act]]) -> str:
+    """Označení jednotky s citacemi novel, které ji změnily."""
+    if not amendments.get(label):
+        return label
+    return f"{label} ({', '.join(act.citation for act in amendments[label])})"
 
 
 def _validity(valid_from: str, valid_to: str | None) -> str:

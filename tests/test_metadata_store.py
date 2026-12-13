@@ -20,7 +20,11 @@ from law_model import (
     Manifest,
     OutlineEntry,
     Repeal,
+    UnitChange,
+    UnitChangeKind,
+    UnitKind,
 )
+from metadata_migrations import MIGRATIONS, REPEAL_REVISION
 from metadata_store import (
     MissingManifestError,
     OutdatedManifestError,
@@ -494,6 +498,59 @@ def test_database_of_revision_0_has_no_repeal_days(path: Path) -> None:
     assert SqliteMetadataStore(path).repeal_days() == {}
 
 
+def oz_change(number: str, day: str, kind: UnitChangeKind = UnitChangeKind.AMENDED) -> UnitChange:
+    return UnitChange(OZ_ACT.act_id, UnitKind.PARAGRAPH, number, day, AMENDING_ACT.act_id, kind)
+
+
+def test_unit_changes_are_the_changes_of_one_unit_newest_first(
+    store: SqliteMetadataStore,
+) -> None:
+    changes = [
+        oz_change("2079", "2018-07-01"),
+        oz_change("2079", "2026-01-01"),
+        oz_change("2080", "2026-01-01", UnitChangeKind.REPEALED),
+    ]
+    store.replace_act_catalog(replace(act_catalog(), unit_changes=changes))
+
+    assert store.unit_changes(OZ_ACT.act_id, UnitKind.PARAGRAPH, "2079") == [
+        oz_change("2079", "2026-01-01"),
+        oz_change("2079", "2018-07-01"),
+    ]
+
+
+def test_unit_changes_between_days_are_those_after_the_first_until_the_second(
+    store: SqliteMetadataStore,
+) -> None:
+    changes = [
+        oz_change("1", "2025-01-01"),
+        oz_change("3", "2026-01-01"),
+        oz_change("2", "2026-01-01"),
+        oz_change("4", "2027-01-01"),
+    ]
+    store.replace_act_catalog(replace(act_catalog(), unit_changes=changes))
+
+    assert store.unit_changes_between(OZ_ACT.act_id, "2025-01-01", "2026-01-01") == [
+        oz_change("2", "2026-01-01"),
+        oz_change("3", "2026-01-01"),
+    ]
+
+
+def test_new_catalog_replaces_the_unit_changes(store: SqliteMetadataStore) -> None:
+    store.replace_act_catalog(replace(act_catalog(), unit_changes=[oz_change("1", "2026-01-01")]))
+
+    store.replace_act_catalog(act_catalog())
+
+    assert store.unit_changes(OZ_ACT.act_id, UnitKind.PARAGRAPH, "1") == []
+
+
+def test_database_of_an_older_revision_has_no_unit_changes(path: Path) -> None:
+    SqliteMetadataStore(path, migrations=MIGRATIONS[:REPEAL_REVISION]).reset(MANIFEST)
+    store = SqliteMetadataStore(path)
+
+    assert store.unit_changes(OZ_ACT.act_id, UnitKind.PARAGRAPH, "1") == []
+    assert store.unit_changes_between(OZ_ACT.act_id, "2025-01-01", "2026-01-01") == []
+
+
 EIDAS_ACT = Act(
     act_id="eu/reg/2014/910",
     source_system="eurlex",
@@ -530,7 +587,15 @@ def eurlex_catalog() -> ActCatalog:
 def test_replacing_the_catalog_of_one_source_keeps_the_catalog_of_another(
     store: SqliteMetadataStore,
 ) -> None:
-    store.replace_act_catalog(eurlex_catalog())
+    eidas_change = UnitChange(
+        EIDAS_ACT.act_id,
+        UnitKind.ARTICLE,
+        "5a",
+        "2024-05-20",
+        EIDAS_AMENDING_ACT.act_id,
+        UnitChangeKind.INSERTED,
+    )
+    store.replace_act_catalog(replace(eurlex_catalog(), unit_changes=[eidas_change]))
     store.replace_act_catalog(act_catalog(OZ_AMENDMENT))
 
     store.replace_act_catalog(ActCatalog("esbirka", acts=[OZ_ACT], amendments=[]))
@@ -538,6 +603,7 @@ def test_replacing_the_catalog_of_one_source_keeps_the_catalog_of_another(
     assert store.catalog_acts() == [OZ_ACT, EIDAS_ACT, EIDAS_AMENDING_ACT]
     assert store.amendments_of(EIDAS_ACT.act_id) == [EIDAS_AMENDMENT]
     assert store.amendments_of(OZ_ACT.act_id) == []
+    assert store.unit_changes(EIDAS_ACT.act_id, UnitKind.ARTICLE, "5a") == [eidas_change]
 
 
 def test_new_catalog_replaces_amendments_of_acts_missing_in_every_catalog(

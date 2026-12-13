@@ -25,13 +25,26 @@ from law_library import (
     ActOnDay,
     ActOutsideDatabaseError,
     FoundActs,
+    HistoryEntry,
     LawLibrary,
     NoEffectiveVersionError,
     Overview,
 )
-from law_model import SCHEMA_VERSION, Act, Amendment, Division, Manifest, OutlineEntry, Repeal
+from law_model import (
+    SCHEMA_VERSION,
+    Act,
+    Amendment,
+    Division,
+    Manifest,
+    OutlineEntry,
+    Repeal,
+    UnitChange,
+    UnitChangeKind,
+    UnitKind,
+)
 from law_search import VectorSearch
-from metadata_store import SqliteMetadataStore
+from metadata_migrations import MIGRATIONS, UNIT_HISTORY_REVISION
+from metadata_store import OutdatedMetadataError, SqliteMetadataStore
 from version_changes import UnitChanges
 
 DAY_2026 = date(2026, 6, 1)
@@ -63,17 +76,31 @@ AMENDING_ACT = replace(
 
 
 def catalog_of(
-    acts: list[Act], amendments: list[Amendment], repeals: Sequence[Repeal] = ()
+    acts: list[Act],
+    amendments: list[Amendment],
+    repeals: Sequence[Repeal] = (),
+    unit_changes: Sequence[UnitChange] = (),
 ) -> ActCatalog:
     return ActCatalog(
-        source_system="esbirka", acts=acts, amendments=amendments, repeals=list(repeals)
+        source_system="esbirka",
+        acts=acts,
+        amendments=amendments,
+        repeals=list(repeals),
+        unit_changes=list(unit_changes),
     )
+
+
+def oz_change(number: str, day: str, kind: UnitChangeKind = UnitChangeKind.AMENDED) -> UnitChange:
+    return UnitChange(OZ_ACT.act_id, UnitKind.PARAGRAPH, number, day, AMENDING_ACT.act_id, kind)
+
+
+MANIFEST = Manifest(schema_version=SCHEMA_VERSION, embedding=FAKE_PROFILE, analyzer=ANALYZER)
 
 
 @pytest.fixture
 def store(tmp_path: Path) -> SqliteMetadataStore:
     store = SqliteMetadataStore(tmp_path / "metadata.sqlite")
-    store.reset(Manifest(schema_version=SCHEMA_VERSION, embedding=FAKE_PROFILE, analyzer=ANALYZER))
+    store.reset(MANIFEST)
     store.register(OZ_ACT, OZ_2026)
     store.register(OZ_ACT, OZ_2027)
     return store
@@ -214,6 +241,75 @@ def test_provision_of_a_repealed_act_without_effective_version_names_its_repeal(
         library.provision("89/2012 Sb.", "§ 5", date(2020, 1, 1))
 
     assert error.value.repealed_on == "2027-01-01"
+
+
+def test_provision_names_the_last_change_of_the_unit_in_its_version(
+    library: LawLibrary, store: SqliteMetadataStore, lance_table: Any
+) -> None:
+    lance_table.add([chunk_row("a", OZ_2026.version_id, number="5", label="§ 5")])
+    changes = [
+        oz_change("5", "2018-07-01"),
+        oz_change("5", "2026-01-01"),
+        oz_change("5", "2027-01-01"),
+    ]
+    store.replace_act_catalog(catalog_of([OZ_ACT, AMENDING_ACT], [], unit_changes=changes))
+
+    provision = library.provision("89/2012 Sb.", "§ 5", DAY_2026)
+
+    assert provision.last_change == HistoryEntry(oz_change("5", "2026-01-01"), AMENDING_ACT)
+
+
+def test_provision_without_a_known_change_names_none(library: LawLibrary, lance_table: Any) -> None:
+    lance_table.add([chunk_row("a", OZ_2026.version_id, number="5", label="§ 5")])
+
+    assert library.provision("89/2012 Sb.", "§ 5", DAY_2026).last_change is None
+
+
+def test_provision_history_gives_the_changes_of_the_unit_newest_first(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    changes = [
+        oz_change("5", "2018-07-01", UnitChangeKind.INSERTED),
+        oz_change("5", "2026-01-01"),
+        oz_change("6", "2026-01-01"),
+    ]
+    store.replace_act_catalog(catalog_of([OZ_ACT, AMENDING_ACT], [], unit_changes=changes))
+
+    history = library.provision_history("89/2012 Sb.", "§ 5")
+
+    assert history.act == OZ_ACT
+    assert history.changes == [
+        HistoryEntry(oz_change("5", "2026-01-01"), AMENDING_ACT),
+        HistoryEntry(oz_change("5", "2018-07-01", UnitChangeKind.INSERTED), AMENDING_ACT),
+    ]
+
+
+def test_provision_history_of_an_amendment_the_catalog_lacks_names_no_act(
+    library: LawLibrary, store: SqliteMetadataStore
+) -> None:
+    store.replace_act_catalog(catalog_of([OZ_ACT], [], unit_changes=[oz_change("5", "2026-01-01")]))
+
+    history = library.provision_history("89/2012 Sb.", "§ 5")
+
+    assert history.changes == [HistoryEntry(oz_change("5", "2026-01-01"), None)]
+
+
+def test_provision_history_over_metadata_without_unit_changes_raises(
+    tmp_path: Path, lance_table: Any, model: EmbeddingModel
+) -> None:
+    older = SqliteMetadataStore(
+        tmp_path / "older.sqlite", migrations=MIGRATIONS[: UNIT_HISTORY_REVISION - 1]
+    )
+    older.reset(MANIFEST)
+    older.register(OZ_ACT, OZ_2026)
+    library = LawLibrary(
+        catalog=SqliteMetadataStore(tmp_path / "older.sqlite"),
+        chunks=ChunkTable(lance_table),
+        search=VectorSearch(lance_table, lambda: model.embedder),
+    )
+
+    with pytest.raises(OutdatedMetadataError):
+        library.provision_history("89/2012 Sb.", "§ 5")
 
 
 PART_FOUR = Division("/dokument/norma/cast_4", "ČÁST ČTVRTÁ", "RELATIVNÍ MAJETKOVÁ PRÁVA")
@@ -383,6 +479,28 @@ def test_act_changes_name_the_amendments_that_took_effect_with_each_version(
     changes = library.act_changes("89/2012 Sb.", since=DAY_2026, until=DAY_2027)
 
     assert changes.amendments == {OZ_2027.version_id: [AMENDING_ACT]}
+
+
+def test_act_changes_name_the_amendments_of_each_changed_unit(
+    library: LawLibrary, store: SqliteMetadataStore, lance_table: Any
+) -> None:
+    lance_table.add(
+        [
+            chunk_row("2", OZ_2026.version_id, label="§ 2", number="2", content_hash="b"),
+            chunk_row("2'", OZ_2027.version_id, label="§ 2", number="2", content_hash="B"),
+            chunk_row("3'", OZ_2027.version_id, label="§ 3", number="3", content_hash="c"),
+        ]
+    )
+    changes = [
+        oz_change("2", "2026-01-01"),
+        oz_change("2", "2027-01-01"),
+        oz_change("3", "2027-01-01"),
+    ]
+    store.replace_act_catalog(catalog_of([OZ_ACT, AMENDING_ACT], [], unit_changes=changes))
+
+    changes_between = library.act_changes("89/2012 Sb.", since=DAY_2026, until=DAY_2027)
+
+    assert changes_between.unit_amendments == {"§ 2": [AMENDING_ACT], "§ 3": [AMENDING_ACT]}
 
 
 def test_act_changes_without_the_old_version_compare_no_units(library: LawLibrary) -> None:

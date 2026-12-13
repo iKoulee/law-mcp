@@ -61,7 +61,7 @@ DISPLAY_COLUMNS = [
     "valid_from",
     "valid_to",
 ]
-_PART_COLUMNS = ["label", "part", "content_hash"]
+_PART_COLUMNS = ["label", "unit", "number", "part", "content_hash"]
 
 
 @dataclass(frozen=True)
@@ -168,7 +168,7 @@ class ChunkTable:
         return _in_document_order(self._select([*DISPLAY_COLUMNS], where))
 
     def version_parts(self, version_id: str) -> list[dict[str, Any]]:
-        """Označení, pořadí části a otisk obsahu každého chunku znění v pořadí dokumentu."""
+        """Označení, druh a číslo jednotky, pořadí části a otisk obsahu chunků znění v pořadí."""
         rows = _in_document_order(
             self._select([*_PART_COLUMNS, "ordinal"], f"version_id = {sql_string(version_id)}")
         )

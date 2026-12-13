@@ -376,7 +376,7 @@ def _run_acts(args: argparse.Namespace) -> None:
     write_act_catalog(args.output, catalog)
     print(
         f"Akty: {len(catalog.acts)}, novely: {len(catalog.amendments)}, "
-        f"zrušené akty: {len(catalog.repeals)}"
+        f"změny jednotek: {len(catalog.unit_changes)}, zrušené akty: {len(catalog.repeals)}"
     )
     print(f"Katalog aktů: {args.output}")
 
