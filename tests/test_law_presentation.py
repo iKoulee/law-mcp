@@ -12,13 +12,15 @@ from law_library import (
     ActOnDay,
     ActOutsideDatabaseError,
     FoundActs,
+    HistoryEntry,
     NoEffectiveVersionError,
     Overview,
     Provision,
+    ProvisionHistory,
     SearchResult,
     Structure,
 )
-from law_model import Division, OutlineEntry
+from law_model import Division, OutlineEntry, UnitChange, UnitChangeKind, UnitKind
 from law_presentation import (
     MAX_LISTED_OUTSIDE_ACTS,
     SOURCE_NOTICES,
@@ -32,6 +34,7 @@ from law_presentation import (
     format_new_versions,
     format_overview,
     format_provision,
+    format_provision_history,
     format_search,
     format_structure,
     format_unknown_act,
@@ -139,6 +142,56 @@ def test_provision_joins_its_parts_and_appends_footnotes_once() -> None:
         "1) Poznámka.\n"
         "\n"
         "*znění účinné od 1. 1. 2026 do 31. 12. 2026 | ELI: /eli/test*"
+    )
+
+
+def oz_change(day: str, kind: UnitChangeKind = UnitChangeKind.AMENDED) -> UnitChange:
+    return UnitChange(OZ_ACT.act_id, UnitKind.PARAGRAPH, "2079", day, "cz/sb/2026/270", kind)
+
+
+def test_provision_ends_with_its_last_change_and_where_to_find_the_history() -> None:
+    provision = Provision(
+        act=OZ_ACT,
+        version=OZ_2026,
+        rows=[PURCHASE_ROW],
+        last_change=HistoryEntry(oz_change("2026-01-01"), AMENDING_ACT),
+    )
+
+    output = format_provision(provision, "§ 2079")
+
+    assert output.endswith(
+        "| ELI: /eli/test*\n\n"
+        "Poslední změna jednotky: změna s účinností od 1. 1. 2026, 270/2026 Sb.; "
+        "všechny změny vrátí provision_history."
+    )
+
+
+def test_provision_history_lists_the_changes_with_their_amendments() -> None:
+    history = ProvisionHistory(
+        act=OZ_ACT,
+        changes=[
+            HistoryEntry(oz_change("2026-01-01"), AMENDING_ACT),
+            HistoryEntry(oz_change("2014-01-01", UnitChangeKind.INSERTED), None),
+        ],
+    )
+
+    output = format_provision_history(history, "§ 2079")
+
+    assert output == (
+        "# Historie změn: 89/2012 Sb., § 2079\n"
+        "Zákon občanský zákoník\n"
+        "\n"
+        f"- 1. 1. 2026 – změna: **270/2026 Sb.** – {AMENDING_ACT.title} (cz/sb/2026/270)\n"
+        "- 1. 1. 2014 – vložení: cz/sb/2026/270"
+    )
+
+
+def test_provision_history_without_changes_says_why_there_may_be_none() -> None:
+    output = format_provision_history(ProvisionHistory(act=OZ_ACT, changes=[]), "§ 1")
+
+    assert output == (
+        "Žádná změna jednotky „§ 1“ aktu 89/2012 Sb. není známa: jednotka se od vyhlášení "
+        "nezměnila, nebo zdroj aktu změny jednotek nevede."
     )
 
 
@@ -300,6 +353,22 @@ def test_act_changes_list_new_versions_and_changed_units() -> None:
         "- nové (1): § 2a\n"
         "- zrušené (0)"
     )
+
+
+def test_act_changes_name_the_amendments_of_each_unit() -> None:
+    changes = ActChanges(
+        act=OZ_ACT,
+        old=OZ_2026,
+        new=OZ_2027,
+        versions=[OZ_2027],
+        units=UnitChanges(added=[], removed=[], changed=["§ 1", "§ 2"]),
+        amendments={},
+        unit_amendments={"§ 2": [AMENDING_ACT]},
+    )
+
+    output = format_act_changes(changes, date(2026, 6, 1), date(2027, 6, 1))
+
+    assert "- změněné (2): § 1, § 2 (270/2026 Sb.)\n" in output
 
 
 def test_act_changes_without_the_old_version_explain_why_units_are_not_compared() -> None:

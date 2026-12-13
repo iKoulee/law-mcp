@@ -73,6 +73,7 @@ from law_presentation import (
     format_new_versions,
     format_overview,
     format_provision,
+    format_provision_history,
     format_search,
     format_structure,
     format_unknown_act,
@@ -262,7 +263,8 @@ mcp = FastMCP(
         "zkratkou (OZ, GDPR) nebo ho najdi nástrojem find_act. Bez data platí znění účinné "
         "dnes; datum (RRRR-MM-DD) vybere znění účinné k jinému dni. search_law hledá podle "
         "smyslu, get_provision vrátí celé ustanovení, act_structure členění aktu, "
-        "changes_since znění, která mezi dny nabyla účinnosti. U předpisů EU je závazný jen "
+        "changes_since znění, která mezi dny nabyla účinnosti, provision_history novely, "
+        "které měnily jedno ustanovení. U předpisů EU je závazný jen "
         "text v Úředním věstníku EU; odpovědi to připomínají."
     ),
 )
@@ -386,6 +388,23 @@ def _changes(since: str, act: str, until: str) -> str:
     if act.strip():
         return format_act_changes(library.act_changes(act, start, end), start, end)
     return format_new_versions(library.new_versions(start, end), start, end)
+
+
+@mcp.tool()
+def provision_history(act: str, unit: str) -> str:
+    """
+    Vrať historii změn jednoho ustanovení: kdy a kterou novelou bylo vloženo, změněno,
+    opraveno nebo zrušeno, od nejnovější změny, i změny, které ještě nenabyly účinnosti.
+
+    Args:
+        act: Citace (89/2012 Sb.), zkratka (OZ) nebo identifikátor (cz/sb/2012/89).
+        unit: Označení jednotky: "§ 2079", "čl. 5", "příloha č. 2".
+    """
+    return _answer(lambda: _provision_history(act, unit))
+
+
+def _provision_history(act: str, unit: str) -> str:
+    return format_provision_history(_get_library().provision_history(act, unit), unit)
 
 
 @mcp.tool()

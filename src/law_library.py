@@ -13,9 +13,10 @@ from typing import Any, Protocol
 
 from act_lookup import ActFinder, UnknownActError
 from czech_text import contains_words
-from law_model import Act, ActVersion, Amendment, OutlineEntry, effective_version
+from law_model import Act, ActVersion, Amendment, OutlineEntry, UnitChange, effective_version
 from law_search import Hit, SearchMethod, SearchScope
-from unit_label import parse_unit_label
+from metadata_migrations import UNIT_HISTORY_REVISION
+from unit_label import UnitSelector, parse_unit_label
 from version_changes import UnitChanges, compare_units
 
 type ChunkRow = dict[str, Any]
@@ -35,6 +36,12 @@ class LibraryCatalog(Protocol):
     def repeal_days(self) -> dict[str, str]: ...
 
     def amendments_by(self, act_id: str) -> list[Amendment]: ...
+
+    def unit_changes(self, act_id: str, unit: str, number: str) -> list[UnitChange]: ...
+
+    def unit_changes_between(self, act_id: str, after: str, until: str) -> list[UnitChange]: ...
+
+    def require_revision(self, required: int) -> None: ...
 
     def versions(self, act_id: str) -> list[ActVersion]: ...
 
@@ -98,12 +105,29 @@ class FoundActs:
 
 
 @dataclass(frozen=True)
+class HistoryEntry:
+    """Změna jednotky a novela, která ji provedla; None, když novelu katalog nezná."""
+
+    change: UnitChange
+    amending_act: Act | None
+
+
+@dataclass(frozen=True)
 class Provision:
     """Jednotka znění (paragraf, článek…) se všemi svými částmi v pořadí dokumentu."""
 
     act: Act
     version: ActVersion
     rows: list[ChunkRow]
+    last_change: HistoryEntry | None = None  # poslední změna jednotky, kterou znění obsahuje
+
+
+@dataclass(frozen=True)
+class ProvisionHistory:
+    """Změny jednotky aktu od nejnovější."""
+
+    act: Act
+    changes: list[HistoryEntry]
 
 
 @dataclass(frozen=True)
@@ -134,6 +158,8 @@ class ActChanges:
     versions: list[ActVersion]  # znění, jejichž účinnost začala mezi oběma dny
     units: UnitChanges | None  # None, když databáze nemá obě znění
     amendments: dict[str, list[Act]]  # version_id → novely, které tím dnem nabyly účinnosti
+    # označení jednotky → novely, které ji mezi dny změnily
+    unit_amendments: dict[str, list[Act]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -185,7 +211,22 @@ class LawLibrary:
         selector = parse_unit_label(unit_label)
         act, version = self._effective(act_reference, day)
         rows = self._chunks.unit_rows(version.version_id, selector.unit, selector.number)
-        return Provision(act=act, version=version, rows=rows)
+        if not rows:
+            return Provision(act=act, version=version, rows=rows)
+        return Provision(
+            act=act,
+            version=version,
+            rows=rows,
+            last_change=self._last_change(act, selector, version),
+        )
+
+    def provision_history(self, act_reference: str, unit_label: str) -> ProvisionHistory:
+        """Změny jednotky aktu od nejnovější, i ty, které ještě nenabyly účinnosti."""
+        selector = parse_unit_label(unit_label)
+        self._catalog.require_revision(UNIT_HISTORY_REVISION)
+        act = self._resolve(act_reference)
+        changes = self._catalog.unit_changes(act.act_id, selector.unit, selector.number)
+        return ProvisionHistory(act=act, changes=self._with_amending_acts(changes))
 
     def structure(self, act_reference: str, day: date, heading: str = "") -> Structure:
         """Členění znění účinného ke dni; s nadpisem jen prvky, které ho obsahují, a jejich předci."""
@@ -212,13 +253,16 @@ class LawLibrary:
         old = effective_version(versions, since)
         new = effective_version(versions, until)
         started = [version for version in versions if _starts_between(version, since, until)]
+        old_parts, new_parts = self._parts(old), self._parts(new)
+        units = compare_units(old_parts, new_parts) if old is not None and new is not None else None
         return ActChanges(
             act=act,
             old=old,
             new=new,
             versions=started,
-            units=self._unit_changes(old, new),
+            units=units,
             amendments=self._amendments_with(act, started),
+            unit_amendments=self._unit_amendments(act, (since, until), [*old_parts, *new_parts]),
         )
 
     def new_versions(self, since: date, until: date) -> list[ActOnDay]:
@@ -243,12 +287,41 @@ class LawLibrary:
         hit_acts = dict.fromkeys(hit.row["act_id"] for hit in hits)
         return list(dict.fromkeys(sources[act_id] for act_id in hit_acts if act_id in sources))
 
-    def _unit_changes(self, old: ActVersion | None, new: ActVersion | None) -> UnitChanges | None:
-        if old is None or new is None:
-            return None
-        return compare_units(
-            self._chunks.version_parts(old.version_id), self._chunks.version_parts(new.version_id)
+    def _parts(self, version: ActVersion | None) -> list[ChunkRow]:
+        return [] if version is None else self._chunks.version_parts(version.version_id)
+
+    def _last_change(
+        self, act: Act, selector: UnitSelector, version: ActVersion
+    ) -> HistoryEntry | None:
+        """Nejnovější změna jednotky, která nabyla účinnosti nejpozději se zněním."""
+        changes = self._catalog.unit_changes(act.act_id, selector.unit, selector.number)
+        contained = [change for change in changes if change.effective_from <= version.valid_from]
+        return self._with_amending_acts(contained[:1])[0] if contained else None
+
+    def _with_amending_acts(self, changes: list[UnitChange]) -> list[HistoryEntry]:
+        known = {act.act_id: act for act in [*self._catalog.acts(), *self._catalog.catalog_acts()]}
+        return [HistoryEntry(change, known.get(change.amending_act_id)) for change in changes]
+
+    def _unit_amendments(
+        self, act: Act, days: tuple[date, date], parts: list[ChunkRow]
+    ) -> dict[str, list[Act]]:
+        """Novely, které mezi dny změnily jednotky obou znění, podle označení jednotek."""
+        since, until = days
+        changes = self._catalog.unit_changes_between(
+            act.act_id, since.isoformat(), until.isoformat()
         )
+        if not changes:
+            return {}
+        amending: dict[tuple[str, str], list[str]] = {}
+        for change in changes:
+            amending.setdefault((change.unit, change.number), []).append(change.amending_act_id)
+        labels = {part["label"]: (part["unit"], part["number"]) for part in parts}
+        catalog_acts = self._catalog.catalog_acts()
+        return {
+            label: self._acts_with_ids(amending[unit], catalog_acts)
+            for label, unit in labels.items()
+            if unit in amending
+        }
 
     def _effective(self, act_reference: str, day: date) -> tuple[Act, ActVersion]:
         act = self._resolve(act_reference)

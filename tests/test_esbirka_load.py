@@ -459,7 +459,7 @@ def test_cli_acts_writes_the_catalog_of_all_acts_and_their_amendments(
 
     catalog = read_act_catalog(output)
     assert [act.citation for act in catalog.acts] == ["89/2012 Sb."]
-    assert "Akty: 1, novely: 0, zrušené akty: 0" in capsys.readouterr().out
+    assert "Akty: 1, novely: 0, změny jednotek: 0, zrušené akty: 0" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(

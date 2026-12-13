@@ -207,17 +207,15 @@ def test_unit_rows_of_another_version_are_not_given(table: ChunkTable) -> None:
     assert len(table.unit_rows(ODD_VERSION, "paragraf", "1")) == 1
 
 
-def test_version_parts_give_label_part_and_content_hash_in_document_order(
+def test_version_parts_give_the_unit_part_and_content_hash_in_document_order(
     table: ChunkTable,
 ) -> None:
-    table.replace_version(
-        VERSION,
-        [chunk_row("b", label="§ 2", ordinal=2, text="b"), chunk_row("a", ordinal=1, text="a")],
-    )
+    second = chunk_row("b", label="§ 2", number="2", ordinal=2, text="b")
+    table.replace_version(VERSION, [second, chunk_row("a", ordinal=1, text="a")])
 
     assert table.version_parts(VERSION) == [
-        {"label": "§ 1", "part": 1, "content_hash": "otisk a"},
-        {"label": "§ 2", "part": 1, "content_hash": "otisk b"},
+        {"label": "§ 1", "unit": "paragraf", "number": "1", "part": 1, "content_hash": "otisk a"},
+        {"label": "§ 2", "unit": "paragraf", "number": "2", "part": 1, "content_hash": "otisk b"},
     ]
 
 
