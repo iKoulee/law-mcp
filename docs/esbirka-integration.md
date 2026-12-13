@@ -1,6 +1,6 @@
 # Rozšíření na celou Sbírku zákonů přes e-Sbírku
 
-Stav k 9. 12. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
+Stav k 13. 12. 2026. Dokument shrnuje, na čem jsme se dohodli, co je ověřeno na datech, co zůstává otevřené a jaké úkoly z toho plynou. Pravidla vývoje (TDD, SOLID, Clean Code) jsou v `CLAUDE.md`.
 
 ## Cíl
 
@@ -39,6 +39,7 @@ Rozšířit Law MCP server z devíti ručně stažených předpisů na celou Sb�
 | Fáze 6 ve dvou částech | První část: bezpečné filtry, akt podle citace, účinnost k datu, výpis podle jednotek e-Sbírky, nástroje pro dohledání aktu, členění a změny, hledání za abstrakcí (zatím jen vektorové). Druhá část: fulltext, hybrid, způsob hledání ve vyhodnocení, reranker, ANN a katalog všech aktů. Rozhodnuto 6. 12. 2026. |
 | Stará databáze | Server čte jen databázi s manifestem v aktuálním schématu. Databázi bez manifestu (stávající `law_db` z docx) odmítne a poradí ji postavit znovu; obsluhuje ji větev `legacy` (`v0.1.0`). Rozhodnuto 6. 12. 2026. |
 | Názvy aktů a členění | Akt nese název z dumpu 001 (`akt-název-vyhlášený`) a zkratky z `aliases.toml`, které indexer přenese do metadat. Členění každého znění (části, hlavy, díly… s rozsahem jednotek) je v metadatech. Katalog všech aktů včetně novel (varianta C) je od 7. 12. 2026 v metadatech (viz Katalog všech aktů). Rozhodnuto 6. 12. 2026. |
+| Fáze 10 | Historie změn po ustanoveních (dump 007), odkazy mezi ustanoveními (dump 008), historie znění starší než první naplnění a otevřené drobnosti. Hloubka historie znění a zrušené akty se rozhodnou po měření. Nové údaje v `metadata.sqlite` přibývají revizemi metadat, bez zvýšení `SCHEMA_VERSION` a bez přepočtu vektorů. Rozhodnuto 13. 12. 2026 s plánem fáze 10 (viz Úkoly, 10). |
 
 ## Návrhy, které ještě nejsou potvrzené
 
@@ -743,7 +744,7 @@ Omezení:
 
 ## Otevřené otázky
 
-1. **Historie znění:** server od fáze 6 odpovídá k zadanému dni nad zněními, která databáze má (viz Server). Otevřené zůstává, jestli dotahovat i znění starší než první naplnění.
+1. **Historie znění:** server od fáze 6 odpovídá k zadanému dni nad zněními, která databáze má (viz Server). Rozhodnuto 13. 12. 2026 dotáhnout i znění starší než první naplnění; jak hluboko a jestli i u zrušených aktů, se rozhodne podle měření (fáze 10, krok 10.6).
 2. **Embedding model:** rozhodnuto 2. 12. 2026: `BAAI/bge-m3` přes sentence-transformers (viz Rozhodnutí o modelu). Změna modelu znamená přepočítat celý index.
 3. **Ollama:** rozhodnuto 9. 12. 2026 s fází 8: zůstává volitelným backendem a do kontejneru se nepřibaluje. Výchozí je od 2. 12. 2026 embedding v procesu; databázi postavenou přes Ollamu kontejner obslouží jen s `OLLAMA_HOST` mířícím na Ollamu mimo něj. Backend drží uložené záznamy měření z Ollamy opakovatelné.
 4. **Skupinové nadpisy:** heuristika (nadpis platí do dalšího nadpisu, do paragrafu s vlastním nadpisem nebo do konce nadřazeného prvku) sedí na Ústavě přesně: prezident Čl. 54–66, vláda Čl. 67–80, Ústavní soud Čl. 83–89, soudy Čl. 90–96. Otevřených zůstává 19 míst (13 v OZ, 6 v ZOK).
@@ -957,8 +958,46 @@ Popis výsledku je v oddílu Kontejner.
 - [x] Ověřit na živém Cellaru a na kopii databáze celé Sbírky (počty článků a odůvodnění, nástroje serveru, druhý běh bez stahování a bez vektorů, `law_update` bez `--recreate`) a výsledky zapsat do nového oddílu EUR-Lex.
 - [x] Odstranit `chunker_html.py`, jeho test, `docs/legal/html/` a `beautifulsoup4`; sloučit `UnitChunk` s `Chunk`; aktualizovat `CLAUDE.md` (12. 12. 2026). Soubory chunků EU z kroku ověření i všech 7 362 souborů chunků Sbírky vyšly po sloučení bajtově stejné.
 
-### 10. Později
+### 10. Historie ustanovení, odkazy, historie znění a otevřené drobnosti
 
-- [ ] Odkazy mezi ustanoveními (sada 008) a historie novelizací po jednotlivých ustanoveních (sada 007; po aktech ji vede katalog).
-- [ ] Historie znění, pokud o ní rozhodneme.
+**Plán fáze 10** (schválen 13. 12. 2026). Fáze má čtyři okruhy: historii změn po ustanoveních (dump 007), odkazy mezi ustanoveními (dump 008), historii znění starší než první naplnění (otevřená otázka 1) a otevřené drobnosti (měsíční aktualizace na dvou dumpech, zrušené akty, rozhodnutí bez kódu, opravy a účinnost aktů EU). Jak hluboko historii znění dotáhnout a jestli do ní patří i zrušené akty, se rozhodne až podle měření (krok 10.6).
+
+**Zjištěno 13. 12. 2026:**
+
+- **Dump 007** (dumpy z 8. 12. 2026) má 726 481 vazeb. Typ novelizační instrukce (`cis-esb-typ-novelizační-instrukce`): `UPRAVUJE` 454 389, `ZRUSCAST` 129 734, `VKLADA` 124 529, `ZRUSPRED` 14 078, `OPRAVRED` 1 801, `ZAMENUJE` 1 333, `PRECISLUJE` 617. IRI cílového i zdrojového fragmentu nese cestu uzlu ve znění (`…/1918-11-09/dokument/norma/par_1/frag_263`), takže jednotku dá cesta. Na paragraf, přílohu nebo článek míří asi 95 % fragmentů vazeb; zbytek jsou poznámky pod čarou, `norma`, `prefix`, `prilohy` a zdroje bez cesty. Pole `vazba-konsolidační-konflikt` je vždy prázdné, `vazba-konsolidační-účinnost-textem` má 22 vazeb. Katalog aktů z vazeb dosud bere jen dvojici aktů a den (`esbirka_act_dump`).
+- **Dump 008** (`PravniAktOdkaz`, 329 MB gz; prozkoumán jen začátek, prvních 3 MB dává 109 880 záznamů) spojuje zdrojový uzel znění (`znění-fragment-zdroj`, např. `…/norma/par_2/frag_201`) se seznamem cílů (`znění-fragment-cíl`: IRI uzlu nebo dokumentu jiného znění a `kotva`, např. `par_1`) a nese citaci cíle (`odkaz-citace-cíl`). Typ vazby (`cis-esb-typ-vazba-odkazu`): `INTUSTAN` ustanovení téhož aktu (63 242 ve vzorku), `JINYPRED` jiný předpis jako celek (20 831), `JINEUSTAN` ustanovení jiného aktu (20 485), `PROVADECI` prováděcí předpis (4 925), `POZNAMKA` poznámka pod čarou (397). Dále příznaky `odkaz-je-statický`, `odkaz-vyžaduje-revizi` a `odkaz-je-externí` (ve vzorku vždy `false`). Záznam se opakuje v každém znění zdrojového aktu a `odkaz-base-id` sdružuje jeho opakování. Celý dump má odhadem přes deset milionů záznamů.
+- **Historie znění** (dump 001 z 8. 12. 2026): akty v rozsahu mají 14 928 konsolidovaných znění účinných před dnem dumpu, která v indexu nejsou, s 1 144 041 jednotkami; index má 8 494 znění se 176 915 jednotkami. Polovina z nich (7 216) začala platit před rokem 2013, nejstarší v roce 1918; od roku 2013 jich přibývá 400 až 850 ročně. Zrušené akty sbírek `sb` a `sm` (stejné podtypy, bez čistých novel) jsou další 6 938 akty s 16 875 konsolidovanými zněními a 589 005 jednotkami. Vektor se počítá jen pro text, který databáze nemá, takže skutečná cena bude menší; kolik, ukáže měření.
+- **Kód:** zvýšení `SCHEMA_VERSION` vynutí `--recreate`, a tím přepočet všech vektorů (u celé Sbírky téměř tři hodiny na GPU). `metadata.sqlite` migraci nemá, schéma vzniká jen v `reset()`. Indexer při každém běhu registruje všechna znění ze vstupu s jejich členěním a nahrazuje katalogy po zdrojích, metadata se tedy dají měnit bez zásahu do tabulky LanceDB. Indexer načte všechny soubory chunků naráz (u celé Sbírky 835 MB JSON). Funkce, která z cesty uzlu určí jednotku, není; pravidlo „jednotka je nejvnější segment `par_`/`cl_`“ má jen `esbirka_version_dump.count_units`. Chunker bere číslo paragrafu z textu („§ 2a“), ne z cesty, obojí se proto může lišit.
+
+**Rozhodnutí z plánu:**
+
+- **Revize metadat bez přepočtu vektorů.** `SCHEMA_VERSION` dál hlídá jen to, co vyžaduje přestavět tabulku LanceDB. Nové tabulky a sloupce v `metadata.sqlite` jsou aditivní a řídí je číslo revize metadat s řadou kroků migrace (`metadata_migrations.py`), které indexer provede na začátku běhu. Server nad databází starší revize odpoví u nových nástrojů radou spustit `law_update.py`; ostatní nástroje fungují dál.
+- **Historie ustanovení z dumpu 007.** Krok `acts` uloží do katalogu aktů (formát 2) i změny jednotek: akt, druh a číslo jednotky, den, novelu a druh změny (vložena, změněna, zrušena, zaměněna, přečíslována, oprava). Jednotku určí nejvnější segment `par_`, `cl_` nebo `priloha_` cesty fragmentu. Shoda čísla z cesty s číslem chunku se změří na celé Sbírce; kde se liší, rozhodne cesta kotvy jednotky z chunků. Změny jednotek se ukládají po zdrojích jako katalog (tabulka `unit_change`). Akty EU historii ustanovení zatím nemají a server to řekne bez větvení podle zdroje.
+- **Odkazy z dumpu 008 cestují se zněním.** Krok `import` uloží záznamy, jejichž zdrojový dokument patří vybranému znění (jako uzly dumpu 003), krok `chunk` je zapíše do souboru chunků (formát 4) k znění a indexer je registruje se zněním (tabulka `reference`), takže zůstanou i u znění v historii. Cílem odkazu je akt, nebo akt s jednotkou, bez vazby na znění; akt mimo databázi pojmenuje katalog.
+- **Nástroje serveru.** `provision_history(act, unit)` vypíše změny jednotky od nejnovější (den, novela s citací a názvem, druh změny). `provision_references(act, unit, date, direction)` vypíše, na co jednotka odkazuje (`outgoing`), nebo které jednotky znění účinných ke dni odkazují na ni (`incoming`, včetně prováděcích předpisů). `get_provision` dostane jeden řádek o poslední změně a počtu odkazů s odkazem na oba nástroje, `changes_since` uvede u změněné jednotky novelu z její historie.
+- **Indexer po souborech.** Nejdřív průchod, který každý soubor přečte, ověří a zahodí, pak zápis po zněních. Záruka, že vadný vstup nic nesmaže, zůstane a paměť přestane růst s počtem souborů. Je to podmínka historie znění.
+- **Jedna podfáze, jeden PR,** každá podle pravidel v `CLAUDE.md` a s aktualizací tohoto dokumentu a popisu modulů v `CLAUDE.md`.
+
+Úkoly:
+
+- [x] 10.0 Zapsat plán, zjištění a rozhodnutí do tohoto dokumentu.
+- [ ] 10.1 Měsíční aktualizace a rozhodnutí bez kódu:
+  - [ ] Stáhnout čerstvé dumpy do samostatného pracovního adresáře a spustit `law_update.py --no-download` nad kopií databáze celé Sbírky (dumpy z 8. 12. 2026 → čerstvé); změřit nová, změněná a stažená znění, spočítané a převzaté vektory a čas a zapsat je do oddílu Aktualizace (úkol fáze 5).
+  - [ ] Zapsat rozhodnutí: poznámky pod čarou mimo limit (navrženo ponechat: nejdelší embed text má 11 353 znaků, kontext `bge-m3` 8 192 tokenů), reranker (navrženo nezavádět), přeměření `qwen3-embedding` (navrženo uzavřít, model je vybraný); otázky 7 a 8 s podklady k rozhodnutí.
+- [ ] 10.2 Revize metadat: `metadata_migrations.py`, číslo revize v `metadata.sqlite`, migrace na začátku běhu indexeru, odmítnutí nových nástrojů nad starší revizí; testy i nad databází ve schématu 5 bez revize.
+- [ ] 10.3 Zrušené akty: spočítat na dumpu 001, kolika aktů se týká neukončená platnost posledního znění; den zrušení z nejnovějšího znění v dumpu 001 do katalogu aktů (`catalog_act.repealed_on`, migrace); katalog znění ukončí platnost posledního znění zrušeného aktu dnem před zrušením, když ji e-Sbírka neukončí; server u aktu uvede „zrušen k …“ (úkoly fáze 5 a 6).
+- [ ] 10.4 Historie ustanovení: výřez dumpu 007 do `tests/fixtures/dumps/`; jednotka z cesty fragmentu a změny jednotek z vazeb (`esbirka_act_dump`); katalog aktů ve formátu 2 a tabulka `unit_change`; `LawLibrary.provision_history`, nástroj `provision_history`, řádek v `get_provision`, novely u jednotek v `changes_since`; změřit na celé Sbírce podíl vazeb přiřazených jednotce, shodu čísla z cesty s chunky a souhlas se změnami jednotek podle otisků (`compare_units`).
+- [ ] 10.5 Odkazy: projít celý dump 008 (počty v rozsahu podle typu, podíl cílů převoditelných na akt a jednotku, velikost v SQLite); výřez do `tests/fixtures/dumps/`; parser dumpu, odkazy v `fragments.sqlite`, soubor chunků ve formátu 4 (čte dál i 2 a 3), registrace indexerem; `LawLibrary.references` a nástroj `provision_references`; `law_update.py` stahuje i dump 008.
+- [ ] 10.6 Historie znění:
+  - [ ] Změřit pro hranice „všechna znění“, „od 1. 1. 2014“ a „od 1. 1. 2020“, zvlášť pro akty v rozsahu a se zrušenými akty: znění, jednotky, různé texty (podle `fragment-id` v dumpu 003), odhad vektorů a času na GPU, velikost `fragments.sqlite`, souborů chunků a databáze.
+  - [ ] Rozhodnout hranici a zrušené akty (otevřená otázka 1).
+  - [ ] Indexer po souborech.
+  - [ ] Volba rozsahu v `esbirka_scope` (`--history-from`, případně zrušené akty) přes `esbirka_load.py` a `law_update.py`.
+  - [ ] Naplnit na GPU nad kopií databáze a ověřit server k minulým dnům (např. OZ k 1. 1. 2015).
+- [ ] 10.7 EU, otevřené otázky 9 a 10: z Cellaru podklady o opravách aktů seznamu a dnech použitelnosti AI Actu. Návrh: opravy ukázat v `changes_since` aktu EU, text z Úředního věstníku dál od vstupu v platnost a v upozornění EU zmínit odložené použití. Implementace jen podle rozhodnutí.
+- [ ] 10.8 Po 15. 1. 2027: ověřit ustálení identifikátorů fragmentů (úkol fáze 4) a zopakovat měsíční aktualizaci nad dumpy s měsíčním odstupem.
+
+Později:
+
 - [ ] Opravy dat (`corrections/`) pro akty EU, kdyby se ukázaly potřebné.
+- [ ] Historie ustanovení aktů EU (Formex značí novely instrukcemi `<?CLG.MDFO …?>`).
