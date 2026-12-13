@@ -9,13 +9,23 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
+from enum import StrEnum
 from typing import Any, Protocol
 
 from act_lookup import ActFinder, UnknownActError
 from czech_text import contains_words
-from law_model import Act, ActVersion, Amendment, OutlineEntry, UnitChange, effective_version
+from law_model import (
+    Act,
+    ActVersion,
+    Amendment,
+    OutlineEntry,
+    Reference,
+    UnitChange,
+    VersionReference,
+    effective_version,
+)
 from law_search import Hit, SearchMethod, SearchScope
-from metadata_migrations import UNIT_HISTORY_REVISION
+from metadata_migrations import REFERENCE_REVISION, UNIT_HISTORY_REVISION
 from unit_label import UnitSelector, parse_unit_label
 from version_changes import UnitChanges, compare_units
 
@@ -42,6 +52,12 @@ class LibraryCatalog(Protocol):
     def unit_changes_between(self, act_id: str, after: str, until: str) -> list[UnitChange]: ...
 
     def require_revision(self, required: int) -> None: ...
+
+    def references_from(self, version_id: str, unit: str, number: str) -> list[Reference]: ...
+
+    def references_to(
+        self, act_id: str, unit: str | None, number: str | None
+    ) -> list[VersionReference]: ...
 
     def versions(self, act_id: str) -> list[ActVersion]: ...
 
@@ -120,6 +136,8 @@ class Provision:
     version: ActVersion
     rows: list[ChunkRow]
     last_change: HistoryEntry | None = None  # poslední změna jednotky, kterou znění obsahuje
+    outgoing_references: int = 0  # odkazy jednotky ve znění
+    incoming_references: int = 0  # odkazy na jednotku ze znění, která se ke dni čtou
 
 
 @dataclass(frozen=True)
@@ -128,6 +146,36 @@ class ProvisionHistory:
 
     act: Act
     changes: list[HistoryEntry]
+
+
+class ReferenceDirection(StrEnum):
+    """Odkazy z jednotky, nebo odkazy na ni."""
+
+    OUTGOING = "outgoing"
+    INCOMING = "incoming"
+
+
+@dataclass(frozen=True)
+class LinkedReference:
+    """Odkaz a akt na jeho druhém konci: u odkazů z jednotky cíl, u odkazů na ni zdroj.
+
+    None, když akt nezná databáze ani katalog (např. předpis EU, který e-Sbírka
+    jmenuje vlastním identifikátorem).
+    """
+
+    reference: Reference
+    other_act: Act | None
+
+
+@dataclass(frozen=True)
+class ProvisionReferences:
+    """Odkazy jednotky aktu jedním směrem."""
+
+    act: Act
+    unit: UnitSelector | None  # None: akt jako celek
+    direction: ReferenceDirection
+    references: list[LinkedReference]
+    version: ActVersion | None = None  # znění, jehož odkazy z jednotky to jsou
 
 
 @dataclass(frozen=True)
@@ -213,11 +261,15 @@ class LawLibrary:
         rows = self._chunks.unit_rows(version.version_id, selector.unit, selector.number)
         if not rows:
             return Provision(act=act, version=version, rows=rows)
+        outgoing = self._catalog.references_from(version.version_id, selector.unit, selector.number)
+        incoming = self._catalog.references_to(act.act_id, selector.unit, selector.number)
         return Provision(
             act=act,
             version=version,
             rows=rows,
             last_change=self._last_change(act, selector, version),
+            outgoing_references=len(outgoing),
+            incoming_references=len(self._from_versions_read_on(incoming, day)),
         )
 
     def provision_history(self, act_reference: str, unit_label: str) -> ProvisionHistory:
@@ -227,6 +279,33 @@ class LawLibrary:
         act = self._resolve(act_reference)
         changes = self._catalog.unit_changes(act.act_id, selector.unit, selector.number)
         return ProvisionHistory(act=act, changes=self._with_amending_acts(changes))
+
+    def references(
+        self, act_reference: str, unit_label: str, day: date, direction: ReferenceDirection
+    ) -> ProvisionReferences:
+        """Odkazy z jednotky ve znění účinném ke dni, nebo na ni ze znění účinných ke dni.
+
+        Bez označení jednotky jde o odkazy na akt jako celek (např. na prováděcí předpis).
+        """
+        self._catalog.require_revision(REFERENCE_REVISION)
+        if direction is ReferenceDirection.INCOMING:
+            return self._references_to(act_reference, unit_label, day)
+        selector = parse_unit_label(unit_label)
+        act, version = self._effective(act_reference, day)
+        references = self._catalog.references_from(
+            version.version_id, selector.unit, selector.number
+        )
+        known = self._known_acts()
+        return ProvisionReferences(
+            act=act,
+            unit=selector,
+            direction=direction,
+            references=[
+                LinkedReference(reference, known.get(reference.target_act_id))
+                for reference in references
+            ],
+            version=version,
+        )
 
     def structure(self, act_reference: str, day: date, heading: str = "") -> Structure:
         """Členění znění účinného ke dni; s nadpisem jen prvky, které ho obsahují, a jejich předci."""
@@ -299,7 +378,7 @@ class LawLibrary:
         return self._with_amending_acts(contained[:1])[0] if contained else None
 
     def _with_amending_acts(self, changes: list[UnitChange]) -> list[HistoryEntry]:
-        known = {act.act_id: act for act in [*self._catalog.acts(), *self._catalog.catalog_acts()]}
+        known = self._known_acts()
         return [HistoryEntry(change, known.get(change.amending_act_id)) for change in changes]
 
     def _unit_amendments(
@@ -391,6 +470,49 @@ class LawLibrary:
             else self._catalog.versions_effective_on(day.isoformat())
         )
         return _superseded_on(candidates, day)
+
+    def _references_to(self, act_reference: str, unit_label: str, day: date) -> ProvisionReferences:
+        selector = parse_unit_label(unit_label) if unit_label.strip() else None
+        try:
+            act = self._resolve(act_reference)
+        except ActOutsideDatabaseError as error:
+            # Odkazovat jde i na akt, jehož text databáze nemá; jmenuje ho katalog.
+            act = error.act
+        found = self._catalog.references_to(
+            act.act_id,
+            selector.unit if selector else None,
+            selector.number if selector else None,
+        )
+        return ProvisionReferences(
+            act=act,
+            unit=selector,
+            direction=ReferenceDirection.INCOMING,
+            references=self._from_versions_read_on(found, day),
+        )
+
+    def _from_versions_read_on(
+        self, found: list[VersionReference], day: date
+    ) -> list[LinkedReference]:
+        """Odkazy ze znění, která se ke dni čtou (bez vyhlášených textů vedle nich)."""
+        if not found:
+            return []
+        effective = self._catalog.versions_effective_on(day.isoformat())
+        superseded = _superseded_on(effective, day)
+        source_acts = {
+            version.version_id: version.act_id
+            for version in effective
+            if version.version_id not in superseded
+        }
+        known = self._known_acts()
+        return [
+            LinkedReference(item.reference, known.get(source_acts[item.version_id]))
+            for item in found
+            if item.version_id in source_acts
+        ]
+
+    def _known_acts(self) -> dict[str, Act]:
+        """Akty databáze i katalogu podle identifikátoru; název katalogu má přednost."""
+        return {act.act_id: act for act in [*self._catalog.acts(), *self._catalog.catalog_acts()]}
 
     def _finder(self) -> ActFinder:
         return ActFinder(self._catalog.acts(), self._catalog.aliases())

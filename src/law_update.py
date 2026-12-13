@@ -1,7 +1,7 @@
 """
 Prvotní naplnění i měsíční aktualizace databáze z e-Sbírky a z EUR-Lexu jedním příkazem.
 
-Stáhne dumpy 001, 002, 003, 004 a 007 (jen ty, které se od minula změnily), složí
+Stáhne dumpy 001, 002, 003, 004, 007 a 008 (jen ty, které se od minula změnily), složí
 z nich znění v rozsahu (esbirka_load.py import a chunk), katalog všech aktů
 (esbirka_load.py acts), načte akty EU ze seznamu z Cellaru (eurlex_load.py)
 a zaindexuje soubory chunků obou zdrojů (indexer.py s katalogy obou zdrojů).
@@ -39,12 +39,20 @@ import indexer
 from esbirka_act_dump import ACTS_DUMP, AMENDMENT_LINKS_DUMP
 from esbirka_download import download_dumps
 from esbirka_load import NODES_DUMP, TEXTS_DUMP
+from esbirka_reference_dump import REFERENCES_DUMP
 from esbirka_version_dump import VERSIONS_DUMP
 from eurlex_load import EurlexWork
 from http_download import DownloadError, Opener
 from sparql_client import SparqlClient
 
-DUMPS = (VERSIONS_DUMP, ACTS_DUMP, NODES_DUMP, TEXTS_DUMP, AMENDMENT_LINKS_DUMP)
+DUMPS = (
+    VERSIONS_DUMP,
+    ACTS_DUMP,
+    NODES_DUMP,
+    TEXTS_DUMP,
+    AMENDMENT_LINKS_DUMP,
+    REFERENCES_DUMP,
+)
 DEFAULT_WORK = Path("esbirka")
 DEFAULT_DB = Path(os.getenv("LAW_DB_PATH", "./law_db"))
 

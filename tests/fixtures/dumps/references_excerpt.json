@@ -1,0 +1,1354 @@
+{
+  "položky": [
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/30345953",
+      "odkaz-id": 30345953,
+      "odkaz-base-id": 30345953,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/30345953",
+      "odkaz-citace-cíl": "článcích 1",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/INTUSTAN"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "INTUSTAN",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 219539,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_1",
+          "znění-dokument-id": 219539,
+          "kotva": "prilohy-cl_1"
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_3/frag_11068329",
+        "znění-dokument-id": 219539
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/30345955",
+      "odkaz-id": 30345955,
+      "odkaz-base-id": 30345955,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/30345955",
+      "odkaz-citace-cíl": "2",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/INTUSTAN"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "INTUSTAN",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 219539,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2",
+          "znění-dokument-id": 219539,
+          "kotva": "prilohy-cl_2"
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_3/frag_11068329",
+        "znění-dokument-id": 219539
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/30345957",
+      "odkaz-id": 30345957,
+      "odkaz-base-id": 30345957,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/30345957",
+      "odkaz-citace-cíl": "odstavci 1",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": true,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/INTUSTAN"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "INTUSTAN",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 219539,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6/frag_11068343",
+          "znění-dokument-id": 219539,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_6/frag_11068345",
+        "znění-dokument-id": 219539
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/30347931",
+      "odkaz-id": 30347931,
+      "odkaz-base-id": 30347931,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/30347931",
+      "odkaz-citace-cíl": "článku 8",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/INTUSTAN"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "INTUSTAN",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 219539,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_8",
+          "znění-dokument-id": 219539,
+          "kotva": "prilohy-cl_8"
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/norma/frag_11068301",
+        "znění-dokument-id": 219539
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/30347933",
+      "odkaz-id": 30347933,
+      "odkaz-base-id": 30347933,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/30347933",
+      "odkaz-citace-cíl": "odstavcích 1",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": true,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/INTUSTAN"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "INTUSTAN",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 219539,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068321",
+          "znění-dokument-id": 219539,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068325",
+        "znění-dokument-id": 219539
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/30347935",
+      "odkaz-id": 30347935,
+      "odkaz-base-id": 30347935,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/30347935",
+      "odkaz-citace-cíl": "2",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": true,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/INTUSTAN"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "INTUSTAN",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 219539,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068323",
+          "znění-dokument-id": 219539,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sm/2000/1/0000-00-00/dokument/prilohy/cl_2/frag_11068325",
+        "znění-dokument-id": 219539
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062435",
+      "odkaz-id": 213062435,
+      "odkaz-base-id": 91898143,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898143",
+      "odkaz-citace-cíl": "zákona č. 200/1994 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1156963,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1994/200/2024-07-01/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062437",
+      "odkaz-id": 213062437,
+      "odkaz-base-id": 91898141,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898141",
+      "odkaz-citace-cíl": "zákona č. 200/1994 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1156963,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1994/200/2024-07-01/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062439",
+      "odkaz-id": 213062439,
+      "odkaz-base-id": 91898155,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898155",
+      "odkaz-citace-cíl": "zákona č. 120/2001 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1085455,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2001/120/2025-01-01/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062441",
+      "odkaz-id": 213062441,
+      "odkaz-base-id": 91898137,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898137",
+      "odkaz-citace-cíl": "zákona č. 114/1992 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1085823,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1992/114/2025-01-01/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062443",
+      "odkaz-id": 213062443,
+      "odkaz-base-id": 91898149,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898149",
+      "odkaz-citace-cíl": "zákona č. 85/1996 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1086239,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1996/85/2024-01-20/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062445",
+      "odkaz-id": 213062445,
+      "odkaz-base-id": 91898153,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898153",
+      "odkaz-citace-cíl": "zákona č. 358/1992 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1086229,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1992/358/2023-09-23/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062447",
+      "odkaz-id": 213062447,
+      "odkaz-base-id": 91898147,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898147",
+      "odkaz-citace-cíl": "o soudech a soudcích",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1883879,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2002/6/2025-07-01/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062449",
+      "odkaz-id": 213062449,
+      "odkaz-base-id": 91898145,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898145",
+      "odkaz-citace-cíl": "zákona č. 6/2002 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1883879,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2002/6/2025-07-01/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062451",
+      "odkaz-id": 213062451,
+      "odkaz-base-id": 91898139,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898139",
+      "odkaz-citace-cíl": "zákona č. 200/1994 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 95879,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1994/200/2020-03-12/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062453",
+      "odkaz-id": 213062453,
+      "odkaz-base-id": 91898131,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898131",
+      "odkaz-citace-cíl": "zákona č. 166/1999 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1086321,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1999/166/2024-01-01/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062455",
+      "odkaz-id": 213062455,
+      "odkaz-base-id": 91898133,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898133",
+      "odkaz-citace-cíl": "zákona č. 139/2002 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1085855,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2002/139/2024-01-01/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062457",
+      "odkaz-id": 213062457,
+      "odkaz-base-id": 91898135,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898135",
+      "odkaz-citace-cíl": "229/1991 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 2081885,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1991/229/2021-01-01/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062459",
+      "odkaz-id": 213062459,
+      "odkaz-base-id": 91898151,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898151",
+      "odkaz-citace-cíl": "zákona č. 283/1993 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1883875,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1993/283/2025-01-01/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062461",
+      "odkaz-id": 213062461,
+      "odkaz-base-id": 91898125,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898125",
+      "odkaz-citace-cíl": "zákona č. 523/1992 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 91211,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1992/523/2023-08-01/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062463",
+      "odkaz-id": 213062463,
+      "odkaz-base-id": 39388085,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/39388085",
+      "odkaz-citace-cíl": "zákona č. 234/2014 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 142383,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2014/234/2015-01-01/dokument",
+          "znění-dokument-id": 2079113,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618229",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062465",
+      "odkaz-id": 213062465,
+      "odkaz-base-id": 91898091,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898091",
+      "odkaz-citace-cíl": "přílohy č. 1",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/INTUSTAN"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "INTUSTAN",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 2079113,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1",
+          "znění-dokument-id": 2079113,
+          "kotva": "pril_1"
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1/frag_457499991",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062467",
+      "odkaz-id": 213062467,
+      "odkaz-base-id": 39388105,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/39388105",
+      "odkaz-citace-cíl": "přílohy č. 2",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/INTUSTAN"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "INTUSTAN",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 2079113,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2",
+          "znění-dokument-id": 2079113,
+          "kotva": "pril_2"
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/odst_1",
+        "znění-dokument-id": 2079113
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062935",
+      "odkaz-id": 213062935,
+      "odkaz-base-id": 91898143,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898143",
+      "odkaz-citace-cíl": "zákona č. 200/1994 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1156963,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1994/200/2024-07-01/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062937",
+      "odkaz-id": 213062937,
+      "odkaz-base-id": 91898141,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898141",
+      "odkaz-citace-cíl": "zákona č. 200/1994 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1156963,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1994/200/2024-07-01/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062939",
+      "odkaz-id": 213062939,
+      "odkaz-base-id": 91898155,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898155",
+      "odkaz-citace-cíl": "zákona č. 120/2001 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1085455,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2001/120/2025-01-01/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062941",
+      "odkaz-id": 213062941,
+      "odkaz-base-id": 91898137,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898137",
+      "odkaz-citace-cíl": "zákona č. 114/1992 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1085823,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1992/114/2025-01-01/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062943",
+      "odkaz-id": 213062943,
+      "odkaz-base-id": 91898149,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898149",
+      "odkaz-citace-cíl": "zákona č. 85/1996 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1086239,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1996/85/2024-01-20/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062945",
+      "odkaz-id": 213062945,
+      "odkaz-base-id": 91898153,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898153",
+      "odkaz-citace-cíl": "zákona č. 358/1992 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1086229,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1992/358/2023-09-23/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062947",
+      "odkaz-id": 213062947,
+      "odkaz-base-id": 91898147,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898147",
+      "odkaz-citace-cíl": "o soudech a soudcích",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1883879,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2002/6/2025-07-01/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062949",
+      "odkaz-id": 213062949,
+      "odkaz-base-id": 91898145,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898145",
+      "odkaz-citace-cíl": "zákona č. 6/2002 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1883879,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2002/6/2025-07-01/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062951",
+      "odkaz-id": 213062951,
+      "odkaz-base-id": 91898139,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898139",
+      "odkaz-citace-cíl": "zákona č. 200/1994 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 95879,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1994/200/2020-03-12/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062953",
+      "odkaz-id": 213062953,
+      "odkaz-base-id": 91898131,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898131",
+      "odkaz-citace-cíl": "zákona č. 166/1999 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1086321,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1999/166/2024-01-01/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062955",
+      "odkaz-id": 213062955,
+      "odkaz-base-id": 91898133,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898133",
+      "odkaz-citace-cíl": "zákona č. 139/2002 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1085855,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2002/139/2024-01-01/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062957",
+      "odkaz-id": 213062957,
+      "odkaz-base-id": 91898135,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898135",
+      "odkaz-citace-cíl": "229/1991 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 2081885,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1991/229/2021-01-01/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062959",
+      "odkaz-id": 213062959,
+      "odkaz-base-id": 91898151,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898151",
+      "odkaz-citace-cíl": "zákona č. 283/1993 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1883875,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1993/283/2025-01-01/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062961",
+      "odkaz-id": 213062961,
+      "odkaz-base-id": 91898125,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898125",
+      "odkaz-citace-cíl": "zákona č. 523/1992 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 91211,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1992/523/2023-08-01/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2/frag_2071158",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062963",
+      "odkaz-id": 213062963,
+      "odkaz-base-id": 39388085,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/39388085",
+      "odkaz-citace-cíl": "zákona č. 234/2014 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINYPRED"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINYPRED",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 142383,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2014/234/2015-01-01/dokument",
+          "znění-dokument-id": 2079125,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prefix/frag_8618229",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062965",
+      "odkaz-id": 213062965,
+      "odkaz-base-id": 91898091,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/91898091",
+      "odkaz-citace-cíl": "přílohy č. 1",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/INTUSTAN"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "INTUSTAN",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 2079125,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_1",
+          "znění-dokument-id": 2079125,
+          "kotva": "pril_1"
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_1/frag_457499991",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/213062967",
+      "odkaz-id": 213062967,
+      "odkaz-base-id": 39388105,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/39388105",
+      "odkaz-citace-cíl": "přílohy č. 2",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/INTUSTAN"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "INTUSTAN",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 2079125,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/prilohy/priloha_2",
+          "znění-dokument-id": 2079125,
+          "kotva": "pril_2"
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2015/136/2026-10-31/dokument/norma/par_2/odst_1",
+        "znění-dokument-id": 2079125
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/20606921",
+      "odkaz-id": 20606921,
+      "odkaz-base-id": 20606921,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/20606921",
+      "odkaz-citace-cíl": "§ 7, odst. 2.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": true,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINEUSTAN"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINEUSTAN",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 60083,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1919/215/1919-07-19/dokument/norma/par_7/frag_923",
+          "znění-dokument-id": 27,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/1919/387/0000-00-00/dokument/novela/cl_1/bod_1",
+        "znění-dokument-id": 27
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/41854483",
+      "odkaz-id": 41854483,
+      "odkaz-base-id": 41854483,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/41854483",
+      "odkaz-citace-cíl": "151/1920 Sb.",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/PROVADECI"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "PROVADECI",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 73,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/1920/151/0000-00-00/dokument",
+          "znění-dokument-id": 60101,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/1919/462/1919-08-07/dokument/norma/par_1",
+        "znění-dokument-id": 60101
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/104096",
+      "odkaz-id": 104096,
+      "odkaz-base-id": 29223231,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/29223231",
+      "odkaz-citace-cíl": "<sup>4</sup>)",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/POZNAMKA"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "POZNAMKA",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 2686,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/cz/sb/2000/41/2026-01-01/dokument/poznamkypodcarou/ppc_4",
+          "znění-dokument-id": 2686,
+          "kotva": "ppc_4"
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2000/41/2026-01-01/dokument/norma/par_1/odst_4",
+        "znění-dokument-id": 2686
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/42193263",
+      "odkaz-id": 42193263,
+      "odkaz-base-id": 42193259,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/42193259",
+      "odkaz-citace-cíl": "6/2002/EU",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": true,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/PREDPEU"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "PREDPEU",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1967707,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/eu/2002/6/0000-00-00/dokument",
+          "znění-dokument-id": 106121,
+          "kotva": null
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2000/207/2006-01-01/dokument/norma/cast_1/hlava_8/par_47/odst_4",
+        "znění-dokument-id": 106121
+      },
+      "odkaz-adresa-url": null
+    },
+    {
+      "typ": "právní-akt-odkaz",
+      "iri": "esel-esb:právní-akt-odkaz/222484",
+      "odkaz-id": 222484,
+      "odkaz-base-id": 222484,
+      "odkaz-base-iri": "esel-esb:právní-akt-odkaz/222484",
+      "odkaz-citace-cíl": "32008L0006",
+      "odkaz-je-externí": false,
+      "odkaz-je-statický": false,
+      "odkaz-vyžaduje-revizi": false,
+      "cis-esb-typ-vazba-odkazu": {
+        "iri": "esel-esb:cis-esb-typ-vazba-odkazu/položka/JINEUSTAN_EU"
+      },
+      "cis-esb-typ-vazba-odkazu-položka": "JINEUSTAN_EU",
+      "cis-esb-typ-externí-odkaz": null,
+      "cis-esb-typ-externí-odkaz-položka": null,
+      "znění-cíl-dokument-id": 1928503,
+      "znění-fragment-cíl": [
+        {
+          "iri": "esel-esb:eli/eu/2008/6/0000-00-00/dokument/cl_22a/odst_4/blokcitace_38/priloha_i/cast_B",
+          "znění-dokument-id": 4310,
+          "kotva": "cl_22a-odst_4-priloha_i-cast_B"
+        }
+      ],
+      "znění-fragment-zdroj": {
+        "iri": "esel-esb:eli/cz/sb/2012/466/2026-01-01/dokument/norma/par_3/odst_2/frag_8168767",
+        "znění-dokument-id": 4310
+      },
+      "odkaz-adresa-url": null
+    }
+  ]
+}

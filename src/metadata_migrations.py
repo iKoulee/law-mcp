@@ -38,11 +38,36 @@ def _add_unit_changes(connection: sqlite3.Connection) -> None:
     connection.execute("CREATE INDEX unit_change_by ON unit_change (amending_act_id)")
 
 
-MIGRATIONS: tuple[Migration, ...] = (_add_repeal_day, _add_unit_changes)
+def _add_unit_references(connection: sqlite3.Connection) -> None:
+    """Revize 3: odkazy jednotek znění na jednotky a akty (fáze 10, krok 10.5)."""
+    connection.execute(
+        """
+        CREATE TABLE unit_reference (
+            version_id    TEXT    NOT NULL REFERENCES version (version_id),
+            position      INTEGER NOT NULL,
+            unit          TEXT    NOT NULL,
+            number        TEXT    NOT NULL,
+            target_act_id TEXT    NOT NULL,
+            target_unit   TEXT,
+            target_number TEXT,
+            kind          TEXT    NOT NULL,
+            citation      TEXT    NOT NULL,
+            PRIMARY KEY (version_id, position)
+        ) STRICT, WITHOUT ROWID
+        """
+    )
+    connection.execute(
+        "CREATE INDEX unit_reference_target "
+        "ON unit_reference (target_act_id, target_unit, target_number)"
+    )
+
+
+MIGRATIONS: tuple[Migration, ...] = (_add_repeal_day, _add_unit_changes, _add_unit_references)
 """Kroky migrace v pořadí revizí; nový krok se jen přidá na konec, žádný se nemění."""
 
 REPEAL_REVISION = 1  # od této revize nese katalog aktů den zrušení
 UNIT_HISTORY_REVISION = 2  # od této revize nese katalog aktů změny jednotek
+REFERENCE_REVISION = 3  # od této revize nesou znění odkazy svých jednotek
 
 
 class NewerMetadataError(RuntimeError):

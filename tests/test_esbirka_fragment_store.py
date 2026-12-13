@@ -15,7 +15,9 @@ from esbirka_fragment_dump import DumpNode, DumpText, node_from_item, text_from_
 from esbirka_fragment_store import MissingStoreError, SelectedVersion, SqliteFragmentStore
 from esbirka_fragments import EmptyVersionError
 from esbirka_model import IRI_BASE, Fragment, Version
+from esbirka_reference_dump import DumpReference
 from esbirka_version_dump import UnitCount, VersionRecord
+from law_model import Reference, ReferenceKind, UnitKind
 
 TREATY = Version(
     iri=f"{IRI_BASE}eli/cz/sm/2000/1/0000-00-00", valid_from="0000-00-00", valid_to=None
@@ -197,3 +199,67 @@ def test_published_keeps_one_record_of_a_version_the_dump_repeats(
     store.add_published([selected(), selected()])
 
     assert store.published() == [TREATY]
+
+
+def treaty_reference(number: str, target_number: str, citation: str = "článku") -> Reference:
+    return Reference(
+        UnitKind.ARTICLE,
+        number,
+        "cz/sm/2000/1",
+        UnitKind.ARTICLE,
+        target_number,
+        ReferenceKind.REFERENCE,
+        citation,
+    )
+
+
+def test_references_of_a_version_are_those_from_its_document(
+    store: SqliteFragmentStore,
+) -> None:
+    store.add_references(
+        [
+            DumpReference(TREATY_DOCUMENT, treaty_reference("3", "1")),
+            DumpReference(4711, treaty_reference("5", "2")),
+        ]
+    )
+
+    assert store.references(TREATY) == [treaty_reference("3", "1")]
+
+
+def test_repeated_reference_of_a_version_is_read_once_with_its_first_citation(
+    store: SqliteFragmentStore,
+) -> None:
+    store.add_references(
+        [
+            DumpReference(TREATY_DOCUMENT, treaty_reference("3", "1", "článcích 1")),
+            DumpReference(TREATY_DOCUMENT, treaty_reference("3", "2")),
+            DumpReference(TREATY_DOCUMENT, treaty_reference("3", "1", "článku 1")),
+        ]
+    )
+
+    assert store.references(TREATY) == [
+        treaty_reference("3", "1", "článcích 1"),
+        treaty_reference("3", "2"),
+    ]
+
+
+def test_reference_to_a_whole_act_is_read_back_without_a_unit(
+    store: SqliteFragmentStore,
+) -> None:
+    whole_act = Reference(
+        UnitKind.ARTICLE, "3", "cz/sb/1994/200", None, None, ReferenceKind.IMPLEMENTING, "zákon"
+    )
+    store.add_references([DumpReference(TREATY_DOCUMENT, whole_act)])
+
+    assert store.references(TREATY) == [whole_act]
+
+
+def test_references_of_a_store_built_without_references_raise(
+    store: SqliteFragmentStore, tmp_path: Path
+) -> None:
+    """Úložiště z doby před dumpem 008 tabulku unit_reference nemá."""
+    with sqlite3.connect(tmp_path / "fragments.sqlite") as connection:
+        connection.execute("DROP TABLE unit_reference")
+
+    with pytest.raises(MissingStoreError, match="odkazy"):
+        store.references(TREATY)

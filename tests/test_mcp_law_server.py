@@ -45,6 +45,8 @@ from law_model import (
     Division,
     Manifest,
     OutlineEntry,
+    Reference,
+    ReferenceKind,
     Repeal,
     UnitChange,
     UnitChangeKind,
@@ -248,6 +250,7 @@ def test_server_exposes_its_tools_with_their_required_parameters() -> None:
         "act_structure": ["act"],
         "changes_since": ["since"],
         "provision_history": ["act", "unit"],
+        "provision_references": ["act"],
         "database_info": [],
     }
 
@@ -260,6 +263,10 @@ def test_instructions_name_both_sources_with_an_example_of_each() -> None:
 
 def test_instructions_name_the_history_of_a_provision() -> None:
     assert "provision_history" in (mcp_law_server.mcp.instructions or "")
+
+
+def test_instructions_name_the_references_of_a_provision() -> None:
+    assert "provision_references" in (mcp_law_server.mcp.instructions or "")
 
 
 def test_provision_tool_names_the_units_of_eu_acts() -> None:
@@ -649,6 +656,76 @@ def test_provision_history_over_older_metadata_advises_an_update(
 
 def test_provision_history_explains_an_unknown_unit_label(server: ModuleType, law_db: Path) -> None:
     assert server.provision_history("OZ", "odstavec 3").startswith("Označení „odstavec 3“")
+
+
+# ---------------------------------------------------------------------------
+# provision_references
+# ---------------------------------------------------------------------------
+
+
+def zok_reference_to_purchase() -> Reference:
+    return Reference(
+        UnitKind.PARAGRAPH,
+        "12",
+        OZ_ACT.act_id,
+        UnitKind.PARAGRAPH,
+        "2079",
+        ReferenceKind.REFERENCE,
+        "§ 2079 občanského zákoníku",
+    )
+
+
+def test_provision_references_lists_the_units_referring_to_the_provision(
+    server: ModuleType, law_db: Path
+) -> None:
+    store = SqliteMetadataStore(law_db / METADATA_FILE_NAME)
+    store.register(ZOK_ACT, ZOK_2026, references=(zok_reference_to_purchase(),))
+
+    output = server.provision_references("OZ", "§ 2079", direction="incoming")
+
+    assert output.startswith("# Odkazy na ustanovení: 89/2012 Sb., § 2079")
+    assert "- **90/2012 Sb.** – Zákon o obchodních společnostech" in output
+
+
+def test_provision_references_by_default_lists_what_the_provision_refers_to(
+    server: ModuleType, law_db: Path
+) -> None:
+    store = SqliteMetadataStore(law_db / METADATA_FILE_NAME)
+    store.register(ZOK_ACT, ZOK_2026, references=(zok_reference_to_purchase(),))
+
+    output = server.provision_references("ZOK", "§ 12")
+
+    assert output.startswith("# Odkazy z ustanovení: 90/2012 Sb., § 12")
+    assert "- **89/2012 Sb.** – Zákon občanský zákoník: § 2079 („§ 2079" in output
+
+
+def test_provision_references_refuses_an_unknown_direction(
+    server: ModuleType, law_db: Path
+) -> None:
+    output = server.provision_references("OZ", "§ 2079", direction="dolů")
+
+    assert output.startswith("Neplatný směr „dolů“")
+
+
+def test_provision_references_over_older_metadata_advises_an_update(
+    server: ModuleType, law_db: Path
+) -> None:
+    with sqlite3.connect(law_db / METADATA_FILE_NAME) as connection:
+        connection.execute("DROP TABLE unit_reference")
+        connection.execute("PRAGMA user_version = 2")
+
+    output = server.provision_references("OZ", "§ 2079")
+
+    assert "law_update.py" in output
+
+
+def test_get_provision_counts_the_references_of_the_unit(server: ModuleType, law_db: Path) -> None:
+    store = SqliteMetadataStore(law_db / METADATA_FILE_NAME)
+    store.register(ZOK_ACT, ZOK_2026, references=(zok_reference_to_purchase(),))
+
+    output = server.get_provision("OZ", "§ 2079")
+
+    assert "Odkazy jednotky: 0 z ní, 1 na ni ze znění účinných ke dni" in output
 
 
 # ---------------------------------------------------------------------------

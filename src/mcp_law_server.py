@@ -60,7 +60,12 @@ from act_lookup import AmbiguousActError, UnknownActError
 from chunk_table import ChunkTable
 from embedding import EmbeddingBackendError, QueryEmbedder
 from embedding_backends import BackendSettings
-from law_library import ActOutsideDatabaseError, LawLibrary, NoEffectiveVersionError
+from law_library import (
+    ActOutsideDatabaseError,
+    LawLibrary,
+    NoEffectiveVersionError,
+    ReferenceDirection,
+)
 from law_model import Manifest
 from law_presentation import (
     RESULT_SEPARATOR,
@@ -74,6 +79,7 @@ from law_presentation import (
     format_overview,
     format_provision,
     format_provision_history,
+    format_references,
     format_search,
     format_structure,
     format_unknown_act,
@@ -264,7 +270,8 @@ mcp = FastMCP(
         "dnes; datum (RRRR-MM-DD) vybere znění účinné k jinému dni. search_law hledá podle "
         "smyslu, get_provision vrátí celé ustanovení, act_structure členění aktu, "
         "changes_since znění, která mezi dny nabyla účinnosti, provision_history novely, "
-        "které měnily jedno ustanovení. U předpisů EU je závazný jen "
+        "které měnily jedno ustanovení, provision_references, na co ustanovení odkazuje "
+        "a co odkazuje na ně. U předpisů EU je závazný jen "
         "text v Úředním věstníku EU; odpovědi to připomínají."
     ),
 )
@@ -388,6 +395,41 @@ def _changes(since: str, act: str, until: str) -> str:
     if act.strip():
         return format_act_changes(library.act_changes(act, start, end), start, end)
     return format_new_versions(library.new_versions(start, end), start, end)
+
+
+@mcp.tool()
+def provision_references(
+    act: str, unit: str = "", direction: str = "outgoing", date: str = ""
+) -> str:
+    """
+    Vrať odkazy jednoho ustanovení: na která ustanovení a předpisy odkazuje (outgoing),
+    nebo která ustanovení ve zněních účinných ke dni odkazují na ně (incoming), včetně
+    ustanovení, která předpis jmenují jako prováděcí. Odkazy vede jen e-Sbírka.
+
+    Args:
+        act: Citace (89/2012 Sb.), zkratka (OZ) nebo identifikátor (cz/sb/2012/89).
+        unit: Označení jednotky: "§ 2079", "čl. 5", "příloha č. 2". U směru incoming
+              prázdné = odkazy na předpis jako celek (např. na prováděcí vyhlášku).
+        direction: "outgoing" (výchozí) = odkazy z ustanovení, "incoming" = odkazy na ně.
+        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes.
+    """
+    return _answer(lambda: _provision_references(act, unit, direction, date))
+
+
+def _provision_references(act: str, unit: str, direction: str, date: str) -> str:
+    day = _day(date)
+    found = _get_library().references(act, unit, day, _direction(direction))
+    return format_references(found, day)
+
+
+def _direction(text: str) -> ReferenceDirection:
+    try:
+        return ReferenceDirection(text.strip().lower())
+    except ValueError as error:
+        raise InvalidRequestError(
+            f"Neplatný směr „{text}“: zadej outgoing (na co ustanovení odkazuje) "
+            "nebo incoming (co odkazuje na ně)."
+        ) from error
 
 
 @mcp.tool()

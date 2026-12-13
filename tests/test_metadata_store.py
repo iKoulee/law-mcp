@@ -19,12 +19,15 @@ from law_model import (
     Division,
     Manifest,
     OutlineEntry,
+    Reference,
+    ReferenceKind,
     Repeal,
     UnitChange,
     UnitChangeKind,
     UnitKind,
+    VersionReference,
 )
-from metadata_migrations import MIGRATIONS, REPEAL_REVISION
+from metadata_migrations import MIGRATIONS, REPEAL_REVISION, UNIT_HISTORY_REVISION
 from metadata_store import (
     MissingManifestError,
     OutdatedManifestError,
@@ -614,3 +617,89 @@ def test_new_catalog_replaces_amendments_of_acts_missing_in_every_catalog(
     store.replace_act_catalog(act_catalog())
 
     assert store.amendments_by(AMENDING_ACT.act_id) == []
+
+
+# ---------------------------------------------------------------------------
+# Odkazy jednotek
+# ---------------------------------------------------------------------------
+
+
+def oz_reference(
+    number: str, target_number: str | None, act_id: str = "cz/sb/2012/89"
+) -> Reference:
+    return Reference(
+        unit=UnitKind.PARAGRAPH,
+        number=number,
+        target_act_id=act_id,
+        target_unit=UnitKind.PARAGRAPH if target_number else None,
+        target_number=target_number,
+        kind=ReferenceKind.REFERENCE,
+        citation=f"§ {target_number}" if target_number else "zákon",
+    )
+
+
+def test_references_from_a_unit_are_those_registered_with_its_version_in_order(
+    store: SqliteMetadataStore,
+) -> None:
+    references = (oz_reference("2", "9"), oz_reference("1", "3"), oz_reference("2", "4"))
+
+    store.register(OZ_ACT, OZ_ACT_VERSION, references=references)
+
+    assert store.references_from(OZ_ACT_VERSION.version_id, UnitKind.PARAGRAPH, "2") == [
+        oz_reference("2", "9"),
+        oz_reference("2", "4"),
+    ]
+
+
+def test_registering_a_version_again_replaces_its_references(store: SqliteMetadataStore) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION, references=(oz_reference("2", "9"),))
+
+    store.register(OZ_ACT, OZ_ACT_VERSION, references=(oz_reference("2", "4"),))
+
+    assert store.references_from(OZ_ACT_VERSION.version_id, UnitKind.PARAGRAPH, "2") == [
+        oz_reference("2", "4")
+    ]
+
+
+def test_remove_forgets_the_references_of_the_version(store: SqliteMetadataStore) -> None:
+    store.register(OZ_ACT, OZ_ACT_VERSION, references=(oz_reference("2", "9"),))
+
+    store.remove(OZ_ACT_VERSION.version_id)
+
+    assert store.references_from(OZ_ACT_VERSION.version_id, UnitKind.PARAGRAPH, "2") == []
+
+
+def test_references_to_a_unit_come_with_the_version_they_are_registered_with(
+    store: SqliteMetadataStore,
+) -> None:
+    to_vat = oz_reference("5", "57", act_id="cz/sb/2004/235")
+    store.register(OZ_ACT, OZ_ACT_VERSION, references=(to_vat, oz_reference("5", "57")))
+    store.register(OZ_ACT, OZ_VERSION_2027, references=(to_vat,))
+
+    found = store.references_to("cz/sb/2004/235", UnitKind.PARAGRAPH, "57")
+
+    assert found == [
+        VersionReference(OZ_ACT_VERSION.version_id, to_vat),
+        VersionReference(OZ_VERSION_2027.version_id, to_vat),
+    ]
+
+
+def test_references_to_an_act_are_those_naming_the_act_as_a_whole(
+    store: SqliteMetadataStore,
+) -> None:
+    to_act = oz_reference("5", None, act_id="cz/sb/2004/235")
+    to_unit = oz_reference("5", "57", act_id="cz/sb/2004/235")
+    store.register(OZ_ACT, OZ_ACT_VERSION, references=(to_act, to_unit))
+
+    found = store.references_to("cz/sb/2004/235", None, None)
+
+    assert found == [VersionReference(OZ_ACT_VERSION.version_id, to_act)]
+
+
+def test_database_of_an_older_revision_has_no_references(path: Path) -> None:
+    SqliteMetadataStore(path, migrations=MIGRATIONS[:UNIT_HISTORY_REVISION]).reset(MANIFEST)
+    store = SqliteMetadataStore(path)
+    store.register(OZ_ACT, OZ_ACT_VERSION, references=(oz_reference("2", "9"),))
+
+    assert store.references_from(OZ_ACT_VERSION.version_id, UnitKind.PARAGRAPH, "2") == []
+    assert store.references_to(OZ_ACT.act_id, UnitKind.PARAGRAPH, "9") == []

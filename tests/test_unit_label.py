@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from law_model import UnitKind
-from unit_label import UnitLabelError, UnitSelector, parse_unit_label
+from unit_label import UnitLabelError, UnitSelector, parse_unit_label, unit_label
 
 
 @pytest.mark.parametrize("text", ["§ 2079", "§2079", "2079", "par. 2079", "paragraf 2079"])
@@ -69,3 +69,22 @@ def test_preamble_has_no_number() -> None:
 def test_label_of_an_unknown_kind_is_refused() -> None:
     with pytest.raises(UnitLabelError, match=r"„odst\. 2“"):
         parse_unit_label("odst. 2")
+
+
+@pytest.mark.parametrize(
+    ("unit", "number", "label"),
+    [
+        (UnitKind.PARAGRAPH, "2079a", "§ 2079a"),
+        (UnitKind.ARTICLE, "IV", "čl. IV"),
+        (UnitKind.ATTACHMENT, "2", "příloha č. 2"),
+        (UnitKind.ATTACHMENT, "II", "příloha II"),
+        (UnitKind.RECITAL, "12", "bod 12 odůvodnění"),
+        (UnitKind.PREAMBLE, "preambule", "preambule"),
+    ],
+)
+def test_unit_label_names_the_unit_as_parse_reads_it(
+    unit: UnitKind, number: str, label: str
+) -> None:
+    selector = UnitSelector(unit, number)
+
+    assert (unit_label(selector), parse_unit_label(label)) == (label, selector)

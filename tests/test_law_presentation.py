@@ -13,16 +13,28 @@ from law_library import (
     ActOutsideDatabaseError,
     FoundActs,
     HistoryEntry,
+    LinkedReference,
     NoEffectiveVersionError,
     Overview,
     Provision,
     ProvisionHistory,
+    ProvisionReferences,
+    ReferenceDirection,
     SearchResult,
     Structure,
 )
-from law_model import Division, OutlineEntry, UnitChange, UnitChangeKind, UnitKind
+from law_model import (
+    Division,
+    OutlineEntry,
+    Reference,
+    ReferenceKind,
+    UnitChange,
+    UnitChangeKind,
+    UnitKind,
+)
 from law_presentation import (
     MAX_LISTED_OUTSIDE_ACTS,
+    MAX_LISTED_REFERRING_ACTS,
     SOURCE_NOTICES,
     czech_date,
     describe_version,
@@ -35,12 +47,14 @@ from law_presentation import (
     format_overview,
     format_provision,
     format_provision_history,
+    format_references,
     format_search,
     format_structure,
     format_unknown_act,
     unit_count,
 )
 from law_search import Hit
+from unit_label import UnitSelector
 from version_changes import UnitChanges
 
 OZ_2026 = OZ_ACT_VERSION  # účinné 2026-01-01 až 2026-12-31
@@ -163,6 +177,24 @@ def test_provision_ends_with_its_last_change_and_where_to_find_the_history() -> 
         "| ELI: /eli/test*\n\n"
         "Poslední změna jednotky: změna s účinností od 1. 1. 2026, 270/2026 Sb.; "
         "všechny změny vrátí provision_history."
+    )
+
+
+def test_provision_ends_with_the_counts_of_its_references_and_where_to_list_them() -> None:
+    provision = Provision(
+        act=OZ_ACT,
+        version=OZ_2026,
+        rows=[PURCHASE_ROW],
+        outgoing_references=2,
+        incoming_references=31,
+    )
+
+    output = format_provision(provision, "§ 2079")
+
+    assert output.endswith(
+        "| ELI: /eli/test*\n\n"
+        "Odkazy jednotky: 2 z ní, 31 na ni ze znění účinných ke dni; "
+        "vypíše je provision_references."
     )
 
 
@@ -536,3 +568,144 @@ def test_act_outside_the_database_amending_nothing_is_only_described() -> None:
     output = format_act_outside_database(ActOutsideDatabaseError(AMENDING_ACT, []))
 
     assert output.endswith("ne novely, zrušené a jiné akty.")
+
+
+def reference_to(
+    number: str | None, kind: ReferenceKind = ReferenceKind.REFERENCE, citation: str = "citace"
+) -> Reference:
+    return Reference(
+        unit=UnitKind.PARAGRAPH,
+        number="2079",
+        target_act_id=AMENDING_ACT.act_id,
+        target_unit=UnitKind.PARAGRAPH if number else None,
+        target_number=number,
+        kind=kind,
+        citation=citation,
+    )
+
+
+def test_references_from_a_unit_list_the_targets_by_act_with_their_citation_in_the_text() -> None:
+    found = ProvisionReferences(
+        act=OZ_ACT,
+        unit=UnitSelector(UnitKind.PARAGRAPH, "2079"),
+        direction=ReferenceDirection.OUTGOING,
+        references=[
+            LinkedReference(reference_to("12", citation="§ 12 zákona"), AMENDING_ACT),
+            LinkedReference(reference_to(None, ReferenceKind.IMPLEMENTING), AMENDING_ACT),
+            LinkedReference(reference_to("3", citation="§ 3"), AMENDING_ACT),
+            LinkedReference(replace(reference_to(None), target_act_id="eu/2002/6"), None),
+        ],
+        version=OZ_2026,
+    )
+
+    output = format_references(found, date(2026, 6, 1))
+
+    assert output == (
+        "# Odkazy z ustanovení: 89/2012 Sb., § 2079\n"
+        "Znění účinné od 1. 1. 2026 do 31. 12. 2026\n"
+        "\n"
+        "- **270/2026 Sb.** – Zákon, kterým se mění zákon č. 89/2012 Sb., občanský zákoník: "
+        "§ 3 („§ 3“), § 12 („§ 12 zákona“), prováděcí předpis („citace“)\n"
+        "- akt eu/2002/6, který databáze nezná: celý předpis („citace“)"
+    )
+
+
+def test_unit_without_references_says_the_source_may_not_list_them() -> None:
+    found = ProvisionReferences(
+        act=OZ_ACT,
+        unit=UnitSelector(UnitKind.PARAGRAPH, "2079"),
+        direction=ReferenceDirection.OUTGOING,
+        references=[],
+        version=OZ_2026,
+    )
+
+    output = format_references(found, date(2026, 6, 1))
+
+    assert output == (
+        "§ 2079 aktu 89/2012 Sb. ve znění účinném od 1. 1. 2026 do 31. 12. 2026 "
+        "na nic neodkazuje, nebo zdroj aktu odkazy nevede."
+    )
+
+
+CONSUMER_ACT = replace(
+    OZ_ACT, act_id="cz/sb/1992/634", citation="634/1992 Sb.", title="Zákon o ochraně spotřebitele"
+)
+
+
+def reference_from(number: str, kind: ReferenceKind = ReferenceKind.REFERENCE) -> Reference:
+    return Reference(
+        UnitKind.PARAGRAPH, number, OZ_ACT.act_id, UnitKind.PARAGRAPH, "2079", kind, "citace"
+    )
+
+
+def test_references_to_a_unit_list_the_referring_units_by_act() -> None:
+    found = ProvisionReferences(
+        act=OZ_ACT,
+        unit=UnitSelector(UnitKind.PARAGRAPH, "2079"),
+        direction=ReferenceDirection.INCOMING,
+        references=[
+            LinkedReference(reference_from("3"), CONSUMER_ACT),
+            LinkedReference(reference_from("3"), CONSUMER_ACT),
+            LinkedReference(reference_from("5", ReferenceKind.IMPLEMENTING), CONSUMER_ACT),
+            LinkedReference(reference_from("2080"), OZ_ACT),
+        ],
+    )
+
+    output = format_references(found, date(2026, 6, 1))
+
+    assert output == (
+        "# Odkazy na ustanovení: 89/2012 Sb., § 2079\n"
+        "Ze znění účinných k 1. 6. 2026\n"
+        "\n"
+        "- **634/1992 Sb.** – Zákon o ochraně spotřebitele: § 3, § 5 (jako prováděcí předpis)\n"
+        "- **89/2012 Sb.** – Zákon občanský zákoník: § 2080"
+    )
+
+
+def test_references_to_an_act_as_a_whole_are_capped_by_referring_acts() -> None:
+    referring = [
+        replace(CONSUMER_ACT, act_id=f"cz/sb/2000/{number}", citation=f"{number}/2000 Sb.")
+        for number in range(MAX_LISTED_REFERRING_ACTS + 2)
+    ]
+    found = ProvisionReferences(
+        act=OZ_ACT,
+        unit=None,
+        direction=ReferenceDirection.INCOMING,
+        references=[LinkedReference(reference_from("1"), act) for act in referring],
+    )
+
+    lines = format_references(found, date(2026, 6, 1)).splitlines()
+
+    assert lines[0] == "# Odkazy na akt: 89/2012 Sb."
+    assert lines[-1] == "- … a dalších 2 aktů"
+    assert len(lines) == 3 + MAX_LISTED_REFERRING_ACTS + 1
+
+
+def test_unit_nobody_refers_to_says_on_which_day() -> None:
+    found = ProvisionReferences(
+        act=OZ_ACT,
+        unit=UnitSelector(UnitKind.PARAGRAPH, "2079"),
+        direction=ReferenceDirection.INCOMING,
+        references=[],
+    )
+
+    output = format_references(found, date(2026, 6, 1))
+
+    assert output == (
+        "Na 89/2012 Sb., § 2079 neodkazuje žádná jednotka znění účinných k 1. 6. 2026, "
+        "nebo zdroj odkazy nevede."
+    )
+
+
+def test_referring_units_of_an_act_are_listed_in_the_order_of_their_numbers() -> None:
+    numbers = ["12", "2a", "2", "100"]
+    found = ProvisionReferences(
+        act=OZ_ACT,
+        unit=UnitSelector(UnitKind.PARAGRAPH, "2079"),
+        direction=ReferenceDirection.INCOMING,
+        references=[LinkedReference(reference_from(number), CONSUMER_ACT) for number in numbers],
+    )
+
+    output = format_references(found, date(2026, 6, 1))
+
+    assert output.endswith(": § 2, § 2a, § 12, § 100")
