@@ -403,7 +403,7 @@ def provision_references(
 ) -> str:
     """
     Vrať odkazy jednoho ustanovení: na která ustanovení a předpisy odkazuje (outgoing),
-    nebo která ustanovení zněních účinných ke dni odkazují na ně (incoming), včetně
+    nebo která ustanovení ve zněních účinných ke dni odkazují na ně (incoming), včetně
     ustanovení, která předpis jmenují jako prováděcí. Odkazy vede jen e-Sbírka.
 
     Args:
