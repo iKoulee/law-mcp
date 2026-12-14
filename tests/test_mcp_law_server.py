@@ -15,7 +15,7 @@ import runpy
 import sqlite3
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -33,11 +33,14 @@ from conftest import (
     OZ_ACT,
     OZ_ACT_VERSION,
     FakeOllamaServer,
+    FakeScheduler,
     FakeSentenceTransformers,
     chunk_row,
 )
 from embedding import EmbeddingProfile
+from embedding_backends import BackendSettings
 from fulltext_analysis import ANALYZER
+from idle_embedder import IdleRelease
 from law_library import LawLibrary, Overview
 from law_model import (
     SCHEMA_VERSION,
@@ -112,6 +115,14 @@ def oz_row(chunk_id: str, number: str, text: str, **fields: Any) -> dict[str, An
     validity = {"valid_from": OZ_2026.valid_from, "valid_to": OZ_2026.valid_to}
     return chunk_row(chunk_id, text=text, number=number, label=f"§ {number}", **(validity | fields))
 
+
+IN_PROCESS_PROFILE = EmbeddingProfile(
+    backend="sentence-transformers",
+    model="BAAI/bge-m3",
+    revision="5617a9f61b028005a4858fdac845db406aefb181",
+    dimensions=FAKE_DIMENSIONS,
+    context_tokens=8192,
+)
 
 LAW_DB_ROWS = [
     oz_row("oz26/par_1", "1", "Soukromé právo chrání důstojnost.", heading="Předmět úpravy"),
@@ -205,7 +216,13 @@ def result_count(output: str) -> int:
 @pytest.fixture
 def clean_environment(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.MonkeyPatch]:
     """Prostředí bez proměnných serveru; po testu se modul načte znovu s původním prostředím."""
-    for variable in ("LAW_DB_PATH", "OLLAMA_HOST", "LAW_DEVICE", "LAW_SEARCH"):
+    for variable in (
+        "LAW_DB_PATH",
+        "OLLAMA_HOST",
+        "LAW_DEVICE",
+        "LAW_SEARCH",
+        "LAW_MODEL_IDLE_MINUTES",
+    ):
         monkeypatch.delenv(variable, raising=False)
     yield monkeypatch
     monkeypatch.undo()
@@ -220,6 +237,24 @@ def test_configuration_defaults_are_read_at_import(clean_environment: pytest.Mon
     module = importlib.reload(mcp_law_server)
 
     assert configuration(module) == (Path("./law_db"), "http://localhost:11434", None, "vector")
+
+
+def test_model_is_released_after_fifteen_idle_minutes_by_default(
+    clean_environment: pytest.MonkeyPatch,
+) -> None:
+    module = importlib.reload(mcp_law_server)
+
+    assert module.MODEL_IDLE_MINUTES == 15
+
+
+def test_model_idle_minutes_are_taken_from_environment_at_import(
+    clean_environment: pytest.MonkeyPatch,
+) -> None:
+    clean_environment.setenv("LAW_MODEL_IDLE_MINUTES", "0")
+
+    module = importlib.reload(mcp_law_server)
+
+    assert module.MODEL_IDLE_MINUTES == 0
 
 
 def test_configuration_is_taken_from_environment_at_import(
@@ -444,19 +479,30 @@ def test_search_loads_an_in_process_model_on_the_configured_device(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(server, "DEVICE", "cpu")
-    profile = EmbeddingProfile(
-        backend="sentence-transformers",
-        model="BAAI/bge-m3",
-        revision="5617a9f61b028005a4858fdac845db406aefb181",
-        dimensions=FAKE_DIMENSIONS,
-        context_tokens=8192,
-    )
-    build_metadata(db_path, profile)
+    build_metadata(db_path, IN_PROCESS_PROFILE)
     create_table(db_path, LAW_DB_ROWS)
 
     server.search_law("koupě")
 
     assert sentence_transformers.loaded == [("BAAI/bge-m3", "cpu")]
+
+
+def test_search_loads_the_model_again_after_it_was_released_for_idleness(
+    db_path: Path, sentence_transformers: FakeSentenceTransformers
+) -> None:
+    build_metadata(db_path, IN_PROCESS_PROFILE)
+    create_table(db_path, LAW_DB_ROWS)
+    scheduler = FakeScheduler()
+    release = IdleRelease(
+        after=timedelta(minutes=15), scheduler=scheduler, release_memory=lambda: None
+    )
+    library = mcp_law_server.open_library(db_path, BackendSettings(), "vector", release)
+    library.search("koupě", TODAY, 5)
+
+    scheduler.fire_last()
+    library.search("koupě", TODAY, 5)
+
+    assert len(sentence_transformers.loaded) == 2
 
 
 def test_search_refuses_a_model_that_changed_since_the_database_was_built(
@@ -923,6 +969,32 @@ def test_main_takes_the_search_method_from_the_command_line(
     mcp_law_server.main(["--search", "vector"])
 
     assert mcp_law_server.SEARCH_METHOD == "vector"
+
+
+def test_main_takes_the_model_idle_minutes_from_the_command_line(
+    monkeypatch: pytest.MonkeyPatch, server_runs: list[ServerRun]
+) -> None:
+    monkeypatch.setattr(mcp_law_server, "MODEL_IDLE_MINUTES", 15)
+
+    mcp_law_server.main(["--model-idle-minutes", "60"])
+
+    assert mcp_law_server.MODEL_IDLE_MINUTES == 60
+
+
+def test_main_refuses_negative_model_idle_minutes(server_runs: list[ServerRun]) -> None:
+    with pytest.raises(SystemExit):
+        mcp_law_server.main(["--model-idle-minutes", "-1"])
+
+
+def test_idle_release_waits_the_given_idle_minutes() -> None:
+    release = mcp_law_server.idle_release(15)
+
+    assert release is not None
+    assert release.after == timedelta(minutes=15)
+
+
+def test_zero_idle_minutes_keep_the_model_loaded() -> None:
+    assert mcp_law_server.idle_release(0) is None
 
 
 def test_main_refuses_an_unknown_search_method(server_runs: list[ServerRun]) -> None:

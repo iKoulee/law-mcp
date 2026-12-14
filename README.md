@@ -67,8 +67,8 @@ Známá omezení: asi 1 100 znění, většinou velmi starých předpisů, nemá
 | | Server | Prvotní naplnění | Měsíční aktualizace |
 |---|---|---|---|
 | **Procesor / GPU** | libovolné x86-64 CPU | NVIDIA GPU s CUDA (ověřeno na RTX 4070 12 GB), jinak CPU | CPU stačí |
-| **Paměť RAM** | 3 GB | 12 GB | 8 GB |
-| **Čas** | odpověď 0,05–0,2 s, první hledání 6 s (načtení modelu) | asi 3,5 h na GPU, přes den na CPU | 10–20 min |
+| **Paměť RAM** | 2,7 GB při hledání, 0,2–1,1 GB po uvolnění modelu | 12 GB | 8 GB |
+| **Čas** | odpověď 0,05–0,2 s, první hledání 2–6 s (načtení modelu) | asi 3,5 h na GPU, přes den na CPU | 10–20 min |
 | **Síť** | není potřeba | stažení 2,3 GB dumpů | stažení změněných dumpů |
 
 **Místo na disku:**
@@ -125,7 +125,7 @@ cd legal-mcp
 Server mluví dvěma transporty MCP:
 
 - **Streamable HTTP**: jeden běžící server pro všechny klienty (`docker compose up -d law`, adresa `http://localhost:8765/mcp`). Hodí se pro Claude Code, Open WebUI a další klienty, kteří umí MCP přes HTTP.
-- **stdio**: klient si server spustí sám jako podproces (např. `docker run -i …`) a ukončí ho s koncem sezení. Hodí se pro Claude Desktop. Každé sezení načte model znovu a zabere 3 GB paměti.
+- **stdio**: klient si server spustí sám jako podproces (např. `docker run -i …`) a ukončí ho s koncem sezení. Hodí se pro Claude Desktop: server běží, jen když běží klient.
 
 ### Claude Desktop
 
@@ -137,7 +137,7 @@ Claude Desktop spouští místní servery MCP přes stdio. Otevřete **Settings 
     "law": {
       "command": "docker",
       "args": [
-        "run", "-i", "--rm",
+        "run", "-i", "--rm", "--pull", "never", "--network", "none",
         "-v", "/absolutni/cesta/k/legal-mcp/data:/data",
         "legal-mcp:cpu",
         "python", "src/mcp_law_server.py"
@@ -149,7 +149,12 @@ Claude Desktop spouští místní servery MCP přes stdio. Otevřete **Settings 
 
 Cesta k adresáři `data` musí být absolutní. Po uložení Claude Desktop restartujte; nástroje serveru `law` se objeví v nabídce nástrojů v okně konverzace.
 
-Pokud už běží server přes HTTP (`docker compose up -d law`), můžete se k němu připojit přes most [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) (potřebuje Node.js) a ušetřit paměť i čas načítání modelu:
+- **Kontejner běží, jen když běží Claude Desktop.** Spustí se s aplikací a s ní skončí. Do prvního hledání zabírá asi 0,4 GB paměti, s načteným modelem 2,7 GB. Po 15 minutách bez hledání model uvolní (zůstane asi 1 GB) a další hledání ho za 2 s načte znovu.
+- **`--pull never`**: když image chybí, Docker ho nebude hledat na Docker Hubu a server hned ohlásí chybu.
+- **`--network none`**: server síť nepotřebuje, model je v image.
+- **Aby Claude bez serveru neodpovídal z paměti:** když server nenaběhne, Claude Desktop ho v Settings → Developer označí jako nefunkční a jeho nástroje chybí. Konfigurace odpovědi bez nich zakázat neumí; pomůže instrukce v osobních preferencích (Settings → Profile) nebo v instrukcích projektu, například: „Na otázky o českém právu používej jen nástroje serveru law. Když nejsou dostupné, řekni to a neodpovídej z paměti.“
+
+Pokud už běží server přes HTTP (`docker compose up -d law`), můžete se k němu připojit přes most [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) (potřebuje Node.js). Claude Desktop a Open WebUI pak sdílejí jeden server a jeden model:
 
 ```json
 {
@@ -355,6 +360,7 @@ Registrace v Claude Code nebo Claude Desktop přes stdio:
 | `LAW_DB_PATH` | `./law_db` (v image `/data/law_db`) | Adresář databáze. |
 | `LAW_SEARCH` | `vector` | Způsob hledání: `vector` (podle smyslu), `fulltext` (podle slov, české skloňování se toleruje) nebo `hybrid` (obojí). Přebije ho volba `--search`. |
 | `LAW_DEVICE` | zvolí knihovna | Zařízení modelu serveru (`cpu`, `cuda`). |
+| `LAW_MODEL_IDLE_MINUTES` | `15` | Po kolika minutách bez hledání server uvolní model z paměti; další hledání ho načte znovu (asi 2 s). `0` model drží stále. Přebije ji volba `--model-idle-minutes`. |
 | `LAW_DATA` | `./data` | Adresář hostitele, který `compose.yaml` připojí do `/data`. |
 | `MALLOC_ARENA_MAX` | `8` v image | Počet paměťových arén glibc; omezuje paměť indexeru (viz [Instalace bez Dockeru](#instalace-bez-dockeru)). |
 
@@ -366,6 +372,7 @@ Registrace v Claude Code nebo Claude Desktop přes stdio:
 | `--host`, `--port` | Adresa a port HTTP (výchozí `127.0.0.1:8765`, v image `0.0.0.0:8765`). |
 | `--allowed-host HOST[:PORT]` | Další hlavička `Host`, kterou server přijme vedle `localhost`, `127.0.0.1` a `[::1]`; opakovatelná. Potřeba, když se k serveru připojuje jiný kontejner nebo počítač pod jiným jménem. |
 | `--search` | Způsob hledání jako `LAW_SEARCH`. |
+| `--model-idle-minutes` | Uvolnění modelu po nečinnosti jako `LAW_MODEL_IDLE_MINUTES`. |
 
 **Soubory, které můžete upravit:**
 
@@ -387,7 +394,7 @@ Image tyto soubory obsahuje. Upravené verze se v Dockeru projeví po novém ses
 | Open WebUI se k `http://localhost:8765/mcp` nepřipojí | `localhost` v kontejneru Open WebUI je kontejner sám. Viz [Open WebUI](#open-webui). |
 | Aktualizace skončí chybou `ImplausibleCatalogError` | Podle dat by zmizelo podezřele mnoho znění (víc než 10 a víc než 5 % historie). Zkontrolujte, zda se dumpy stáhly celé. Pokud e-Sbírka znění opravdu stáhla, spusťte aktualizaci s `--allow-withdrawals N` (počet uvádí hláška). |
 | Stahování dumpu skončí chybou | Server e-Sbírky občas přeruší přenos. Spusťte aktualizaci znovu; dosavadní dumpy zůstanou. |
-| První hledání trvá několik sekund | Server načítá model až při prvním hledání; další dotazy trvají desetiny sekundy. |
+| První hledání trvá několik sekund | Server načítá model až při prvním hledání a po 15 minutách bez hledání ho uvolní; další dotazy trvají desetiny sekundy. |
 | Hledání nenajde starší znění | Databáze má historii jen od `--history-from` (výchozí 2020). `get_provision` k dřívějšímu dni vypíše znění, která databáze má. |
 
 ## Pro vývojáře

@@ -1208,6 +1208,7 @@ Popis výsledku je v oddílu Kontejner.
   - [x] Špička paměti indexeru (19,7 GB) pochází z arén glibc; obraz nastavuje `MALLOC_ARENA_MAX=8` (simulace 6,7 GB).
 - [ ] 10.7 EU, otevřené otázky 9 a 10: z Cellaru podklady o opravách aktů seznamu a dnech použitelnosti AI Actu. Návrh: opravy ukázat v `changes_since` aktu EU, text z Úředního věstníku dál od vstupu v platnost a v upozornění EU zmínit odložené použití. Implementace jen podle rozhodnutí.
 - [ ] 10.8 Po 15. 1. 2027: ověřit ustálení identifikátorů fragmentů (úkol fáze 4) a zopakovat měsíční aktualizaci nad dumpy s měsíčním odstupem.
+- [x] Server uvolní model pro dotazy po 15 minutách bez hledání (`idle_embedder`, `LAW_MODEL_IDLE_MINUTES`, `--model-idle-minutes`; 14. 12. 2026): v kontejneru nad databází s historií 2,7 GB po hledání, 1,1 GB po uvolnění, nové načtení 1,6 s. Server přes stdio tak může běžet s Claude Desktop a mezi hledáními paměť modelu nedrží.
 - [ ] 10.9 Jednotka „celý text“ (otevřená otázka 8): nový druh jednotky v `UnitKind` a v `parse_unit_label`; chunker e-Sbírky složí text znění bez paragrafu, článku a přílohy do jedné jednotky (jestli do ní patří i preambule, kterou má 688 takových znění, se ukáže na datech) a dlouhou ji rozdělí po řádcích přes `unit_splitting`; `esbirka_load.py chunk` takové znění nepřeskočí. Změřit na celé Sbírce počet znění a chunků navíc a čas vektorů; ověřit `get_provision` a `search_law` na smlouvě a na sdělení k ní.
 
 Později:
