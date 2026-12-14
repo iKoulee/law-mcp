@@ -17,3 +17,6 @@ esbirka/
 
 # Data kontejneru (compose.yaml: databáze a pracovní adresář aktualizace)
 data/
+
+# Místní doplněk compose.yaml (např. síť Open WebUI, viz README)
+compose.override.yaml

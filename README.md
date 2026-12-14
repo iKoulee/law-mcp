@@ -193,7 +193,7 @@ claude mcp add --scope user law -- docker run -i --rm -v /absolutni/cesta/k/lega
    docker inspect open-webui --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}'
    ```
 
-2. **Připojte server do té sítě.** Vedle `compose.yaml` vytvořte `compose.override.yaml` (Compose ho načte automaticky); `llm_default` nahraďte jménem sítě z kroku 1:
+2. **Připojte server do té sítě.** Vedle `compose.yaml` vytvořte `compose.override.yaml` (Compose ho načte automaticky a git ho ignoruje); `llm_default` nahraďte jménem sítě z kroku 1:
 
    ```yaml
    services:
