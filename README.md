@@ -301,6 +301,7 @@ e-Sbírka vydává dumpy každou noc. Databázi stačí aktualizovat jednou za m
 docker compose --profile update run --rm update
 ```
 
+- **Odpovědi uvádějí stáří dat.** `get_provision` a `search_law` ke dni po posledním stažení dat připíší, k jakému dni data jsou a že novely vyhlášené později v nich nejsou. Bez aktualizace jsou tedy odpovědi k dnešku čím dál méně jisté.
 - **Server běžet může.** Změny uvidí bez restartu. Restart (`docker compose restart law`) je potřeba jen po `--recreate` nebo po změně modelu.
 - **Vektory se počítají jen pro nový text.** Nová konsolidovaná znění převezmou vektory nezměněných ustanovení z předchozích znění, takže aktualizace běží na CPU desítky minut, ne hodiny.
 - **Minulá znění zůstávají.** Znění, jehož účinnost skončila, zůstane v databázi jako historie s datem konce účinnosti.

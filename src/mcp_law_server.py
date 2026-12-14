@@ -270,6 +270,10 @@ def _day(text: str) -> datetime.date:
         ) from error
 
 
+def _answer_day(library: LawLibrary, day: datetime.date) -> AnswerDay:
+    return AnswerDay(day, today(), library.data_dates())
+
+
 def _required_day(text: str) -> datetime.date:
     if not text.strip():
         raise InvalidRequestError("Zadej den jako RRRR-MM-DD.")
@@ -329,8 +333,9 @@ def search_law(query: str, top_k: int = DEFAULT_RESULTS, act: str = "", date: st
 def _search(query: str, top_k: int, act: str, date: str) -> str:
     day = _day(date)
     limit = min(max(1, top_k), MAX_RESULTS)
-    result = _get_library().search(query, day, limit, act_reference=act.strip() or None)
-    return format_search(query, day, result)
+    library = _get_library()
+    result = library.search(query, day, limit, act_reference=act.strip() or None)
+    return format_search(query, _answer_day(library, day), result)
 
 
 @mcp.tool()
@@ -355,8 +360,9 @@ def get_provision(act: str, unit: str, date: str = "") -> str:
 
 def _provision(act: str, unit: str, date: str) -> str:
     day = _day(date)
-    provision = _get_library().provision(act, unit, day)
-    return format_provision(provision, unit, AnswerDay(day, today()))
+    library = _get_library()
+    provision = library.provision(act, unit, day)
+    return format_provision(provision, unit, _answer_day(library, day))
 
 
 @mcp.tool()

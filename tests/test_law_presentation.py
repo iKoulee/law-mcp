@@ -59,6 +59,7 @@ from unit_label import UnitSelector
 from version_changes import UnitChanges
 
 OZ_2026 = OZ_ACT_VERSION  # účinné 2026-01-01 až 2026-12-31
+JUNE_FIRST = AnswerDay(day=date(2026, 6, 1), today=date(2026, 6, 1))
 ANSWER_TODAY = AnswerDay(day=date(2026, 3, 1), today=date(2026, 3, 1))
 OZ_2027 = replace(
     OZ_ACT_VERSION, version_id="cz/sb/2012/89/2027-01-01", valid_from="2027-01-01", valid_to=None
@@ -98,9 +99,11 @@ def test_unit_count_declines_the_noun() -> None:
 def test_search_result_names_the_act_label_heading_and_validity() -> None:
     result = SearchResult(act=None, hits=[Hit(row=PURCHASE_ROW, similarity=0.76)])
 
-    output = format_search("kupní smlouva", date(2026, 6, 1), result)
+    output = format_search("kupní smlouva", JUNE_FIRST, result)
 
     assert output == (
+        "Stav ke dni 1. 6. 2026 (dnes).\n"
+        "\n"
         "# Výsledky hledání: „kupní smlouva“ (účinné k 1. 6. 2026)\n"
         "\n"
         "### [1] 89/2012 Sb., § 2079 – Základní ustanovení\n"
@@ -116,7 +119,7 @@ def test_search_result_names_the_act_label_heading_and_validity() -> None:
 def test_search_result_shows_the_group_heading_and_the_part_of_a_split_unit() -> None:
     row = PURCHASE_ROW | {"group_heading": "Koupě", "part": 2, "part_count": 3}
 
-    output = format_search("koupě", date(2026, 6, 1), SearchResult(None, [Hit(row, 0.5)]))
+    output = format_search("koupě", JUNE_FIRST, SearchResult(None, [Hit(row, 0.5)]))
 
     assert "\n**Koupě**\n" in output
     assert "| část 2 ze 3 (celé ustanovení vrátí get_provision) |" in output
@@ -126,14 +129,31 @@ def test_search_result_ends_with_the_notice_of_each_source_once() -> None:
     hits = [Hit(row=PURCHASE_ROW, similarity=0.7), Hit(row=PURCHASE_ROW, similarity=0.6)]
     result = SearchResult(act=None, hits=hits, source_systems=["esbirka", "eurlex"])
 
-    output = format_search("podpis", date(2026, 6, 1), result)
+    output = format_search("podpis", JUNE_FIRST, result)
 
     assert output.count(SOURCE_NOTICES["eurlex"]) == 1
     assert output.endswith(f"---\n\n{SOURCE_NOTICES['eurlex']}")
 
 
+def test_search_result_starts_with_the_day_and_the_data_date_of_each_source_found() -> None:
+    hits = [Hit(row=PURCHASE_ROW, similarity=0.7)]
+    result = SearchResult(act=None, hits=hits, source_systems=["esbirka", "eurlex"])
+    answer_day = AnswerDay(
+        day=date(2026, 12, 14),
+        today=date(2026, 12, 14),
+        data_dates={"esbirka": "2026-12-07", "eurlex": "2026-12-14"},
+    )
+
+    output = format_search("koupě", answer_day, result)
+
+    assert output.startswith(
+        "Stav ke dni 14. 12. 2026 (dnes). Data e-Sbírky jsou ke dni 7. 12. 2026; "
+        "novely vyhlášené později v nich nejsou.\n\n# Výsledky hledání:"
+    )
+
+
 def test_empty_search_result_says_where_it_searched() -> None:
-    output = format_search("koupě", date(2026, 6, 1), SearchResult(act=OZ_ACT, hits=[]))
+    output = format_search("koupě", JUNE_FIRST, SearchResult(act=OZ_ACT, hits=[]))
 
     assert output == "Žádné výsledky pro „koupě“ v 89/2012 Sb. (účinné k 1. 6. 2026)."
 
@@ -182,6 +202,34 @@ def test_provision_of_today_names_today_first() -> None:
     output = format_provision(provision, "§ 2079", ANSWER_TODAY)
 
     assert output.startswith("Stav ke dni 1. 3. 2026 (dnes).\n\n# 89/2012 Sb.")
+
+
+def test_provision_of_a_day_after_the_data_date_says_what_the_data_lack() -> None:
+    # Novela vyhlášená po stažení dat mohla znění k pozdějšímu dni změnit.
+    provision = Provision(act=OZ_ACT, version=OZ_2026, rows=[PURCHASE_ROW])
+    answer_day = AnswerDay(
+        day=date(2026, 12, 14),
+        today=date(2026, 12, 14),
+        data_dates={"esbirka": "2026-12-07", "eurlex": "2026-12-01"},
+    )
+
+    output = format_provision(provision, "§ 2079", answer_day)
+
+    assert output.startswith(
+        "Stav ke dni 14. 12. 2026 (dnes). Data e-Sbírky jsou ke dni 7. 12. 2026; "
+        "novely vyhlášené později v nich nejsou.\n\n# 89/2012 Sb."
+    )
+
+
+def test_provision_of_a_day_the_data_cover_says_nothing_about_them() -> None:
+    provision = Provision(act=OZ_ACT, version=OZ_2026, rows=[PURCHASE_ROW])
+    answer_day = AnswerDay(
+        day=date(2021, 5, 1), today=date(2026, 12, 14), data_dates={"esbirka": "2026-12-07"}
+    )
+
+    output = format_provision(provision, "§ 2079", answer_day)
+
+    assert output.startswith("Stav ke dni 1. 5. 2021; dnes je 14. 12. 2026.\n\n# 89/2012 Sb.")
 
 
 def oz_change(day: str, kind: UnitChangeKind = UnitChangeKind.AMENDED) -> UnitChange:

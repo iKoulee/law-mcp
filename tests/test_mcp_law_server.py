@@ -473,6 +473,19 @@ def test_search_law_finds_inflected_words_with_the_full_text_search(
     assert "§ 2079" in output
 
 
+def test_search_law_after_the_data_date_names_it(
+    server: ModuleType, law_db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    build_fulltext_index(law_db)
+    monkeypatch.setattr(server, "SEARCH_METHOD", "fulltext")
+
+    output = server.search_law("kupni smlouvy", act="OZ", date="2026-12-01")
+
+    assert output.startswith(
+        "Stav ke dni 1. 12. 2026; dnes je 1. 6. 2026. Data e-Sbírky jsou ke dni 27. 11. 2026;"
+    )
+
+
 def test_failed_initialization_is_retried_on_next_call(server: ModuleType, db_path: Path) -> None:
     server.database_info()
     create_law_db(db_path)
@@ -638,6 +651,15 @@ def test_search_on_an_invalid_date_explains_the_format(server: ModuleType, law_d
 # ---------------------------------------------------------------------------
 # get_provision
 # ---------------------------------------------------------------------------
+
+
+def test_get_provision_after_the_data_date_names_it(server: ModuleType, law_db: Path) -> None:
+    output = server.get_provision("89/2012 Sb.", "§ 2079", date="2026-12-01")
+
+    assert output.startswith(
+        "Stav ke dni 1. 12. 2026; dnes je 1. 6. 2026. Data e-Sbírky jsou ke dni 27. 11. 2026; "
+        "novely vyhlášené později v nich nejsou."
+    )
 
 
 def test_get_provision_returns_the_unit_in_the_version_effective_today(
