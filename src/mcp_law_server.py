@@ -2,12 +2,15 @@
 MCP server — vyhledávání v právních předpisech zaindexovaných z e-Sbírky (Sbírka zákonů,
 Sbírka mezinárodních smluv) a z EUR-Lexu (vybrané předpisy EU).
 
-Vystavuje Claude Code nástroje:
+Vystavuje klientům MCP nástroje:
   - search_law(query, top_k, act, date)     — hledání ve zněních účinných ke dni
   - get_provision(act, unit, date)          — celé ustanovení (§, článek, příloha…)
   - find_act(query, date)                   — dohledání aktu citací, zkratkou nebo názvem
   - act_structure(act, date, heading)       — členění aktu na části, hlavy, díly…
   - changes_since(since, act, until)        — znění, která mezi dny nabyla účinnosti
+  - provision_history(act, unit)            — novely, které měnily jedno ustanovení
+  - provision_references(act, unit, direction, date)
+                                            — na co ustanovení odkazuje a co na ně
   - database_info()                         — co databáze obsahuje a k jakému dni
 
 Konfigurace (proměnné prostředí):
@@ -16,6 +19,9 @@ Konfigurace (proměnné prostředí):
                   (výchozí: http://localhost:11434)
   LAW_DEVICE      Zařízení modelu v procesu, např. cpu nebo cuda (výchozí: zvolí knihovna)
   LAW_SEARCH      Způsob hledání (výchozí: vector); přebije ho volba --search
+  LAW_MODEL_IDLE_MINUTES
+                  Po kolika minutách bez hledání se model uvolní z paměti (výchozí: 15,
+                  0 = nikdy); přebije ho volba --model-idle-minutes
 
 Dotazy se vektorizují modelem, kterým databáze vznikla (podle jejího manifestu).
 Databázi bez manifestu (ze staršího `.docx` pipeline) server nečte; tu obsluhuje
@@ -58,8 +64,9 @@ from mcp.server.transport_security import TransportSecuritySettings
 import embedding_backends
 from act_lookup import AmbiguousActError, UnknownActError
 from chunk_table import ChunkTable
-from embedding import EmbeddingBackendError, QueryEmbedder
+from embedding import EmbeddingBackendError
 from embedding_backends import BackendSettings
+from idle_embedder import IdleRelease, IdleReleasingEmbedder, ThreadScheduler, release_freed_memory
 from law_library import (
     ActOutsideDatabaseError,
     LawLibrary,
@@ -106,6 +113,9 @@ DB_PATH = Path(os.getenv("LAW_DB_PATH", "./law_db"))
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 DEVICE = os.getenv("LAW_DEVICE")
 SEARCH_METHOD = os.getenv("LAW_SEARCH", DEFAULT_SEARCH_METHOD)
+# Model pro dotazy zabírá asi 2 GB; po tolika minutách bez hledání se uvolní (0 = nikdy).
+DEFAULT_MODEL_IDLE_MINUTES = 15
+MODEL_IDLE_MINUTES = int(os.getenv("LAW_MODEL_IDLE_MINUTES", str(DEFAULT_MODEL_IDLE_MINUTES)))
 TABLE_NAME = "law_chunks"
 # Server běží dlouho a tabulku mezitím přepisuje aktualizace z jiného procesu. Bez kontroly
 # by zůstal u verze z otevření, jejíž soubory indexer při úklidu starých verzí smaže.
@@ -149,12 +159,31 @@ def _get_library() -> LawLibrary:
 
     if _library is None:
         settings = BackendSettings(ollama_host=OLLAMA_HOST, device=DEVICE)
-        _library = open_library(DB_PATH, settings, SEARCH_METHOD)
+        _library = open_library(DB_PATH, settings, SEARCH_METHOD, idle_release(MODEL_IDLE_MINUTES))
     return _library
 
 
-def open_library(db_path: Path, settings: BackendSettings, search_method: str) -> LawLibrary:
-    """Metadata, tabulka chunků a způsob hledání databáze v `db_path`."""
+def idle_release(idle_minutes: int) -> IdleRelease | None:
+    """Uvolnění modelu po `idle_minutes` minutách bez hledání; při nule zůstane model načtený."""
+    if idle_minutes == 0:
+        return None
+    return IdleRelease(
+        after=datetime.timedelta(minutes=idle_minutes),
+        scheduler=ThreadScheduler(),
+        release_memory=release_freed_memory,
+    )
+
+
+def open_library(
+    db_path: Path,
+    settings: BackendSettings,
+    search_method: str,
+    model_release: IdleRelease | None = None,
+) -> LawLibrary:
+    """Metadata, tabulka chunků a způsob hledání databáze v `db_path`.
+
+    S `model_release` se model pro dotazy po nečinnosti uvolní a při dalším hledání načte znovu.
+    """
     if not db_path.exists():
         raise UnavailableDatabaseError(
             f"Databáze {db_path} neexistuje. Postav ji nejdřív: indexer.py <chunk soubory> "
@@ -163,7 +192,9 @@ def open_library(db_path: Path, settings: BackendSettings, search_method: str) -
     store = SqliteMetadataStore(db_path / METADATA_FILE_NAME)
     manifest = _manifest(store, db_path)
     table = _open_table(db_path)
-    embedder = _LazyEmbedder(lambda: embedding_backends.reopen(manifest.embedding, settings))
+    embedder = IdleReleasingEmbedder(
+        lambda: embedding_backends.reopen(manifest.embedding, settings), model_release
+    )
     resources = SearchResources(table=table, embedder=embedder, analyzer=manifest.analyzer)
     search = _search_method(search_method, resources, db_path)
     return LawLibrary(catalog=store, chunks=ChunkTable(table), search=search)
@@ -199,19 +230,6 @@ def _search_method(name: str, resources: SearchResources, db_path: Path) -> Sear
         return SEARCH_METHODS[name](resources)
     except IncompatibleIndexError as error:
         raise UnavailableDatabaseError(f"{error} {_REBUILD_ADVICE.format(path=db_path)}") from error
-
-
-class _LazyEmbedder:
-    """Model pro dotazy se načte až při prvním hledání: trvá to a jiné nástroje ho nepotřebují."""
-
-    def __init__(self, connect: Callable[[], QueryEmbedder]) -> None:
-        self._connect = connect
-        self._embedder: QueryEmbedder | None = None
-
-    def __call__(self) -> QueryEmbedder:
-        if self._embedder is None:
-            self._embedder = self._connect()
-        return self._embedder
 
 
 # ---------------------------------------------------------------------------
@@ -465,7 +483,7 @@ def database_info() -> str:
 
 def main(arguments: list[str] | None = None) -> None:
     """Spustí MCP server s transportem a způsobem hledání zvoleným na příkazové řádce."""
-    global SEARCH_METHOD
+    global SEARCH_METHOD, MODEL_IDLE_MINUTES
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--transport", choices=["stdio", *HTTP_TRANSPORTS], default="stdio")
@@ -488,8 +506,19 @@ def main(arguments: list[str] | None = None) -> None:
         ),
     )
     parser.add_argument("--search", choices=sorted(SEARCH_METHODS), default=SEARCH_METHOD)
+    parser.add_argument(
+        "--model-idle-minutes",
+        type=_idle_minutes,
+        default=MODEL_IDLE_MINUTES,
+        metavar="MINUTY",
+        help=(
+            "Po kolika minutách bez hledání se model uvolní z paměti; další hledání ho načte "
+            f"znovu (výchozí: {MODEL_IDLE_MINUTES}, 0 = nikdy)"
+        ),
+    )
     options = parser.parse_args(arguments)
     SEARCH_METHOD = options.search
+    MODEL_IDLE_MINUTES = options.model_idle_minutes
 
     print(
         f"Spouštím MCP law server\n"
@@ -504,6 +533,13 @@ def main(arguments: list[str] | None = None) -> None:
         mcp.settings.host = options.host
         mcp.settings.transport_security = _allowing(options.allowed_host)
     mcp.run(transport=options.transport)
+
+
+def _idle_minutes(text: str) -> int:
+    minutes = int(text)
+    if minutes < 0:
+        raise argparse.ArgumentTypeError("počet minut nesmí být záporný")
+    return minutes
 
 
 def _allowing(hosts: list[str]) -> TransportSecuritySettings:

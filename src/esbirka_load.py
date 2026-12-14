@@ -58,7 +58,13 @@ from esbirka_model import (
     eli_id,
 )
 from esbirka_reference_dump import REFERENCES_DUMP, DumpReference, references_from_item
-from esbirka_scope import end_at_repeal, published_versions, select_versions
+from esbirka_scope import (
+    DEFAULT_HISTORY_FROM,
+    History,
+    VersionScope,
+    end_at_repeal,
+    published_versions,
+)
 from esbirka_version_dump import VERSIONS_DUMP, VersionRecord, version_record_from_item
 from law_model import Reference
 from unit_splitting import MAX_CHUNK_CHARS
@@ -125,9 +131,9 @@ class FragmentImport(Protocol):
     def add_references(self, references: Iterable[DumpReference]) -> int: ...
 
 
-def import_dumps(store: FragmentImport, dumps: DumpFiles, day: date) -> ImportSummary:
-    """Naplní úložiště znovu: vyhlášená znění, z nich znění v rozsahu k danému dni,
-    jejich uzly, texty a odkazy."""
+def import_dumps(store: FragmentImport, dumps: DumpFiles, scope: VersionScope) -> ImportSummary:
+    """Naplní úložiště znovu: vyhlášená znění, z nich znění v rozsahu, jejich uzly,
+    texty a odkazy."""
     dumps.require_present()
     with open_dump(dumps.versions) as stream:
         published = published_versions(
@@ -135,7 +141,7 @@ def import_dumps(store: FragmentImport, dumps: DumpFiles, day: date) -> ImportSu
         )
     # Platnost končí zrušením i u vyhlášených znění, ve výběru i v katalogu znění.
     records = end_at_repeal(published)
-    selected = select_versions(records, day)
+    selected = scope.select(records)
     store.reset()
     store.add_published(records)
     store.add_versions(selected)
@@ -326,9 +332,29 @@ def _parser(today: date) -> argparse.ArgumentParser:
         default=today,
         help="Den, ke kterému se určuje rozsah (výchozí: dnes)",
     )
+    history = importing.add_mutually_exclusive_group()
+    history.add_argument(
+        "--history-from",
+        type=date.fromisoformat,
+        default=DEFAULT_HISTORY_FROM,
+        help="Vyber i minulá znění, která byla účinná v některý den od tohoto "
+        f"(výchozí: {DEFAULT_HISTORY_FROM.isoformat()})",
+    )
+    history.add_argument(
+        "--no-history",
+        dest="history_from",
+        action="store_const",
+        const=None,
+        help="Vyber jen znění účinná ke dni rozsahu a budoucí",
+    )
+    importing.add_argument(
+        "--repealed-acts",
+        action="store_true",
+        help="Vyber do historie i znění aktů zrušených do dne rozsahu (jen s --history-from)",
+    )
     _add_store_argument(importing, help_suffix="; jeho obsah se nahradí")
     chunking = commands.add_parser(
-        "chunk", help="Zapiš soubor chunků (formát 2) každého znění v úložišti."
+        "chunk", help="Zapiš soubor chunků (formát 4) každého znění v úložišti."
     )
     _add_store_argument(chunking)
     chunking.add_argument(
@@ -400,9 +426,17 @@ def _run_acts(args: argparse.Namespace) -> None:
     print(f"Katalog aktů: {args.output}")
 
 
+def _scope(args: argparse.Namespace) -> VersionScope:
+    if args.history_from is None and args.repealed_acts:
+        _fail("Zrušené akty se vybírají jen do historie: --repealed-acts nejde s --no-history.")
+    if args.history_from is None:
+        return VersionScope(args.date)
+    return VersionScope(args.date, History(args.history_from, args.repealed_acts))
+
+
 def _run_import(store: SqliteFragmentStore, args: argparse.Namespace) -> None:
     try:
-        summary = import_dumps(store, DumpFiles.in_directory(args.dumps), args.date)
+        summary = import_dumps(store, DumpFiles.in_directory(args.dumps), _scope(args))
     except MissingDumpError as error:
         _fail(str(error))
     print(

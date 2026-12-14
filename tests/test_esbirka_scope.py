@@ -12,6 +12,7 @@ import pytest
 from conftest import DUMP_FIXTURES
 from esbirka_model import IRI_BASE, PROMULGATED_VERSION_SUFFIX, Version
 from esbirka_scope import (
+    History,
     ScopeSummary,
     end_at_repeal,
     main,
@@ -72,6 +73,25 @@ def test_select_versions_adds_the_promulgated_future_versions() -> None:
     assert select_versions([current, future], DAY) == [current, future]
 
 
+def test_select_versions_adds_the_past_versions_in_force_since_the_start_of_history() -> None:
+    older = record("2013-01-01", "2013-12-31")
+    past = record("2014-01-01", "2025-12-31")
+    current = record("2026-01-01")
+
+    selected = select_versions([older, past, current], DAY, History(date(2014, 6, 1)))
+
+    assert selected == [past, current]
+
+
+def test_select_versions_adds_no_promulgated_text_of_a_consolidated_act_to_history() -> None:
+    text = promulgated("2014-01-01")
+    current = record("2026-01-01")
+
+    selected = select_versions([text, current], DAY, History(date(2014, 1, 1)))
+
+    assert selected == [current]
+
+
 def test_select_versions_of_a_treaty_picks_its_promulgated_version() -> None:
     treaty = promulgated("2000-01-05", act="sm/2000/1")
 
@@ -109,6 +129,26 @@ def test_select_versions_skips_an_act_repealed_by_the_day() -> None:
     repealed = replace(record("2026-01-01"), repealed_on="2026-07-01")
 
     assert select_versions([repealed], DAY) == []
+
+
+def test_select_versions_with_repealed_acts_adds_their_versions_in_force_since_the_start() -> None:
+    older = replace(record("2019-01-01", "2019-12-31"), repealed_on="2021-01-01")
+    last = replace(record("2020-01-01", "2020-12-31"), repealed_on="2021-01-01")
+
+    selected = select_versions([older, last], DAY, History(date(2020, 1, 1), repealed_acts=True))
+
+    assert selected == [last]
+
+
+def test_select_versions_with_repealed_acts_adds_the_text_of_an_act_never_consolidated() -> None:
+    text = promulgated("2010-05-01", act="sm/2010/5")
+    repealed = replace(
+        text, version=replace(text.version, valid_to="2020-06-30"), repealed_on="2020-07-01"
+    )
+
+    selected = select_versions([repealed], DAY, History(date(2020, 1, 1), repealed_acts=True))
+
+    assert selected == [repealed]
 
 
 def test_select_versions_skips_a_repealed_act_whose_promulgated_version_lacks_the_repeal() -> None:

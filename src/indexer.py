@@ -53,7 +53,7 @@ import argparse
 import sys
 import time
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -256,24 +256,64 @@ def _merge_chunks(chunk_files: dict[Path, ChunkFile]) -> list[dict[str, Any]]:
     """Chunky všech souborů v daném pořadí; z chunků se stejným `id` zůstane první."""
     all_chunks: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
-
     for path, chunk_file in chunk_files.items():
-        chunks = _chunks_with_their_version(chunk_file)
-
-        duplicates = 0
-        for chunk in chunks:
-            if chunk["id"] in seen_ids:
-                duplicates += 1
-                continue
-            seen_ids.add(chunk["id"])
-            all_chunks.append(chunk)
-
-        print(
-            f"  {path.name}: {len(chunks)} chunků"
-            + (f" ({duplicates} duplikátů přeskočeno)" if duplicates else "")
-        )
-
+        duplicates = _duplicates(chunk_file, seen_ids)
+        _report_file(path, chunk_file, duplicates)
+        all_chunks.extend(_unique_chunks(chunk_file, duplicates))
     return all_chunks
+
+
+ChunkFileReader = Callable[[Path], ChunkFile]
+
+
+@dataclass(frozen=True)
+class _InputFile:
+    """Soubor vstupu a pořadí jeho chunků (od 0), jejichž `id` měl už dřívější soubor."""
+
+    path: Path
+    duplicates: frozenset[int]
+
+
+def _survey(paths: list[Path], read: ChunkFileReader) -> dict[str, list[_InputFile]]:
+    """Přečte celý vstup a vrátí jeho soubory po zněních, v pořadí prvního souboru znění.
+
+    Vadný soubor se tak odmítne dřív, než se v databázi cokoli změní. Chunky se
+    nedrží: znění se přečte znovu, až se zapisuje, takže v paměti je vždy jen jedno.
+    """
+    by_version: dict[str, list[_InputFile]] = {}
+    seen_ids: set[str] = set()
+    for path in paths:
+        chunk_file = read(path)
+        duplicates = _duplicates(chunk_file, seen_ids)
+        _report_file(path, chunk_file, duplicates)
+        version_files = by_version.setdefault(chunk_file.version.version_id, [])
+        version_files.append(_InputFile(path, duplicates))
+    return by_version
+
+
+def _duplicates(chunk_file: ChunkFile, seen_ids: set[str]) -> frozenset[int]:
+    """Pořadí chunků souboru, jejichž `id` už je mezi `seen_ids`; doplní do nich ostatní."""
+    duplicates: set[int] = set()
+    for position, chunk in enumerate(chunk_file.chunks):
+        if chunk["id"] in seen_ids:
+            duplicates.add(position)
+        seen_ids.add(chunk["id"])
+    return frozenset(duplicates)
+
+
+def _unique_chunks(chunk_file: ChunkFile, duplicates: frozenset[int]) -> list[dict[str, Any]]:
+    return [
+        chunk
+        for position, chunk in enumerate(_chunks_with_their_version(chunk_file))
+        if position not in duplicates
+    ]
+
+
+def _report_file(path: Path, chunk_file: ChunkFile, duplicates: frozenset[int]) -> None:
+    print(
+        f"  {path.name}: {len(chunk_file.chunks)} chunků"
+        + (f" ({len(duplicates)} duplikátů přeskočeno)" if duplicates else "")
+    )
 
 
 def _chunks_with_their_version(chunk_file: ChunkFile) -> list[dict[str, Any]]:
@@ -346,6 +386,7 @@ def index(
     act_catalogs: Sequence[ActCatalog] = (),
     version_grace: timedelta = VERSION_GRACE,
     migrations: Sequence[Migration] = MIGRATIONS,
+    read: ChunkFileReader = read_chunk_file,
 ) -> IndexSummary:
     """
     Zaindexuje chunky do LanceDB a vrátí souhrn toho, co se změnilo.
@@ -373,13 +414,13 @@ def index(
         version_grace: Jak dlouho po zápisu zůstane verze tabulky, kterou zápis vystřídal,
             aby ji mohl dočíst dotaz serveru, který začal před ním.
         migrations: Kroky migrace metadat; existující databázi se doplní ty, které nemá.
+        read: Čte soubor chunků; každý se čte dvakrát, při kontrole vstupu a při zápisu.
     """
     _require_one_per_source(catalogs)
     _require_one_per_source(act_catalogs)
-    print("\n1) Načítám chunky...")
-    chunk_files = _read_chunk_files(chunk_paths)
-    chunks = _without_skipped(_merge_chunks(chunk_files), skip_units)
-    print(f"   Celkem ke zpracování: {len(chunks)} chunků")
+    print("\n1) Kontroluji soubory chunků...")
+    files_by_version = _survey(chunk_paths, read)
+    print(f"   Celkem znění: {len(files_by_version)}")
 
     print(f"\n2) Připojuji LanceDB ({db_path})...")
     store = SqliteMetadataStore(db_path / METADATA_FILE_NAME, migrations)
@@ -389,12 +430,9 @@ def index(
         table = _open_existing_table(db, store, manifest, db_path)
     else:
         table = _recreate_table(db, store, manifest)
-    by_version = _by_version(_version_ids(chunk_files.values()), chunks)
     # Neúplný katalog se odmítne dřív, než se v databázi cokoli změní.
-    review = _review_catalogs(catalogs, store, set(by_version), allowed_withdrawals)
+    review = _review_catalogs(catalogs, store, set(files_by_version), allowed_withdrawals)
 
-    # Akt a znění se zapisují před chunky, aby žádný chunk nezůstal bez svého znění.
-    _register_versions(store, chunk_files.values())
     if aliases is not None:
         store.replace_aliases(aliases)
     for act_catalog in act_catalogs:
@@ -402,14 +440,20 @@ def index(
     chunk_table = ChunkTable(table)
     print(f"   Tabulka má {chunk_table.count_rows()} záznamů.")
     stored = chunk_table.fingerprints()
-    changed = _changed_versions(stored, by_version)
     writer = _VersionWriter(model, chunk_table, stored, batch_size)
-    _write_versions(writer, changed)
+    version_input = _VersionInput(read, store, skip_units)
+    print("\n3) Zapisuji znění, která se od databáze liší...")
+    changed = [
+        version_id
+        for version_id, files in files_by_version.items()
+        if writer.write_if_changed(version_id, version_input.chunks(files))
+    ]
+    print(f"   Zapsaná znění: {len(changed)}")
     _apply_review(review, store, chunk_table)
     summary = IndexSummary(
         new=[version_id for version_id in changed if version_id not in stored],
         changed=[version_id for version_id in changed if version_id in stored],
-        unchanged=len(by_version) - len(changed),
+        unchanged=len(files_by_version) - len(changed),
         revalidated=[version.version_id for version in review.revalidated],
         withdrawn=[version.version_id for version in review.withdrawn],
         embedded=writer.embedded,
@@ -471,16 +515,29 @@ def _recreate_table(db: Any, store: ManifestStore, manifest: Manifest) -> Any:
     return db.create_table(TABLE_NAME, schema=schema, mode="create")
 
 
-def _version_ids(chunk_files: Iterable[ChunkFile]) -> list[str]:
-    return [chunk_file.version.version_id for chunk_file in chunk_files]
+class _VersionInput:
+    """Chunky jednoho znění ze vstupu, přečtené znovu až při jeho zápisu."""
 
+    def __init__(
+        self, read: ChunkFileReader, registry: VersionRegistry, skip_units: set[UnitRef] | None
+    ) -> None:
+        self._read = read
+        self._registry = registry
+        self._skip_units = skip_units
 
-def _write_versions(writer: _VersionWriter, changed: dict[str, list[dict[str, Any]]]) -> None:
-    if not changed:
-        return
-    print(f"\n3) Generuji embeddingy a ukládám znění ({len(changed)})...")
-    for version_id, version_chunks in changed.items():
-        writer.write(version_id, version_chunks)
+    def chunks(self, files: list[_InputFile]) -> list[dict[str, Any]]:
+        """Chunky znění ze všech jeho souborů; akt a znění se přitom zaregistrují.
+
+        Akt a znění se zapisují před chunky, aby žádný chunk nezůstal bez svého znění.
+        """
+        chunk_files = [self._read(file.path) for file in files]
+        _register_versions(self._registry, chunk_files)
+        chunks = [
+            chunk
+            for file, chunk_file in zip(files, chunk_files, strict=True)
+            for chunk in _unique_chunks(chunk_file, file.duplicates)
+        ]
+        return _without_skipped(chunks, self._skip_units)
 
 
 def _require_one_per_source(catalogs: Sequence[SourceCatalog]) -> None:
@@ -540,9 +597,7 @@ def _without_skipped(
 ) -> list[dict[str, Any]]:
     if not skip_units:
         return chunks
-    kept = [c for c in chunks if _unit_ref(c) not in skip_units]
-    print(f"   Přeskočeno {len(chunks) - len(kept)} chunků dle skip_units")
-    return kept
+    return [c for c in chunks if _unit_ref(c) not in skip_units]
 
 
 def _require_manifest(store: ManifestStore, required: Manifest, db_path: Path) -> None:
@@ -599,29 +654,6 @@ def _register_versions(registry: VersionRegistry, chunk_files: Iterable[ChunkFil
         )
 
 
-def _changed_versions(
-    stored: dict[str, VersionFingerprint], by_version: dict[str, list[dict[str, Any]]]
-) -> dict[str, list[dict[str, Any]]]:
-    """Chunky znění, jejichž řádky v tabulce chybí nebo se od vstupu liší, po zněních."""
-    changed = {
-        version_id: version_chunks
-        for version_id, version_chunks in by_version.items()
-        if _fingerprint(version_chunks) != stored.get(version_id, {})
-    }
-    print(f"   Znění k zápisu: {len(changed)}")
-    return changed
-
-
-def _by_version(
-    version_ids: Iterable[str], chunks: list[dict[str, Any]]
-) -> dict[str, list[dict[str, Any]]]:
-    """Chunky po zněních; znění, ze kterého po přeskočení nic nezbylo, má prázdný seznam."""
-    by_version: dict[str, list[dict[str, Any]]] = {version_id: [] for version_id in version_ids}
-    for chunk in chunks:
-        by_version[chunk["version_id"]].append(chunk)
-    return by_version
-
-
 def _fingerprint(version_chunks: list[dict[str, Any]]) -> VersionFingerprint:
     return {chunk["id"]: RowFingerprint.of(_columns(chunk)) for chunk in version_chunks}
 
@@ -643,12 +675,20 @@ class _VersionWriter:
         self._model = model
         self._table = chunk_table
         self._batch_size = batch_size
+        self._stored = stored
         self._known_hashes = {
             row.content_hash for version in stored.values() for row in version.values()
         }
         self.embedded = 0  # spočítané vektory
         self.reused = 0  # chunky, které dostaly uložený vektor
         self.truncated: list[str] = []  # chunky, jejichž text model zkrátil
+
+    def write_if_changed(self, version_id: str, chunks: list[dict[str, Any]]) -> bool:
+        """Zapíše znění, jehož řádky v tabulce chybí nebo se od vstupu liší; vrátí, jestli psal."""
+        if _fingerprint(chunks) == self._stored.get(version_id, {}):
+            return False
+        self.write(version_id, chunks)
+        return True
 
     def write(self, version_id: str, chunks: list[dict[str, Any]]) -> None:
         hashes = {chunk["content_hash"] for chunk in chunks}

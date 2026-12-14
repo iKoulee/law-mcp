@@ -501,7 +501,7 @@ Omezení:
 Zavedeno 2. 12. 2026. `src/esbirka_load.py` naplní Sbírku ve dvou krocích:
 
 - **`import`** vybere z dumpu 001 znění v rozsahu (`esbirka_scope.py`) a do pracovního úložiště `fragments.sqlite` (`src/esbirka_fragment_store.py`) uloží jen jejich uzly z dumpu 003 a jen texty, na které tyto uzly odkazují, z dumpu 004. Od 13. 12. 2026 uloží i odkazy jejich jednotek z dumpu 008 (viz Odkazy mezi ustanoveními). Úložiště je kopie vstupních dat mimo databázi indexu (rozhodnuto 2. 12. 2026): jde zahodit a postavit znovu, každý import ho naplní celé znovu. Dřív než cokoli smaže, ověří, že jsou všechny dumpy na místě.
-- **`chunk`** složí z každého uloženého znění soubor chunků ve formátu 2 (`sb_2012_89_2026-01-01.json`, vyhlášené znění `sm_2000_1_0000-00-00.json`) stejnými funkcemi jako `chunker_esbirka.py`, včetně oprav dat. Indexuje se pak `indexer.py` (rozhodnuto 2. 12. 2026: výstupem jsou soubory, ne rovnou index). Znění bez textu, bez jednotek nebo se dvěma jednotkami na jedné cestě uzlu přeskočí a vypíše s důvodem na chybový výstup, takže jedno vadné znění naplnění nezastaví.
+- **`chunk`** složí z každého uloženého znění soubor chunků (od kroku 10.5 ve formátu 4, viz Odkazy mezi ustanoveními; `sb_2012_89_2026-01-01.json`, vyhlášené znění `sm_2000_1_0000-00-00.json`) stejnými funkcemi jako `chunker_esbirka.py`, včetně oprav dat. Indexuje se pak `indexer.py` (rozhodnuto 2. 12. 2026: výstupem jsou soubory, ne rovnou index). Znění bez textu, bez jednotek nebo se dvěma jednotkami na jedné cestě uzlu přeskočí a vypíše s důvodem na chybový výstup, takže jedno vadné znění naplnění nezastaví.
 - Strom znění skládá ze surových fragmentů stejná funkce jako u SPARQL (`esbirka_fragments.fragment_tree`). Test na výřezech skutečných dumpů ověřuje, že smlouva 1/2000 dá z dumpů stejný strom i stejný soubor chunků jako z nahraných odpovědí SPARQL.
 
 Běh nad dumpy z 2. 12. 2026 (`--date 2026-12-02`, výchozí `--max-chars 8000`):
@@ -564,7 +564,7 @@ Ověřeno 4. 12. 2026 jen na výřezech dumpů a s falešným modelem: druhý b�
 Omezení:
 
 - **Měsíční odstup ověřený není.** Dumpy z různých dnů (8. a 11. 12. 2026) přepočítaly 141 vektorů za 14 minut; jak se čísla mění s měsíčním odstupem, ukáže krok 10.8.
-- **Indexer načte všechny soubory chunků naráz** (u celé Sbírky 835 MB JSON), dřív než cokoli smaže. Celý běh `law_update.py` nad celou Sbírkou má špičku 8,5 GiB; pro historii znění je to podmínka indexeru po souborech (krok 10.6).
+- **Indexer držel všechny soubory chunků v paměti** (u celé Sbírky 835 MB JSON) a celý běh `law_update.py` nad celou Sbírkou měl špičku 8,5 GiB. Od kroku 10.6 čte znění po souborech a obraz nastavuje `MALLOC_ARENA_MAX=8` (viz Historie znění).
 - **Platnost ze souboru má přednost před katalogem.** Katalog posuzuje jen znění mimo vstup; soubor i katalog vznikají ze stejného dumpu, takže se neliší.
 - **Zrušený akt** zůstává v indexu s platností, kterou má jeho poslední znění v dumpu 001. Od kroku 10.3 (13. 12. 2026) končí každé znění zrušeného aktu bez konce účinnosti, které začalo před zrušením, den před zrušením; den zrušení bere `import` z nejnovějšího znění aktu (`esbirka_scope.end_at_repeal`), takže soubory chunků i katalog znění dávají znění stejnou platnost. Znění, které podle dumpu začalo až po zrušení aktu (3 akty v rozsahu, např. 266/2006 Sb.), zůstává beze změny, a konec, který e-Sbírka uvádí, se nepřepisuje, ani když je po zrušení (103/1971 Sb., 270/2024 Sb.).
   - Změřeno na dumpu 001 z 11. 12. 2026: ze 16 298 zrušených aktů (6 965 v typech rozsahu) má poslední konsolidované znění ukončené den před zrušením 15 502; e-Sbírka konsolidovaná znění ukončuje sama (452/2024 Sb. ukončila 13. 12. 2026, den před zrušením). Bez konce zůstávají vyhlášená znění, která podle konvence e-Sbírky nekončí nikdy: 16 284 v katalogu znění, z toho 781 aktů má jen vyhlášené znění. V databázi celé Sbírky to byla dvě znění: 242/2026 Sb. a 244/2026 Sb., nové zákony s časově omezenou platností (zrušeny k 31. 12. 2028 a 31. 12. 2029).
@@ -606,7 +606,7 @@ Zavedeno 6. 12. 2026 (fáze 6, první část). Server odpovídá přes `LawLibra
 
 **Omezení.**
 
-- **Historie je jen to, co databáze má.** Znění účinné k minulému dni server najde, jen když ho indexer kdysi zaindexoval. Výběr rozsahu bere znění účinné ke dni importu a budoucí znění, starší historie tedy začíná dnem prvního naplnění.
+- **Historie je jen to, co databáze má.** Znění účinné k minulému dni server najde, jen když ho indexer zaindexoval: od kroku 10.6 jsou to znění účinná od začátku historie (výchozí 1. 1. 2020, viz Historie znění). K dřívějšímu dni server vypíše znění, která databáze má.
 - **Srovnání jednotek** v `changes_since` potřebuje obě znění. Když jedno chybí, server vypíše jen seznam znění a řekne, proč jednotky nesrovnal.
 - **Akty mimo databázi** (novely, zrušené předpisy, úřední list) server zná jen z katalogu: název, citaci a vazby novel. Jejich text nemá.
 - **Názvy aktů ze SPARQL** jsou prázdné. Akt, jehož soubor chunků vznikl přes `chunker_esbirka.py`, najde `find_act` podle slov jen s katalogem (`--acts`); jinak jen citací, identifikátorem nebo aliasem.
@@ -724,6 +724,63 @@ Zavedeno 13. 12. 2026 (fáze 10, krok 10.5). Znění nese odkazy svých jednotek
 - Předpisy EU jmenuje e-Sbírka vlastním identifikátorem, který se neshoduje s identifikátorem aktu z EUR-Lexu. Takový cíl se ukáže identifikátorem a citací z textu, ne jako akt databáze.
 - Odkazy na jednotku se hledají jen ve zněních, která databáze má (viz Historie je jen to, co databáze má).
 - Jednotka se jmenuje číslem z cesty uzlu jako u historie ustanovení: článek číslovaný římsky má arabské číslo.
+
+## Historie znění
+
+Zavedeno 13. 12. 2026 (fáze 10, krok 10.6, otevřená otázka 1). Databáze nese vedle znění účinných dnes a budoucích i minulá znění, takže server odpovídá k minulému dni nad zněním, které tehdy platilo.
+
+- **Rozsah:** `esbirka_scope.History(since, repealed_acts)`.
+  - K výběru (`VersionScope`) přidá minulá konsolidovaná znění aktů v rozsahu, která byla účinná v některý den od začátku historie.
+  - Vyhlášené znění přidá jen u aktu bez konsolidovaných znění (smlouvy), stejně jako u účinného znění.
+  - S `repealed_acts` vybere i akty zrušené do dne výběru, s jejich zněními od začátku historie. Jejich platnost končí dnem před zrušením (viz Zrušené akty).
+- **Rozhodnuto 13. 12. 2026:** historie od 1. 1. 2020 bez zrušených aktů (`DEFAULT_HISTORY_FROM`). Rozsah je nastavitelný, takže databáze se dá přegenerovat:
+  - `law_update.py` (i `esbirka_load.py import`) bere `--history-from DEN`, `--no-history` a `--repealed-acts`.
+  - Dřívější začátek nebo zrušené akty doplní další běh: indexer přidá nová znění a vektory spočítá jen pro texty, které databáze nemá.
+  - Pozdější začátek nebo vynechání zrušených aktů potřebuje `--recreate`. Znění, která ze vstupu vypadnou, zůstávají v databázi jako historie a katalog je nemaže, protože je e-Sbírka dál vyhlašuje.
+  - Historie je součást rozsahu každého běhu, takže ji měsíční aktualizace zachová. Výchozí začátek je pevné datum, ne „posledních N let“, aby se rozsah s měsícem neposouval.
+- **Indexer po souborech:** indexer dřív držel celý vstup v paměti (835 MB JSON celé Sbírky, špička aktualizace 8,5 GiB). Teď vstup nejdřív celý přečte a zkontroluje, ale zapamatuje si jen, které soubory patří ke kterému znění. Soubory znění přečte znovu, až ho zapisuje, takže vadný soubor dál nic nezmění a v paměti je jen jedno znění.
+
+**Změřeno na dumpech z 11. 12. 2026** (dump 001 a celý dump 003, 4 min; rozsah k 13. 12. 2026). Nové vektory jsou odhad: jednotky znění, které dnešní rozsah nemá, podle otisku jejich fragmentů z dumpu 003, navýšené o 5 %, o které otisk podhodnocuje dnešní rozsah (139 tis. proti 146 tis. spočítaným vektorům). Velikosti jsou přepočtené z dnešní databáze: 16,4 kB na řádek tabulky, 5,25 kB souborů chunků na jednotku, 424 B na text a 190 B na uzel ve `fragments.sqlite`. Čas na GPU počítá s rychlostí prvotního naplnění, 16 textů za sekundu.
+
+| Rozsah | Akty | Znění | Jednotky | Různé texty (fragment-id) | Nové vektory | GPU | Databáze | Soubory chunků | `fragments.sqlite` |
+|---|---|---|---|---|---|---|---|---|---|
+| Dnes (bez historie) | 8 224 | 8 505 | 178 tis. | 1,93 mil. | – | – | 3,0 GB | 0,9 GB | 1,3 GB |
+| Od 2020 | 8 224 | 13 157 | 559 tis. | 2,08 mil. | 37 tis. | 40 min | 9,4 GB | 2,9 GB | 2,1 GB |
+| Od 2020 se zrušenými | 9 777 | 14 979 | 584 tis. | 2,32 mil. | 55 tis. | 1 h | 9,9 GB | 3,1 GB | 2,3 GB |
+| Od 2014 | 8 224 | 16 244 | 811 tis. | 2,20 mil. | 59 tis. | 1 h | 13,7 GB | 4,3 GB | 2,6 GB |
+| Od 2014 se zrušenými | 10 222 | 19 081 | 866 tis. | 2,56 mil. | 88 tis. | 1,5 h | 14,6 GB | 4,5 GB | 2,9 GB |
+| Vše (od 1918) | 8 224 | 23 439 | 1,32 mil. | 2,47 mil. | 112 tis. | 2 h | 22 GB | 6,9 GB | 3,6 GB |
+| Vše se zrušenými | 15 162 | 40 683 | 1,92 mil. | 4,06 mil. | 292 tis. | 5 h | 32 GB | 10 GB | 5,4 GB |
+
+- **Databáze roste řádky, ne vektory.** Každá jednotka každého znění má vlastní řádek s textem a vektorem i tehdy, když vektor převzala. Historie od 2020 má třikrát víc jednotek než dnešní rozsah, ale jen o čtvrtinu víc různých textů.
+- **Zrušené akty** přidají u historie od 2020 1 553 aktů. Většina zrušených aktů skončila před rokem 2014: celá historie se zrušenými má o 6 938 aktů a 17 tis. znění víc.
+
+**Ověřeno 13. 12. 2026 naplněním historie od 2020** nad kopií databáze z kroku 10.5 (celá Sbírka a šest aktů EU, dumpy z 11. 12. 2026). Běh `law_update.py --no-download --device cuda` v obrazu `cuda` z větve kroku na RTX 4070:
+
+- **Výběr a skládání:** 13 157 znění (6,09 mil. uzlů, 2,08 mil. textů, 1,44 mil. odkazů), 12 028 souborů chunků s 582 714 chunky. Přeskočeno 1 129 znění bez jednotek (dosud 1 128; viz otevřená otázka 8).
+- **Indexer:** 4 646 nových znění, 7 388 beze změny, žádné změněné ani stažené. Spočítáno 34 049 vektorů (odhad 37 tis.), převzato 366 827. Sedm chunků model zkrátil na kontext (dlouhé přílohy, např. 134/1998 Sb. k 1. 1. 2023). Tabulka má 583 840 řádků.
+- **Velikosti** podle odhadu: databáze 9,2 GB (odhad 9,4), soubory chunků 3,0 GB (2,9), `fragments.sqlite` 2,2 GB (2,1).
+- **Čas:** 1 h 50 min. Import 8 min, chunk 3 min, katalog aktů 1 min, embedding 57 min, zbytek zápis 4 646 znění a indexy. Embedding běžel asi 10 textů za sekundu, ne 16 jako při prvotním naplnění: indexer vektorizuje po zněních a nové znění historie má v průměru jen 11 nových textů, takže dávky GPU jsou malé.
+- **Paměť: špička 19,7 GB** (prvotní naplnění bez historie 4,6 GB).
+  - Import, chunk a katalog aktů zvlášť zůstaly pod 0,5 GB. Otisky, zhutnění, fulltextový a ANN index nad hotovou tabulkou pod 2,1 GB.
+  - Paměť rostla se zápisy znění. Simulace bez modelu (stejných 4 646 znění znovu přečtených a zapsaných přes `ChunkTable`) narostla na 12,4 GB a kolem 3 000 zápisů se ustálila.
+  - Omezení cache LanceDB (`lancedb.Session` s 256 MB pro indexy i metadata) nepomohlo: 5,4 GB po 1 500 zápisech proti 4,8 GB bez něj.
+  - Pomohlo omezení arén glibc: vlákna LanceDB dostávají vlastní arény (až osm na jádro) a uvolněná paměť v nich zůstává. Po 1 500 zápisech:
+
+    | `MALLOC_ARENA_MAX` | Paměť | Čas zápisů |
+    |---|---|---|
+    | výchozí | 4,8 GB | 679 s |
+    | 8 | 2,8 GB | 770 s |
+    | 2 | 1,8 GB | 1 141 s |
+
+  - S osmi arénami měla celá simulace (4 646 zápisů, zhutnění a indexy) špičku 6,7 GB a zápisy trvaly o 20 % déle. Obraz proto nastavuje `MALLOC_ARENA_MAX=8`; s modelem (asi 3 GB) se špička naplnění odhaduje na 10 GB. Celé naplnění s tímto nastavením znovu změřené není.
+- **Server** nad naplněnou kopií (obraz `cpu`, stdio):
+  - `get_provision` § 6 zákona o DPH k 1. 1. 2021 vrátí znění od 1. 1. 2021 do 30. 9. 2021 s limitem obratu 1 000 000 Kč, bez data znění od 1. 1. 2026.
+  - `changes_since` zákoníku práce za rok 2023 ukáže tři znění s novelami 167/2023, 281/2023 a 413/2023 Sb. a 37 změněných a nových paragrafů s novelami.
+  - `search_law` v zákoně o DPH k 1. 6. 2021 hledá ve znění od 1. 1. 2021.
+  - `get_provision` OZ k 1. 1. 2015 odpoví, že znění chybí, a vypíše znění od 1. 12. 2018 (účinné 1. 1. 2020) dál.
+  - `database_info`: 7 102 aktů, 12 034 znění.
+- **Doba hledání** (vektorové hledání na CPU včetně vektoru dotazu, medián šesti dotazů; obě databáze měřené střídavě dvakrát): bez historie 116–140 ms, s historií 126–151 ms, k dnešku i k 1. 3. 2020. Filtr podle platnosti před ANN se třemi násobky řádků prakticky nezpomalí.
 
 ## Způsoby hledání
 
@@ -859,7 +916,7 @@ Omezení:
 
 ## Otevřené otázky
 
-1. **Historie znění:** server od fáze 6 odpovídá k zadanému dni nad zněními, která databáze má (viz Server). Rozhodnuto 13. 12. 2026 dotáhnout i znění starší než první naplnění; jak hluboko a jestli i u zrušených aktů, se rozhodne podle měření (fáze 10, krok 10.6).
+1. **Historie znění:** server od fáze 6 odpovídá k zadanému dni nad zněními, která databáze má (viz Server). Rozhodnuto 13. 12. 2026 dotáhnout i znění starší než první naplnění, a podle měření od 1. 1. 2020 bez zrušených aktů, s nastavitelným začátkem a zrušenými akty (viz Historie znění).
 2. **Embedding model:** rozhodnuto 2. 12. 2026: `BAAI/bge-m3` přes sentence-transformers (viz Rozhodnutí o modelu). Změna modelu znamená přepočítat celý index.
 3. **Ollama:** rozhodnuto 9. 12. 2026 s fází 8: zůstává volitelným backendem a do kontejneru se nepřibaluje. Výchozí je od 2. 12. 2026 embedding v procesu; databázi postavenou přes Ollamu kontejner obslouží jen s `OLLAMA_HOST` mířícím na Ollamu mimo něj. Backend drží uložené záznamy měření z Ollamy opakovatelné.
 4. **Skupinové nadpisy:** heuristika (nadpis platí do dalšího nadpisu, do paragrafu s vlastním nadpisem nebo do konce nadřazeného prvku) sedí na Ústavě přesně: prezident Čl. 54–66, vláda Čl. 67–80, Ústavní soud Čl. 83–89, soudy Čl. 90–96. Otevřených zůstává 19 míst (13 v OZ, 6 v ZOK).
@@ -1142,14 +1199,16 @@ Popis výsledku je v oddílu Kontejner.
   - Odkazy cestují tabulkou `unit_reference` ve `fragments.sqlite` a souborem chunků ve formátu 4 do tabulky `unit_reference` v `metadata.sqlite` (revize metadat 3).
   - `LawLibrary.references` a nástroj `provision_references` (`outgoing`, `incoming`, bez jednotky odkazy na předpis jako celek); `get_provision` uvádí počet odkazů.
   - `law_update.py` stahuje i dump 008.
-- [ ] 10.6 Historie znění:
-  - [ ] Změřit pro hranice „všechna znění“, „od 1. 1. 2014“ a „od 1. 1. 2020“, zvlášť pro akty v rozsahu a se zrušenými akty: znění, jednotky, různé texty (podle `fragment-id` v dumpu 003), odhad vektorů a času na GPU, velikost `fragments.sqlite`, souborů chunků a databáze.
-  - [ ] Rozhodnout hranici a zrušené akty (otevřená otázka 1).
-  - [ ] Indexer po souborech.
-  - [ ] Volba rozsahu v `esbirka_scope` (`--history-from`, případně zrušené akty) přes `esbirka_load.py` a `law_update.py`.
-  - [ ] Naplnit na GPU nad kopií databáze a ověřit server k minulým dnům (např. OZ k 1. 1. 2015).
+- [x] 10.6 Historie znění:
+  - [x] Změřit pro hranice „všechna znění“, „od 1. 1. 2014“ a „od 1. 1. 2020“, zvlášť pro akty v rozsahu a se zrušenými akty (13. 12. 2026, viz Historie znění).
+  - [x] Rozhodnout hranici a zrušené akty (otevřená otázka 1): od 1. 1. 2020 bez zrušených aktů, nastavitelné (13. 12. 2026).
+  - [x] Indexer po souborech: vstup se zkontroluje celý, znění se čte znovu až při zápisu.
+  - [x] Volba rozsahu v `esbirka_scope` (`History`, `VersionScope`, `DEFAULT_HISTORY_FROM`) přes `esbirka_load.py import` a `law_update.py` (`--history-from`, `--no-history`, `--repealed-acts`, v `law_update.py` i `--recreate`).
+  - [x] Naplnit na GPU nad kopií databáze a ověřit server k minulým dnům (13. 12. 2026: 1 h 50 min, 34 049 vektorů; viz Historie znění).
+  - [x] Špička paměti indexeru (19,7 GB) pochází z arén glibc; obraz nastavuje `MALLOC_ARENA_MAX=8` (simulace 6,7 GB).
 - [ ] 10.7 EU, otevřené otázky 9 a 10: z Cellaru podklady o opravách aktů seznamu a dnech použitelnosti AI Actu. Návrh: opravy ukázat v `changes_since` aktu EU, text z Úředního věstníku dál od vstupu v platnost a v upozornění EU zmínit odložené použití. Implementace jen podle rozhodnutí.
 - [ ] 10.8 Po 15. 1. 2027: ověřit ustálení identifikátorů fragmentů (úkol fáze 4) a zopakovat měsíční aktualizaci nad dumpy s měsíčním odstupem.
+- [x] Server uvolní model pro dotazy po 15 minutách bez hledání (`idle_embedder`, `LAW_MODEL_IDLE_MINUTES`, `--model-idle-minutes`; 14. 12. 2026): v kontejneru nad databází s historií 2,7 GB po hledání, 1,1 GB po uvolnění, nové načtení 1,6 s. Server přes stdio tak může běžet s Claude Desktop a mezi hledáními paměť modelu nedrží.
 - [ ] 10.9 Jednotka „celý text“ (otevřená otázka 8): nový druh jednotky v `UnitKind` a v `parse_unit_label`; chunker e-Sbírky složí text znění bez paragrafu, článku a přílohy do jedné jednotky (jestli do ní patří i preambule, kterou má 688 takových znění, se ukáže na datech) a dlouhou ji rozdělí po řádcích přes `unit_splitting`; `esbirka_load.py chunk` takové znění nepřeskočí. Změřit na celé Sbírce počet znění a chunků navíc a čas vektorů; ověřit `get_provision` a `search_law` na smlouvě a na sdělení k ní.
 
 Později:

@@ -15,9 +15,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any, Protocol, cast
@@ -384,6 +384,33 @@ def fake_vector(text: str) -> list[float]:
     """Deterministický vektor z otisku textu: stejný text dá vždy stejný vektor."""
     digest = hashlib.sha256(text.encode("utf-8")).digest()
     return [byte / 255 - 0.5 for byte in digest[:FAKE_DIMENSIONS]]
+
+
+class FakeTimer:
+    """Naplánovaná akce, kterou spustí až test."""
+
+    def __init__(self, delay: timedelta, action: Callable[[], None]) -> None:
+        self.delay = delay
+        self.action = action
+        self.cancelled = False
+
+    def cancel(self) -> None:
+        self.cancelled = True
+
+
+class FakeScheduler:
+    """Plánovač bez času: test spustí naplánovanou akci sám."""
+
+    def __init__(self) -> None:
+        self.timers: list[FakeTimer] = []
+
+    def schedule(self, delay: timedelta, action: Callable[[], None]) -> FakeTimer:
+        timer = FakeTimer(delay, action)
+        self.timers.append(timer)
+        return timer
+
+    def fire_last(self) -> None:
+        self.timers[-1].action()
 
 
 class FakeEncoder:

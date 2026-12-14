@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 import chunker_esbirka
+import esbirka_load
 from act_catalog import read_act_catalog
 from chunk_file import read_chunk_file
 from conftest import (
@@ -35,6 +36,7 @@ from esbirka_load import (
     version_catalog,
 )
 from esbirka_model import IRI_BASE, Version
+from esbirka_scope import DEFAULT_HISTORY_FROM, History, VersionScope
 from esbirka_version_dump import UnitCount, VersionRecord
 from version_catalog import Validity, read_catalog
 
@@ -90,15 +92,28 @@ def settings(tmp_path: Path) -> ChunkSettings:
 def test_import_keeps_the_nodes_and_texts_of_the_versions_in_scope(
     dumps: DumpFiles, store: SqliteFragmentStore
 ) -> None:
-    summary = import_dumps(store, dumps, DAY)
+    summary = import_dumps(store, dumps, VersionScope(DAY))
 
     assert summary == ImportSummary(versions=4, nodes=82, texts=82, references=18)
+
+
+def test_import_with_history_keeps_the_past_versions_in_force_since_its_start(
+    dumps: DumpFiles, store: SqliteFragmentStore
+) -> None:
+    scope = VersionScope(date(1921, 3, 1), History(date(1921, 1, 1)))
+
+    import_dumps(store, dumps, scope)
+
+    selected = [
+        selected.version.iri.removeprefix(f"{IRI_BASE}eli/cz/") for selected in store.versions()
+    ]
+    assert selected[:2] == ["sb/1921/14/1921-01-19", "sb/1921/14/1921-02-18"]
 
 
 def test_import_keeps_every_published_version_also_outside_the_scope(
     dumps: DumpFiles, store: SqliteFragmentStore
 ) -> None:
-    import_dumps(store, dumps, DAY)
+    import_dumps(store, dumps, VersionScope(DAY))
 
     published = [version.iri.removeprefix(f"{IRI_BASE}eli/cz/") for version in store.published()]
     assert published == [
@@ -119,7 +134,7 @@ def test_import_keeps_every_published_version_also_outside_the_scope(
 def test_version_catalog_gives_each_published_version_its_validity(
     dumps: DumpFiles, store: SqliteFragmentStore
 ) -> None:
-    import_dumps(store, dumps, DAY)
+    import_dumps(store, dumps, VersionScope(DAY))
 
     catalog = version_catalog(store.published())
 
@@ -131,7 +146,7 @@ def test_version_catalog_gives_each_published_version_its_validity(
 def test_version_catalog_ends_the_promulgated_version_of_a_repealed_act_before_its_repeal(
     dumps: DumpFiles, store: SqliteFragmentStore
 ) -> None:
-    import_dumps(store, dumps, DAY)
+    import_dumps(store, dumps, VersionScope(DAY))
 
     catalog = version_catalog(store.published())
 
@@ -141,7 +156,7 @@ def test_version_catalog_ends_the_promulgated_version_of_a_repealed_act_before_i
 def test_chunk_writes_a_chunk_file_for_each_version_with_text(
     dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
 ) -> None:
-    import_dumps(store, dumps, DAY)
+    import_dumps(store, dumps, VersionScope(DAY))
 
     summary = chunk_versions(store, tmp_path / "chunks", settings)
 
@@ -160,7 +175,7 @@ def test_chunk_removes_the_chunk_file_of_a_version_no_longer_in_scope(
     stale.write_text("{}", encoding="utf-8")
     unrelated = output / "poznamky.json"
     unrelated.write_text("{}", encoding="utf-8")
-    import_dumps(store, dumps, DAY)
+    import_dumps(store, dumps, VersionScope(DAY))
 
     summary = chunk_versions(store, output, settings)
 
@@ -188,7 +203,7 @@ def test_chunk_file_from_dumps_equals_the_one_from_the_endpoint(
         catalog=EsbirkaCatalog(sparql_client),
         today=DAY,
     )
-    import_dumps(store, dumps, DAY)
+    import_dumps(store, dumps, VersionScope(DAY))
 
     chunk_versions(store, tmp_path / "chunks", settings)
 
@@ -201,7 +216,7 @@ def test_chunk_file_from_dumps_equals_the_one_from_the_endpoint(
 def test_chunk_file_carries_the_title_of_the_act_from_dump_001(
     dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
 ) -> None:
-    import_dumps(store, dumps, DAY)
+    import_dumps(store, dumps, VersionScope(DAY))
 
     chunk_versions(store, tmp_path / "chunks", settings)
 
@@ -212,7 +227,7 @@ def test_chunk_file_carries_the_title_of_the_act_from_dump_001(
 def test_chunk_file_carries_the_references_of_its_version_from_dump_008(
     dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
 ) -> None:
-    import_dumps(store, dumps, DAY)
+    import_dumps(store, dumps, VersionScope(DAY))
 
     chunk_versions(store, tmp_path / "chunks", settings)
 
@@ -226,7 +241,7 @@ def test_chunk_file_carries_the_references_of_its_version_from_dump_008(
 def test_chunk_skips_a_version_without_text_and_says_why(
     dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
 ) -> None:
-    import_dumps(store, dumps, DAY)
+    import_dumps(store, dumps, VersionScope(DAY))
 
     summary = chunk_versions(store, tmp_path / "chunks", settings)
 
@@ -304,7 +319,7 @@ def test_chunk_reviews_the_corrections_of_each_version(
     dumps: DumpFiles, store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
 ) -> None:
     write_correction_of_a_missing_article(tmp_path / "corrections")
-    import_dumps(store, dumps, DAY)
+    import_dumps(store, dumps, VersionScope(DAY))
 
     summary = chunk_versions(store, tmp_path / "chunks", settings)
 
@@ -328,9 +343,86 @@ def test_cli_import_reports_what_the_store_took(
     assert "Vybraná znění: 4, uzly: 82, texty: 82, odkazy: 18" in capsys.readouterr().out
 
 
+def selected_after_cli_import(dumps: DumpFiles, tmp_path: Path, *options: str) -> list[str]:
+    store_path = tmp_path / "fragments.sqlite"
+    main(["import", str(dumps.versions.parent), "--store", str(store_path), *options])
+    versions = SqliteFragmentStore(store_path).versions()
+    return [selected.version.iri.removeprefix(f"{IRI_BASE}eli/cz/") for selected in versions]
+
+
+def test_cli_import_keeps_the_past_versions_since_the_start_of_history(
+    dumps: DumpFiles, tmp_path: Path
+) -> None:
+    options = ("--date", "1921-03-01", "--history-from", "1921-01-01")
+
+    selected = selected_after_cli_import(dumps, tmp_path, *options)
+
+    assert "sb/1921/14/1921-01-19" in selected
+
+
+def scope_of_cli_import(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *options: str
+) -> VersionScope:
+    scopes: list[VersionScope] = []
+
+    def importing(store: object, dumps: DumpFiles, scope: VersionScope) -> ImportSummary:
+        scopes.append(scope)
+        return ImportSummary(versions=0, nodes=0, texts=0, references=0)
+
+    monkeypatch.setattr(esbirka_load, "import_dumps", importing)
+    main(["import", str(tmp_path), "--store", str(tmp_path / "f.sqlite"), *options])
+    return scopes[0]
+
+
+def test_cli_import_adds_the_repealed_acts_to_history_when_asked(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    options = ("--date", "2026-12-02", "--history-from", "2020-01-01", "--repealed-acts")
+
+    scope = scope_of_cli_import(monkeypatch, tmp_path, *options)
+
+    assert scope == VersionScope(DAY, History(date(2020, 1, 1), repealed_acts=True))
+
+
+def test_cli_import_by_default_keeps_the_history_since_the_default_start(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    scope = scope_of_cli_import(monkeypatch, tmp_path, "--date", "2026-12-02")
+
+    assert scope == VersionScope(DAY, History(DEFAULT_HISTORY_FROM))
+
+
+def test_cli_import_without_history_keeps_only_the_effective_and_future_versions(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    scope = scope_of_cli_import(monkeypatch, tmp_path, "--date", "2026-12-02", "--no-history")
+
+    assert scope == VersionScope(DAY)
+
+
+def test_cli_import_refuses_repealed_acts_without_history(
+    dumps: DumpFiles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main(
+            [
+                "import",
+                str(dumps.versions.parent),
+                "--store",
+                str(tmp_path / "f.sqlite"),
+                "--no-history",
+                "--repealed-acts",
+            ]
+        )
+
+    assert exit_info.value.code == 1
+    assert "--no-history" in capsys.readouterr().err
+    assert not (tmp_path / "f.sqlite").exists()
+
+
 def imported_store(dumps: DumpFiles, tmp_path: Path) -> Path:
     store_path = tmp_path / "fragments.sqlite"
-    import_dumps(SqliteFragmentStore(store_path), dumps, DAY)
+    import_dumps(SqliteFragmentStore(store_path), dumps, VersionScope(DAY))
     return store_path
 
 

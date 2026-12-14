@@ -42,12 +42,16 @@ RUN useradd --create-home --uid 1000 law \
     && chown law:law /data
 COPY --from=build /app /app
 COPY --from=model /opt/models /opt/models
+# MALLOC_ARENA_MAX: vlákna LanceDB dostávají od glibc vlastní arény (až 8 na jádro) a uvolněná
+# paměť v nich zůstává. Indexer, který zapíše tisíce znění, tak narostl na 19,7 GB;
+# s osmi arénami je zápis jen o 13 % pomalejší a paměti zabere zlomek (krok 10.6).
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     SENTENCE_TRANSFORMERS_HOME=/opt/models \
     HF_HOME=/opt/models/huggingface \
     HF_HUB_OFFLINE=1 \
-    LAW_DB_PATH=/data/law_db
+    LAW_DB_PATH=/data/law_db \
+    MALLOC_ARENA_MAX=8
 WORKDIR /app
 USER law
 VOLUME /data
