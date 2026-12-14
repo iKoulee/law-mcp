@@ -228,7 +228,8 @@ Doporučení pro Open WebUI:
 
 - **Model musí umět volat nástroje.** Spolehlivě to zvládají velké modely (Claude, GPT, Gemini přes API); z místních modelů v Ollamě ty s podporou nástrojů (Qwen 3, Llama 3.1+, Mistral Small) a s dostatečným kontextem.
 - **Kontext alespoň 16 tisíc tokenů.** Ustanovení i výsledky hledání bývají dlouhé (jedno ustanovení až 8 000 znaků). Ollama spouští modely s krátkým výchozím kontextem; v Open WebUI ho zvětšíte parametrem **num_ctx** v Advanced Params modelu.
-- **Systémový prompt.** Open WebUI nemusí modelu předat instrukce serveru MCP. Pomůže krátký systémový prompt, například: „Na otázky o českém právu odpovídej z nástrojů serveru law. Předpis jmenuj citací (89/2012 Sb.) nebo zkratkou (OZ). Ustanovení cituj nástrojem get_provision, nehledej ho z paměti.“
+- **Jména nástrojů mají předponu.** Open WebUI pojmenuje nástroje serveru MCP podle ID připojení: s ID `law` jsou to `law_search_law`, `law_get_provision`, `law_find_act` atd. Model, který zavolá holé `get_provision`, dostane chybu `Tool "get_provision" not found`.
+- **Systémový prompt.** Open WebUI nemusí modelu předat instrukce serveru MCP. Pomůže krátký systémový prompt, který nástroje jmenuje i s předponou, například: „Na otázky o českém právu odpovídej jen z nástrojů law_… (law_search_law, law_get_provision, law_find_act, law_changes_since, law_provision_history). Předpis jmenuj citací (89/2012 Sb.) nebo zkratkou (OZ), ustanovení označením (§ 6). Ustanovení cituj z law_get_provision, nehledej ho z paměti.“
 
 Popisky v rozhraní se mezi verzemi Open WebUI mění. Ve starších verzích bez nativní podpory MCP lze server zpřístupnit přes proxy [mcpo](https://github.com/open-webui/mcpo) jako server OpenAPI.
 
