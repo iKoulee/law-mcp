@@ -290,6 +290,8 @@ mcp = FastMCP(
         "vrátí celé ustanovení, act_structure členění aktu, changes_since znění, která "
         "mezi dny nabyla účinnosti, provision_history novely, které měnily jedno "
         "ustanovení, provision_references, na co ustanovení odkazuje a co odkazuje na ně. "
+        "Začátek účinnosti znění není den změny ustanovení: kdy a jak se ustanovení "
+        "měnilo, zjisti z provision_history. "
         "U předpisů EU je závazný jen text v Úředním věstníku EU; odpovědi to připomínají."
     ),
 )
@@ -333,6 +335,11 @@ def _search(query: str, top_k: int, act: str, date: str) -> str:
 def get_provision(act: str, unit: str, date: str = "") -> str:
     """
     Vrať celé ustanovení aktu ve znění účinném k danému dni.
+
+    „Znění účinné od … do …“ je účinnost znění celého předpisu, ne jen tohoto ustanovení:
+    neznamená, že se ustanovení ten den změnilo. Kdy a kterou novelou se ustanovení
+    změnilo, uvádí řádek „Poslední změna jednotky“ a všechny změny vrátí provision_history;
+    na ten se ptej, kdykoli otázka zní, kdy nebo jak se ustanovení měnilo.
 
     Args:
         act: Citace (89/2012 Sb., nařízení (EU) 2016/679), zkratka (OZ, GDPR),

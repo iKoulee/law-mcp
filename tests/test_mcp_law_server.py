@@ -311,22 +311,33 @@ def test_provision_tool_names_the_units_of_eu_acts() -> None:
     assert "bod 12 odůvodnění" in (provision.description or "")
 
 
-def search_description() -> str:
+def tool_description(name: str) -> str:
     tools = asyncio.run(mcp_law_server.mcp.list_tools())
-    return next(tool.description or "" for tool in tools if tool.name == "search_law")
+    return next(tool.description or "" for tool in tools if tool.name == name)
 
 
 def test_search_law_asks_for_a_question_instead_of_keywords() -> None:
     # Heslo „limit obratu pro registraci k DPH“ našlo pokyny k formulářům, ne § 6 zákona o DPH.
-    assert "Kdy se osoba povinná k dani stane plátcem DPH?" in search_description()
+    assert "Kdy se osoba povinná k dani stane plátcem DPH?" in tool_description("search_law")
 
 
 def test_search_law_asks_to_narrow_the_search_to_a_known_act() -> None:
-    assert "Víš-li, ve kterém předpisu hledat, zadej act" in search_description()
+    assert "Víš-li, ve kterém předpisu hledat, zadej act" in tool_description("search_law")
 
 
 def test_search_law_asks_to_search_again_when_the_hits_miss_the_question() -> None:
-    assert "Neodpovídají-li výsledky otázce" in search_description()
+    assert "Neodpovídají-li výsledky otázce" in tool_description("search_law")
+
+
+def test_get_provision_says_the_start_of_a_version_is_not_a_change_of_the_unit() -> None:
+    # Model vydával začátek znění zákona o DPH od 1. 10. 2021 za den změny limitu v § 6.
+    assert "neznamená, že se ustanovení ten den změnilo" in tool_description("get_provision")
+
+
+def test_instructions_send_questions_about_changes_of_a_provision_to_its_history() -> None:
+    instructions = mcp_law_server.mcp.instructions or ""
+
+    assert "kdy a jak se ustanovení měnilo, zjisti z provision_history" in instructions
 
 
 def test_instructions_ask_for_a_question_in_search_law() -> None:
