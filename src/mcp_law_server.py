@@ -286,11 +286,11 @@ mcp = FastMCP(
         "EU v češtině (EUR-Lex). Akt jmenuj citací (89/2012 Sb., nařízení (EU) 2016/679), "
         "zkratkou (OZ, GDPR) nebo ho najdi nástrojem find_act. Bez data platí znění účinné "
         "dnes; datum (RRRR-MM-DD) vybere znění účinné k jinému dni. search_law hledá podle "
-        "smyslu, get_provision vrátí celé ustanovení, act_structure členění aktu, "
-        "changes_since znění, která mezi dny nabyla účinnosti, provision_history novely, "
-        "které měnily jedno ustanovení, provision_references, na co ustanovení odkazuje "
-        "a co odkazuje na ně. U předpisů EU je závazný jen "
-        "text v Úředním věstníku EU; odpovědi to připomínají."
+        "smyslu otázky (piš otázku, ne heslo, a s předpisem, víš-li ho), get_provision "
+        "vrátí celé ustanovení, act_structure členění aktu, changes_since znění, která "
+        "mezi dny nabyla účinnosti, provision_history novely, které měnily jedno "
+        "ustanovení, provision_references, na co ustanovení odkazuje a co odkazuje na ně. "
+        "U předpisů EU je závazný jen text v Úředním věstníku EU; odpovědi to připomínají."
     ),
 )
 
@@ -300,12 +300,19 @@ def search_law(query: str, top_k: int = DEFAULT_RESULTS, act: str = "", date: st
     """
     Najdi ustanovení zákonů, která nejlépe odpovídají dotazu.
 
-    Hledá jen ve zněních účinných k danému dni. Vhodné pro otázky jako
-    "jak funguje promlčení", "podmínky kupní smlouvy", "elektronický podpis".
-    Rozdělené ustanovení vrací po částech; celé ho vrátí get_provision.
+    Hledá podle smyslu, ne podle slov, a jen ve zněních účinných k danému dni.
+    Dotaz piš jako otázku nebo popis toho, co ustanovení upravuje, slovy, jakými
+    by to řekl zákon: „Kdy se osoba povinná k dani stane plátcem DPH?“, ne heslo
+    „limit obratu DPH“. Heslo najde spíš text, který jeho slova opakuje
+    (formuláře, pokyny), než ustanovení, které věc upravuje.
+    Víš-li, ve kterém předpisu hledat, zadej act; hledání ve všech předpisech
+    vrátí i předpisy, které se věci jen dotýkají.
+    Neodpovídají-li výsledky otázce, hledej znovu jinou formulací nebo v jiném
+    předpisu; ustanovení, které znáš, vrátí get_provision. Rozdělené ustanovení
+    vrací hledání po částech; celé ho vrátí get_provision.
 
     Args:
-        query: Dotaz přirozeným jazykem (česky).
+        query: Otázka nebo popis obsahu ustanovení přirozeným jazykem (česky).
         top_k: Počet výsledků (výchozí 5, nejvýš 20).
         act: Hledej jen v jednom aktu: citace (89/2012 Sb., nařízení (EU) 2016/679),
              zkratka (OZ, GDPR) nebo identifikátor (cz/sb/2012/89, eu/reg/2016/679).

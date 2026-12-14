@@ -311,6 +311,28 @@ def test_provision_tool_names_the_units_of_eu_acts() -> None:
     assert "bod 12 odůvodnění" in (provision.description or "")
 
 
+def search_description() -> str:
+    tools = asyncio.run(mcp_law_server.mcp.list_tools())
+    return next(tool.description or "" for tool in tools if tool.name == "search_law")
+
+
+def test_search_law_asks_for_a_question_instead_of_keywords() -> None:
+    # Heslo „limit obratu pro registraci k DPH“ našlo pokyny k formulářům, ne § 6 zákona o DPH.
+    assert "Kdy se osoba povinná k dani stane plátcem DPH?" in search_description()
+
+
+def test_search_law_asks_to_narrow_the_search_to_a_known_act() -> None:
+    assert "Víš-li, ve kterém předpisu hledat, zadej act" in search_description()
+
+
+def test_search_law_asks_to_search_again_when_the_hits_miss_the_question() -> None:
+    assert "Neodpovídají-li výsledky otázce" in search_description()
+
+
+def test_instructions_ask_for_a_question_in_search_law() -> None:
+    assert "search_law hledá podle smyslu otázky" in (mcp_law_server.mcp.instructions or "")
+
+
 def test_search_law_takes_act_and_date_as_optional_parameters() -> None:
     tools = asyncio.run(mcp_law_server.mcp.list_tools())
 
