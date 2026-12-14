@@ -2,12 +2,15 @@
 MCP server — vyhledávání v právních předpisech zaindexovaných z e-Sbírky (Sbírka zákonů,
 Sbírka mezinárodních smluv) a z EUR-Lexu (vybrané předpisy EU).
 
-Vystavuje Claude Code nástroje:
+Vystavuje klientům MCP nástroje:
   - search_law(query, top_k, act, date)     — hledání ve zněních účinných ke dni
   - get_provision(act, unit, date)          — celé ustanovení (§, článek, příloha…)
   - find_act(query, date)                   — dohledání aktu citací, zkratkou nebo názvem
   - act_structure(act, date, heading)       — členění aktu na části, hlavy, díly…
   - changes_since(since, act, until)        — znění, která mezi dny nabyla účinnosti
+  - provision_history(act, unit)            — novely, které měnily jedno ustanovení
+  - provision_references(act, unit, direction, date)
+                                            — na co ustanovení odkazuje a co na ně
   - database_info()                         — co databáze obsahuje a k jakému dni
 
 Konfigurace (proměnné prostředí):
