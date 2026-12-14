@@ -36,6 +36,7 @@ from law_presentation import (
     MAX_LISTED_OUTSIDE_ACTS,
     MAX_LISTED_REFERRING_ACTS,
     SOURCE_NOTICES,
+    AnswerDay,
     czech_date,
     describe_version,
     format_act_changes,
@@ -58,6 +59,7 @@ from unit_label import UnitSelector
 from version_changes import UnitChanges
 
 OZ_2026 = OZ_ACT_VERSION  # účinné 2026-01-01 až 2026-12-31
+ANSWER_TODAY = AnswerDay(day=date(2026, 3, 1), today=date(2026, 3, 1))
 OZ_2027 = replace(
     OZ_ACT_VERSION, version_id="cz/sb/2012/89/2027-01-01", valid_from="2027-01-01", valid_to=None
 )
@@ -142,9 +144,13 @@ def test_provision_joins_its_parts_and_appends_footnotes_once() -> None:
         PURCHASE_ROW | {"text": "(2) Druhý.", "part": 2, "footnotes": ["1) Poznámka."]},
     ]
 
-    output = format_provision(Provision(act=OZ_ACT, version=OZ_2026, rows=rows), "§ 2079")
+    output = format_provision(
+        Provision(act=OZ_ACT, version=OZ_2026, rows=rows), "§ 2079", ANSWER_TODAY
+    )
 
     assert output == (
+        "Stav ke dni 1. 3. 2026 (dnes).\n"
+        "\n"
         "# 89/2012 Sb., § 2079 – Základní ustanovení\n"
         "Zákon občanský zákoník\n"
         "*ČÁST ČTVRTÁ > HLAVA II > Koupě*\n"
@@ -159,6 +165,25 @@ def test_provision_joins_its_parts_and_appends_footnotes_once() -> None:
     )
 
 
+def test_provision_of_another_day_than_today_names_both_days_first() -> None:
+    # Gemma zadala jako dnešek 2024-05-20 a znění k tomu dni vydávala za dnešní.
+    provision = Provision(act=OZ_ACT, version=OZ_2026, rows=[PURCHASE_ROW])
+    answer_day = AnswerDay(day=date(2026, 5, 20), today=date(2026, 12, 14))
+
+    output = format_provision(provision, "§ 2079", answer_day)
+
+    assert output.startswith("Stav ke dni 20. 5. 2026; dnes je 14. 12. 2026.\n\n# 89/2012 Sb.")
+
+
+def test_provision_of_today_names_today_first() -> None:
+    # Model jinak neví, který den je dnes, a znění „dnes“ zasadí do roku, který zná z tréninku.
+    provision = Provision(act=OZ_ACT, version=OZ_2026, rows=[PURCHASE_ROW])
+
+    output = format_provision(provision, "§ 2079", ANSWER_TODAY)
+
+    assert output.startswith("Stav ke dni 1. 3. 2026 (dnes).\n\n# 89/2012 Sb.")
+
+
 def oz_change(day: str, kind: UnitChangeKind = UnitChangeKind.AMENDED) -> UnitChange:
     return UnitChange(OZ_ACT.act_id, UnitKind.PARAGRAPH, "2079", day, "cz/sb/2026/270", kind)
 
@@ -171,7 +196,7 @@ def test_provision_ends_with_its_last_change_and_where_to_find_the_history() -> 
         last_change=HistoryEntry(oz_change("2026-01-01"), AMENDING_ACT),
     )
 
-    output = format_provision(provision, "§ 2079")
+    output = format_provision(provision, "§ 2079", ANSWER_TODAY)
 
     assert output.endswith(
         "| ELI: /eli/test*\n\n"
@@ -189,7 +214,7 @@ def test_provision_ends_with_the_counts_of_its_references_and_where_to_list_them
         incoming_references=31,
     )
 
-    output = format_provision(provision, "§ 2079")
+    output = format_provision(provision, "§ 2079", ANSWER_TODAY)
 
     assert output.endswith(
         "| ELI: /eli/test*\n\n"
@@ -261,13 +286,15 @@ def test_eu_notice_names_the_source_its_license_and_the_authentic_text() -> None
 def test_provision_of_an_eu_act_ends_with_the_notice_of_its_source() -> None:
     provision = Provision(act=EIDAS_ACT, version=EIDAS_2024, rows=[EIDAS_ARTICLE])
 
-    output = format_provision(provision, "čl. 1")
+    output = format_provision(provision, "čl. 1", ANSWER_TODAY)
 
     assert output.endswith(f"*\n\n{SOURCE_NOTICES['eurlex']}")
 
 
 def test_missing_provision_says_which_version_lacks_it() -> None:
-    output = format_provision(Provision(act=OZ_ACT, version=OZ_2026, rows=[]), "§ 9999")
+    output = format_provision(
+        Provision(act=OZ_ACT, version=OZ_2026, rows=[]), "§ 9999", ANSWER_TODAY
+    )
 
     assert output == (
         "89/2012 Sb. nemá ve znění účinném od 1. 1. 2026 do 31. 12. 2026 jednotku „§ 9999“."

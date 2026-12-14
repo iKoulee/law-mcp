@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import sys
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
@@ -107,17 +108,33 @@ def format_search(query: str, day: date, result: SearchResult) -> str:
     return _with_notices("\n".join(parts), result.source_systems)
 
 
-def format_provision(provision: Provision, unit_label: str) -> str:
+@dataclass(frozen=True)
+class AnswerDay:
+    """Den, ke kterému nástroj odpovídá, a dnešek, aby model nevydával jiný den za dnešní."""
+
+    day: date
+    today: date
+
+
+def format_provision(provision: Provision, unit_label: str, answer_day: AnswerDay) -> str:
     act, version = provision.act, provision.version
     if not provision.rows:
         return f"{act.citation} nemá ve {_locative(version)} jednotku „{unit_label}“."
     units = _split_units(provision.rows)
     text = RESULT_SEPARATOR.join(_format_unit(act, version, rows) for rows in units)
+    text = f"{_answer_day_line(answer_day)}\n\n{text}"
     if provision.last_change is not None:
         text += f"\n\n{_last_change_line(provision.last_change)}"
     if provision.outgoing_references or provision.incoming_references:
         text += f"\n\n{_reference_counts_line(provision)}"
     return _with_notices(text, [act.source_system])
+
+
+def _answer_day_line(answer_day: AnswerDay) -> str:
+    day = czech_date(answer_day.day.isoformat())
+    if answer_day.day == answer_day.today:
+        return f"Stav ke dni {day} (dnes)."
+    return f"Stav ke dni {day}; dnes je {czech_date(answer_day.today.isoformat())}."
 
 
 def format_provision_history(history: ProvisionHistory, unit_label: str) -> str:

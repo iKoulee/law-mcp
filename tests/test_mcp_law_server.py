@@ -340,6 +340,19 @@ def test_instructions_send_questions_about_changes_of_a_provision_to_its_history
     assert "kdy a jak se ustanovení měnilo, zjisti z provision_history" in instructions
 
 
+def test_every_day_parameter_asks_not_to_guess_today() -> None:
+    # Gemma zadala jako dnešek 2024-05-20, den, který zná z tréninku.
+    tools = asyncio.run(mcp_law_server.mcp.list_tools())
+    with_today = [tool for tool in tools if {"date", "until"} & set(tool.inputSchema["properties"])]
+
+    assert with_today
+    assert all("dnešní den neodhaduj" in (tool.description or "") for tool in with_today)
+
+
+def test_instructions_ask_to_leave_the_day_empty_for_today() -> None:
+    assert "pro dnešek nech datum prázdné" in (mcp_law_server.mcp.instructions or "")
+
+
 def test_instructions_ask_for_a_question_in_search_law() -> None:
     assert "search_law hledá podle smyslu otázky" in (mcp_law_server.mcp.instructions or "")
 
@@ -486,7 +499,7 @@ def test_tools_that_do_not_search_work_without_the_model(
     ollama_server.connection_error = ConnectionError("Connection refused")
 
     assert server.database_info().startswith("# Databáze zákonů")
-    assert server.get_provision("OZ", "§ 2079").startswith("# 89/2012 Sb., § 2079")
+    assert "# 89/2012 Sb., § 2079" in server.get_provision("OZ", "§ 2079")
 
 
 # ---------------------------------------------------------------------------
@@ -632,7 +645,10 @@ def test_get_provision_returns_the_unit_in_the_version_effective_today(
 ) -> None:
     output = server.get_provision("89/2012 Sb.", "§ 2079")
 
-    assert output.startswith("# 89/2012 Sb., § 2079 – Základní ustanovení\nZákon občanský zákoník")
+    assert output.startswith(
+        "Stav ke dni 1. 6. 2026 (dnes).\n\n"
+        "# 89/2012 Sb., § 2079 – Základní ustanovení\nZákon občanský zákoník"
+    )
     assert PURCHASE_TEXT in output
     assert output.endswith("*znění účinné od 1. 1. 2026 do 31. 12. 2026*")
 
