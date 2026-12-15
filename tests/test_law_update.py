@@ -23,6 +23,7 @@ from conftest import (
     FakeSparqlClient,
     formex_fixture,
     formex_zip,
+    respond_with_cellar_acts,
 )
 from esbirka_scope import History, VersionScope
 from law_update import Connections
@@ -69,7 +70,7 @@ def connections(
     tmp_path: Path,
 ) -> Connections:
     """Dumpy e-Sbírky a Cellar s eIDAS: nahrané odpovědi SPARQL a balíky Formexu."""
-    sparql_client.respond_with_recording("cdm:expression_title", "cellar_acts.json")
+    respond_with_cellar_acts(sparql_client)
     sparql_client.respond_with_recording(
         "cdm:act_consolidated_date", "cellar_eidas_consolidated.json"
     )

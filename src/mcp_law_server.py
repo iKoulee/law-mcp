@@ -298,7 +298,9 @@ mcp = FastMCP(
         "ustanovení, provision_references, na co ustanovení odkazuje a co odkazuje na ně. "
         "Začátek účinnosti znění není den změny ustanovení: kdy a jak se ustanovení "
         "měnilo, zjisti z provision_history. "
-        "U předpisů EU je závazný jen text v Úředním věstníku EU; odpovědi to připomínají."
+        "U předpisů EU je závazný jen text v Úředním věstníku EU; odpovědi to připomínají. "
+        "U předpisu EU vstup v platnost není den, od kterého se použije: řádek "
+        "„Použitelnost“ uvádí, od kdy se akt nebo jeho části použijí."
     ),
 )
 

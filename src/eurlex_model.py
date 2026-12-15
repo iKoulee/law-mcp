@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from law_model import Act
+from law_model import Act, ApplicationKind
 
 SOURCE_SYSTEM = "eurlex"
 ELI_PREFIX = "http://data.europa.eu/eli/"
@@ -64,6 +64,26 @@ class CellarAct:
     title: str
     entered_into_force: str
     end_of_validity: str | None
+
+
+@dataclass(frozen=True)
+class CellarCorrection:
+    """Oprava aktu s českým textem, jak ji vede Cellar: opravený akt, CELEX a ELI opravy."""
+
+    act_celex: str
+    celex: str  # "32024R1689R(03)"
+    eli: str  # ELI opravy; bez něj dokument Cellaru podle CELEX
+    published_on: str
+
+
+@dataclass(frozen=True)
+class CellarApplicationDay:
+    """Den použitelnosti aktu nebo jeho části, případně den provedení směrnice."""
+
+    act_celex: str
+    day: str
+    kind: ApplicationKind
+    provision: str  # "čl. 113 písm. a)"; prázdné, když ho Cellar neuvádí
 
 
 @dataclass(frozen=True)

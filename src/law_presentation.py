@@ -35,6 +35,9 @@ from law_library import (
 from law_model import (
     Act,
     ActVersion,
+    ApplicationDay,
+    ApplicationKind,
+    Correction,
     OutlineEntry,
     Reference,
     ReferenceKind,
@@ -66,6 +69,12 @@ SOURCE_NOTICES = {
         "konsolidované znění slouží pouze pro informaci."
     ),
 }
+# Jak se jmenuje vyhlášený text aktu zdroje; zdroj bez záznamu má obecné jméno.
+PROMULGATED_TEXT_NAMES = {
+    esbirka_model.SOURCE_SYSTEM: "znění vyhlášené ve Sbírce",
+    eurlex_model.SOURCE_SYSTEM: "znění vyhlášené v Úředním věstníku",
+}
+_PROMULGATED_TEXT = "vyhlášené znění"
 _RETRY_WITH_CITATION = "Zopakuj dotaz s citací aktu."
 # Co novela s jednotkou udělala, podstatným jménem (jednotka je paragraf i příloha).
 CHANGE_NAMES = {
@@ -73,6 +82,15 @@ CHANGE_NAMES = {
     UnitChangeKind.AMENDED: "změna",
     UnitChangeKind.REPEALED: "zrušení",
     UnitChangeKind.CORRECTED: "oprava",
+}
+
+
+# Co se ode dne (do dne) použije; den a ustanovení doplní `_application_phrase`.
+APPLICATION_PHRASES = {
+    ApplicationKind.ACT: "celý akt od {day}",
+    ApplicationKind.PART: "část aktu od {day}",
+    ApplicationKind.TRANSPOSITION_ADOPTION: "předpisy k provedení přijmou státy do {day}",
+    ApplicationKind.TRANSPOSITION_APPLICATION: "předpisy k provedení použijí státy od {day}",
 }
 
 
@@ -136,7 +154,35 @@ def format_provision(provision: Provision, unit_label: str, answer_day: AnswerDa
         text += f"\n\n{_last_change_line(provision.last_change)}"
     if provision.outgoing_references or provision.incoming_references:
         text += f"\n\n{_reference_counts_line(provision)}"
+    if provision.missing_corrections:
+        text += f"\n\n{_missing_corrections_line(act, provision.missing_corrections)}"
+    if provision.application_days:
+        text += f"\n\n{_application_line(provision.application_days)}"
     return _with_notices(text, [act.source_system])
+
+
+def _missing_corrections_line(act: Act, corrections: Sequence[Correction]) -> str:
+    published = ", ".join(
+        f"{czech_date(correction.published_on)} ({correction.source_iri})"
+        for correction in corrections
+    )
+    return (
+        f"Text je {PROMULGATED_TEXT_NAMES.get(act.source_system, _PROMULGATED_TEXT)} "
+        f"a nezahrnuje opravy svého českého textu vyhlášené {published}."
+    )
+
+
+def _application_line(days: Sequence[ApplicationDay]) -> str:
+    phrases = "; ".join(_application_phrase(day) for day in days)
+    return (
+        f"Použitelnost: {phrases}. Znění platí od vstupu aktu v platnost; "
+        "co se od kdy použije, stanoví uvedené články."
+    )
+
+
+def _application_phrase(day: ApplicationDay) -> str:
+    phrase = APPLICATION_PHRASES[day.kind].format(day=czech_date(day.day))
+    return f"{phrase} ({day.provision})" if day.provision else phrase
 
 
 def _answer_day_line(answer_day: AnswerDay, source_systems: Sequence[str]) -> str:
@@ -342,6 +388,8 @@ def format_structure(structure: Structure) -> str:
     if not structure.entries:
         lines.append("Znění nemá členění na části, hlavy ani díly (nebo jim nadpis neodpovídá).")
     lines.extend(_entry_line(entry) for entry in structure.entries)
+    if structure.application_days:
+        lines.extend(["", _application_line(structure.application_days)])
     return _with_notices("\n".join(lines), [structure.act.source_system])
 
 
@@ -359,6 +407,13 @@ def format_act_changes(changes: ActChanges, since: date, until: date) -> str:
     if not changes.versions:
         lines.append("- žádné")
     lines.append("")
+    if changes.corrections:
+        lines.append("Opravy českého textu vyhlášené mezitím (platí zpětně od vyhlášení aktu):")
+        lines.extend(
+            f"- {czech_date(correction.published_on)}: {correction.source_iri}"
+            for correction in changes.corrections
+        )
+        lines.append("")
     lines.extend(_unit_change_lines(changes, since, until))
     return "\n".join(lines)
 

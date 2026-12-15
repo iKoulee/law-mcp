@@ -24,6 +24,9 @@ from law_library import (
     Structure,
 )
 from law_model import (
+    ApplicationDay,
+    ApplicationKind,
+    Correction,
     Division,
     OutlineEntry,
     Reference,
@@ -784,3 +787,124 @@ def test_referring_units_of_an_act_are_listed_in_the_order_of_their_numbers() ->
     output = format_references(found, date(2026, 6, 1))
 
     assert output.endswith(": § 2, § 2a, § 12, § 100")
+
+
+AI_ACT = replace(EIDAS_ACT, act_id="eu/reg/2024/1689", citation="nařízení (EU) 2024/1689")
+AI_ACT_OJ = replace(
+    EIDAS_2024,
+    act_id=AI_ACT.act_id,
+    version_id="eu/reg/2024/1689/oj",
+    valid_from="2024-08-01",
+    valid_to="2026-07-26",
+    is_promulgated=True,
+)
+AI_ACT_APPLICATION = [
+    ApplicationDay(AI_ACT.act_id, "2025-02-02", ApplicationKind.PART, "čl. 113 písm. a)"),
+    ApplicationDay(AI_ACT.act_id, "2026-08-02", ApplicationKind.ACT, "čl. 113"),
+]
+AI_ACT_APPLICATION_LINE = (
+    "Použitelnost: část aktu od 2. 2. 2025 (čl. 113 písm. a)); celý akt od 2. 8. 2026 "
+    "(čl. 113). Znění platí od vstupu aktu v platnost; co se od kdy použije, "
+    "stanoví uvedené články."
+)
+AI_ACT_CORRECTION = Correction(
+    AI_ACT.act_id,
+    "2026-03-27",
+    "32024R1689R(03)",
+    "http://data.europa.eu/eli/reg/2024/1689/corrigendum/2026-03-27/oj",
+)
+
+
+def test_provision_names_the_application_days_of_its_act_before_the_notice() -> None:
+    provision = Provision(
+        act=AI_ACT, version=EIDAS_2024, rows=[EIDAS_ARTICLE], application_days=AI_ACT_APPLICATION
+    )
+
+    output = format_provision(provision, "čl. 1", ANSWER_TODAY)
+
+    assert output.endswith(f"*\n\n{AI_ACT_APPLICATION_LINE}\n\n{SOURCE_NOTICES['eurlex']}")
+
+
+def test_application_days_of_a_directive_name_the_transposition() -> None:
+    days = [
+        ApplicationDay("eu/dir/2022/2555", "2024-10-17", kind, "čl. 41 odst. 1")
+        for kind in (
+            ApplicationKind.TRANSPOSITION_ADOPTION,
+            ApplicationKind.TRANSPOSITION_APPLICATION,
+        )
+    ]
+    provision = Provision(
+        act=AI_ACT, version=EIDAS_2024, rows=[EIDAS_ARTICLE], application_days=days
+    )
+
+    output = format_provision(provision, "čl. 1", ANSWER_TODAY)
+
+    assert (
+        "Použitelnost: předpisy k provedení přijmou státy do 17. 10. 2024 (čl. 41 odst. 1); "
+        "předpisy k provedení použijí státy od 17. 10. 2024 (čl. 41 odst. 1)."
+    ) in output
+
+
+def test_provision_from_the_promulgated_text_names_the_corrections_it_lacks() -> None:
+    provision = Provision(
+        act=AI_ACT,
+        version=AI_ACT_OJ,
+        rows=[EIDAS_ARTICLE],
+        missing_corrections=[AI_ACT_CORRECTION],
+    )
+
+    output = format_provision(provision, "čl. 1", ANSWER_TODAY)
+
+    assert (
+        "Text je znění vyhlášené v Úředním věstníku a nezahrnuje opravy svého českého textu "
+        "vyhlášené 27. 3. 2026 "
+        "(http://data.europa.eu/eli/reg/2024/1689/corrigendum/2026-03-27/oj)."
+    ) in output
+
+
+def test_structure_names_the_application_days_of_its_act_before_the_notice() -> None:
+    structure = Structure(
+        act=AI_ACT, version=EIDAS_2024, entries=[], application_days=AI_ACT_APPLICATION
+    )
+
+    output = format_structure(structure)
+
+    assert output.endswith(f"{AI_ACT_APPLICATION_LINE}\n\n{SOURCE_NOTICES['eurlex']}")
+
+
+def test_act_changes_list_the_corrections_published_in_between() -> None:
+    changes = ActChanges(
+        act=AI_ACT,
+        old=AI_ACT_OJ,
+        new=AI_ACT_OJ,
+        versions=[],
+        units=UnitChanges(added=[], removed=[], changed=[]),
+        amendments={},
+        corrections=[AI_ACT_CORRECTION],
+    )
+
+    output = format_act_changes(changes, date(2026, 1, 1), date(2026, 6, 1))
+
+    assert (
+        "- žádné\n"
+        "\n"
+        "Opravy českého textu vyhlášené mezitím (platí zpětně od vyhlášení aktu):\n"
+        "- 27. 3. 2026: http://data.europa.eu/eli/reg/2024/1689/corrigendum/2026-03-27/oj\n"
+        "\n"
+        "Srovnání znění"
+    ) in output
+
+
+def test_promulgated_text_lacking_corrections_is_named_by_the_table_of_its_source() -> None:
+    unknown_source = replace(OZ_ACT, source_system="jiny")
+    provision = Provision(
+        act=unknown_source,
+        version=PROMULGATED,
+        rows=[PURCHASE_ROW],
+        missing_corrections=[AI_ACT_CORRECTION],
+    )
+
+    output = format_provision(provision, "§ 2079", ANSWER_TODAY)
+
+    assert "Text je vyhlášené znění a nezahrnuje opravy svého českého textu" in output
+    assert "Úředním věstníku" not in output

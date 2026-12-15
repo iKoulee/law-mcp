@@ -20,7 +20,7 @@ import argparse
 import sys
 import urllib.request
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
 from typing import NoReturn, Protocol
@@ -35,6 +35,8 @@ from eurlex_download import FormexDownloader, FormexUnavailableError
 from eurlex_formex import FormexText, FormexUnit, parse_text, read_package
 from eurlex_model import (
     CellarAct,
+    CellarApplicationDay,
+    CellarCorrection,
     CellarError,
     ConsolidatedVersion,
     act_id,
@@ -53,7 +55,7 @@ from eurlex_versions import (
 )
 from formex_markup import FormexError
 from http_download import DownloadError, Opener, PacedOpener
-from law_model import Act, ActVersion
+from law_model import Act, ActVersion, ApplicationDay, Correction
 from sparql_client import HttpSparqlClient, SparqlClient
 from unit_splitting import MAX_CHUNK_CHARS
 from version_catalog import VersionCatalog, write_catalog
@@ -120,6 +122,10 @@ class ActSource(Protocol):
 
     def consolidated_versions(self, celex: str) -> list[ConsolidatedVersion]: ...
 
+    def application_days(self, celexes: Sequence[str]) -> list[CellarApplicationDay]: ...
+
+    def corrections(self, celexes: Sequence[str]) -> list[CellarCorrection]: ...
+
 
 @dataclass(frozen=True)
 class LoadDays:
@@ -160,13 +166,18 @@ class Metadata:
 
     acts: list[ListedAct]
     amending_acts: list[Act]  # novely aktů seznamu, které samy v seznamu nejsou
+    corrections: list[Correction] = field(default_factory=list)  # opravy českého textu
+    application_days: list[ApplicationDay] = field(default_factory=list)
 
     @property
     def act_catalog(self) -> ActCatalog:
-        """Katalog aktů seznamu a jejich novel."""
-        return act_catalog(
+        """Katalog aktů seznamu a jejich novel s opravami a dny použitelnosti aktů seznamu."""
+        catalog = act_catalog(
             [*(listed.act for listed in self.acts), *self.amending_acts],
             [amendment for listed in self.acts for amendment in listed.amendments.amendments],
+        )
+        return replace(
+            catalog, corrections=self.corrections, application_days=self.application_days
         )
 
     @property
@@ -179,9 +190,20 @@ def read_metadata(source: ActSource, celexes: Sequence[str], days: LoadDays) -> 
     """Metadata aktů seznamu a jejich novel; chyba u kteréhokoli aktu je `CellarError`."""
     listed = [_listed_act(source, cellar_act, days) for cellar_act in source.acts(celexes)]
     amending = _unlisted_amending_celexes(listed, celexes)
+    act_ids = {listed_act.act.source_key: listed_act.act.act_id for listed_act in listed}
     return Metadata(
         acts=listed,
         amending_acts=[describe_act(act) for act in source.acts(amending)] if amending else [],
+        corrections=[
+            Correction(act_ids[found.act_celex], found.published_on, found.celex, found.eli)
+            for found in source.corrections(celexes)
+            if found.act_celex in act_ids
+        ],
+        application_days=[
+            ApplicationDay(act_ids[found.act_celex], found.day, found.kind, found.provision)
+            for found in source.application_days(celexes)
+            if found.act_celex in act_ids
+        ],
     )
 
 
@@ -483,7 +505,11 @@ def _report(summary: ChunkSummary, metadata: Metadata, work: EurlexWork) -> None
         print(f"Smazáno {removed.name}")
     print(f"Katalog znění: {len(metadata.version_catalog.versions)} ({work.catalog})")
     catalog = metadata.act_catalog
-    print(f"Katalog aktů: {len(catalog.acts)}, novely: {len(catalog.amendments)} ({work.acts})")
+    print(
+        f"Katalog aktů: {len(catalog.acts)}, novely: {len(catalog.amendments)}, "
+        f"opravy: {len(catalog.corrections)}, "
+        f"dny použitelnosti: {len(catalog.application_days)} ({work.acts})"
+    )
 
 
 if __name__ == "__main__":

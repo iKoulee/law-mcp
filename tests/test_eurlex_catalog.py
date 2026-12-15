@@ -6,7 +6,14 @@ import pytest
 
 from conftest import FakeSparqlClient
 from eurlex_catalog import CellarCatalog
-from eurlex_model import CellarAct, CellarError, ConsolidatedResource
+from eurlex_model import (
+    CellarAct,
+    CellarApplicationDay,
+    CellarCorrection,
+    CellarError,
+    ConsolidatedResource,
+)
+from law_model import ApplicationKind
 
 CONSOLIDATED_QUERY = "cdm:act_consolidated_date"
 
@@ -138,3 +145,122 @@ def test_catalog_refuses_a_celex_that_would_break_the_query(
         CellarCatalog(sparql_client).consolidated_versions('32014R0910" } #')
 
     assert sparql_client.queries == []
+
+
+LISTED_ACTS = ["32014R0910", "32015R1502", "32016R0679", "32022R2065", "32022L2555", "32024R1689"]
+APPLICATION_QUERY = "annotation:type_of_date"
+AI_ACT = "32024R1689"
+
+
+def application_days_of(sparql_client: FakeSparqlClient, celex: str) -> list[CellarApplicationDay]:
+    sparql_client.respond_with_recording(APPLICATION_QUERY, "cellar_application_days.json")
+    days = CellarCatalog(sparql_client).application_days(LISTED_ACTS)
+    return [day for day in days if day.act_celex == celex]
+
+
+def test_application_days_of_the_ai_act_name_the_article_setting_them(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    days = application_days_of(sparql_client, AI_ACT)
+
+    assert days == [
+        CellarApplicationDay(AI_ACT, "2025-02-02", ApplicationKind.PART, "čl. 113 písm. a)"),
+        CellarApplicationDay(AI_ACT, "2025-08-02", ApplicationKind.PART, "čl. 113 písm. b)"),
+        CellarApplicationDay(AI_ACT, "2026-08-02", ApplicationKind.ACT, "čl. 113"),
+        CellarApplicationDay(AI_ACT, "2027-08-02", ApplicationKind.PART, "čl. 113 písm. c)"),
+    ]
+
+
+def test_application_day_names_the_paragraph_of_the_article(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    days = application_days_of(sparql_client, "32014R0910")
+
+    assert [(day.day, day.provision) for day in days] == [
+        ("2014-09-17", "čl. 52 odst. 2"),
+        ("2016-07-01", "čl. 52 odst. 2"),
+    ]
+
+
+def test_application_day_before_the_date_of_the_document_is_left_out(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    days = application_days_of(sparql_client, "32022R2065")
+
+    # Cellar vede u DSA použitelnost od 2022-02-17 místo 2024-02-17, dřív než datum dokumentu.
+    assert [(day.day, day.kind) for day in days] == [("2022-11-16", ApplicationKind.PART)]
+
+
+def test_transposition_days_of_a_directive_are_its_application_days(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    days = application_days_of(sparql_client, "32022L2555")
+
+    assert days == [
+        CellarApplicationDay(
+            "32022L2555", "2024-10-17", ApplicationKind.TRANSPOSITION_ADOPTION, "čl. 41 odst. 1"
+        ),
+        CellarApplicationDay(
+            "32022L2555", "2024-10-18", ApplicationKind.TRANSPOSITION_APPLICATION, "čl. 41 odst. 1"
+        ),
+    ]
+
+
+def test_act_applicable_from_its_entry_into_force_has_no_application_day(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    assert application_days_of(sparql_client, "32015R1502") == []
+
+
+def test_application_day_without_an_article_has_no_provision(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    row = {
+        "celex": AI_ACT,
+        "property": ENTRY_INTO_FORCE,
+        "day": "2026-08-02",
+        "type": "{MA|http://publications.europa.eu/resource/authority/fd_335/MA}",
+        "comment": "{V|http://publications.europa.eu/resource/authority/fd_335/V}",
+    }
+    sparql_client.respond_with_rows(APPLICATION_QUERY, [row])
+
+    [day] = CellarCatalog(sparql_client).application_days([AI_ACT])
+
+    assert day.provision == ""
+
+
+ENTRY_INTO_FORCE = "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+CORRECTION_QUERY = "cdm:resource_legal_corrects_resource_legal"
+
+
+def test_corrections_are_those_with_a_czech_text(sparql_client: FakeSparqlClient) -> None:
+    sparql_client.respond_with_recording(CORRECTION_QUERY, "cellar_corrections.json")
+
+    corrections = CellarCatalog(sparql_client).corrections(LISTED_ACTS)
+
+    assert [(c.act_celex, c.celex, c.published_on) for c in corrections] == [
+        ("32014R0910", "32014R0910R(01)", "2014-11-12"),
+        ("32016R0679", "32016R0679R(02)", "2018-05-23"),
+        ("32016R0679", "32016R0679R(03)", "2021-03-04"),
+        ("32024R1689", "32024R1689R(03)", "2026-03-27"),
+    ]
+    assert corrections[-1].eli == (
+        "http://data.europa.eu/eli/reg/2024/1689/corrigendum/2026-03-27/oj"
+    )
+    assert "language/CES" in sparql_client.queries[0]
+
+
+def test_correction_without_an_eli_is_named_by_its_cellar_document(
+    sparql_client: FakeSparqlClient,
+) -> None:
+    row = {"celex": AI_ACT, "correction_celex": "32024R1689R(03)", "document_date": "2026-03-27"}
+    sparql_client.respond_with_rows(CORRECTION_QUERY, [row])
+
+    [correction] = CellarCatalog(sparql_client).corrections([AI_ACT])
+
+    assert correction == CellarCorrection(
+        act_celex=AI_ACT,
+        celex="32024R1689R(03)",
+        eli="http://publications.europa.eu/resource/celex/32024R1689R(03)",
+        published_on="2026-03-27",
+    )
