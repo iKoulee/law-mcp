@@ -651,3 +651,7 @@ def test_overview_counts_acts_and_versions_and_gives_the_data_date_of_each_sourc
     assert library.overview() == Overview(
         acts=1, versions=2, data_dates={"esbirka": OZ_ACT_VERSION.retrieved_on}
     )
+
+
+def test_data_dates_give_the_day_each_source_is_up_to_date_on(library: LawLibrary) -> None:
+    assert library.data_dates() == {"esbirka": OZ_ACT_VERSION.retrieved_on}

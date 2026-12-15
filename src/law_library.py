@@ -358,8 +358,12 @@ class LawLibrary:
         return Overview(
             acts=len(self._catalog.acts()),
             versions=self._catalog.version_count(),
-            data_dates=self._catalog.data_dates(),
+            data_dates=self.data_dates(),
         )
+
+    def data_dates(self) -> dict[str, str]:
+        """Den, ke kterému jsou data zdroje jistě aktuální, po zdrojích."""
+        return self._catalog.data_dates()
 
     def _source_systems(self, hits: Sequence[Hit]) -> list[str]:
         sources = {act.act_id: act.source_system for act in self._catalog.acts()}

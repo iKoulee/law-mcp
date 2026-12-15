@@ -76,6 +76,7 @@ from law_library import (
 from law_model import Manifest
 from law_presentation import (
     RESULT_SEPARATOR,
+    AnswerDay,
     czech_date,
     format_act_changes,
     format_act_outside_database,
@@ -269,6 +270,10 @@ def _day(text: str) -> datetime.date:
         ) from error
 
 
+def _answer_day(library: LawLibrary, day: datetime.date) -> AnswerDay:
+    return AnswerDay(day, today(), library.data_dates())
+
+
 def _required_day(text: str) -> datetime.date:
     if not text.strip():
         raise InvalidRequestError("Zadej den jako RRRR-MM-DD.")
@@ -285,12 +290,15 @@ mcp = FastMCP(
         "Nástroje pro české právní předpisy ze Sbírky zákonů (e-Sbírka) a vybrané předpisy "
         "EU v češtině (EUR-Lex). Akt jmenuj citací (89/2012 Sb., nařízení (EU) 2016/679), "
         "zkratkou (OZ, GDPR) nebo ho najdi nástrojem find_act. Bez data platí znění účinné "
-        "dnes; datum (RRRR-MM-DD) vybere znění účinné k jinému dni. search_law hledá podle "
-        "smyslu, get_provision vrátí celé ustanovení, act_structure členění aktu, "
-        "changes_since znění, která mezi dny nabyla účinnosti, provision_history novely, "
-        "které měnily jedno ustanovení, provision_references, na co ustanovení odkazuje "
-        "a co odkazuje na ně. U předpisů EU je závazný jen "
-        "text v Úředním věstníku EU; odpovědi to připomínají."
+        "dnes; datum (RRRR-MM-DD) vybere znění účinné k jinému dni. Dnešní den neodhaduj: "
+        "pro dnešek nech datum prázdné. search_law hledá podle "
+        "smyslu otázky (piš otázku, ne heslo, a s předpisem, víš-li ho), get_provision "
+        "vrátí celé ustanovení, act_structure členění aktu, changes_since znění, která "
+        "mezi dny nabyla účinnosti, provision_history novely, které měnily jedno "
+        "ustanovení, provision_references, na co ustanovení odkazuje a co odkazuje na ně. "
+        "Začátek účinnosti znění není den změny ustanovení: kdy a jak se ustanovení "
+        "měnilo, zjisti z provision_history. "
+        "U předpisů EU je závazný jen text v Úředním věstníku EU; odpovědi to připomínají."
     ),
 )
 
@@ -300,17 +308,24 @@ def search_law(query: str, top_k: int = DEFAULT_RESULTS, act: str = "", date: st
     """
     Najdi ustanovení zákonů, která nejlépe odpovídají dotazu.
 
-    Hledá jen ve zněních účinných k danému dni. Vhodné pro otázky jako
-    "jak funguje promlčení", "podmínky kupní smlouvy", "elektronický podpis".
-    Rozdělené ustanovení vrací po částech; celé ho vrátí get_provision.
+    Hledá podle smyslu, ne podle slov, a jen ve zněních účinných k danému dni.
+    Dotaz piš jako otázku nebo popis toho, co ustanovení upravuje, slovy, jakými
+    by to řekl zákon: „Kdy se osoba povinná k dani stane plátcem DPH?“, ne heslo
+    „limit obratu DPH“. Heslo najde spíš text, který jeho slova opakuje
+    (formuláře, pokyny), než ustanovení, které věc upravuje.
+    Víš-li, ve kterém předpisu hledat, zadej act; hledání ve všech předpisech
+    vrátí i předpisy, které se věci jen dotýkají.
+    Neodpovídají-li výsledky otázce, hledej znovu jinou formulací nebo v jiném
+    předpisu; ustanovení, které znáš, vrátí get_provision. Rozdělené ustanovení
+    vrací hledání po částech; celé ho vrátí get_provision.
 
     Args:
-        query: Dotaz přirozeným jazykem (česky).
+        query: Otázka nebo popis obsahu ustanovení přirozeným jazykem (česky).
         top_k: Počet výsledků (výchozí 5, nejvýš 20).
         act: Hledej jen v jednom aktu: citace (89/2012 Sb., nařízení (EU) 2016/679),
              zkratka (OZ, GDPR) nebo identifikátor (cz/sb/2012/89, eu/reg/2016/679).
              Prázdný = ve všech aktech.
-        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes.
+        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes; dnešní den neodhaduj.
     """
     return _answer(lambda: _search(query, top_k, act, date))
 
@@ -318,8 +333,9 @@ def search_law(query: str, top_k: int = DEFAULT_RESULTS, act: str = "", date: st
 def _search(query: str, top_k: int, act: str, date: str) -> str:
     day = _day(date)
     limit = min(max(1, top_k), MAX_RESULTS)
-    result = _get_library().search(query, day, limit, act_reference=act.strip() or None)
-    return format_search(query, day, result)
+    library = _get_library()
+    result = library.search(query, day, limit, act_reference=act.strip() or None)
+    return format_search(query, _answer_day(library, day), result)
 
 
 @mcp.tool()
@@ -327,19 +343,26 @@ def get_provision(act: str, unit: str, date: str = "") -> str:
     """
     Vrať celé ustanovení aktu ve znění účinném k danému dni.
 
+    „Znění účinné od … do …“ je účinnost znění celého předpisu, ne jen tohoto ustanovení:
+    neznamená, že se ustanovení ten den změnilo. Kdy a kterou novelou se ustanovení
+    změnilo, uvádí řádek „Poslední změna jednotky“ a všechny změny vrátí provision_history;
+    na ten se ptej, kdykoli otázka zní, kdy nebo jak se ustanovení měnilo.
+
     Args:
         act: Citace (89/2012 Sb., nařízení (EU) 2016/679), zkratka (OZ, GDPR),
              identifikátor (cz/sb/2012/89, eu/reg/2016/679) nebo číslo CELEX (32016R0679).
         unit: Označení jednotky: "§ 2079", "2079", "čl. 5", "příloha č. 2", "příloha I",
               "bod 12 odůvodnění" (odůvodnění předpisu EU), "preambule".
-        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes.
+        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes; dnešní den neodhaduj.
     """
     return _answer(lambda: _provision(act, unit, date))
 
 
 def _provision(act: str, unit: str, date: str) -> str:
-    provision = _get_library().provision(act, unit, _day(date))
-    return format_provision(provision, unit)
+    day = _day(date)
+    library = _get_library()
+    provision = library.provision(act, unit, day)
+    return format_provision(provision, unit, _answer_day(library, day))
 
 
 @mcp.tool()
@@ -354,7 +377,7 @@ def find_act(query: str, date: str = "") -> str:
     Args:
         query: Např. "89/2012 Sb.", "OZ", "zákoník práce", "obchodních korporacích",
                "(EU) 2024/1183", "GDPR", "32014R0910".
-        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes.
+        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes; dnešní den neodhaduj.
     """
     return _answer(lambda: _find_act(query, date))
 
@@ -373,7 +396,7 @@ def act_structure(act: str, date: str = "", heading: str = "") -> str:
     Args:
         act: Citace (89/2012 Sb., nařízení (EU) 2016/679), zkratka (OZ, GDPR) nebo
              identifikátor (cz/sb/2012/89, eu/reg/2016/679).
-        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes.
+        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes; dnešní den neodhaduj.
         heading: Jen prvky, jejichž označení nebo nadpis obsahuje tato slova
                  (např. "koupě"), i s nadřazenými prvky. Prázdný = celé členění.
     """
@@ -397,7 +420,7 @@ def changes_since(since: str, act: str = "", until: str = "") -> str:
         since: Počáteční den jako RRRR-MM-DD.
         act: Citace (89/2012 Sb., nařízení (EU) 2016/679), zkratka (OZ, GDPR) nebo
              identifikátor. Prázdný = všechny akty.
-        until: Konečný den jako RRRR-MM-DD. Prázdný = dnes.
+        until: Konečný den jako RRRR-MM-DD. Prázdný = dnes; dnešní den neodhaduj.
     """
     return _answer(lambda: _changes(since, act, until))
 
@@ -429,7 +452,7 @@ def provision_references(
         unit: Označení jednotky: "§ 2079", "čl. 5", "příloha č. 2". U směru incoming
               prázdné = odkazy na předpis jako celek (např. na prováděcí vyhlášku).
         direction: "outgoing" (výchozí) = odkazy z ustanovení, "incoming" = odkazy na ně.
-        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes.
+        date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes; dnešní den neodhaduj.
     """
     return _answer(lambda: _provision_references(act, unit, direction, date))
 

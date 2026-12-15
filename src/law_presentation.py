@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import sys
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
@@ -95,29 +96,68 @@ def unit_count(count: int) -> str:
     return f"{count} jednotek"
 
 
-def format_search(query: str, day: date, result: SearchResult) -> str:
+@dataclass(frozen=True)
+class AnswerDay:
+    """Den, ke kterému nástroj odpovídá, a dnešek, aby model nevydával jiný den za dnešní.
+
+    `data_dates` (zdroj → den) říká, k jakému dni jsou data zdroje jistě aktuální: znění
+    k pozdějšímu dni mohla změnit novela vyhlášená až po stažení dat.
+    """
+
+    day: date
+    today: date
+    data_dates: Mapping[str, str] = field(default_factory=dict)
+
+
+def format_search(query: str, answer_day: AnswerDay, result: SearchResult) -> str:
     where = f" v {result.act.citation}" if result.act else ""
-    scope = f"(účinné k {czech_date(day.isoformat())})"
+    scope = f"(účinné k {czech_date(answer_day.day.isoformat())})"
     if not result.hits:
         return f"Žádné výsledky pro „{query}“{where} {scope}."
-    parts = [f"# Výsledky hledání: „{query}“{where} {scope}\n"]
+    parts = [
+        _answer_day_line(answer_day, result.source_systems),
+        "",
+        f"# Výsledky hledání: „{query}“{where} {scope}\n",
+    ]
     for rank, hit in enumerate(result.hits, start=1):
         parts.append(_format_hit(rank, hit.row, hit.similarity))
         parts.append(RESULT_SEPARATOR)
     return _with_notices("\n".join(parts), result.source_systems)
 
 
-def format_provision(provision: Provision, unit_label: str) -> str:
+def format_provision(provision: Provision, unit_label: str, answer_day: AnswerDay) -> str:
     act, version = provision.act, provision.version
     if not provision.rows:
         return f"{act.citation} nemá ve {_locative(version)} jednotku „{unit_label}“."
     units = _split_units(provision.rows)
     text = RESULT_SEPARATOR.join(_format_unit(act, version, rows) for rows in units)
+    text = f"{_answer_day_line(answer_day, [act.source_system])}\n\n{text}"
     if provision.last_change is not None:
         text += f"\n\n{_last_change_line(provision.last_change)}"
     if provision.outgoing_references or provision.incoming_references:
         text += f"\n\n{_reference_counts_line(provision)}"
     return _with_notices(text, [act.source_system])
+
+
+def _answer_day_line(answer_day: AnswerDay, source_systems: Sequence[str]) -> str:
+    """Ke kterému dni odpověď platí, který den je dnes a čím je stáří dat zdrojů omezuje."""
+    day = czech_date(answer_day.day.isoformat())
+    if answer_day.day == answer_day.today:
+        line = f"Stav ke dni {day} (dnes)."
+    else:
+        line = f"Stav ke dni {day}; dnes je {czech_date(answer_day.today.isoformat())}."
+    return " ".join([line, *_older_data(answer_day, source_systems)])
+
+
+def _older_data(answer_day: AnswerDay, source_systems: Sequence[str]) -> list[str]:
+    """Věta o každém zdroji, jehož data jsou starší než den odpovědi."""
+    return [
+        f"Data {_source_genitive(source)} jsou ke dni {czech_date(data_date)}; "
+        "novely vyhlášené později v nich nejsou."
+        for source in dict.fromkeys(source_systems)
+        if (data_date := answer_day.data_dates.get(source)) is not None
+        and date.fromisoformat(data_date) < answer_day.day
+    ]
 
 
 def format_provision_history(history: ProvisionHistory, unit_label: str) -> str:

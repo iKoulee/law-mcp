@@ -311,6 +311,52 @@ def test_provision_tool_names_the_units_of_eu_acts() -> None:
     assert "bod 12 odůvodnění" in (provision.description or "")
 
 
+def tool_description(name: str) -> str:
+    tools = asyncio.run(mcp_law_server.mcp.list_tools())
+    return next(tool.description or "" for tool in tools if tool.name == name)
+
+
+def test_search_law_asks_for_a_question_instead_of_keywords() -> None:
+    # Heslo „limit obratu pro registraci k DPH“ našlo pokyny k formulářům, ne § 6 zákona o DPH.
+    assert "Kdy se osoba povinná k dani stane plátcem DPH?" in tool_description("search_law")
+
+
+def test_search_law_asks_to_narrow_the_search_to_a_known_act() -> None:
+    assert "Víš-li, ve kterém předpisu hledat, zadej act" in tool_description("search_law")
+
+
+def test_search_law_asks_to_search_again_when_the_hits_miss_the_question() -> None:
+    assert "Neodpovídají-li výsledky otázce" in tool_description("search_law")
+
+
+def test_get_provision_says_the_start_of_a_version_is_not_a_change_of_the_unit() -> None:
+    # Model vydával začátek znění zákona o DPH od 1. 10. 2021 za den změny limitu v § 6.
+    assert "neznamená, že se ustanovení ten den změnilo" in tool_description("get_provision")
+
+
+def test_instructions_send_questions_about_changes_of_a_provision_to_its_history() -> None:
+    instructions = mcp_law_server.mcp.instructions or ""
+
+    assert "kdy a jak se ustanovení měnilo, zjisti z provision_history" in instructions
+
+
+def test_every_day_parameter_asks_not_to_guess_today() -> None:
+    # Gemma zadala jako dnešek 2024-05-20, den, který zná z tréninku.
+    tools = asyncio.run(mcp_law_server.mcp.list_tools())
+    with_today = [tool for tool in tools if {"date", "until"} & set(tool.inputSchema["properties"])]
+
+    assert with_today
+    assert all("dnešní den neodhaduj" in (tool.description or "") for tool in with_today)
+
+
+def test_instructions_ask_to_leave_the_day_empty_for_today() -> None:
+    assert "pro dnešek nech datum prázdné" in (mcp_law_server.mcp.instructions or "")
+
+
+def test_instructions_ask_for_a_question_in_search_law() -> None:
+    assert "search_law hledá podle smyslu otázky" in (mcp_law_server.mcp.instructions or "")
+
+
 def test_search_law_takes_act_and_date_as_optional_parameters() -> None:
     tools = asyncio.run(mcp_law_server.mcp.list_tools())
 
@@ -427,6 +473,19 @@ def test_search_law_finds_inflected_words_with_the_full_text_search(
     assert "§ 2079" in output
 
 
+def test_search_law_after_the_data_date_names_it(
+    server: ModuleType, law_db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    build_fulltext_index(law_db)
+    monkeypatch.setattr(server, "SEARCH_METHOD", "fulltext")
+
+    output = server.search_law("kupni smlouvy", act="OZ", date="2026-12-01")
+
+    assert output.startswith(
+        "Stav ke dni 1. 12. 2026; dnes je 1. 6. 2026. Data e-Sbírky jsou ke dni 27. 11. 2026;"
+    )
+
+
 def test_failed_initialization_is_retried_on_next_call(server: ModuleType, db_path: Path) -> None:
     server.database_info()
     create_law_db(db_path)
@@ -453,7 +512,7 @@ def test_tools_that_do_not_search_work_without_the_model(
     ollama_server.connection_error = ConnectionError("Connection refused")
 
     assert server.database_info().startswith("# Databáze zákonů")
-    assert server.get_provision("OZ", "§ 2079").startswith("# 89/2012 Sb., § 2079")
+    assert "# 89/2012 Sb., § 2079" in server.get_provision("OZ", "§ 2079")
 
 
 # ---------------------------------------------------------------------------
@@ -594,12 +653,24 @@ def test_search_on_an_invalid_date_explains_the_format(server: ModuleType, law_d
 # ---------------------------------------------------------------------------
 
 
+def test_get_provision_after_the_data_date_names_it(server: ModuleType, law_db: Path) -> None:
+    output = server.get_provision("89/2012 Sb.", "§ 2079", date="2026-12-01")
+
+    assert output.startswith(
+        "Stav ke dni 1. 12. 2026; dnes je 1. 6. 2026. Data e-Sbírky jsou ke dni 27. 11. 2026; "
+        "novely vyhlášené později v nich nejsou."
+    )
+
+
 def test_get_provision_returns_the_unit_in_the_version_effective_today(
     server: ModuleType, law_db: Path
 ) -> None:
     output = server.get_provision("89/2012 Sb.", "§ 2079")
 
-    assert output.startswith("# 89/2012 Sb., § 2079 – Základní ustanovení\nZákon občanský zákoník")
+    assert output.startswith(
+        "Stav ke dni 1. 6. 2026 (dnes).\n\n"
+        "# 89/2012 Sb., § 2079 – Základní ustanovení\nZákon občanský zákoník"
+    )
     assert PURCHASE_TEXT in output
     assert output.endswith("*znění účinné od 1. 1. 2026 do 31. 12. 2026*")
 
