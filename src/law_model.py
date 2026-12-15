@@ -31,6 +31,7 @@ class UnitKind(StrEnum):
     PREAMBLE = "preambule"
     ATTACHMENT = "priloha"
     RECITAL = "oduvodneni"  # bod odůvodnění aktu EU
+    WHOLE_TEXT = "cely_text"  # text znění bez paragrafů, článků a příloh (sdělení, smlouva)
 
 
 @dataclass(frozen=True)

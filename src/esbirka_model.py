@@ -107,7 +107,7 @@ class Fragment:
 
 @dataclass(frozen=True)
 class Unit:
-    """Část znění, ze které vzniká chunk: paragraf, článek, preambule nebo příloha."""
+    """Část znění, ze které vzniká chunk: paragraf, článek, preambule, příloha nebo celý text."""
 
     unit: UnitKind
     label: str

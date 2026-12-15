@@ -33,7 +33,7 @@ Server nabízí osm nástrojů. Akt se jmenuje citací (`89/2012 Sb.`, `naříze
 | Nástroj | K čemu |
 |---|---|
 | `search_law` | Hledání ustanovení podle smyslu dotazu, ve všech předpisech nebo v jednom, ve zněních účinných ke dni. |
-| `get_provision` | Celé ustanovení (`§ 2079`, `čl. 5`, `příloha č. 2`, `bod 12 odůvodnění`, `preambule`) ve znění účinném ke dni, s poznámkami pod čarou, poslední změnou a počtem odkazů. |
+| `get_provision` | Celé ustanovení (`§ 2079`, `čl. 5`, `příloha č. 2`, `bod 12 odůvodnění`, `preambule`, `celý text` u sdělení a smluv bez článků) ve znění účinném ke dni, s poznámkami pod čarou, poslední změnou a počtem odkazů. |
 | `find_act` | Dohledání předpisu podle citace, zkratky nebo slov z názvu; zná i předpisy, jejichž text databáze nemá (novely, zrušené předpisy). |
 | `act_structure` | Členění předpisu (části, hlavy, díly, oddíly) s rozsahem paragrafů, volitelně jen prvky s daným slovem v nadpisu. |
 | `changes_since` | Znění, která mezi dvěma dny nabyla účinnosti, novely, ze kterých vznikla, a změněné, nové a zrušené jednotky. |

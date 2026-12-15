@@ -304,6 +304,13 @@ def test_instructions_name_the_references_of_a_provision() -> None:
     assert "provision_references" in (mcp_law_server.mcp.instructions or "")
 
 
+def test_provision_tool_names_the_whole_text_of_a_version_without_units() -> None:
+    tools = asyncio.run(mcp_law_server.mcp.list_tools())
+
+    provision = next(tool for tool in tools if tool.name == "get_provision")
+    assert "celý text" in (provision.description or "")
+
+
 def test_provision_tool_names_the_units_of_eu_acts() -> None:
     tools = asyncio.run(mcp_law_server.mcp.list_tools())
 
