@@ -69,6 +69,12 @@ SOURCE_NOTICES = {
         "konsolidované znění slouží pouze pro informaci."
     ),
 }
+# Jak se jmenuje vyhlášený text aktu zdroje; zdroj bez záznamu má obecné jméno.
+PROMULGATED_TEXT_NAMES = {
+    esbirka_model.SOURCE_SYSTEM: "znění vyhlášené ve Sbírce",
+    eurlex_model.SOURCE_SYSTEM: "znění vyhlášené v Úředním věstníku",
+}
+_PROMULGATED_TEXT = "vyhlášené znění"
 _RETRY_WITH_CITATION = "Zopakuj dotaz s citací aktu."
 # Co novela s jednotkou udělala, podstatným jménem (jednotka je paragraf i příloha).
 CHANGE_NAMES = {
@@ -149,20 +155,20 @@ def format_provision(provision: Provision, unit_label: str, answer_day: AnswerDa
     if provision.outgoing_references or provision.incoming_references:
         text += f"\n\n{_reference_counts_line(provision)}"
     if provision.missing_corrections:
-        text += f"\n\n{_missing_corrections_line(provision.missing_corrections)}"
+        text += f"\n\n{_missing_corrections_line(act, provision.missing_corrections)}"
     if provision.application_days:
         text += f"\n\n{_application_line(provision.application_days)}"
     return _with_notices(text, [act.source_system])
 
 
-def _missing_corrections_line(corrections: Sequence[Correction]) -> str:
+def _missing_corrections_line(act: Act, corrections: Sequence[Correction]) -> str:
     published = ", ".join(
         f"{czech_date(correction.published_on)} ({correction.source_iri})"
         for correction in corrections
     )
     return (
-        "Text je znění vyhlášené v Úředním věstníku a nezahrnuje opravy svého českého textu "
-        f"vyhlášené {published}."
+        f"Text je {PROMULGATED_TEXT_NAMES.get(act.source_system, _PROMULGATED_TEXT)} "
+        f"a nezahrnuje opravy svého českého textu vyhlášené {published}."
     )
 
 

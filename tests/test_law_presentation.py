@@ -893,3 +893,18 @@ def test_act_changes_list_the_corrections_published_in_between() -> None:
         "\n"
         "Srovnání znění"
     ) in output
+
+
+def test_promulgated_text_lacking_corrections_is_named_by_the_table_of_its_source() -> None:
+    unknown_source = replace(OZ_ACT, source_system="jiny")
+    provision = Provision(
+        act=unknown_source,
+        version=PROMULGATED,
+        rows=[PURCHASE_ROW],
+        missing_corrections=[AI_ACT_CORRECTION],
+    )
+
+    output = format_provision(provision, "§ 2079", ANSWER_TODAY)
+
+    assert "Text je vyhlášené znění a nezahrnuje opravy svého českého textu" in output
+    assert "Úředním věstníku" not in output
