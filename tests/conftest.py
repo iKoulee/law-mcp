@@ -323,6 +323,15 @@ class FakeSparqlClient:
         raise AssertionError(f"Nečekaný SPARQL dotaz: {query}")
 
 
+def respond_with_cellar_acts(client: FakeSparqlClient) -> None:
+    """Nahrané odpovědi Cellaru o aktech: popis, dny použitelnosti a české opravy."""
+    client.respond_with_recording("cdm:expression_title", "cellar_acts.json")
+    client.respond_with_recording("annotation:type_of_date", "cellar_application_days.json")
+    client.respond_with_recording(
+        "cdm:resource_legal_corrects_resource_legal", "cellar_corrections.json"
+    )
+
+
 @pytest.fixture
 def sparql_client() -> FakeSparqlClient:
     """Prázdný falešný SPARQL klient; odpovědi si test připraví sám."""

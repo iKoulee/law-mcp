@@ -1,0 +1,504 @@
+{
+ "head": {
+  "link": [],
+  "vars": [
+   "celex",
+   "document_date",
+   "property",
+   "day",
+   "type",
+   "comment"
+  ]
+ },
+ "results": {
+  "distinct": false,
+  "ordered": true,
+  "bindings": [
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32014R0910"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2014-07-23"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2014-09-17"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{MA|http://publications.europa.eu/resource/authority/fd_335/MA}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{MA/PART|http://publications.europa.eu/resource/authority/fd_335/MA%2FPART} {V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 52.2"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32014R0910"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2014-07-23"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2016-07-01"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{MA|http://publications.europa.eu/resource/authority/fd_335/MA}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 52.2"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32014R0910"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2014-07-23"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2014-09-17"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{EV|http://publications.europa.eu/resource/authority/fd_335/EV}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{DATPUB|http://publications.europa.eu/resource/authority/fd_335/DATPUB} +20 {V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 52.1"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32015R1502"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2015-09-08"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2015-09-29"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{EV|http://publications.europa.eu/resource/authority/fd_335/EV}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{DATPUB|http://publications.europa.eu/resource/authority/fd_335/DATPUB} +20 {V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 2"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32016R0679"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2016-04-27"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2016-05-24"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{EV|http://publications.europa.eu/resource/authority/fd_335/EV}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{DATPUB|http://publications.europa.eu/resource/authority/fd_335/DATPUB} +20 {V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 99"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32016R0679"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2016-04-27"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2018-05-25"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{MA|http://publications.europa.eu/resource/authority/fd_335/MA}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 99"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022L2555"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-12-14"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2023-01-16"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{EV|http://publications.europa.eu/resource/authority/fd_335/EV}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{DATPUB|http://publications.europa.eu/resource/authority/fd_335/DATPUB} +20 {V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 45"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022R2065"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-10-19"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-11-16"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{MA|http://publications.europa.eu/resource/authority/fd_335/MA}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{MA/PART|http://publications.europa.eu/resource/authority/fd_335/MA%2FPART} {V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 93.2"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022R2065"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-10-19"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-02-17"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{MA|http://publications.europa.eu/resource/authority/fd_335/MA}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 93.2"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022R2065"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-10-19"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-11-16"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{EV|http://publications.europa.eu/resource/authority/fd_335/EV}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{DATPUB|http://publications.europa.eu/resource/authority/fd_335/DATPUB} +20 {V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 93.1"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32024R1689"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2024-06-13"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2024-08-01"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{EV|http://publications.europa.eu/resource/authority/fd_335/EV}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{DATPUB|http://publications.europa.eu/resource/authority/fd_335/DATPUB} +20 {V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 113"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32024R1689"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2024-06-13"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2026-08-02"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{MA|http://publications.europa.eu/resource/authority/fd_335/MA}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 113"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32024R1689"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2024-06-13"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-08-02"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{MA|http://publications.europa.eu/resource/authority/fd_335/MA}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{MA/PART|http://publications.europa.eu/resource/authority/fd_335/MA%2FPART} {V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 113(b)"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32024R1689"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2024-06-13"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2027-08-02"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{MA|http://publications.europa.eu/resource/authority/fd_335/MA}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{MA/PART|http://publications.europa.eu/resource/authority/fd_335/MA%2FPART} {V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 113(c)"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32024R1689"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2024-06-13"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#resource_legal_date_entry-into-force"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-02-02"
+    },
+    "type": {
+     "type": "literal",
+     "value": "{MA|http://publications.europa.eu/resource/authority/fd_335/MA}"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{MA/PART|http://publications.europa.eu/resource/authority/fd_335/MA%2FPART} {V|http://publications.europa.eu/resource/authority/fd_335/V} {ART|http://publications.europa.eu/resource/authority/fd_335/ART} 113(a)"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022L2555"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-12-14"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#directive_date_transposition"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2024-10-17"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 41.1"
+    }
+   },
+   {
+    "celex": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "value": "32022L2555"
+    },
+    "document_date": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2022-12-14"
+    },
+    "property": {
+     "type": "uri",
+     "value": "http://publications.europa.eu/ontology/cdm#directive_date_transposition"
+    },
+    "day": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2024-10-18"
+    },
+    "comment": {
+     "type": "literal",
+     "value": "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 41.1"
+    }
+   }
+  ]
+ }
+}

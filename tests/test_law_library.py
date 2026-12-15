@@ -36,6 +36,9 @@ from law_model import (
     SCHEMA_VERSION,
     Act,
     Amendment,
+    ApplicationDay,
+    ApplicationKind,
+    Correction,
     Division,
     Manifest,
     OutlineEntry,
@@ -655,3 +658,112 @@ def test_overview_counts_acts_and_versions_and_gives_the_data_date_of_each_sourc
 
 def test_data_dates_give_the_day_each_source_is_up_to_date_on(library: LawLibrary) -> None:
     assert library.data_dates() == {"esbirka": OZ_ACT_VERSION.retrieved_on}
+
+
+AI_ACT = replace(
+    EIDAS_ACT,
+    act_id="eu/reg/2024/1689",
+    source_key="32024R1689",
+    year=2024,
+    number="1689",
+    citation="nařízení (EU) 2024/1689",
+)
+AI_ACT_OJ = replace(
+    OZ_ACT_VERSION,
+    act_id=AI_ACT.act_id,
+    version_id="eu/reg/2024/1689/oj",
+    valid_from="2024-08-01",
+    valid_to="2026-07-26",
+    is_promulgated=True,
+)
+AI_ACT_2026 = replace(
+    OZ_ACT_VERSION,
+    act_id=AI_ACT.act_id,
+    version_id="eu/reg/2024/1689/2026-07-27",
+    valid_from="2026-07-27",
+    valid_to=None,
+)
+AI_ACT_CORRECTION = Correction(
+    AI_ACT.act_id,
+    "2026-03-27",
+    "32024R1689R(03)",
+    "http://data.europa.eu/eli/reg/2024/1689/corrigendum/2026-03-27/oj",
+)
+AI_ACT_APPLICATION = [
+    ApplicationDay(AI_ACT.act_id, "2025-02-02", ApplicationKind.PART, "čl. 113 písm. a)"),
+    ApplicationDay(AI_ACT.act_id, "2026-08-02", ApplicationKind.ACT, "čl. 113"),
+]
+DAY_AFTER_CONSOLIDATION = date(2026, 9, 1)
+
+
+@pytest.fixture
+def ai_act_library(library: LawLibrary, store: SqliteMetadataStore, lance_table: Any) -> LawLibrary:
+    """Knihovna s AI Actem: text v Úředním věstníku, konsolidované znění, oprava a dny použití."""
+    for version in (AI_ACT_OJ, AI_ACT_2026):
+        store.register(AI_ACT, version)
+        lance_table.add(
+            [
+                chunk_row(
+                    f"{version.version_id}/art_5",
+                    version.version_id,
+                    act_id=AI_ACT.act_id,
+                    unit="clanek",
+                    number="5",
+                    label="Čl. 5",
+                    valid_from=version.valid_from,
+                    valid_to=version.valid_to,
+                )
+            ]
+        )
+    store.replace_act_catalog(
+        ActCatalog(
+            "eurlex",
+            acts=[AI_ACT],
+            amendments=[],
+            corrections=[AI_ACT_CORRECTION],
+            application_days=AI_ACT_APPLICATION,
+        )
+    )
+    return library
+
+
+def test_provision_of_an_act_gives_its_application_days(ai_act_library: LawLibrary) -> None:
+    provision = ai_act_library.provision("2024/1689", "čl. 5", DAY_AFTER_CONSOLIDATION)
+
+    assert provision.application_days == AI_ACT_APPLICATION
+
+
+def test_provision_from_the_promulgated_text_names_the_corrections_it_lacks(
+    ai_act_library: LawLibrary,
+) -> None:
+    provision = ai_act_library.provision("2024/1689", "čl. 5", DAY_2026)
+
+    assert provision.version == AI_ACT_OJ
+    assert provision.missing_corrections == [AI_ACT_CORRECTION]
+
+
+def test_provision_from_a_consolidated_version_lacks_no_correction(
+    ai_act_library: LawLibrary,
+) -> None:
+    provision = ai_act_library.provision("2024/1689", "čl. 5", DAY_AFTER_CONSOLIDATION)
+
+    assert provision.missing_corrections == []
+
+
+def test_structure_of_an_act_gives_its_application_days(ai_act_library: LawLibrary) -> None:
+    structure = ai_act_library.structure("2024/1689", DAY_AFTER_CONSOLIDATION)
+
+    assert structure.application_days == AI_ACT_APPLICATION
+
+
+@pytest.mark.parametrize(
+    ("since", "expected"),
+    [(date(2026, 3, 26), [AI_ACT_CORRECTION]), (date(2026, 3, 27), [])],
+    ids=["published after the first day", "published on the first day"],
+)
+def test_act_changes_name_the_corrections_published_after_the_first_day(
+    ai_act_library: LawLibrary, since: date, expected: list[Correction]
+) -> None:
+    changes = ai_act_library.act_changes("2024/1689", since=since, until=DAY_AFTER_CONSOLIDATION)
+
+    assert changes.corrections == expected

@@ -18,6 +18,8 @@ from law_model import (
     Act,
     ActVersion,
     Amendment,
+    ApplicationDay,
+    Correction,
     OutlineEntry,
     Reference,
     UnitChange,
@@ -70,6 +72,10 @@ class LibraryCatalog(Protocol):
     def version_count(self) -> int: ...
 
     def data_dates(self) -> dict[str, str]: ...
+
+    def corrections(self, act_id: str) -> list[Correction]: ...
+
+    def application_days(self, act_id: str) -> list[ApplicationDay]: ...
 
 
 class LibraryChunks(Protocol):
@@ -138,6 +144,10 @@ class Provision:
     last_change: HistoryEntry | None = None  # poslední změna jednotky, kterou znění obsahuje
     outgoing_references: int = 0  # odkazy jednotky ve znění
     incoming_references: int = 0  # odkazy na jednotku ze znění, která se ke dni čtou
+    # dny, od kterých se akt nebo jeho části použijí, když se liší od vstupu v platnost
+    application_days: list[ApplicationDay] = field(default_factory=list)
+    # opravy textu, které znění nenese: vyhlášený text je nikdy nezapracuje
+    missing_corrections: list[Correction] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -185,6 +195,7 @@ class Structure:
     act: Act
     version: ActVersion
     entries: list[OutlineEntry]
+    application_days: list[ApplicationDay] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -208,6 +219,8 @@ class ActChanges:
     amendments: dict[str, list[Act]]  # version_id → novely, které tím dnem nabyly účinnosti
     # označení jednotky → novely, které ji mezi dny změnily
     unit_amendments: dict[str, list[Act]] = field(default_factory=dict)
+    # opravy textu vyhlášené mezi dny; platí zpětně od vyhlášení aktu
+    corrections: list[Correction] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -270,6 +283,8 @@ class LawLibrary:
             last_change=self._last_change(act, selector, version),
             outgoing_references=len(outgoing),
             incoming_references=len(self._from_versions_read_on(incoming, day)),
+            application_days=self._catalog.application_days(act.act_id),
+            missing_corrections=self._missing_corrections(act, version),
         )
 
     def provision_history(self, act_reference: str, unit_label: str) -> ProvisionHistory:
@@ -313,7 +328,12 @@ class LawLibrary:
         entries = self._catalog.outline(version.version_id)
         if heading.strip():
             entries = _matching_with_ancestors(entries, heading)
-        return Structure(act=act, version=version, entries=entries)
+        return Structure(
+            act=act,
+            version=version,
+            entries=entries,
+            application_days=self._catalog.application_days(act.act_id),
+        )
 
     def search(
         self, query: str, day: date, limit: int, act_reference: str | None = None
@@ -342,6 +362,11 @@ class LawLibrary:
             units=units,
             amendments=self._amendments_with(act, started),
             unit_amendments=self._unit_amendments(act, (since, until), [*old_parts, *new_parts]),
+            corrections=[
+                correction
+                for correction in self._catalog.corrections(act.act_id)
+                if since.isoformat() < correction.published_on <= until.isoformat()
+            ],
         )
 
     def new_versions(self, since: date, until: date) -> list[ActOnDay]:
@@ -369,6 +394,12 @@ class LawLibrary:
         sources = {act.act_id: act.source_system for act in self._catalog.acts()}
         hit_acts = dict.fromkeys(hit.row["act_id"] for hit in hits)
         return list(dict.fromkeys(sources[act_id] for act_id in hit_acts if act_id in sources))
+
+    def _missing_corrections(self, act: Act, version: ActVersion) -> list[Correction]:
+        """Opravy, které znění nenese: konsolidované znění je zapracovává, vyhlášený text ne."""
+        if not version.is_promulgated:
+            return []
+        return self._catalog.corrections(act.act_id)
 
     def _parts(self, version: ActVersion | None) -> list[ChunkRow]:
         return [] if version is None else self._chunks.version_parts(version.version_id)

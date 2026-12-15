@@ -15,14 +15,21 @@ from act_aliases import DEFAULT_ALIASES_FILE, read_aliases
 from act_catalog import read_act_catalog
 from chunk_file import read_chunk_file
 from chunk_table import ChunkTable
-from conftest import FakeCellar, FakeHttpResponse, FakeSparqlClient, formex_fixture, formex_zip
+from conftest import (
+    FakeCellar,
+    FakeHttpResponse,
+    FakeSparqlClient,
+    formex_fixture,
+    formex_zip,
+    respond_with_cellar_acts,
+)
 from embedding import EmbeddingModel
 from eurlex_catalog import CellarCatalog
 from eurlex_download import FormexDownloader
 from eurlex_load import ChunkSettings, LoadDays, chunk_versions, read_metadata
 from indexer import TABLE_NAME, index
 from law_library import ActOutsideDatabaseError, LawLibrary
-from law_model import Amendment
+from law_model import Amendment, ApplicationDay, ApplicationKind, Correction
 from law_search import VectorSearch
 from metadata_store import SqliteMetadataStore
 from sparql_client import Row
@@ -39,7 +46,7 @@ TODAY = date(2026, 12, 12)
 @pytest.fixture
 def cellar_catalog(sparql_client: FakeSparqlClient) -> CellarCatalog:
     """Katalog Cellaru nad nahranými odpověďmi pro eIDAS a jeho novely."""
-    sparql_client.respond_with_recording(ACTS_QUERY, "cellar_acts.json")
+    respond_with_cellar_acts(sparql_client)
     sparql_client.respond_with_recording(CONSOLIDATED_QUERY, "cellar_eidas_consolidated.json")
     return CellarCatalog(sparql_client)
 
@@ -96,6 +103,32 @@ def test_act_catalog_describes_the_amending_acts_too(cellar_catalog: CellarCatal
     assert catalog.amendments == [
         Amendment("eu/reg/2024/1183", "eu/reg/2014/910", "2024-05-20"),
         Amendment("eu/dir/2022/2555", "eu/reg/2014/910", "2024-10-18"),
+    ]
+
+
+def test_act_catalog_carries_the_czech_corrections_of_the_listed_acts(
+    cellar_catalog: CellarCatalog,
+) -> None:
+    catalog = read_metadata(cellar_catalog, [EIDAS], LoadDays(TODAY, TODAY)).act_catalog
+
+    assert catalog.corrections == [
+        Correction(
+            "eu/reg/2014/910",
+            "2014-11-12",
+            "32014R0910R(01)",
+            "http://data.europa.eu/eli/reg/2014/910/corrigendum/2014-11-12/oj",
+        )
+    ]
+
+
+def test_act_catalog_carries_the_application_days_of_the_listed_acts(
+    cellar_catalog: CellarCatalog,
+) -> None:
+    catalog = read_metadata(cellar_catalog, [EIDAS], LoadDays(TODAY, TODAY)).act_catalog
+
+    assert catalog.application_days == [
+        ApplicationDay("eu/reg/2014/910", "2014-09-17", ApplicationKind.PART, "čl. 52 odst. 2"),
+        ApplicationDay("eu/reg/2014/910", "2016-07-01", ApplicationKind.ACT, "čl. 52 odst. 2"),
     ]
 
 
@@ -164,7 +197,7 @@ def test_act_without_czech_official_journal_text_has_versions_without_recitals(
 def test_missing_official_journal_text_in_scope_is_asked_for_once(
     sparql_client: FakeSparqlClient, cellar: FakeCellar, tmp_path: Path
 ) -> None:
-    sparql_client.respond_with_recording(ACTS_QUERY, "cellar_acts.json")
+    respond_with_cellar_acts(sparql_client)
     sparql_client.respond_with_rows(CONSOLIDATED_QUERY, [])
     metadata = read_metadata(CellarCatalog(sparql_client), [EIDAS], LoadDays(TODAY, TODAY))
     downloader = FormexDownloader(cellar.urlopen, tmp_path / "formex")
@@ -266,6 +299,24 @@ def test_command_writes_chunk_files_and_both_catalogs_into_the_work_directory(
     assert [path.name for path in (work / "chunks").iterdir()] == ["reg_2014_910_2024-10-18.json"]
     assert len(read_catalog(work / "catalog.json").versions) == 4
     assert len(read_act_catalog(work / "acts.json").acts) == 3
+
+
+def test_command_counts_the_corrections_and_application_days_of_the_act_catalog(
+    cellar_catalog: CellarCatalog,
+    sparql_client: FakeSparqlClient,
+    eidas_packages: FormexDownloader,
+    cellar: FakeCellar,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    work = tmp_path / "eurlex"
+    arguments = ["--acts", str(eidas_list(tmp_path)), "--work", str(work)]
+
+    eurlex_load.main(arguments, client=sparql_client, opener=cellar.urlopen, today=TODAY)
+
+    assert (
+        "Katalog aktů: 3, novely: 2, opravy: 1, dny použitelnosti: 2 (" in capsys.readouterr().out
+    )
 
 
 def test_command_with_an_act_cellar_does_not_know_writes_nothing(
@@ -406,7 +457,9 @@ def test_eidas_from_recordings_is_indexed_and_served(
     )
     recital = library.provision("910/2014", "bod 3 odůvodnění", TODAY)
     assert recital.rows[0]["footnotes"][0].startswith("3) Směrnice Evropského parlamentu")
-    assert len(library.provision("eIDAS", "čl. 5a", TODAY).rows) == 2
+    article = library.provision("eIDAS", "čl. 5a", TODAY)
+    assert len(article.rows) == 2
+    assert [day.day for day in article.application_days] == ["2014-09-17", "2016-07-01"]
     with pytest.raises(ActOutsideDatabaseError) as outside:
         library.provision("(EU) 2024/1183", "čl. 1", TODAY)
     assert [act.act_id for act in outside.value.amended] == ["eu/reg/2014/910"]
@@ -465,7 +518,7 @@ def test_version_is_skipped_when_the_oj_text_is_missing_too(
 def test_oj_text_replacing_two_versions_is_written_once(
     sparql_client: FakeSparqlClient, cellar: FakeCellar, tmp_path: Path
 ) -> None:
-    sparql_client.respond_with_recording(ACTS_QUERY, "cellar_acts.json")
+    respond_with_cellar_acts(sparql_client)
     sparql_client.respond_with_rows(
         CONSOLIDATED_QUERY,
         [

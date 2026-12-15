@@ -16,6 +16,9 @@ from law_model import (
     Act,
     ActVersion,
     Amendment,
+    ApplicationDay,
+    ApplicationKind,
+    Correction,
     Division,
     Manifest,
     OutlineEntry,
@@ -27,7 +30,12 @@ from law_model import (
     UnitKind,
     VersionReference,
 )
-from metadata_migrations import MIGRATIONS, REPEAL_REVISION, UNIT_HISTORY_REVISION
+from metadata_migrations import (
+    MIGRATIONS,
+    REFERENCE_REVISION,
+    REPEAL_REVISION,
+    UNIT_HISTORY_REVISION,
+)
 from metadata_store import (
     MissingManifestError,
     OutdatedManifestError,
@@ -607,6 +615,74 @@ def test_replacing_the_catalog_of_one_source_keeps_the_catalog_of_another(
     assert store.amendments_of(EIDAS_ACT.act_id) == [EIDAS_AMENDMENT]
     assert store.amendments_of(OZ_ACT.act_id) == []
     assert store.unit_changes(EIDAS_ACT.act_id, UnitKind.ARTICLE, "5a") == [eidas_change]
+
+
+def eidas_correction(published_on: str) -> Correction:
+    return Correction(
+        EIDAS_ACT.act_id,
+        published_on,
+        f"32014R0910R({published_on[-2:]})",
+        f"http://data.europa.eu/eli/reg/2014/910/corrigendum/{published_on}/oj",
+    )
+
+
+def eidas_application(day: str, kind: ApplicationKind = ApplicationKind.ACT) -> ApplicationDay:
+    return ApplicationDay(EIDAS_ACT.act_id, day, kind, "čl. 52 odst. 2")
+
+
+def test_corrections_of_an_act_are_those_of_the_stored_catalog_oldest_first(
+    store: SqliteMetadataStore,
+) -> None:
+    corrections = [eidas_correction("2015-01-29"), eidas_correction("2014-11-12")]
+
+    store.replace_act_catalog(replace(eurlex_catalog(), corrections=corrections))
+
+    assert store.corrections(EIDAS_ACT.act_id) == [
+        eidas_correction("2014-11-12"),
+        eidas_correction("2015-01-29"),
+    ]
+
+
+def test_application_days_of_an_act_are_those_of_the_stored_catalog_in_day_order(
+    store: SqliteMetadataStore,
+) -> None:
+    days = [eidas_application("2016-07-01"), eidas_application("2014-09-17", ApplicationKind.PART)]
+
+    store.replace_act_catalog(replace(eurlex_catalog(), application_days=days))
+
+    assert store.application_days(EIDAS_ACT.act_id) == [
+        eidas_application("2014-09-17", ApplicationKind.PART),
+        eidas_application("2016-07-01"),
+    ]
+
+
+def test_new_catalog_of_the_source_replaces_its_corrections_and_application_days(
+    store: SqliteMetadataStore,
+) -> None:
+    store.replace_act_catalog(
+        replace(
+            eurlex_catalog(),
+            corrections=[eidas_correction("2014-11-12")],
+            application_days=[eidas_application("2016-07-01")],
+        )
+    )
+    store.replace_act_catalog(ActCatalog("esbirka", acts=[OZ_ACT], amendments=[]))
+    assert store.corrections(EIDAS_ACT.act_id) == [eidas_correction("2014-11-12")]
+
+    store.replace_act_catalog(eurlex_catalog())
+
+    assert store.corrections(EIDAS_ACT.act_id) == []
+    assert store.application_days(EIDAS_ACT.act_id) == []
+
+
+def test_database_of_an_older_revision_has_no_corrections_or_application_days(
+    path: Path,
+) -> None:
+    SqliteMetadataStore(path, migrations=MIGRATIONS[:REFERENCE_REVISION]).reset(MANIFEST)
+    store = SqliteMetadataStore(path)
+
+    assert store.corrections(EIDAS_ACT.act_id) == []
+    assert store.application_days(EIDAS_ACT.act_id) == []
 
 
 def test_new_catalog_replaces_amendments_of_acts_missing_in_every_catalog(

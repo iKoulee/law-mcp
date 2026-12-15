@@ -8,15 +8,20 @@ tak trvá desetiny sekundy, kdežto hledání podle začátku řetězce desítky
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 
 from eurlex_model import (
+    CELEX_RESOURCE_PREFIX,
     CellarAct,
+    CellarApplicationDay,
+    CellarCorrection,
     CellarError,
     ConsolidatedResource,
     ConsolidatedVersion,
     require_celex,
 )
+from law_model import ApplicationKind
 from sparql_client import Row, SparqlClient
 
 SPARQL_ENDPOINT = "https://publications.europa.eu/webapi/rdf/sparql"
@@ -26,7 +31,26 @@ _CZECH = "http://publications.europa.eu/resource/authority/language/CES"
 _PREFIXES = """
     PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
     PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+    PREFIX owl: <http://www.w3.org/2002/07/owl#>
+    PREFIX annotation: <http://publications.europa.eu/ontology/annotation#>
 """
+_CDM = "http://publications.europa.eu/ontology/cdm#"
+_ENTRY_INTO_FORCE = f"{_CDM}resource_legal_date_entry-into-force"
+_TRANSPOSITION = f"{_CDM}directive_date_transposition"
+# Kódy poznámek ke dnům (tabulky fd_335 a fd_361 Úřadu pro publikace) jsou ve tvaru
+# „{KÓD|IRI}“; za nimi stojí číslo článku: „{MA/PART|…} {V|…} {ART|…} 113(a)“.
+_NOTE_CODE = re.compile(r"\{([^|}]+)\|[^}]*\}")
+_APPLICATION = "MA"  # den použitelnosti (mise en application); EV je vstup v platnost
+_PART = "MA/PART"  # použitelnost jen části aktu
+_ARTICLE = "ART"
+_TRANSPOSITION_KINDS = {
+    "ADOPTION": ApplicationKind.TRANSPOSITION_ADOPTION,
+    "APPLICATION": ApplicationKind.TRANSPOSITION_APPLICATION,
+}
+# Článek, odstavec za tečkou a písmeno v závorce: „52.2“, „113(a)“.
+_ARTICLE_NUMBER = re.compile(
+    r"(?P<article>\d+[a-z]*)(?:\.(?P<paragraph>\d+[a-z]*))?(?:\((?P<point>[a-z0-9]+)\))?"
+)
 
 
 class CellarCatalog:
@@ -71,6 +95,114 @@ class CellarCatalog:
             }}
         """)
         return _consolidated_versions(rows)
+
+    def application_days(self, celexes: Sequence[str]) -> list[CellarApplicationDay]:
+        """Dny použitelnosti aktů a jejich částí a dny provedení směrnic, s článkem."""
+        values = " ".join(_celex_literal(celex) for celex in celexes)
+        rows = self._client.select(f"""{_PREFIXES}
+            SELECT ?celex ?document_date ?property ?day ?type ?comment WHERE {{
+              VALUES ?celex {{ {values} }}
+              VALUES ?property {{
+                cdm:resource_legal_date_entry-into-force cdm:directive_date_transposition
+              }}
+              ?work cdm:resource_legal_id_celex ?celex ;
+                    ?property ?day .
+              OPTIONAL {{ ?work cdm:work_date_document ?document_date }}
+              ?axiom owl:annotatedSource ?work ;
+                     owl:annotatedProperty ?property ;
+                     owl:annotatedTarget ?day .
+              OPTIONAL {{ ?axiom annotation:type_of_date ?type }}
+              OPTIONAL {{ ?axiom annotation:comment_on_date ?comment }}
+            }}
+        """)
+        days = {day for row in rows if (day := _application_day(row)) is not None}
+        order = {celex: position for position, celex in enumerate(celexes)}
+        return sorted(days, key=lambda day: (order.get(day.act_celex, 0), day.day, day.kind))
+
+    def corrections(self, celexes: Sequence[str]) -> list[CellarCorrection]:
+        """Opravy aktů, které mají český text, od nejstarší.
+
+        Oprava se týká jen jazykových verzí, které u ní Cellar vede; ostatní
+        opravují text v jiných jazycích.
+        """
+        values = " ".join(_celex_literal(celex) for celex in celexes)
+        rows = self._client.select(f"""{_PREFIXES}
+            SELECT ?celex ?correction_celex ?eli ?document_date WHERE {{
+              VALUES ?celex {{ {values} }}
+              ?work cdm:resource_legal_id_celex ?celex .
+              ?correction cdm:resource_legal_corrects_resource_legal ?work ;
+                          cdm:resource_legal_id_celex ?correction_celex ;
+                          cdm:work_date_document ?document_date .
+              OPTIONAL {{ ?correction cdm:resource_legal_eli ?eli }}
+              FILTER EXISTS {{
+                ?expression cdm:expression_belongs_to_work ?correction ;
+                            cdm:expression_uses_language <{_CZECH}> .
+              }}
+            }}
+        """)
+        corrections = {_correction(row) for row in rows}
+        order = {celex: position for position, celex in enumerate(celexes)}
+        return sorted(
+            corrections,
+            key=lambda correction: (
+                order.get(correction.act_celex, 0),
+                correction.published_on,
+                correction.celex,
+            ),
+        )
+
+
+def _correction(row: Row) -> CellarCorrection:
+    celex = row["correction_celex"]
+    return CellarCorrection(
+        act_celex=row["celex"],
+        celex=celex,
+        eli=row.get("eli", f"{CELEX_RESOURCE_PREFIX}{celex}"),
+        published_on=row["document_date"],
+    )
+
+
+def _application_day(row: Row) -> CellarApplicationDay | None:
+    """Den použitelnosti z řádku; None pro vstup v platnost a pro den před datem dokumentu.
+
+    Den před datem dokumentu je chyba dat: DSA má použitelnost od 2022-02-17 místo 2024-02-17.
+    """
+    kind = _application_kind(row)
+    if kind is None or row["day"] < row.get("document_date", row["day"]):
+        return None
+    return CellarApplicationDay(
+        act_celex=row["celex"],
+        day=row["day"],
+        kind=kind,
+        provision=_provision(row.get("comment", "")),
+    )
+
+
+def _application_kind(row: Row) -> ApplicationKind | None:
+    codes = _NOTE_CODE.findall(row.get("comment", ""))
+    if row["property"] == _TRANSPOSITION:
+        return next((_TRANSPOSITION_KINDS[c] for c in codes if c in _TRANSPOSITION_KINDS), None)
+    if row["property"] != _ENTRY_INTO_FORCE or _NOTE_CODE.findall(row.get("type", "")) != [
+        _APPLICATION
+    ]:
+        return None
+    return ApplicationKind.PART if _PART in codes else ApplicationKind.ACT
+
+
+def _provision(comment: str) -> str:
+    """„{V|…} {ART|…} 113(a)“ → „čl. 113 písm. a)“; bez článku prázdné."""
+    if _ARTICLE not in _NOTE_CODE.findall(comment):
+        return ""
+    number = _NOTE_CODE.sub("", comment).strip()
+    match = _ARTICLE_NUMBER.fullmatch(number)
+    if match is None:
+        return f"čl. {number}"
+    provision = f"čl. {match['article']}"
+    if match["paragraph"]:
+        provision += f" odst. {match['paragraph']}"
+    if match["point"]:
+        provision += f" písm. {match['point']})"
+    return provision
 
 
 def _consolidated_versions(rows: list[Row]) -> list[ConsolidatedVersion]:

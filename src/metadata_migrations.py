@@ -62,12 +62,44 @@ def _add_unit_references(connection: sqlite3.Connection) -> None:
     )
 
 
-MIGRATIONS: tuple[Migration, ...] = (_add_repeal_day, _add_unit_changes, _add_unit_references)
+def _add_corrections_and_application_days(connection: sqlite3.Connection) -> None:
+    """Revize 4: opravy textu aktů a dny jejich použitelnosti (fáze 10, krok 10.7)."""
+    connection.execute(
+        """
+        CREATE TABLE act_correction (
+            act_id       TEXT NOT NULL,
+            published_on TEXT NOT NULL,
+            source_key   TEXT NOT NULL,
+            source_iri   TEXT NOT NULL,
+            PRIMARY KEY (act_id, source_key)
+        ) STRICT, WITHOUT ROWID
+        """
+    )
+    connection.execute(
+        """
+        CREATE TABLE application_day (
+            act_id    TEXT NOT NULL,
+            day       TEXT NOT NULL,
+            kind      TEXT NOT NULL,
+            provision TEXT NOT NULL,
+            PRIMARY KEY (act_id, day, kind, provision)
+        ) STRICT, WITHOUT ROWID
+        """
+    )
+
+
+MIGRATIONS: tuple[Migration, ...] = (
+    _add_repeal_day,
+    _add_unit_changes,
+    _add_unit_references,
+    _add_corrections_and_application_days,
+)
 """Kroky migrace v pořadí revizí; nový krok se jen přidá na konec, žádný se nemění."""
 
 REPEAL_REVISION = 1  # od této revize nese katalog aktů den zrušení
 UNIT_HISTORY_REVISION = 2  # od této revize nese katalog aktů změny jednotek
 REFERENCE_REVISION = 3  # od této revize nesou znění odkazy svých jednotek
+APPLICATION_REVISION = 4  # od této revize nese katalog aktů opravy a dny použitelnosti
 
 
 class NewerMetadataError(RuntimeError):

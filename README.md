@@ -54,7 +54,7 @@ Po výchozím naplnění (stav prosinec 2026):
 
 - **Sbírka zákonů a Sbírka mezinárodních smluv:** všechny zákony, nařízení, vyhlášky, ústavní zákony a mezinárodní smlouvy, které nejsou zrušené (asi 7 100 aktů). Vynechány jsou čisté novely (jejich obsah je v konsolidovaném znění měněného předpisu) a zrušené předpisy.
 - **Znění:** znění účinné dnes, budoucí znění, která už e-Sbírka vyhlásila, a historie od 1. 1. 2020 (každé znění, které bylo účinné v některý den od toho data). Celkem asi 12 000 znění a 580 000 úseků textu.
-- **Předpisy EU** ze seznamu [`eurlex_acts.toml`](eurlex_acts.toml): eIDAS, prováděcí nařízení 2015/1502, GDPR, DSA, NIS2 a AI Act, v konsolidovaných zněních a s body odůvodnění. Seznam si můžete upravit.
+- **Předpisy EU** ze seznamu [`eurlex_acts.toml`](eurlex_acts.toml): eIDAS, prováděcí nařízení 2015/1502, GDPR, DSA, NIS2 a AI Act, v konsolidovaných zněních a s body odůvodnění. U každého předpisu server uvádí, od kdy se použije, když se to liší od vstupu v platnost (AI Act, GDPR). `changes_since` uvádí i opravy jeho českého textu. Seznam si můžete upravit.
 - **Katalog všech aktů** (asi 46 000) s novelami, zrušeními a historií změn jednotlivých ustanovení, takže server pojmenuje i předpisy, jejichž text nemá.
 - **Odkazy mezi ustanoveními** z e-Sbírky.
 

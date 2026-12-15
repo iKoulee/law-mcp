@@ -340,6 +340,12 @@ def test_instructions_send_questions_about_changes_of_a_provision_to_its_history
     assert "kdy a jak se ustanovení měnilo, zjisti z provision_history" in instructions
 
 
+def test_instructions_say_an_eu_act_may_apply_later_than_it_enters_into_force() -> None:
+    instructions = mcp_law_server.mcp.instructions or ""
+
+    assert "vstup v platnost není den, od kterého se použije" in instructions
+
+
 def test_every_day_parameter_asks_not_to_guess_today() -> None:
     # Gemma zadala jako dnešek 2024-05-20, den, který zná z tréninku.
     tools = asyncio.run(mcp_law_server.mcp.list_tools())

@@ -21,6 +21,9 @@ from law_model import (
     Act,
     ActVersion,
     Amendment,
+    ApplicationDay,
+    ApplicationKind,
+    Correction,
     Division,
     Manifest,
     OutlineEntry,
@@ -32,6 +35,7 @@ from law_model import (
     VersionReference,
 )
 from metadata_migrations import (
+    APPLICATION_REVISION,
     MIGRATIONS,
     REFERENCE_REVISION,
     REPEAL_REVISION,
@@ -151,6 +155,8 @@ _AMENDMENT_COLUMNS = "amending_act_id, amended_act_id, effective_from"
 _UNIT_CHANGE_COLUMNS = "act_id, unit, number, effective_from, amending_act_id, kind"
 _REFERENCE_COLUMNS = "unit, number, target_act_id, target_unit, target_number, kind, citation"
 _SOURCE_CATALOG = "SELECT act_id FROM catalog_act WHERE source_system = ?"
+_CORRECTION_COLUMNS = "act_id, published_on, source_key, source_iri"
+_APPLICATION_DAY_COLUMNS = "act_id, day, kind, provision"
 _DIVISION_COLUMNS = "path, label, heading, depth, first_unit, last_unit, unit_count"
 
 
@@ -383,6 +389,10 @@ class SqliteMetadataStore:
                 f"OR act_id IN ({_SOURCE_CATALOG})",
                 source * 2,
             )
+            for table in ("act_correction", "application_day"):
+                connection.execute(
+                    f"DELETE FROM {table} WHERE act_id IN ({_SOURCE_CATALOG})", source
+                )
             connection.execute("DELETE FROM catalog_act WHERE source_system = ?", source)
             connection.executemany(
                 f"INSERT INTO catalog_act ({_ACT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -400,6 +410,41 @@ class SqliteMetadataStore:
                 f"INSERT INTO unit_change ({_UNIT_CHANGE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?)",
                 (astuple(change) for change in catalog.unit_changes),
             )
+            connection.executemany(
+                f"INSERT INTO act_correction ({_CORRECTION_COLUMNS}) VALUES (?, ?, ?, ?)",
+                (astuple(correction) for correction in catalog.corrections),
+            )
+            connection.executemany(
+                f"INSERT INTO application_day ({_APPLICATION_DAY_COLUMNS}) VALUES (?, ?, ?, ?)",
+                (astuple(day) for day in catalog.application_days),
+            )
+
+    def corrections(self, act_id: str) -> list[Correction]:
+        """Opravy textu aktu od nejstarší; databáze starší revize je nezná."""
+        with self._transaction() as connection:
+            if revision(connection) < APPLICATION_REVISION:
+                return []
+            rows = connection.execute(
+                f"SELECT {_CORRECTION_COLUMNS} FROM act_correction WHERE act_id = ? "
+                "ORDER BY published_on, source_key",
+                (act_id,),
+            ).fetchall()
+        return [Correction(*row) for row in rows]
+
+    def application_days(self, act_id: str) -> list[ApplicationDay]:
+        """Dny použitelnosti aktu a jeho částí podle dne; databáze starší revize je nezná."""
+        with self._transaction() as connection:
+            if revision(connection) < APPLICATION_REVISION:
+                return []
+            rows = connection.execute(
+                f"SELECT {_APPLICATION_DAY_COLUMNS} FROM application_day WHERE act_id = ? "
+                "ORDER BY day, kind, provision",
+                (act_id,),
+            ).fetchall()
+        return [
+            ApplicationDay(act_id, day, ApplicationKind(kind), provision)
+            for act_id, day, kind, provision in rows
+        ]
 
     def catalog_acts(self) -> list[Act]:
         """Všechny akty katalogu; bez katalogu žádné."""

@@ -146,6 +146,41 @@ class Repeal:
     repealed_on: str  # ISO datum
 
 
+@dataclass(frozen=True)
+class Correction:
+    """Oprava textu aktu vyhlášená v daný den (corrigendum aktu EU).
+
+    Oprava platí zpětně: opravuje text od jeho vyhlášení, neplatí až ode dne,
+    kdy byla vyhlášena.
+    """
+
+    act_id: str
+    published_on: str  # ISO datum
+    source_key: str  # klíč opravy ve zdroji, u EUR-Lex CELEX: "32024R1689R(03)"
+    source_iri: str
+
+
+class ApplicationKind(StrEnum):
+    """Co se v daný den začne použít: akt, jeho část, nebo předpisy k provedení směrnice."""
+
+    ACT = "akt"
+    PART = "cast"
+    TRANSPOSITION_ADOPTION = "prijeti_provedeni"  # státy přijmou předpisy k provedení do dne
+    TRANSPOSITION_APPLICATION = "pouziti_provedeni"  # státy je použijí ode dne
+
+
+@dataclass(frozen=True)
+class ApplicationDay:
+    """Den, od kterého se akt nebo jeho část použije, když se liší od vstupu v platnost."""
+
+    act_id: str
+    day: str  # ISO datum
+    kind: ApplicationKind
+    provision: (
+        str  # ustanovení, které den stanoví: "čl. 113 písm. a)"; prázdné, když ho zdroj neuvádí
+    )
+
+
 class UnitChangeKind(StrEnum):
     """Co novela s jednotkou udělala."""
 
