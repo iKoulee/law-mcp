@@ -198,6 +198,7 @@ def chunk_file(
 def _units(tree: _Tree) -> list[Unit]:
     fragments = tree.fragments
     units: list[Unit] = []
+    headed_numbers = {_header_number(f) for f in fragments if f.kind == _ATTACHMENT_HEADER}
     group_heading = ""
     group_scope: HierKey = ()
 
@@ -222,8 +223,9 @@ def _units(tree: _Tree) -> list[Unit]:
             body = fragments[i:end]
             if any(f.kind in _ARTICLE_KINDS for f in body):
                 continue  # příloha s články je jen obal, chunky dají její články
-            order = 1 + sum(1 for unit in units if unit.unit is UnitKind.ATTACHMENT)
-            units.append(_attachment_unit(frag, body, order))
+            attachments = [unit.number for unit in units if unit.unit is UnitKind.ATTACHMENT]
+            number = _free_number(len(attachments) + 1, headed_numbers | set(attachments))
+            units.append(_attachment_unit(frag, body, number))
             i = end
             continue
         if frag.kind not in _ARTICLE_KINDS:
@@ -344,16 +346,30 @@ def _preamble_unit(tree: _Tree, members: list[Fragment]) -> Unit:
     )
 
 
-def _attachment_unit(block: Fragment, body: list[Fragment], order: int) -> Unit:
-    """Příloha; bez záhlaví ji číslo pořadí mezi přílohami znění, jak to čte „příloha“."""
+def _free_number(order: int, numbered: set[str]) -> str:
+    """Číslo přílohy bez záhlaví: její pořadí mezi přílohami, nebo první vyšší, které nenese jiná.
+
+    Pořadí čte dotaz „příloha“ (číslo 1); číslo z cizího záhlaví by dalo jednomu
+    označení dvě přílohy.
+    """
+    number = order
+    while str(number) in numbered:
+        number += 1
+    return str(number)
+
+
+def _header_number(header: Fragment) -> str:
+    return header.path.rsplit(_ATTACHMENT_PATH_MARKER, 1)[-1]
+
+
+def _attachment_unit(block: Fragment, body: list[Fragment], unheaded_number: str) -> Unit:
+    """Příloha pojmenovaná svým záhlavím; příloha bez záhlaví dostane `unheaded_number`."""
     header = next((f for f in body if f.kind == _ATTACHMENT_HEADER), None)
     anchor = header or block
     title = next(
         (f for f in body if f.kind in _ATTACHMENT_TITLES and f.depth == anchor.depth + 1), None
     )
-    number = (
-        header.path.rsplit(_ATTACHMENT_PATH_MARKER, 1)[-1] if header is not None else str(order)
-    )
+    number = _header_number(header) if header is not None else unheaded_number
     return Unit(
         unit=UnitKind.ATTACHMENT,
         label=f"{_ATTACHMENT_LABEL} {number}",

@@ -176,7 +176,7 @@ Zavedeno 15. 12. 2026 (fáze 10, krok 10.9, otevřená otázka 8). Průzkum dat 
 - **Preambule končí před vnořenými články.** e-Sbírka vnořuje články smlouvy i s oddíly pod poslední fragment preambule. Chunker pak dával celou smlouvu jako jednu jednotku „Preambule“ a „čl. 5“ nešel najít (647 z 688 znění, jejichž chunky byly jen preambule). Preambule teď končí před prvním článkem nebo prvkem členění, který je v ní vnořený.
 - **Rozvolněná příloha** (`Block_Priloha_Rozvolnena`, záhlaví i text leží pod `Hlavicka_priloha`) je příloha jako `Block_Priloha`. Dřív se nechunkovala vůbec: 142 znění přišlo o 4,5 mil. znaků, hlavně sdělení ke smlouvám od roku 2023 (např. smlouvy o zamezení dvojímu zdanění).
 - **Článek smlouvy `ClanekMS`** („ČLÁNEK 1“, 29 dokumentů) je článek jako `Clanek`.
-- **Číslo přílohy bez záhlaví** je její pořadí mezi přílohami znění, jak to čte holé „příloha“. Dřív to byl počet všech jednotek před ní, takže příloha za čtyřmi články měla číslo 4. U 806 znění se tím přílohy přečíslují.
+- **Číslo přílohy bez záhlaví** je její pořadí mezi přílohami znění, jak to čte holé „příloha“. Dřív to byl počet všech jednotek před ní, takže příloha za čtyřmi články měla číslo 4. Číslo, které nese záhlaví jiné přílohy téhož znění, přeskočí na první volné; jinak by dotaz „příloha č. 1“ vrátil dvě přílohy (u 78 znění, většinou sdělení ke smlouvám, kde překlad bez záhlaví předchází „Příloze č. 1“). U 806 znění se tím přílohy přečíslují; žádné znění pak nemá dvě přílohy s týmž číslem (dřív 48 kolizí).
 
 **Změřeno 15. 12. 2026** nad `fragments.sqlite` databáze celé Sbírky (rozsah k 13. 12. 2026, historie od 2020). Krok `chunk` trvá 2 min a potřebuje 330 MB.
 

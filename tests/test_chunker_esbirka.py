@@ -604,6 +604,31 @@ def test_attachment_without_header_is_numbered_by_its_order_among_attachments() 
     ]
 
 
+def test_attachment_without_header_skips_the_numbers_of_headed_attachments() -> None:
+    chunks = build_chunks(
+        [
+            fragment("/1/", "Block_Priloha", path="/dokument/prilohy/frag_1"),
+            fragment("/1/1/", "Odstavec_Dc", "Překlad rezoluce."),
+            fragment("/2/", "Block_Priloha"),
+            fragment(
+                "/2/1/", "Hlavicka_priloha", "Příloha č. 1", path="/dokument/prilohy/priloha_1"
+            ),
+            fragment("/2/2/", "Odstavec_Dc", "Druhy netopýrů."),
+            fragment("/3/", "Block_Priloha", path="/dokument/prilohy/frag_2"),
+            fragment("/3/1/", "Odstavec_Dc", "Závěrečný akt."),
+        ],
+        OZ_2026,
+        act=OZ,
+        source="test",
+    )
+
+    assert [(chunk.number, chunk.text) for chunk in chunks] == [
+        ("2", "Překlad rezoluce."),
+        ("1", "Druhy netopýrů."),
+        ("3", "Závěrečný akt."),
+    ]
+
+
 def test_article_of_a_treaty_in_capitals_is_an_article() -> None:
     chunks = chunks_of(
         [
