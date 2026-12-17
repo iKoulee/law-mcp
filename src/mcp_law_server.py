@@ -354,7 +354,8 @@ def get_provision(act: str, unit: str, date: str = "") -> str:
         act: Citace (89/2012 Sb., nařízení (EU) 2016/679), zkratka (OZ, GDPR),
              identifikátor (cz/sb/2012/89, eu/reg/2016/679) nebo číslo CELEX (32016R0679).
         unit: Označení jednotky: "§ 2079", "2079", "čl. 5", "příloha č. 2", "příloha I",
-              "bod 12 odůvodnění" (odůvodnění předpisu EU), "preambule".
+              "bod 12 odůvodnění" (odůvodnění předpisu EU), "preambule", "celý text"
+              (sdělení, smlouva nebo starý předpis bez paragrafů, článků a příloh).
         date: Den účinnosti jako RRRR-MM-DD. Prázdný = dnes; dnešní den neodhaduj.
     """
     return _answer(lambda: _provision(act, unit, date))

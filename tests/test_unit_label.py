@@ -66,6 +66,11 @@ def test_preamble_has_no_number() -> None:
     assert parse_unit_label("Preambule") == UnitSelector(UnitKind.PREAMBLE, "preambule")
 
 
+@pytest.mark.parametrize("text", ["celý text", "Celý text", "cely text"])
+def test_whole_text_has_no_number(text: str) -> None:
+    assert parse_unit_label(text) == UnitSelector(UnitKind.WHOLE_TEXT, "cely_text")
+
+
 def test_label_of_an_unknown_kind_is_refused() -> None:
     with pytest.raises(UnitLabelError, match=r"„odst\. 2“"):
         parse_unit_label("odst. 2")
@@ -80,6 +85,7 @@ def test_label_of_an_unknown_kind_is_refused() -> None:
         (UnitKind.ATTACHMENT, "II", "příloha II"),
         (UnitKind.RECITAL, "12", "bod 12 odůvodnění"),
         (UnitKind.PREAMBLE, "preambule", "preambule"),
+        (UnitKind.WHOLE_TEXT, "cely_text", "celý text"),
     ],
 )
 def test_unit_label_names_the_unit_as_parse_reads_it(

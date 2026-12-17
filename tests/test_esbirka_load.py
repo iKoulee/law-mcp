@@ -287,10 +287,21 @@ def notice_store(store: SqliteFragmentStore, nodes: list[tuple[str, str, str]]) 
     )
 
 
-def test_chunk_skips_a_version_without_units_instead_of_writing_an_empty_file(
+def test_chunk_writes_a_version_without_units_as_its_whole_text(
     store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
 ) -> None:
     notice_store(store, [("/dokument/norma/frag_1", "/1/", "Obecny_text")])
+
+    summary = chunk_versions(store, tmp_path / "chunks", settings)
+
+    [written] = summary.written
+    assert [chunk["unit"] for chunk in read_chunk_file(written).chunks] == ["cely_text"]
+
+
+def test_chunk_skips_a_version_without_text_instead_of_writing_an_empty_file(
+    store: SqliteFragmentStore, settings: ChunkSettings, tmp_path: Path
+) -> None:
+    notice_store(store, [("/dokument/prefix/frag_1", "/1/", "Prefix")])
 
     summary = chunk_versions(store, tmp_path / "chunks", settings)
 

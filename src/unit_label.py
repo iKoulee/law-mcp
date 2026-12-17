@@ -1,5 +1,5 @@
 """Označení jednotky, jak ho píše člověk („§ 2079“, „čl. 5“, „příloha č. 2“,
-„bod 12 odůvodnění“), jako druh a číslo."""
+„bod 12 odůvodnění“, „celý text“), jako druh a číslo."""
 
 from __future__ import annotations
 
@@ -22,6 +22,12 @@ _PATTERNS = (
     (UnitKind.RECITAL, re.compile(r"(?:bod\s*)?oduvodneni\s*(?P<number>\d+)")),
 )
 _PREAMBLE = UnitKind.PREAMBLE.value
+_WHOLE_TEXT_LABEL = "celý text"
+# Jednotky bez čísla: označení bez diakritiky a malými písmeny → druh, který je i číslem.
+_UNNUMBERED = {
+    _PREAMBLE: UnitKind.PREAMBLE,
+    fold(_WHOLE_TEXT_LABEL): UnitKind.WHOLE_TEXT,
+}
 _ATTACHMENT = UnitKind.ATTACHMENT.value
 # Nečíslovanou přílohu zdroje číslují pořadím; jediná příloha aktu je tedy první.
 _UNNUMBERED_ATTACHMENT = "1"
@@ -29,12 +35,12 @@ _ROMAN = re.compile(r"[ivxlcdm]+")
 
 
 class UnitLabelError(ValueError):
-    """Označení nejmenuje paragraf, článek, přílohu, bod odůvodnění ani preambuli."""
+    """Označení nejmenuje paragraf, článek, přílohu, bod odůvodnění, preambuli ani celý text."""
 
 
 @dataclass(frozen=True)
 class UnitSelector:
-    """Jednotka znění vybraná druhem a číslem; preambule má místo čísla svůj druh."""
+    """Jednotka znění vybraná druhem a číslem; preambule a celý text mají místo čísla svůj druh."""
 
     unit: UnitKind
     number: str
@@ -42,8 +48,9 @@ class UnitSelector:
 
 def parse_unit_label(text: str) -> UnitSelector:
     folded = fold(text)
-    if folded == _PREAMBLE:
-        return UnitSelector(UnitKind.PREAMBLE, _PREAMBLE)
+    if folded in _UNNUMBERED:
+        kind = _UNNUMBERED[folded]
+        return UnitSelector(kind, kind.value)
     if folded == _ATTACHMENT:
         return UnitSelector(UnitKind.ATTACHMENT, _UNNUMBERED_ATTACHMENT)
     for unit, pattern in _PATTERNS:
@@ -52,7 +59,8 @@ def parse_unit_label(text: str) -> UnitSelector:
             return UnitSelector(unit, _stored_number(match["number"]))
     raise UnitLabelError(
         f"Označení „{text}“ nejmenuje paragraf (§ 12), článek (čl. 5), "
-        "přílohu (příloha č. 2, příloha I), bod odůvodnění (bod 12 odůvodnění) ani preambuli."
+        "přílohu (příloha č. 2, příloha I), bod odůvodnění (bod 12 odůvodnění), preambuli "
+        "ani celý text."
     )
 
 
@@ -72,6 +80,8 @@ def unit_label(selector: UnitSelector) -> str:
             return f"bod {number} odůvodnění"
         case UnitKind.PREAMBLE:
             return _PREAMBLE
+        case UnitKind.WHOLE_TEXT:
+            return _WHOLE_TEXT_LABEL
 
 
 def _stored_number(number: str) -> str:

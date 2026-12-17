@@ -579,6 +579,203 @@ def test_attachment_heading_is_the_title_right_below_its_header() -> None:
     assert chunks["2"].text == "Část A\nTabulka č. 1:\nLátka | PEL"
 
 
+def test_attachment_without_header_is_numbered_by_its_order_among_attachments() -> None:
+    chunks = build_chunks(
+        [
+            fragment("/1/", "Paragraf", "§ 1", path="/dokument/norma/par_1"),
+            fragment("/1/1/", "Odstavec_Dc", "Text paragrafu."),
+            fragment("/2/", "Paragraf", "§ 2", path="/dokument/norma/par_2"),
+            fragment("/2/1/", "Odstavec_Dc", "Text paragrafu."),
+            fragment("/3/", "Block_Priloha", path="/dokument/prilohy/frag_1"),
+            fragment("/3/1/", "Odstavec_Dc", "První příloha."),
+            fragment("/4/", "Block_Priloha", path="/dokument/prilohy/frag_2"),
+            fragment("/4/1/", "Odstavec_Dc", "Druhá příloha."),
+        ],
+        OZ_2026,
+        act=OZ,
+        source="test",
+    )
+
+    assert [(chunk.unit, chunk.number) for chunk in chunks] == [
+        ("paragraf", "1"),
+        ("paragraf", "2"),
+        ("priloha", "1"),
+        ("priloha", "2"),
+    ]
+
+
+def test_attachment_without_header_skips_the_numbers_of_headed_attachments() -> None:
+    chunks = build_chunks(
+        [
+            fragment("/1/", "Block_Priloha", path="/dokument/prilohy/frag_1"),
+            fragment("/1/1/", "Odstavec_Dc", "Překlad rezoluce."),
+            fragment("/2/", "Block_Priloha"),
+            fragment(
+                "/2/1/", "Hlavicka_priloha", "Příloha č. 1", path="/dokument/prilohy/priloha_1"
+            ),
+            fragment("/2/2/", "Odstavec_Dc", "Druhy netopýrů."),
+            fragment("/3/", "Block_Priloha", path="/dokument/prilohy/frag_2"),
+            fragment("/3/1/", "Odstavec_Dc", "Závěrečný akt."),
+        ],
+        OZ_2026,
+        act=OZ,
+        source="test",
+    )
+
+    assert [(chunk.number, chunk.text) for chunk in chunks] == [
+        ("2", "Překlad rezoluce."),
+        ("1", "Druhy netopýrů."),
+        ("3", "Závěrečný akt."),
+    ]
+
+
+def test_article_of_a_treaty_in_capitals_is_an_article() -> None:
+    chunks = chunks_of(
+        [
+            fragment("/1/", "ClanekMS", "ČLÁNEK 3", path="/dokument/prilohy/priloha_1/cl_3"),
+            fragment("/1/1/", "Odstavec_Dc", "Smlouva se vztahuje na daně z příjmů."),
+        ]
+    )
+
+    assert (chunks["3"].unit, chunks["3"].label, chunks["3"].text) == (
+        "clanek",
+        "Čl. 3",
+        "Smlouva se vztahuje na daně z příjmů.",
+    )
+
+
+def test_loose_attachment_is_an_attachment_named_by_its_header() -> None:
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Virtual_Prilohy"),
+            fragment("/1/1/", "Block_Priloha_Rozvolnena"),
+            fragment(
+                "/1/1/1/", "Hlavicka_priloha", "Příloha č. 1", path="/dokument/prilohy/priloha_1"
+            ),
+            fragment("/1/1/1/1/", "Nadpis", "Seznam stanic"),
+            fragment("/1/1/1/2/", "Odstavec_Dc", "Praha, Brno."),
+        ]
+    )
+
+    assert (chunks["1"].label, chunks["1"].heading, chunks["1"].text) == (
+        "Příloha č. 1",
+        "Seznam stanic",
+        "Praha, Brno.",
+    )
+
+
+def test_preamble_ends_before_the_articles_nested_in_it() -> None:
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Preambule", "Smluvní strany se dohodly takto:"),
+            fragment("/1/1/", "Oddil", "ODDÍL I.", path="/dokument/prilohy/oddil_1"),
+            fragment("/1/1/1/", "Clanek", "Článek 1.", path="/dokument/prilohy/oddil_1/cl_1"),
+            fragment("/1/1/1/1/", "Bod_Dd", "1. Hranice lze přecházet."),
+        ]
+    )
+
+    assert chunks["preambule"].text == "Smluvní strany se dohodly takto:"
+    assert (chunks["1"].text, chunks["1"].breadcrumb) == ("1. Hranice lze přecházet.", "ODDÍL I.")
+
+
+SDELENI = [
+    fragment("/1/", "Virtual_Document", path="/dokument", fragment_id=5),
+    fragment("/1/1/", "Virtual_Prefix", path="/dokument/prefix"),
+    fragment("/1/1/1/", "Prefix_Number", "10"),
+    fragment("/1/1/2/", "Prefix_Type", "SDĚLENÍ"),
+    fragment("/1/1/3/", "Prefix_Title", "o výpovědi Ujednání"),
+    fragment("/1/2/", "Virtual_Norma", path="/dokument/norma"),
+    fragment(
+        "/1/2/1/",
+        "Odstavec_Dc",
+        "Ministerstvo sděluje, že Ujednání bylo vypovězeno.",
+        fragment_id=7,
+    ),
+    fragment(
+        "/1/2/2/", "Odstavec_Dc", "Ujednání pozbylo platnosti dnem 1. 1. 2000.", fragment_id=8
+    ),
+    fragment("/1/3/", "Virtual_Postfix", path="/dokument/postfix"),
+    fragment("/1/3/1/", "Postfix", "Ministr: v. r."),
+]
+
+
+def test_version_without_units_is_one_unit_of_its_whole_text() -> None:
+    [chunk] = build_chunks(SDELENI, OZ_2026, act=OZ, source="test")
+
+    assert (chunk.unit, chunk.number, chunk.label) == ("cely_text", "cely_text", "Celý text")
+    assert chunk.text == (
+        "Ministerstvo sděluje, že Ujednání bylo vypovězeno.\n"
+        "Ujednání pozbylo platnosti dnem 1. 1. 2000."
+    )
+    assert chunk.fragment_ids == [5, 7, 8]  # dokument, pak jeho text
+
+
+def test_whole_text_chunk_is_identified_by_the_version_document() -> None:
+    [chunk] = build_chunks(SDELENI, OZ_2026, act=OZ, source="test")
+
+    assert chunk.id == "cz/sb/2012/89/2026-01-01/dokument"
+    assert chunk.eli.endswith("/eli/cz/sb/2012/89/2026-01-01/dokument")
+
+
+def test_whole_text_leaves_out_the_author_named_in_the_heading() -> None:
+    sdeleni = [
+        *SDELENI[:5],
+        fragment("/1/1/4/", "Prefix_Author", "Ministerstva zahraničních věcí"),
+        *SDELENI[5:],
+    ]
+
+    [chunk] = build_chunks(sdeleni, OZ_2026, act=OZ, source="test")
+
+    assert chunk.text.startswith("Ministerstvo sděluje")
+
+
+def test_whole_text_keeps_the_text_an_old_act_has_in_its_heading_part() -> None:
+    chunks = build_chunks(
+        [
+            fragment("/1/", "Virtual_Prefix", path="/dokument/prefix"),
+            fragment("/1/1/", "Prefix_Author", "Ministerstvo zahraničních věcí"),
+            fragment("/1/2/", "Odstavec_Dc", "oznamuje, že byl podepsán Protokol."),
+        ],
+        OZ_2026,
+        act=OZ,
+        source="test",
+    )
+
+    assert [chunk.text for chunk in chunks] == ["oznamuje, že byl podepsán Protokol."]
+
+
+def test_version_with_only_its_enacting_formula_has_no_whole_text() -> None:
+    chunks = build_chunks(
+        [
+            fragment("/1/", "Virtual_Prefix", path="/dokument/prefix"),
+            fragment("/1/1/", "Prefix", "Národní shromáždění usneslo se na tomto zákoně:"),
+            fragment("/2/", "Virtual_Norma", path="/dokument/norma"),
+        ],
+        OZ_2026,
+        act=OZ,
+        source="test",
+    )
+
+    assert chunks == []
+
+
+def test_version_with_units_has_no_whole_text() -> None:
+    chunks = build_chunks(
+        [*SDELENI, fragment("/1/4/", "Paragraf", "§ 1", path="/dokument/norma/par_1")],
+        OZ_2026,
+        act=OZ,
+        source="test",
+    )
+
+    assert [chunk.unit for chunk in chunks] == ["paragraf"]
+
+
+def test_long_whole_text_is_split_into_parts() -> None:
+    chunks = build_chunks(SDELENI, OZ_2026, act=OZ, source="test", max_chars=70)
+
+    assert [(chunk.part, chunk.part_count) for chunk in chunks] == [(1, 2), (2, 2)]
+
+
 # ---------------------------------------------------------------------------
 # Dělení dlouhých jednotek
 # ---------------------------------------------------------------------------

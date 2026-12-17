@@ -326,6 +326,7 @@ _UNIT_KIND_ORDER = (
     UnitKind.PARAGRAPH,
     UnitKind.ARTICLE,
     UnitKind.ATTACHMENT,
+    UnitKind.WHOLE_TEXT,
 )
 _LEADING_NUMBER = re.compile(r"(\d+)(.*)")
 

@@ -158,10 +158,53 @@ Omezení:
   - Nadpis nad tabulkou může zůstat v samostatné krátké části, když se k první části tabulky nevejde (příloha č. 2 NV 361/2007: „ČÁST A Seznam chemických látek…“, 193 znaků).
   - Každá část tabulky nese všechny poznámky pod čarou, na které tabulka odkazuje. Odkazy se zjišťují z markupu celého fragmentu, ne po řádcích.
 - **Poznámky pod čarou se do limitu části nepočítají.** Embed text pak může limit přesáhnout (§ 1 NV 361/2007 a příloha č. 3 zákona o DPH). Indexer od fáze 3 nezkracuje; text nad svůj kontext zkrátí model, a to od konce, takže přijde o konec poznámek, ne o text ustanovení.
-- Úvodní text sdělení MZV ke smlouvě (datum podpisu, vstup v platnost) není v žádném chunku, protože neleží v článku ani v preambuli.
+- Úvodní text sdělení MZV ke smlouvě (datum podpisu, vstup v platnost) není v žádném chunku, když sdělení nese i smlouvu s články, protože neleží v článku ani v preambuli. Sdělení bez článků je od kroku 10.9 jednotkou celého textu (viz Celý text a jednotky smluv).
 - Vzorce v MathML se převedou na prostý text bez struktury.
 - Paragraf vnořený v článku zůstává součástí textu článku. Ve stejných stromech se nevyskytuje.
 - S embeddingy byl zkušebně zaindexovaný jen OZ, a to do dočasné databáze (viz Datový model). Od 8. 12. 2026 je celá Sbírka v databázi z dumpů (viz Kontejner), databáze z docx zůstala jen pro větev `legacy`.
+
+### Celý text a jednotky smluv
+
+Zavedeno 15. 12. 2026 (fáze 10, krok 10.9, otevřená otázka 8). Průzkum dat ukázal kromě znění bez jednotek ještě tři místa, kde chunker text ztrácel nebo ho nešlo adresovat. Uživatel rozhodl opravit je ve stejném kroku.
+
+- **Celý text** (`UnitKind.WHOLE_TEXT`, `cely_text`, označení „celý text“). Znění bez paragrafu, článku, přílohy i preambule je jednou jednotkou se vším textem.
+  - Vynechá se záhlaví aktu (`Prefix_Number`, `Prefix_Type`, `Prefix_Author`, `Prefix_Date`, `Prefix_Title`), podpisy (`Postfix`, `Postfix_Head`) a poznámky pod čarou. Poznámky se připojí jako u jiných jednotek.
+  - ID je znění a uzel dokumentu (`…/0000-00-00/dokument`).
+  - Dlouhá jednotka se dělí na části jako jiné jednotky, podle odstavců a řádků.
+  - Staré předpisy mají text i v části `prefix`: oznámení ze 70. let začínají „oznamuje, že…“ a vyhláška 228/1928 má v ní citovaný text. Proto se `prefix` nevynechává celý.
+  - Znění, které má jen uvozovací větu (`Prefix`, např. „Národní shromáždění … usneslo se na tomto zákoně:“) nebo jen označení částí, celý text nemá a krok `chunk` ho dál přeskočí.
+- **Preambule končí před vnořenými články.** e-Sbírka vnořuje články smlouvy i s oddíly pod poslední fragment preambule. Chunker pak dával celou smlouvu jako jednu jednotku „Preambule“ a „čl. 5“ nešel najít (647 z 688 znění, jejichž chunky byly jen preambule). Preambule teď končí před prvním článkem nebo prvkem členění, který je v ní vnořený.
+- **Rozvolněná příloha** (`Block_Priloha_Rozvolnena`, záhlaví i text leží pod `Hlavicka_priloha`) je příloha jako `Block_Priloha`. Dřív se nechunkovala vůbec: 142 znění přišlo o 4,5 mil. znaků, hlavně sdělení ke smlouvám od roku 2023 (např. smlouvy o zamezení dvojímu zdanění).
+- **Článek smlouvy `ClanekMS`** („ČLÁNEK 1“, 29 dokumentů) je článek jako `Clanek`.
+- **Číslo přílohy bez záhlaví** je její pořadí mezi přílohami znění, jak to čte holé „příloha“. Dřív to byl počet všech jednotek před ní, takže příloha za čtyřmi články měla číslo 4. Číslo, které nese záhlaví jiné přílohy téhož znění, přeskočí na první volné; jinak by dotaz „příloha č. 1“ vrátil dvě přílohy (u 78 znění, většinou sdělení ke smlouvám, kde překlad bez záhlaví předchází „Příloze č. 1“). U 806 znění se tím přílohy přečíslují; žádné znění pak nemá dvě přílohy s týmž číslem (dřív 48 kolizí).
+
+**Změřeno 15. 12. 2026** nad `fragments.sqlite` databáze celé Sbírky (rozsah k 13. 12. 2026, historie od 2020). Krok `chunk` trvá 2 min a potřebuje 330 MB.
+
+| | Dosud | Krok 10.9 |
+|---|---|---|
+| Soubory chunků | 12 028 | 13 144 (+1 116) |
+| Chunky | 582 714 | 602 691 (+19 977) |
+| Přeskočená znění | 1 129 | 13 |
+| Změněné soubory chunků | | 1 923 |
+| Texty bez vektoru | | 25 739 |
+
+- **Přeskočená znění:**
+  - tři staré zákony s textem jen v uvozovací větě (280/1949, 70/1950, 93/1950);
+  - pět sdělení z roku 1997, jejichž obsah e-Sbírka uložila do názvu (`Prefix_Title`);
+  - pět zákonů vyhlášených v prosinci 2026, které mají zatím jen záhlaví (220–223/2026, 240/2026).
+- **Nové jednotky** v nových souborech a změněných chunkech:
+  - 32 842 článků;
+  - 10 609 příloh, včetně přečíslovaných;
+  - 3 260 paragrafů (vnořených v preambuli, např. 51/1937);
+  - 2 474 chunků celého textu;
+  - 1 451 zkrácených preambulí.
+- **Vektory:** 25,7 tis. textů nemá vektor. Na GPU je to asi 27 min (16 textů/s jako při prvotním naplnění), na CPU řádově hodiny. Proto je lepší spustit aktualizaci po sloučení na GPU (`docker compose --profile gpu run --rm index-gpu`).
+- **Ověřeno na malé databázi** (bge-m3 na GPU, obraz `cuda` s kódem větve). Databáze obsahovala čtyři znění: 10/2000 Sb. m. s., 23/1926 Sb., 147/1924 Sb. a 483/2024 Sb.
+  - `get_provision` vrátí „celý text“ sdělení o výpovědi ujednání s Kubou.
+  - `get_provision` vrátí čl. 1 úmluvy z roku 1926 i její krátkou preambuli.
+  - `get_provision` vrátí čl. 2 smlouvy se Srí Lankou (dosud neexistoval).
+  - `search_law` najde sdělení i článek smlouvy na prvním místě.
+- **Zbývá:** ve zněních s jednotkami leží i tak asi 10 % znaků mimo všechny chunky. Jsou to hlavně nadpisy a označení částí, které nesou jiná pole chunku, ale i odstavce mimo paragrafy. Rozbor je samostatný úkol.
 
 ## Datový model
 
@@ -946,7 +989,7 @@ Omezení:
      - Smíšená novela nese vedle novelizačních bodů i vlastní ustanovení (přechodná, účinnost), která hledání potřebuje.
      - Úplná znění dubluje konsolidace e-Sbírky.
      - Nálezy ÚS by potřebovaly vlastní jednotku chunku (body odůvodnění) a patří spíš k judikatuře než ke Sbírce předpisů.
-8. **Akty bez jednotek:** 1 525 aktů v rozsahu (hlavně sdělení ke smlouvám a nestrukturované smlouvy) nemá paragraf, článek ani přílohu. Vynechat, nebo pro ně zavést jednotku „celý text“? **Rozhodnuto 13. 12. 2026: zavést jednotku „celý text“** (podle doporučení níže, krok 10.9).
+8. **Akty bez jednotek:** 1 525 aktů v rozsahu (hlavně sdělení ke smlouvám a nestrukturované smlouvy) nemá paragraf, článek ani přílohu. Vynechat, nebo pro ně zavést jednotku „celý text“? **Rozhodnuto 13. 12. 2026: zavést jednotku „celý text“** (podle doporučení níže). Zavedeno 15. 12. 2026 v kroku 10.9 (viz Celý text a jednotky smluv).
    - Podklady z 13. 12. 2026 (dump 001 z 11. 12.):
      - 1 522 aktů v rozsahu nemá ve vybraném znění paragraf, článek ani přílohu:
        - 983 sdělení ke smlouvám (`MSOZNAMENI`), 482 smluv (`MSSMLOUVA`), 10 oprav smluv;
@@ -1243,7 +1286,13 @@ Popis výsledku je v oddílu Kontejner.
   - Ověřeno na živém Cellaru a nad kopií metadat databáze celé Sbírky.
 - [ ] 10.8 Po 15. 1. 2027: ověřit ustálení identifikátorů fragmentů (úkol fáze 4) a zopakovat měsíční aktualizaci nad dumpy s měsíčním odstupem.
 - [x] Server uvolní model pro dotazy po 15 minutách bez hledání (`idle_embedder`, `LAW_MODEL_IDLE_MINUTES`, `--model-idle-minutes`; 14. 12. 2026): v kontejneru nad databází s historií 2,7 GB po hledání, 1,1 GB po uvolnění, nové načtení 1,6 s. Server přes stdio tak může běžet s Claude Desktop a mezi hledáními paměť modelu nedrží.
-- [ ] 10.9 Jednotka „celý text“ (otevřená otázka 8): nový druh jednotky v `UnitKind` a v `parse_unit_label`; chunker e-Sbírky složí text znění bez paragrafu, článku a přílohy do jedné jednotky (jestli do ní patří i preambule, kterou má 688 takových znění, se ukáže na datech) a dlouhou ji rozdělí po řádcích přes `unit_splitting`; `esbirka_load.py chunk` takové znění nepřeskočí. Změřit na celé Sbírce počet znění a chunků navíc a čas vektorů; ověřit `get_provision` a `search_law` na smlouvě a na sdělení k ní.
+- [x] 10.9 Jednotka „celý text“ (otevřená otázka 8, 15. 12. 2026):
+  - `UnitKind.WHOLE_TEXT` a označení „celý text“.
+  - Chunker složí celý text znění bez jednotek a `esbirka_load.py chunk` takové znění nepřeskočí.
+  - Podle dat a rozhodnutí uživatele opraveny i preambule s vnořenými články, rozvolněné přílohy, články `ClanekMS` a číslo přílohy bez záhlaví.
+  - Změřeno na celé Sbírce a ověřeno na malé databázi (viz Celý text a jednotky smluv).
+  - Po sloučení spustit aktualizaci na GPU (25,7 tis. vektorů).
+- [ ] Rozebrat text, který ve zněních s jednotkami leží mimo všechny chunky (asi 10 % znaků; viz Celý text a jednotky smluv).
 
 Později:
 

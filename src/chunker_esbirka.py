@@ -68,11 +68,19 @@ _TITLE = "Nadpis"
 # Název přílohy je nadpis přímo pod hlavičkou; hlouběji vnořené nadpisy (tabulek) jsou text.
 _ATTACHMENT_TITLES = frozenset({_TITLE, _HEADING_ABOVE, _HEADING_BELOW})
 _PREAMBLE = "Preambule"
-_ATTACHMENT = "Block_Priloha"
+# Příloha; „rozvolněná“ má záhlaví a text pod svým záhlavím (sdělení ke smlouvám od roku 2023).
+_ATTACHMENTS = frozenset({"Block_Priloha", "Block_Priloha_Rozvolnena"})
 _ATTACHMENT_HEADER = "Hlavicka_priloha"
 _ATTACHMENT_PATH_MARKER = "priloha_"
 _FOOTNOTE = "PPC"
 _FOOTNOTE_PATH_MARKER = "ppc_"
+# Záhlaví aktu (číslo, druh, autor, datum, název) a podpisy; celý text je nenese.
+_TITLE_BLOCK = frozenset(
+    {"Prefix_Number", "Prefix_Type", "Prefix_Author", "Prefix_Date", "Prefix_Title"}
+)
+_SIGNATURES = frozenset({"Postfix", "Postfix_Head"})
+# Uvozovací věta: text, ale sama o sobě ne celý text (starý zákon bez textu v datech).
+_INTRODUCTION = "Prefix"
 
 # Opravy dat se verzují s kódem: <repozitář>/corrections/<akt>.toml.
 DEFAULT_CORRECTIONS_DIR = Path(__file__).resolve().parent.parent / "corrections"
@@ -89,16 +97,19 @@ class ArticleKind:
     number_pattern: re.Pattern[str]
 
 
+_ARTICLE = ArticleKind(
+    UnitKind.ARTICLE,
+    "Čl.",
+    "cl_",
+    re.compile(r"(?:Čl\.|Článek|ČLÁNEK)\s*(\d+[a-z]*|[IVXLCDM]+)\b"),
+)
 _ARTICLE_KINDS = {
     "Paragraf": ArticleKind(UnitKind.PARAGRAPH, "§", "par_", re.compile(r"§\s*(\d+[a-z]*)")),
-    "Clanek": ArticleKind(
-        UnitKind.ARTICLE,
-        "Čl.",
-        "cl_",
-        re.compile(r"(?:Čl\.|Článek)\s*(\d+[a-z]*|[IVXLCDM]+)\b"),
-    ),
+    "Clanek": _ARTICLE,
+    "ClanekMS": _ARTICLE,  # článek smlouvy ve sdělení k ní („ČLÁNEK 1“)
 }
 _PREAMBLE_LABEL = "Preambule"
+_WHOLE_TEXT_LABEL = "Celý text"
 _ATTACHMENT_LABEL = "Příloha č."
 
 
@@ -155,6 +166,7 @@ def build_chunks(
     """Složí z fragmentů seřazených v pořadí dokumentu chunky po jednotkách.
 
     Jednotkou je paragraf, článek, preambule a příloha, která neobsahuje články.
+    Znění bez nich je jednou jednotkou celého textu.
     Opravy se uplatní na složené jednotky, před jejich dělením.
     Jednotka, jejíž záhlaví a text by přesáhly `max_chars`, se rozdělí na části po odstavcích.
     Poznámky pod čarou se do limitu nepočítají, takže embed text může být delší.
@@ -186,6 +198,7 @@ def chunk_file(
 def _units(tree: _Tree) -> list[Unit]:
     fragments = tree.fragments
     units: list[Unit] = []
+    headed_numbers = {_header_number(f) for f in fragments if f.kind == _ATTACHMENT_HEADER}
     group_heading = ""
     group_scope: HierKey = ()
 
@@ -201,16 +214,18 @@ def _units(tree: _Tree) -> list[Unit]:
             group_heading = ""
             continue
         if frag.kind == _PREAMBLE:
-            end = _preamble_end(tree, i, frag)
+            end = _first_nested_unit(fragments, i, _preamble_end(tree, i, frag))
             units.append(_preamble_unit(tree, fragments[i - 1 : end]))
             i = end
             continue
-        if frag.kind == _ATTACHMENT:
+        if frag.kind in _ATTACHMENTS:
             end = tree.subtree_end(i, frag)
             body = fragments[i:end]
             if any(f.kind in _ARTICLE_KINDS for f in body):
                 continue  # příloha s články je jen obal, chunky dají její články
-            units.append(_attachment_unit(frag, body, len(units)))
+            attachments = [unit.number for unit in units if unit.unit is UnitKind.ATTACHMENT]
+            number = _free_number(len(attachments) + 1, headed_numbers | set(attachments))
+            units.append(_attachment_unit(frag, body, number))
             i = end
             continue
         if frag.kind not in _ARTICLE_KINDS:
@@ -231,7 +246,7 @@ def _units(tree: _Tree) -> list[Unit]:
             # e-Sbírka vede jako vlastní nadpis i nadpis, který věcně patří
             # i k dalším paragrafům bez nadpisu (OZ „Sídlo“ nad § 136 a § 137).
             group_heading, group_scope = own_heading, frag.key[:-1]
-    return units
+    return units or _whole_text_units(tree)
 
 
 def _article_unit(
@@ -266,6 +281,55 @@ def _preamble_end(tree: _Tree, start: int, first: Fragment) -> int:
     return end
 
 
+def _first_nested_unit(fragments: list[Fragment], start: int, end: int) -> int:
+    """Index prvního článku nebo prvku členění mezi `start` a `end`, jinak `end`.
+
+    e-Sbírka vnořuje články smlouvy i s oddíly pod poslední fragment preambule;
+    preambule končí před nimi a články jsou jednotkami samy.
+    """
+    return next(
+        (
+            index
+            for index in range(start, end)
+            if fragments[index].kind in _ARTICLE_KINDS or fragments[index].kind in _STRUCTURAL_TYPES
+        ),
+        end,
+    )
+
+
+def _whole_text_units(tree: _Tree) -> list[Unit]:
+    """Jednotka celého textu znění bez paragrafů, článků, příloh a preambule.
+
+    Nese text bez záhlaví aktu, podpisů a poznámek pod čarou; znění, které má
+    jen uvozovací větu nebo označení částí, ji nemá.
+    """
+    content = [
+        fragment
+        for fragment in tree.fragments
+        if fragment.text
+        and fragment.kind not in _TITLE_BLOCK
+        and fragment.kind not in _SIGNATURES
+        and fragment.kind != _FOOTNOTE
+    ]
+    if all(
+        fragment.kind == _INTRODUCTION or fragment.kind in _STRUCTURAL_TYPES for fragment in content
+    ):
+        return []
+    return [
+        Unit(
+            unit=UnitKind.WHOLE_TEXT,
+            label=_WHOLE_TEXT_LABEL,
+            anchor=tree.fragments[0],
+            number=UnitKind.WHOLE_TEXT.value,
+            heading="",
+            group_heading="",
+            breadcrumb="",
+            content=content,
+            members=tree.fragments,
+        )
+    ]
+
+
 def _preamble_unit(tree: _Tree, members: list[Fragment]) -> Unit:
     divisions = tree.divisions(members[0])
     return Unit(
@@ -282,15 +346,30 @@ def _preamble_unit(tree: _Tree, members: list[Fragment]) -> Unit:
     )
 
 
-def _attachment_unit(block: Fragment, body: list[Fragment], ordinal: int) -> Unit:
+def _free_number(order: int, numbered: set[str]) -> str:
+    """Číslo přílohy bez záhlaví: její pořadí mezi přílohami, nebo první vyšší, které nenese jiná.
+
+    Pořadí čte dotaz „příloha“ (číslo 1); číslo z cizího záhlaví by dalo jednomu
+    označení dvě přílohy.
+    """
+    number = order
+    while str(number) in numbered:
+        number += 1
+    return str(number)
+
+
+def _header_number(header: Fragment) -> str:
+    return header.path.rsplit(_ATTACHMENT_PATH_MARKER, 1)[-1]
+
+
+def _attachment_unit(block: Fragment, body: list[Fragment], unheaded_number: str) -> Unit:
+    """Příloha pojmenovaná svým záhlavím; příloha bez záhlaví dostane `unheaded_number`."""
     header = next((f for f in body if f.kind == _ATTACHMENT_HEADER), None)
     anchor = header or block
     title = next(
         (f for f in body if f.kind in _ATTACHMENT_TITLES and f.depth == anchor.depth + 1), None
     )
-    number = (
-        header.path.rsplit(_ATTACHMENT_PATH_MARKER, 1)[-1] if header is not None else str(ordinal)
-    )
+    number = _header_number(header) if header is not None else unheaded_number
     return Unit(
         unit=UnitKind.ATTACHMENT,
         label=f"{_ATTACHMENT_LABEL} {number}",
