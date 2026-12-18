@@ -325,6 +325,7 @@ _UNIT_KIND_ORDER = (
     UnitKind.RECITAL,
     UnitKind.PARAGRAPH,
     UnitKind.ARTICLE,
+    UnitKind.POINT,
     UnitKind.ATTACHMENT,
     UnitKind.WHOLE_TEXT,
 )

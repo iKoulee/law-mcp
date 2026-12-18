@@ -62,6 +62,11 @@ def test_recital_label_names_the_recital(text: str) -> None:
     assert parse_unit_label(text) == UnitSelector(UnitKind.RECITAL, "12")
 
 
+@pytest.mark.parametrize("text", ["bod 1.1.3", "Bod 1.1.3", "1.1.3"])
+def test_numbered_point_is_named_by_its_dotted_number(text: str) -> None:
+    assert parse_unit_label(text) == UnitSelector(UnitKind.POINT, "1.1.3")
+
+
 def test_preamble_has_no_number() -> None:
     assert parse_unit_label("Preambule") == UnitSelector(UnitKind.PREAMBLE, "preambule")
 
@@ -86,6 +91,7 @@ def test_label_of_an_unknown_kind_is_refused() -> None:
         (UnitKind.RECITAL, "12", "bod 12 odůvodnění"),
         (UnitKind.PREAMBLE, "preambule", "preambule"),
         (UnitKind.WHOLE_TEXT, "cely_text", "celý text"),
+        (UnitKind.POINT, "1.1.3", "bod 1.1.3"),
     ],
 )
 def test_unit_label_names_the_unit_as_parse_reads_it(

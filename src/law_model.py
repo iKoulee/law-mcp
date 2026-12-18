@@ -32,6 +32,7 @@ class UnitKind(StrEnum):
     ATTACHMENT = "priloha"
     RECITAL = "oduvodneni"  # bod odůvodnění aktu EU
     WHOLE_TEXT = "cely_text"  # text znění bez paragrafů, článků a příloh (sdělení, smlouva)
+    POINT = "bod"  # číslovaný bod kapitoly textu bez článků: „1.1.3“ v ADR
 
 
 @dataclass(frozen=True)

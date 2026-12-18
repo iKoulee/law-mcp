@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import date
 
+import pytest
+
 from act_lookup import AmbiguousActError, UnknownActError
 from conftest import OZ_ACT, OZ_ACT_VERSION, chunk_row
 from law_library import (
@@ -58,7 +60,7 @@ from law_presentation import (
     unit_count,
 )
 from law_search import Hit
-from unit_label import UnitSelector
+from unit_label import UnitSelector, unit_label
 from version_changes import UnitChanges
 
 OZ_2026 = OZ_ACT_VERSION  # účinné 2026-01-01 až 2026-12-31
@@ -787,6 +789,21 @@ def test_referring_units_of_an_act_are_listed_in_the_order_of_their_numbers() ->
     output = format_references(found, date(2026, 6, 1))
 
     assert output.endswith(": § 2, § 2a, § 12, § 100")
+
+
+@pytest.mark.parametrize("unit", list(UnitKind))
+def test_referring_unit_of_any_kind_is_listed(unit: UnitKind) -> None:
+    referring = replace(reference_from("1"), unit=unit, number="1.1.3")
+    found = ProvisionReferences(
+        act=OZ_ACT,
+        unit=UnitSelector(UnitKind.PARAGRAPH, "2079"),
+        direction=ReferenceDirection.INCOMING,
+        references=[LinkedReference(referring, CONSUMER_ACT)],
+    )
+
+    output = format_references(found, date(2026, 6, 1))
+
+    assert output.endswith(unit_label(UnitSelector(unit, "1.1.3")))
 
 
 AI_ACT = replace(EIDAS_ACT, act_id="eu/reg/2024/1689", citation="nařízení (EU) 2024/1689")

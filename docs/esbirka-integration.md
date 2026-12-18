@@ -204,7 +204,42 @@ Zavedeno 15. 12. 2026 (fáze 10, krok 10.9, otevřená otázka 8). Průzkum dat 
   - `get_provision` vrátí čl. 1 úmluvy z roku 1926 i její krátkou preambuli.
   - `get_provision` vrátí čl. 2 smlouvy se Srí Lankou (dosud neexistoval).
   - `search_law` najde sdělení i článek smlouvy na prvním místě.
-- **Zbývá:** ve zněních s jednotkami leží i tak asi 10 % znaků mimo všechny chunky. Jsou to hlavně nadpisy a označení částí, které nesou jiná pole chunku, ale i odstavce mimo paragrafy. Rozbor je samostatný úkol.
+- **Zbývá:** ve zněních s jednotkami leží i tak část textu mimo všechny chunky. Rozbor je v oddílu Text mimo jednotky.
+
+### Text mimo jednotky
+
+Změřeno 17. 12. 2026 nad `fragments.sqlite` databáze celé Sbírky (rozsah k 13. 12. 2026, historie od 2020) s chunkerem po kroku 10.9. Fragment se počítá jako pokrytý, když:
+- je členem jednotky (text, nadpis, záhlaví přílohy);
+- je prvkem členění v breadcrumb chunku nebo jeho nadpisem;
+- je skupinovým nadpisem jednotky;
+- je poznámkou pod čarou, na kterou jednotka odkazuje.
+
+Odhad 10 % z kroku 10.9 počítal nadpisy prvků členění jako text mimo chunky.
+
+| | Znaky | Podíl |
+|---|---|---|
+| Text znění s jednotkami (13 144 znění bez 1 108 znění celého textu) | 989,7 mil. | |
+| Mimo jednotky | 71,4 mil. | 7,2 % |
+| z toho vydání ADR, RID a ADN (přeprava nebezpečných věcí, 33 aktů) | 49,0 mil. | 5,0 % |
+| z toho ostatní akty, všechna znění | 22,4 mil. | 2,3 % |
+| z toho ostatní akty, jen nejnovější znění aktu | 16,9 mil. | |
+
+Skupiny textu mimo jednotky, u ostatních aktů v nejnovějších zněních:
+
+- **Text smluv bez článků v příloze sdělení** (`Block_Priloha_Norma` bez jednotky, 3,3 mil. znaků, 72 aktů) a **části přílohy bez jednotek** (2,3 mil.):
+  - Chunker bere `Block_Priloha_Norma` jen jako prvek členění. Ze smlouvy tak indexuje jen články a paragrafy.
+  - Text členěný na části, kapitoly a číslované body nemá v chunku nic, například řády COTIF (9/2002 Sb. m. s., 19/2007 Sb. m. s.).
+  - Stejná příčina platí pro vydání ADR, RID a ADN. Tam má smlouva sice úvodní články, ale přílohy A a B (asi 3 mil. znaků v každém vydání) jsou členěné na `Cast` → `Kapitola` → `Bod_Dd` („1.1.3 Vynětí z platnosti“ s vnořenými body „1.1.3.1“…).
+  - Body pod kapitolou mají v ADR 2019 medián 741 znaků, 72 z 422 bodů je delších než 8 000 znaků a nejdelší, seznam nebezpečných věcí (bod v kapitole 3.2), má 818 tis. znaků.
+- **Text vedle článků v příloze sdělení** (`Block_Priloha_Norma` s jednotkami, 5,2 mil. znaků ve 2 403 aktech):
+  - Z toho 2,8 mil. připadá na smlouvu o přistoupení ČR k EU (44/2004 Sb. m. s.), jejíž akt o přistoupení má přílohy a protokoly bez článků.
+  - Zbytek jsou „(Překlad.)“, nadpisy smluv, závěrečné protokoly, prohlášení a seznamy.
+- **Úvodní text sdělení** (odstavce v `norma` mimo jednotky, 1,7 mil. znaků ve 3 069 aktech): „Ministerstvo zahraničních věcí sděluje, že dne … byla podepsána…“. Uvádí den podpisu a vstupu smlouvy v platnost a výhrady. Tento údaj server dosud nikde neukazuje.
+- **Text vedle článků v příloze** (`Block_Priloha` s články, 1,0 mil. znaků v 539 aktech): příloha s články je jen obal, takže text mimo články se ztratí (např. 60/2019 Sb. m. s.).
+- **Poznámky pod čarou, na které nic neodkazuje** (1,0 mil. znaků v 1 412 aktech): u 634/2004 Sb. a 586/1992 Sb. na ně neodkazuje žádný fragment znění. Jejich odkazující text byl zrušen a poznámka zůstala, takže je správné je vynechat.
+- **Záhlaví aktu, uvozovací věta a podpisy** (1,8 mil. znaků): vynechávají se záměrně, název aktu nesou metadata.
+
+Návrh řešení a otázka k rozhodnutí je otevřená otázka 12.
 
 ## Datový model
 
@@ -1023,6 +1058,15 @@ Omezení:
      - Typ `EV` dává u všech šesti aktů tentýž den jako heuristika „nejdřívější den od data dokumentu“ (`eurlex_catalog._entry_into_force`). Heuristika proto zůstává.
    - Doporučení: platnost textu dál od vstupu v platnost. Použitelnost má u AI Actu čtyři dny a jediný den by text před ním skryl. Dny použitelnosti (MA, u směrnice provedení) s článkem uložit do katalogu aktů a server je uvede u aktu EU. MA před datem dokumentu vynechat jako chybu dat.
 11. **Vyřazení aktu ze seznamu EU** stáhne jeho znění z databáze. Pojistka proti neúplnému katalogu (`ImplausibleCatalogError`, `--allow-withdrawals`) platí i pro EU; jestli má vyřazený akt zůstat jako historie, není rozhodnuté.
+12. **Text mimo jednotky** (podklady 17. 12. 2026, viz Text mimo jednotky): 7,2 % znaků znění s jednotkami neleží v žádném chunku. Které skupiny indexovat?
+    - **(a) Číslované body textů bez článků:**
+      - Bod pod kapitolou, jehož text začíná číslem s tečkami („1.1.3 Vynětí z platnosti“), se stane jednotkou „bod 1.1.3“. Vnořené body („1.1.3.6“) jsou jeho text. Breadcrumb tvoří část a kapitola.
+      - Pokryje přílohy ADR, RID, ADN a řádů COTIF: 53 mil. znaků, odhadem do 20 tis. chunků, desítky minut na GPU.
+      - Všechna vydání těchto přepravních řádů jsou samostatné akty bez konce účinnosti, takže hledání vrátí i starší vydání. To platí už dnes pro jejich úvodní články.
+    - **(b) Úvodní text sdělení:** odstavce části `norma` mimo jednotky jako jednotka „úvod“ (1,7 mil. znaků ve 3 069 aktech). Nese den podpisu a vstupu smlouvy v platnost.
+    - **(c) Zbytek textu v přílohách:** text bloku přílohy nebo smlouvy v příloze mimo jeho jednotky jako jedna jednotka bloku dělená na části (6,2 mil. znaků; hlavně akt o přistoupení k EU a závěrečné protokoly smluv).
+    - **Doporučení:** (a) a (b). U (c) jde o text vedle článků bez vlastního členění a jednotka bloku by se pojmenovávala uměle.
+    - Poznámky pod čarou bez odkazu, záhlaví a podpisy zůstanou mimo jednotky.
 
 ## Úkoly
 
@@ -1292,7 +1336,8 @@ Popis výsledku je v oddílu Kontejner.
   - Podle dat a rozhodnutí uživatele opraveny i preambule s vnořenými články, rozvolněné přílohy, články `ClanekMS` a číslo přílohy bez záhlaví.
   - Změřeno na celé Sbírce a ověřeno na malé databázi (viz Celý text a jednotky smluv).
   - Po sloučení spustit aktualizaci na GPU (25,7 tis. vektorů).
-- [ ] Rozebrat text, který ve zněních s jednotkami leží mimo všechny chunky (asi 10 % znaků; viz Celý text a jednotky smluv).
+- [x] Rozebrat text, který ve zněních s jednotkami leží mimo všechny chunky (17. 12. 2026: 7,2 % znaků, z toho dvě třetiny vydání ADR, RID a ADN; viz Text mimo jednotky).
+- [ ] 10.10 Text mimo jednotky podle rozhodnutí otevřené otázky 12.
 
 Později:
 

@@ -28,7 +28,7 @@ from law_model import (
 )
 from law_search import Hit, SearchMethod, SearchScope
 from metadata_migrations import REFERENCE_REVISION, UNIT_HISTORY_REVISION
-from unit_label import UnitSelector, parse_unit_label
+from unit_label import UnitSelector, enclosing_point, parse_unit_label
 from version_changes import UnitChanges, compare_units
 
 type ChunkRow = dict[str, Any]
@@ -269,9 +269,8 @@ class LawLibrary:
 
     def provision(self, act_reference: str, unit_label: str, day: date) -> Provision:
         """Jednotka aktu ve znění účinném ke dni; prázdné řádky, když ji znění nemá."""
-        selector = parse_unit_label(unit_label)
         act, version = self._effective(act_reference, day)
-        rows = self._chunks.unit_rows(version.version_id, selector.unit, selector.number)
+        selector, rows = self._unit_rows(version, parse_unit_label(unit_label))
         if not rows:
             return Provision(act=act, version=version, rows=rows)
         outgoing = self._catalog.references_from(version.version_id, selector.unit, selector.number)
@@ -286,6 +285,16 @@ class LawLibrary:
             application_days=self._catalog.application_days(act.act_id),
             missing_corrections=self._missing_corrections(act, version),
         )
+
+    def _unit_rows(
+        self, version: ActVersion, selector: UnitSelector
+    ) -> tuple[UnitSelector, list[ChunkRow]]:
+        """Řádky jednotky; vnořený bod (1.1.3.6) je textem bodu, ve kterém leží (1.1.3)."""
+        rows = self._chunks.unit_rows(version.version_id, selector.unit, selector.number)
+        enclosing = enclosing_point(selector)
+        if rows or enclosing is None:
+            return selector, rows
+        return self._unit_rows(version, enclosing)
 
     def provision_history(self, act_reference: str, unit_label: str) -> ProvisionHistory:
         """Změny jednotky aktu od nejnovější, i ty, které ještě nenabyly účinnosti."""
