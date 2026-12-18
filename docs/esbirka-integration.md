@@ -239,7 +239,42 @@ Skupiny textu mimo jednotky, u ostatních aktů v nejnovějších zněních:
 - **Poznámky pod čarou, na které nic neodkazuje** (1,0 mil. znaků v 1 412 aktech): u 634/2004 Sb. a 586/1992 Sb. na ně neodkazuje žádný fragment znění. Jejich odkazující text byl zrušen a poznámka zůstala, takže je správné je vynechat.
 - **Záhlaví aktu, uvozovací věta a podpisy** (1,8 mil. znaků): vynechávají se záměrně, název aktu nesou metadata.
 
-Návrh řešení a otázka k rozhodnutí je otevřená otázka 12.
+Návrh řešení a otázka k rozhodnutí je otevřená otázka 12. Uživatel rozhodl indexovat jen číslované body (viz Body kapitol); úvodní text sdělení a zbytek textu v přílohách zůstávají mimo jednotky.
+
+### Body kapitol
+
+Zavedeno 18. 12. 2026 (fáze 10, krok 10.10, otevřená otázka 12).
+
+- **Bod kapitoly** (`UnitKind.POINT`, `bod`, označení „bod 1.1.3“):
+  - Jednotkou je `Bod_Dd` přímo pod `Kapitola`, jehož text začíná číslem s tečkami („1.1.3 Vynětí z platnosti“). Zbytek textu za číslem je nadpis jednotky a vnořené body („1.1.3.6“) jsou její text.
+  - Bod „1.“ bez teček jednotkou není. Takové body mají staré smlouvy členěné na kapitoly.
+  - `get_provision` na vnořený bod („bod 1.1.3.6“) vrátí bod, ve kterém leží (`unit_label.enclosing_point`). ADR se tak dá citovat, jak je zvykem.
+  - Bod, který už leží v jiné jednotce (v příloze bez článků), zůstává jejím textem.
+- **Kapitola je prvek členění.** Pojmenuje bod v breadcrumb a v osnově. Dřív chyběla i u 9 121 článků a paragrafů ve 197 aktech, které pod kapitolou leží.
+- **Preambule končí jen před prvkem členění, který obsahuje jednotku.** Kapitola s nečíslovanými body vnořená v preambuli (250/1924 Sb., 8/1958 Sb.) tak zůstává textem preambule.
+- **Smlouva v příloze sdělení bez vlastního nadpisu** se jmenuje záhlavím přílohy pod sebou a nadpisy pod ním („PŘÍLOHA A VŠEOBECNÁ USTANOVENÍ…“), což se týká 194 bloků.
+- **Prvek členění bez názvu** (výměny nót a dopisy v příloze) breadcrumb vynechá. Dřív začínal breadcrumb 4 653 chunků prázdným prvkem („ > ČÁST 1“).
+
+**Změřeno 18. 12. 2026** nad stejným `fragments.sqlite`, srovnáno se stavem po kroku 10.9.
+
+| | |
+|---|---|
+| Body pod kapitolami (36 aktů, žádná shodná cesta) | 7 803 |
+| Chunky bodů (7 819 z nich jsou části rozdělených bodů) | 12 250 |
+| Text v chunkách navíc (31 znění, hlavně vydání ADR, RID a ADN) | 53,4 mil. znaků |
+| Změněné soubory chunků | 321 |
+| Texty bez vektoru | 23 182 (asi 24 min na GPU) |
+| Přeskočená znění | 13 (beze změny) |
+
+- **Ubylo:**
+  - Označení kapitol, která byla textem jednotky a teď nese breadcrumb (nejvýš 340 znaků v souboru).
+  - Celý text dvou souhrnných seznamů změn ADR (sm/2003/65, sm/2005/34; 311 tis. znaků). Mají body, takže už nejsou zněními bez jednotek. Mimo body zůstal úvod sdělení a tabulky mimo kapitoly.
+- **Ověřeno na malé databázi** (bge-m3 na GPU, obraz `cuda` s kódem větve): ADR 2019 (23/2019 Sb. m. s.) a 250/1924 Sb.
+  - `get_provision` vrátí „bod 1.1.3.6“ jako bod 1.1.3 s breadcrumb „PŘÍLOHA A … > ČÁST 1 … > KAPITOLA 1.1 …“.
+  - `act_structure` ukáže přílohu, části a kapitoly s rozsahy bodů.
+  - `search_law` najde bod 1.1.3 na dotaz na vynětí pro malá množství a bod 1.8.3 na dotaz na bezpečnostního poradce, oba na prvním místě.
+  - Preambule 250/1924 Sb. nese i kapitolu s body.
+- **Zůstává:** všechna vydání přepravních řádů jsou samostatné akty bez konce účinnosti, takže hledání vrací i starší vydání.
 
 ## Datový model
 
@@ -1058,7 +1093,7 @@ Omezení:
      - Typ `EV` dává u všech šesti aktů tentýž den jako heuristika „nejdřívější den od data dokumentu“ (`eurlex_catalog._entry_into_force`). Heuristika proto zůstává.
    - Doporučení: platnost textu dál od vstupu v platnost. Použitelnost má u AI Actu čtyři dny a jediný den by text před ním skryl. Dny použitelnosti (MA, u směrnice provedení) s článkem uložit do katalogu aktů a server je uvede u aktu EU. MA před datem dokumentu vynechat jako chybu dat.
 11. **Vyřazení aktu ze seznamu EU** stáhne jeho znění z databáze. Pojistka proti neúplnému katalogu (`ImplausibleCatalogError`, `--allow-withdrawals`) platí i pro EU; jestli má vyřazený akt zůstat jako historie, není rozhodnuté.
-12. **Text mimo jednotky** (podklady 17. 12. 2026, viz Text mimo jednotky): 7,2 % znaků znění s jednotkami neleží v žádném chunku. Které skupiny indexovat?
+12. **Text mimo jednotky** (podklady 17. 12. 2026, viz Text mimo jednotky): 7,2 % znaků znění s jednotkami neleží v žádném chunku. Které skupiny indexovat? **Rozhodnuto 18. 12. 2026: jen (a), číslované body** (zavedeno v kroku 10.10, viz Body kapitol).
     - **(a) Číslované body textů bez článků:**
       - Bod pod kapitolou, jehož text začíná číslem s tečkami („1.1.3 Vynětí z platnosti“), se stane jednotkou „bod 1.1.3“. Vnořené body („1.1.3.6“) jsou jeho text. Breadcrumb tvoří část a kapitola.
       - Pokryje přílohy ADR, RID, ADN a řádů COTIF: 53 mil. znaků, odhadem do 20 tis. chunků, desítky minut na GPU.
@@ -1337,7 +1372,12 @@ Popis výsledku je v oddílu Kontejner.
   - Změřeno na celé Sbírce a ověřeno na malé databázi (viz Celý text a jednotky smluv).
   - Po sloučení spustit aktualizaci na GPU (25,7 tis. vektorů).
 - [x] Rozebrat text, který ve zněních s jednotkami leží mimo všechny chunky (17. 12. 2026: 7,2 % znaků, z toho dvě třetiny vydání ADR, RID a ADN; viz Text mimo jednotky).
-- [ ] 10.10 Text mimo jednotky podle rozhodnutí otevřené otázky 12.
+- [x] 10.10 Text mimo jednotky podle rozhodnutí otevřené otázky 12 (18. 12. 2026, jen číslované body):
+  - `UnitKind.POINT` a označení „bod 1.1.3“; vnořený bod vrátí bod, ve kterém leží.
+  - Kapitola je prvek členění. Preambule končí jen před prvkem členění s jednotkou.
+  - Smlouva v příloze bez nadpisu se jmenuje záhlavím přílohy a breadcrumb vynechá prvek bez názvu.
+  - Změřeno na celé Sbírce a ověřeno na malé databázi (viz Body kapitol).
+  - Po sloučení spustit aktualizaci na GPU (23,2 tis. vektorů).
 
 Později:
 
