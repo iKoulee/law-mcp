@@ -136,7 +136,8 @@ class _Tree:
     def __init__(self, fragments: list[Fragment]) -> None:
         self.fragments = fragments
         self._by_key = {f.key: f for f in fragments}
-        self._names = _structural_names(fragments, self._by_key)
+        self._headers = _treaty_headers(fragments, self._by_key)
+        self._names = _structural_names(fragments, self._by_key, self._headers)
 
     def subtree_end(self, start: int, root: Fragment) -> int:
         """Index prvního fragmentu od `start`, který už není potomkem `root`."""
@@ -156,7 +157,9 @@ class _Tree:
             if ancestor is None or ancestor.kind not in _STRUCTURAL_TYPES:
                 continue
             name = self._names.get(ancestor.key, "")
-            divisions.append(Division(path=ancestor.path, label=ancestor.text, heading=name))
+            header = self._headers.get(ancestor.key)
+            label = ancestor.text or (header.text if header is not None else "")
+            divisions.append(Division(path=ancestor.path, label=label, heading=name))
         return tuple(divisions)
 
 
@@ -450,18 +453,40 @@ def _referenced_footnotes(fragments: list[Fragment], footnotes: dict[str, str]) 
     return [footnotes[number] for number in numbers if number in footnotes]
 
 
-def _structural_names(
+def _treaty_headers(
     fragments: list[Fragment], by_key: dict[HierKey, Fragment]
+) -> dict[HierKey, Fragment]:
+    """Záhlaví přílohy („PŘÍLOHA A“), které je prvním potomkem přílohy s normou."""
+    headers: dict[HierKey, Fragment] = {}
+    for frag in fragments:
+        parent = by_key.get(frag.key[:-1])
+        if (
+            frag.kind == _ATTACHMENT_HEADER
+            and parent is not None
+            and parent.kind == _NORM_ATTACHMENT
+        ):
+            headers.setdefault(parent.key, frag)
+    return headers
+
+
+def _structural_names(
+    fragments: list[Fragment],
+    by_key: dict[HierKey, Fragment],
+    headers: dict[HierKey, Fragment],
 ) -> dict[HierKey, str]:
     """Název strukturního prvku = jeho první přímý potomek typu Nadpis_pod.
 
     Příloha s normou (smlouva) nemá Nadpis_pod, jejím názvem jsou všechny
-    přímé potomky typu Nadpis za sebou.
+    přímé potomky typu Nadpis za sebou; bez nich nadpisy pod jejím záhlavím.
     """
     names: dict[HierKey, str] = {}
     titles: dict[HierKey, list[str]] = {}
+    header_titles: dict[HierKey, list[str]] = {}
+    owners = {header.key: owner for owner, header in headers.items()}
     for frag in fragments:
         parent_key = frag.key[:-1]
+        if frag.kind == _TITLE and parent_key in owners:
+            header_titles.setdefault(owners[parent_key], []).append(frag.text)
         parent = by_key.get(parent_key)
         if parent is None or parent.kind not in _STRUCTURAL_TYPES:
             continue
@@ -469,7 +494,7 @@ def _structural_names(
             names[parent_key] = frag.text
         if frag.kind == _TITLE:
             titles.setdefault(parent_key, []).append(frag.text)
-    for key, lines in titles.items():
+    for key, lines in [*titles.items(), *header_titles.items()]:
         names.setdefault(key, " ".join(lines))
     return names
 

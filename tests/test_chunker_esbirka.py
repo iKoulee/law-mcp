@@ -683,6 +683,22 @@ def test_chapter_is_a_division_named_in_the_breadcrumb() -> None:
     assert chunks["1.1.1"].breadcrumb == "ČÁST 1 > KAPITOLA 1.1 ROZSAH A POUŽITÍ"
 
 
+def test_treaty_without_a_heading_of_its_own_is_named_by_its_attachment_header() -> None:
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Block_Priloha_Norma", path="/dokument/prilohy/frag_1"),
+            fragment("/1/1/", "Hlavicka_priloha", "PŘÍLOHA A", path="/dokument/prilohy/priloha_A"),
+            fragment("/1/1/1/", "Nadpis", "VŠEOBECNÁ USTANOVENÍ"),
+            fragment("/1/1/2/", "Cast", "ČÁST 1", path="/dokument/prilohy/priloha_A/cast_1"),
+            fragment("/1/1/2/1/", "Kapitola", "KAPITOLA 1.1"),
+            fragment("/1/1/2/1/1/", "Bod_Dd", "1.1.1 Struktura"),
+            fragment("/1/1/2/1/1/1/", "Odstavec_Dc", "Přílohy A a B jsou rozděleny do částí."),
+        ]
+    )
+
+    assert chunks["1.1.1"].breadcrumb == ("PŘÍLOHA A VŠEOBECNÁ USTANOVENÍ > ČÁST 1 > KAPITOLA 1.1")
+
+
 def test_article_of_a_treaty_in_capitals_is_an_article() -> None:
     chunks = chunks_of(
         [
