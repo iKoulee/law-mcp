@@ -203,6 +203,18 @@ def test_provision_gives_every_part_of_the_unit_in_the_effective_version(
     assert [row["id"] for row in provision.rows] == ["a#1", "a#2"]
 
 
+def test_provision_of_a_nested_point_gives_the_point_it_lies_in(
+    library: LawLibrary, lance_table: Any
+) -> None:
+    lance_table.add(
+        [chunk_row("p", OZ_2026.version_id, unit="bod", number="1.1.3", label="Bod 1.1.3")]
+    )
+
+    provision = library.provision("89/2012 Sb.", "bod 1.1.3.6", DAY_2026)
+
+    assert [row["id"] for row in provision.rows] == ["p"]
+
+
 def test_provision_of_an_unknown_act_raises(library: LawLibrary) -> None:
     with pytest.raises(UnknownActError):
         library.provision("1/2099 Sb.", "§ 5", DAY_2026)

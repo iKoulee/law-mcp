@@ -1,5 +1,5 @@
 """Označení jednotky, jak ho píše člověk („§ 2079“, „čl. 5“, „příloha č. 2“,
-„bod 12 odůvodnění“, „celý text“), jako druh a číslo."""
+„bod 12 odůvodnění“, „bod 1.1.3“, „celý text“), jako druh a číslo."""
 
 from __future__ import annotations
 
@@ -20,6 +20,8 @@ _PATTERNS = (
     (UnitKind.RECITAL, re.compile(r"(?:bod\s*)?(?P<number>\d+)\.?\s*(?:bod\s*)?oduvodneni")),
     # „bod odůvodnění 12“, „odůvodnění 12“
     (UnitKind.RECITAL, re.compile(r"(?:bod\s*)?oduvodneni\s*(?P<number>\d+)")),
+    # „bod 1.1.3“: číslovaný bod kapitoly (ADR, RID); číslo s tečkami ho odliší od paragrafu
+    (UnitKind.POINT, re.compile(r"(?:bod\s*)?(?P<number>\d+(?:\.\d+)+)")),
 )
 _PREAMBLE = UnitKind.PREAMBLE.value
 _WHOLE_TEXT_LABEL = "celý text"
@@ -32,10 +34,11 @@ _ATTACHMENT = UnitKind.ATTACHMENT.value
 # Nečíslovanou přílohu zdroje číslují pořadím; jediná příloha aktu je tedy první.
 _UNNUMBERED_ATTACHMENT = "1"
 _ROMAN = re.compile(r"[ivxlcdm]+")
+_POINT_SEPARATOR = "."
 
 
 class UnitLabelError(ValueError):
-    """Označení nejmenuje paragraf, článek, přílohu, bod odůvodnění, preambuli ani celý text."""
+    """Označení nejmenuje paragraf, článek, přílohu, bod, preambuli ani celý text."""
 
 
 @dataclass(frozen=True)
@@ -59,8 +62,8 @@ def parse_unit_label(text: str) -> UnitSelector:
             return UnitSelector(unit, _stored_number(match["number"]))
     raise UnitLabelError(
         f"Označení „{text}“ nejmenuje paragraf (§ 12), článek (čl. 5), "
-        "přílohu (příloha č. 2, příloha I), bod odůvodnění (bod 12 odůvodnění), preambuli "
-        "ani celý text."
+        "přílohu (příloha č. 2, příloha I), bod odůvodnění (bod 12 odůvodnění), "
+        "bod kapitoly (bod 1.1.3), preambuli ani celý text."
     )
 
 
@@ -82,6 +85,18 @@ def unit_label(selector: UnitSelector) -> str:
             return _PREAMBLE
         case UnitKind.WHOLE_TEXT:
             return _WHOLE_TEXT_LABEL
+        case UnitKind.POINT:
+            return f"bod {number}"
+
+
+def enclosing_point(selector: UnitSelector) -> UnitSelector | None:
+    """Bod, ve kterém vnořený bod leží (bod 1.1.3.6 → bod 1.1.3); None u jiné jednotky."""
+    if selector.unit is not UnitKind.POINT:
+        return None
+    enclosing = selector.number.rpartition(_POINT_SEPARATOR)[0]
+    if _POINT_SEPARATOR not in enclosing:
+        return None
+    return UnitSelector(UnitKind.POINT, enclosing)
 
 
 def _stored_number(number: str) -> str:

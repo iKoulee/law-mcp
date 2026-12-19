@@ -318,6 +318,13 @@ def test_provision_tool_names_the_units_of_eu_acts() -> None:
     assert "bod 12 odůvodnění" in (provision.description or "")
 
 
+def test_provision_tool_names_the_points_of_chapters() -> None:
+    tools = asyncio.run(mcp_law_server.mcp.list_tools())
+
+    provision = next(tool for tool in tools if tool.name == "get_provision")
+    assert "bod 1.1.3" in (provision.description or "")
+
+
 def tool_description(name: str) -> str:
     tools = asyncio.run(mcp_law_server.mcp.list_tools())
     return next(tool.description or "" for tool in tools if tool.name == name)

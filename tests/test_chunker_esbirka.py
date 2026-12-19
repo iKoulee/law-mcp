@@ -629,6 +629,76 @@ def test_attachment_without_header_skips_the_numbers_of_headed_attachments() -> 
     ]
 
 
+def test_numbered_point_of_a_chapter_is_a_unit_with_its_nested_points() -> None:
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Kapitola", "KAPITOLA 1.1", path="/dokument/prilohy/cast_1/frag_10"),
+            fragment(
+                "/1/1/", "Bod_Dd", "1.1.3 Vynětí z platnosti", path="/dokument/prilohy/cast_1/bod_3"
+            ),
+            fragment("/1/1/1/", "Bod_Dd", "1.1.3.6 Vynětí pro malá množství"),
+            fragment("/1/1/1/1/", "Odstavec_Dc", "Ustanovení ADR se nevztahují na:"),
+        ]
+    )
+
+    assert (chunks["1.1.3"].unit, chunks["1.1.3"].label, chunks["1.1.3"].heading) == (
+        "bod",
+        "Bod 1.1.3",
+        "Vynětí z platnosti",
+    )
+    assert chunks["1.1.3"].text == (
+        "1.1.3.6 Vynětí pro malá množství\nUstanovení ADR se nevztahují na:"
+    )
+
+
+def test_point_numbered_without_dots_is_not_a_unit_of_its_own() -> None:
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Paragraf", "§ 1", path="/dokument/norma/par_1"),
+            fragment("/1/1/", "Odstavec_Dc", "Text paragrafu."),
+            fragment("/2/", "Kapitola", "Kapitola první", path="/dokument/prilohy/frag_10"),
+            fragment(
+                "/2/1/",
+                "Bod_Dd",
+                "1. Obě strany si poskytnou výhody.",
+                path="/dokument/prilohy/bod_1",
+            ),
+        ]
+    )
+
+    assert list(chunks) == ["1"]
+
+
+def test_chapter_is_a_division_named_in_the_breadcrumb() -> None:
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Cast", "ČÁST 1", path="/dokument/prilohy/cast_1"),
+            fragment("/1/1/", "Kapitola", "KAPITOLA 1.1", path="/dokument/prilohy/cast_1/frag_10"),
+            fragment("/1/1/1/", "Nadpis_pod", "ROZSAH A POUŽITÍ"),
+            fragment("/1/1/2/", "Bod_Dd", "1.1.1 Struktura", path="/dokument/prilohy/cast_1/bod_1"),
+            fragment("/1/1/2/1/", "Odstavec_Dc", "Přílohy A a B jsou rozděleny do devíti částí."),
+        ]
+    )
+
+    assert chunks["1.1.1"].breadcrumb == "ČÁST 1 > KAPITOLA 1.1 ROZSAH A POUŽITÍ"
+
+
+def test_treaty_without_a_heading_of_its_own_is_named_by_its_attachment_header() -> None:
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Block_Priloha_Norma", path="/dokument/prilohy/frag_1"),
+            fragment("/1/1/", "Hlavicka_priloha", "PŘÍLOHA A", path="/dokument/prilohy/priloha_A"),
+            fragment("/1/1/1/", "Nadpis", "VŠEOBECNÁ USTANOVENÍ"),
+            fragment("/1/1/2/", "Cast", "ČÁST 1", path="/dokument/prilohy/priloha_A/cast_1"),
+            fragment("/1/1/2/1/", "Kapitola", "KAPITOLA 1.1"),
+            fragment("/1/1/2/1/1/", "Bod_Dd", "1.1.1 Struktura"),
+            fragment("/1/1/2/1/1/1/", "Odstavec_Dc", "Přílohy A a B jsou rozděleny do částí."),
+        ]
+    )
+
+    assert chunks["1.1.1"].breadcrumb == ("PŘÍLOHA A VŠEOBECNÁ USTANOVENÍ > ČÁST 1 > KAPITOLA 1.1")
+
+
 def test_article_of_a_treaty_in_capitals_is_an_article() -> None:
     chunks = chunks_of(
         [
@@ -676,6 +746,24 @@ def test_preamble_ends_before_the_articles_nested_in_it() -> None:
 
     assert chunks["preambule"].text == "Smluvní strany se dohodly takto:"
     assert (chunks["1"].text, chunks["1"].breadcrumb) == ("1. Hranice lze přecházet.", "ODDÍL I.")
+
+
+def test_preamble_keeps_a_nested_chapter_without_units() -> None:
+    chunks = chunks_of(
+        [
+            fragment("/1/", "Preambule", "Vysoké smluvní strany se dohodly takto:"),
+            fragment("/1/1/", "Kapitola", "Kapitola I.", path="/dokument/norma/frag_10"),
+            fragment("/1/1/1/", "Bod_Dd", "1. S příslušníky obou stran bude zacházeno stejně."),
+            fragment("/2/", "Paragraf", "§ 1", path="/dokument/norma/par_1"),
+            fragment("/2/1/", "Odstavec_Dc", "Úmluva nabývá účinnosti dnem vyhlášení."),
+        ]
+    )
+
+    assert chunks["preambule"].text == (
+        "Vysoké smluvní strany se dohodly takto:\n"
+        "Kapitola I.\n"
+        "1. S příslušníky obou stran bude zacházeno stejně."
+    )
 
 
 SDELENI = [

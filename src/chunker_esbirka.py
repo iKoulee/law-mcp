@@ -61,7 +61,10 @@ from unit_splitting import MAX_CHUNK_CHARS, PlannedPart, chunk_parts, part_id
 
 # Block_Priloha_Norma je příloha s vlastní normou (text mezinárodní smlouvy ve sdělení).
 _NORM_ATTACHMENT = "Block_Priloha_Norma"
-_STRUCTURAL_TYPES = frozenset({"Cast", "Hlava", "Dil", "Oddil", "Pododdil", _NORM_ATTACHMENT})
+_CHAPTER = "Kapitola"
+_STRUCTURAL_TYPES = frozenset(
+    {"Cast", "Hlava", "Dil", "Oddil", "Pododdil", _CHAPTER, _NORM_ATTACHMENT}
+)
 _HEADING_BELOW = "Nadpis_pod"
 _HEADING_ABOVE = "Nadpis_nad"
 _TITLE = "Nadpis"
@@ -108,6 +111,10 @@ _ARTICLE_KINDS = {
     "Clanek": _ARTICLE,
     "ClanekMS": _ARTICLE,  # článek smlouvy ve sdělení k ní („ČLÁNEK 1“)
 }
+# Číslovaný bod kapitoly („1.1.3 Vynětí z platnosti“) v textu členěném bez článků (ADR, RID).
+_POINT = "Bod_Dd"
+_POINT_NUMBER = re.compile(r"(\d+(?:\.\d+)+)(?:\s+|$)")
+_POINT_LABEL = "Bod"
 _PREAMBLE_LABEL = "Preambule"
 _WHOLE_TEXT_LABEL = "Celý text"
 _ATTACHMENT_LABEL = "Příloha č."
@@ -129,7 +136,8 @@ class _Tree:
     def __init__(self, fragments: list[Fragment]) -> None:
         self.fragments = fragments
         self._by_key = {f.key: f for f in fragments}
-        self._names = _structural_names(fragments, self._by_key)
+        self._headers = _treaty_headers(fragments, self._by_key)
+        self._names = _structural_names(fragments, self._by_key, self._headers)
 
     def subtree_end(self, start: int, root: Fragment) -> int:
         """Index prvního fragmentu od `start`, který už není potomkem `root`."""
@@ -137,6 +145,9 @@ class _Tree:
         while end < len(self.fragments) and self.fragments[end].is_descendant_of(root):
             end += 1
         return end
+
+    def parent(self, fragment: Fragment) -> Fragment | None:
+        return self._by_key.get(fragment.key[:-1])
 
     def divisions(self, fragment: Fragment) -> tuple[Division, ...]:
         """Strukturní předci fragmentu od nejvyššího, s označením a názvem."""
@@ -146,7 +157,9 @@ class _Tree:
             if ancestor is None or ancestor.kind not in _STRUCTURAL_TYPES:
                 continue
             name = self._names.get(ancestor.key, "")
-            divisions.append(Division(path=ancestor.path, label=ancestor.text, heading=name))
+            header = self._headers.get(ancestor.key)
+            label = ancestor.text or (header.text if header is not None else "")
+            divisions.append(Division(path=ancestor.path, label=label, heading=name))
         return tuple(divisions)
 
 
@@ -214,7 +227,7 @@ def _units(tree: _Tree) -> list[Unit]:
             group_heading = ""
             continue
         if frag.kind == _PREAMBLE:
-            end = _first_nested_unit(fragments, i, _preamble_end(tree, i, frag))
+            end = _first_nested_unit(tree, i, _preamble_end(tree, i, frag))
             units.append(_preamble_unit(tree, fragments[i - 1 : end]))
             i = end
             continue
@@ -226,6 +239,12 @@ def _units(tree: _Tree) -> list[Unit]:
             attachments = [unit.number for unit in units if unit.unit is UnitKind.ATTACHMENT]
             number = _free_number(len(attachments) + 1, headed_numbers | set(attachments))
             units.append(_attachment_unit(frag, body, number))
+            i = end
+            continue
+        point_number = _point_number(tree, frag)
+        if point_number is not None:
+            end = tree.subtree_end(i, frag)
+            units.append(_point_unit(tree, frag, fragments[i:end], point_number))
             i = end
             continue
         if frag.kind not in _ARTICLE_KINDS:
@@ -270,6 +289,34 @@ def _article_unit(
     )
 
 
+def _point_number(tree: _Tree, frag: Fragment) -> re.Match[str] | None:
+    """Číslo na začátku bodu přímo pod kapitolou; None u jiného fragmentu."""
+    parent = tree.parent(frag)
+    if frag.kind != _POINT or parent is None or parent.kind != _CHAPTER:
+        return None
+    return _POINT_NUMBER.match(frag.text)
+
+
+def _point_unit(
+    tree: _Tree, point: Fragment, body: list[Fragment], number_match: re.Match[str]
+) -> Unit:
+    """Bod kapitoly: číslo a název z jeho textu, text z vnořených bodů a odstavců."""
+    number = number_match.group(1)
+    divisions = tree.divisions(point)
+    return Unit(
+        unit=UnitKind.POINT,
+        label=f"{_POINT_LABEL} {number}",
+        anchor=point,
+        number=number,
+        heading=point.text[number_match.end() :],
+        group_heading="",
+        breadcrumb=breadcrumb(divisions),
+        content=[f for f in body if f.text],
+        members=[point, *body],
+        divisions=divisions,
+    )
+
+
 def _preamble_end(tree: _Tree, start: int, first: Fragment) -> int:
     """Konec souvislé řady sourozenců typu Preambule (včetně jejich potomků)."""
     end = tree.subtree_end(start, first)
@@ -281,20 +328,28 @@ def _preamble_end(tree: _Tree, start: int, first: Fragment) -> int:
     return end
 
 
-def _first_nested_unit(fragments: list[Fragment], start: int, end: int) -> int:
-    """Index prvního článku nebo prvku členění mezi `start` a `end`, jinak `end`.
+def _first_nested_unit(tree: _Tree, start: int, end: int) -> int:
+    """Index prvního fragmentu mezi `start` a `end`, kterým začíná jednotka, jinak `end`.
 
     e-Sbírka vnořuje články smlouvy i s oddíly pod poslední fragment preambule;
-    preambule končí před nimi a články jsou jednotkami samy.
+    preambule končí před nimi a články jsou jednotkami samy. Prvek členění bez
+    jednotek (kapitola s nečíslovanými body) zůstává textem preambule.
     """
-    return next(
-        (
-            index
-            for index in range(start, end)
-            if fragments[index].kind in _ARTICLE_KINDS or fragments[index].kind in _STRUCTURAL_TYPES
-        ),
-        end,
-    )
+    fragments = tree.fragments
+    for index in range(start, end):
+        fragment = fragments[index]
+        if _starts_unit(tree, fragment):
+            return index
+        if fragment.kind in _STRUCTURAL_TYPES and any(
+            _starts_unit(tree, nested)
+            for nested in fragments[index + 1 : tree.subtree_end(index + 1, fragment)]
+        ):
+            return index
+    return end
+
+
+def _starts_unit(tree: _Tree, fragment: Fragment) -> bool:
+    return fragment.kind in _ARTICLE_KINDS or _point_number(tree, fragment) is not None
 
 
 def _whole_text_units(tree: _Tree) -> list[Unit]:
@@ -398,18 +453,40 @@ def _referenced_footnotes(fragments: list[Fragment], footnotes: dict[str, str]) 
     return [footnotes[number] for number in numbers if number in footnotes]
 
 
-def _structural_names(
+def _treaty_headers(
     fragments: list[Fragment], by_key: dict[HierKey, Fragment]
+) -> dict[HierKey, Fragment]:
+    """Záhlaví přílohy („PŘÍLOHA A“), které je prvním potomkem přílohy s normou."""
+    headers: dict[HierKey, Fragment] = {}
+    for frag in fragments:
+        parent = by_key.get(frag.key[:-1])
+        if (
+            frag.kind == _ATTACHMENT_HEADER
+            and parent is not None
+            and parent.kind == _NORM_ATTACHMENT
+        ):
+            headers.setdefault(parent.key, frag)
+    return headers
+
+
+def _structural_names(
+    fragments: list[Fragment],
+    by_key: dict[HierKey, Fragment],
+    headers: dict[HierKey, Fragment],
 ) -> dict[HierKey, str]:
     """Název strukturního prvku = jeho první přímý potomek typu Nadpis_pod.
 
     Příloha s normou (smlouva) nemá Nadpis_pod, jejím názvem jsou všechny
-    přímé potomky typu Nadpis za sebou.
+    přímé potomky typu Nadpis za sebou; bez nich nadpisy pod jejím záhlavím.
     """
     names: dict[HierKey, str] = {}
     titles: dict[HierKey, list[str]] = {}
+    header_titles: dict[HierKey, list[str]] = {}
+    owners = {header.key: owner for owner, header in headers.items()}
     for frag in fragments:
         parent_key = frag.key[:-1]
+        if frag.kind == _TITLE and parent_key in owners:
+            header_titles.setdefault(owners[parent_key], []).append(frag.text)
         parent = by_key.get(parent_key)
         if parent is None or parent.kind not in _STRUCTURAL_TYPES:
             continue
@@ -417,7 +494,7 @@ def _structural_names(
             names[parent_key] = frag.text
         if frag.kind == _TITLE:
             titles.setdefault(parent_key, []).append(frag.text)
-    for key, lines in titles.items():
+    for key, lines in [*titles.items(), *header_titles.items()]:
         names.setdefault(key, " ".join(lines))
     return names
 

@@ -22,8 +22,11 @@ class DuplicateChunkIdError(ValueError):
 
 
 def breadcrumb(divisions: Iterable[Division]) -> str:
-    """Hierarchie nad jednotkou: prvky členění s názvy od nejvyššího („HLAVA II > Koupě“)."""
-    return _BREADCRUMB_SEPARATOR.join(division.title for division in divisions)
+    """Hierarchie nad jednotkou: prvky členění s názvy od nejvyššího („HLAVA II > Koupě“).
+
+    Prvek bez označení i názvu (text smlouvy v příloze bez nadpisu) se vynechá.
+    """
+    return _BREADCRUMB_SEPARATOR.join(division.title for division in divisions if division.title)
 
 
 @dataclass
