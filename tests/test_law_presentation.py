@@ -791,6 +791,25 @@ def test_referring_units_of_an_act_are_listed_in_the_order_of_their_numbers() ->
     assert output.endswith(": § 2, § 2a, § 12, § 100")
 
 
+def test_referring_points_are_listed_in_the_order_of_each_number_of_their_path() -> None:
+    numbers = ["1.10.1", "1.2.1", "1.2"]
+    found = ProvisionReferences(
+        act=OZ_ACT,
+        unit=UnitSelector(UnitKind.PARAGRAPH, "2079"),
+        direction=ReferenceDirection.INCOMING,
+        references=[
+            LinkedReference(
+                replace(reference_from("1"), unit=UnitKind.POINT, number=number), CONSUMER_ACT
+            )
+            for number in numbers
+        ],
+    )
+
+    output = format_references(found, date(2026, 6, 1))
+
+    assert output.endswith(": bod 1.2, bod 1.2.1, bod 1.10.1")
+
+
 @pytest.mark.parametrize("unit", list(UnitKind))
 def test_referring_unit_of_any_kind_is_listed(unit: UnitKind) -> None:
     referring = replace(reference_from("1"), unit=unit, number="1.1.3")

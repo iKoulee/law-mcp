@@ -317,9 +317,9 @@ def _target_act_heading(act_id: str, act: Act | None) -> str:
     return f"**{act.citation}**{_title_suffix(act)}"
 
 
-type _UnitOrder = tuple[int, int, int, str]
+type _UnitOrder = tuple[int, int, tuple[int, ...], str]
 # Celý předpis jde za jednotky; druhy jednotek v pořadí, v jakém je předpis má.
-_WHOLE_ACT_ORDER: _UnitOrder = (1, 0, 0, "")
+_WHOLE_ACT_ORDER: _UnitOrder = (1, 0, (), "")
 _UNIT_KIND_ORDER = (
     UnitKind.PREAMBLE,
     UnitKind.RECITAL,
@@ -329,18 +329,21 @@ _UNIT_KIND_ORDER = (
     UnitKind.ATTACHMENT,
     UnitKind.WHOLE_TEXT,
 )
-_LEADING_NUMBER = re.compile(r"(\d+)(.*)")
+_LEADING_NUMBER = re.compile(r"(\d+(?:\.\d+)*)(.*)")
+_NUMBER_SEPARATOR = "."
 
 
 def _unit_order(selector: UnitSelector | None) -> _UnitOrder:
-    """Řadí § 2 před § 12 a § 12a; jednotka bez arabského čísla (čl. IV) jde za číslované."""
+    """Řadí § 2 před § 12 a § 12a a bod 1.2 před bod 1.10; jednotka bez arabského čísla
+    (čl. IV) jde za číslované."""
     if selector is None:
         return _WHOLE_ACT_ORDER
     kind = _UNIT_KIND_ORDER.index(selector.unit)
     number = _LEADING_NUMBER.fullmatch(selector.number)
     if number is None:
-        return (0, kind, sys.maxsize, selector.number)
-    return (0, kind, int(number[1]), number[2])
+        return (0, kind, (sys.maxsize,), selector.number)
+    path = tuple(int(part) for part in number[1].split(_NUMBER_SEPARATOR))
+    return (0, kind, path, number[2])
 
 
 def _in_unit_order(ordered: Mapping[str, _UnitOrder]) -> list[str]:
